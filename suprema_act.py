@@ -141,6 +141,15 @@ def plan_action(advice, table):
         return dict(action=ABSTAIN, reason='CHECK_INDISPONIVEL')
 
     if fam == CALL:
+        # GATE DE AUTORIDADE (Eduardo 30/11, Fase 0 — defesa em profundidade): o advise_from_suprema já
+        # rebaixa o `call` sem autoridade pro fold, mas o plan_action NUNCA paga um call-off sem
+        # autoridade (commit_authorized=False) — é o crime Q6o/Q4o. Pagamento de graça/complete não entra
+        # aqui (só quando há ficha de verdade a pagar). Piso seguro: check grátis, senão fold.
+        if advice.get('commit_authorized') is False and (table.prompt.get('call_amount') or 0) > 0:
+            if CHECK in legal and _checking_is_free(legal, table):
+                return dict(action=CHECK, reason='CALL_SEM_AUTORIDADE->CHECK')
+            if FOLD in legal:
+                return dict(action=FOLD, reason='CALL_SEM_AUTORIDADE->FOLD')
         if CALL in legal:
             return dict(action=CALL, chips=table.prompt.get('call_amount'), reason='call')
         if CHECK in legal:
@@ -157,32 +166,50 @@ def plan_action(advice, table):
         fam = RAISE
 
     if fam == RAISE:
-        rr = table.prompt.get('raise_range')
+        rr = table.prompt.get('raise_range') or {}
         # PÓS-FLOP: quando não há aposta anterior, a ação legal é 'bet' (não 'raise'); é o MESMO
-        # botão (Apostar/Aumentar) e o mesmo raise_range. Sem isso, bet pós-flop caía p/ check.
-        if (RAISE in legal or 'bet' in legal) and rr:
+        # botão (Apostar/Aumentar) e o mesmo raise_range. 'bet' legal => o hero PODE apostar.
+        can_aggress = (RAISE in legal or 'bet' in legal)
+        if can_aggress:
+            _jam_via_stack = False
             if want_jam:
                 target = rr.get('max')                 # JAM = topo do slider (all-in via Aumentar)
+                if target is None:                     # slider NÃO lido -> all-in = TODAS as fichas do hero
+                    target = _hero_stack_chips(table)
+                    _jam_via_stack = True              # fallback: jam pelo STACK (não pelo slider)
             else:
                 target = _target_chips(advice, table)
                 if target is None:
                     target = rr.get('min')
+            # FIX P1 (Eduardo 26/11 — bet pós-flop virava CHECK): quando 'bet'/'raise' É LEGAL mas o
+            # raise_range NÃO foi parseado (veio booleano/string não-'range') e o cérebro não deu size,
+            # o `target` fica None. ANTES isso caía no fallback e REBAIXAVA a aposta recomendada a CHECK
+            # (o leak passivo: cérebro=bet -> plano=check -> ação some = act=None/sem_no no shadow).
+            # Agora EMITE a aposta mesmo assim (chips=None): o executor vivo resolve o size pelo
+            # painel/slider. JAMAIS transforma um bet LEGAL recomendado em check.
             if target is None:
-                return dict(action=ABSTAIN, reason='RAISE_SEM_SIZE')
+                return dict(action=RAISE, chips=None, preset=None,
+                            reason=('jam_size_nao_lido' if want_jam else 'BET_SIZE_NAO_LIDO'))
             chips, preset = _clamp_and_preset(float(target), rr)
             # se bateu o teto (all-in efetivo) e o botão all_in existe, prefere all_in
             hi = rr.get('max')
             if ALL_IN in legal and isinstance(hi, (int, float)) and chips >= hi:
                 return dict(action=ALL_IN, reason='RAISE_NO_TETO->ALL_IN')
             return dict(action=RAISE, chips=chips, preset=preset,
-                        reason=('jam_slider_max' if want_jam else 'raise'))
-        # Slider NÃO lido, mas há botão de aumentar e o cérebro quer JAMMAR -> usa o STACK do hero
-        # como alvo do all-in (all-in = TODAS as fichas; não inventa size). JAMAIS vira flat silencioso.
-        if want_jam and (RAISE in legal or 'bet' in legal):
-            hs = _hero_stack_chips(table)
-            if isinstance(hs, (int, float)) and hs > 0:
-                return dict(action=RAISE, chips=round(float(hs), 2), reason='JAM_SLIDER_NAO_LIDO->STACK')
-        # RAISE/jam pedido mas SEM botão de aumentar -> call (põe fichas, JAMAIS folda o premium)
+                        reason=(('jam_STACK_max' if _jam_via_stack else 'jam_slider_max')
+                                if want_jam else 'raise'))
+        # SEM botão de aumentar/apostar (o hero NÃO pode agredir agora) -> call (põe fichas, JAMAIS
+        # folda o premium); senão check (de graça). Só AQUI é legítimo não apostar.
+        # GATE DE AUTORIDADE (Eduardo 30/11, Fase 0): a intenção era AGREDIR (raise/jam) com a range de
+        # agressão; se o único caminho é PAGAR e a mão NÃO tem autoridade de commit (commit_authorized=
+        # False, stampado no advise_from_suprema), isso é um call-off com a range ERRADA (irmão do Q6o).
+        # Rebaixa pro PISO SEGURO: check se de graça, senão fold — NUNCA paga às cegas. Premium vem
+        # commit_authorized=True (carve-out), então a regra "jamais folda premium" segue intacta.
+        if advice.get('commit_authorized') is False:
+            if CHECK in legal and _checking_is_free(legal, table):
+                return dict(action=CHECK, reason='AGRESSAO_SEM_BOTAO_SEM_AUTORIDADE->CHECK')
+            if FOLD in legal:
+                return dict(action=FOLD, reason='AGRESSAO_SEM_BOTAO_SEM_AUTORIDADE->FOLD')
         if CALL in legal:
             return dict(action=CALL, chips=table.prompt.get('call_amount'),
                         reason=('JAM_SEM_AUMENTO->CALL' if want_jam else 'RAISE_SEM_BOTAO->CALL'))

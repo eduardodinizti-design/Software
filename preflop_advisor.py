@@ -42,6 +42,11 @@ SHOVE_SIZE_FALLBACK_BB = 5.0  # sem stack lido, 1ª aposta >= isso é tratada co
 # de 2bb). A range de vs_open assume open de ~2-2.5bb; aposta gigante vira facing-shove (call-off).
 SHOVE_COMMIT_FRACTION = 0.5
 SHOVE_COMMIT_MIN_BB = 15.0    # piso absoluto: só é "commit" uma aposta ACIMA de um 4bet normal
+# GUARDA DE PREÇO HERO-SIDE (Eduardo 30/11): pagar uma FRAÇÃO ALTA do próprio stack NÃO é flat de
+# open — é call-off/fold por equity. Independe de ler o stack do vilão (que falha ao vivo e fazia a
+# range de DEFESA de blind disparar `call` contra all-in: Q4o/Q6o pagando shove de 16-28bb). Usa o
+# to_call e o stack do HERO (lidos confiáveis). TUNÁVEL.
+SHOVE_CALLOFF_TOCALL_FRACTION = 0.6
 # Preflop action order (earliest to latest); the opener is the earliest-position
 # player among those at the top bet level, callers having matched that bet later.
 _PREFLOP_ORDER = ('UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
@@ -74,6 +79,43 @@ SHOVE_ZONE_MAX_BB = 20
 # Até este stack um 3bet enfrentado é efetivamente COMMIT (4bet-jam/call-off), mesmo sem
 # nó validado (o pack só tem vs_3bet a 25bb). Cobre a fresta 20-25bb em pko/icm.
 VS3BET_JAM_MAX_BB = 25
+
+# ISO vs LIMPERS (Eduardo 26/11): o field limpa MUITO valor (callstations/bots) -> NÃO punir com a range
+# LARGA de open. ISO-RAISE só mãos com BLOCKER + jogabilidade multiway; o resto que a range abriria vira
+# LIMP-BEHIND (flat). _is_iso_hand define a régua TIGHT (escolha do Eduardo). TUNÁVEL.
+_PF_RANKS = '23456789TJQKA'
+# LIMP-BEHIND só em POSIÇÃO TARDIA (fecha/quase-fecha a ação barato, multiway). De early/middle não se
+# limpa behind (gente demais pra agir atrás) -> iso ou fold (lógica existente). SB completa = limp-behind.
+_LIMP_BEHIND_POS = frozenset({'BTN', 'CO', 'SB'})
+
+
+def _is_iso_hand(hero_cards):
+    """Mão vale um ISO-RAISE sobre limper (régua TIGHT do Eduardo)? ISO = pares 66+; ases suited
+    A2s-A5s (wheel) + A9s+; suited broadways KQs/KJs/QJs/JTs; broadways offsuit AKo/AQo/AJo/ATo/KQo
+    (blind-war iso 30bb, Eduardo 27/11). O resto que a range abriria vira
+    LIMP-BEHIND (22-55, suited connectors, bordas offsuit). PURO; False em entrada ilegível."""
+    try:
+        r1, s1 = hero_cards[0][0], hero_cards[0][1]
+        r2, s2 = hero_cards[1][0], hero_cards[1][1]
+    except Exception:
+        return False
+    if r1 not in _PF_RANKS or r2 not in _PF_RANKS:
+        return False
+    suited = (s1 == s2)
+    v1, v2 = _PF_RANKS.index(r1), _PF_RANKS.index(r2)
+    hi, lo = max(v1, v2), min(v1, v2)
+    hr, lr = _PF_RANKS[hi], _PF_RANKS[lo]
+    if r1 == r2:                                       # par
+        return hi >= _PF_RANKS.index('6')              # 66+
+    if suited and hr == 'A':                           # ases suited: wheel (A2-A5s) + A9s+
+        return lr in ('2', '3', '4', '5') or lo >= _PF_RANKS.index('9')
+    if suited and ((hr == 'K' and lr in ('Q', 'J')) or (hr == 'Q' and lr == 'J')
+                   or (hr == 'J' and lr == 'T')):      # suited broadways KQs/KJs/QJs/JTs
+        return True
+    if not suited and ((hr == 'A' and lr in ('T', 'J', 'Q', 'K'))  # AKo/AQo/AJo/ATo
+                       or (hr == 'K' and lr == 'Q')):               # KQo
+        return True
+    return False
 
 _RANKS = '23456789TJQKA'
 
@@ -197,11 +239,29 @@ def _opener_is_shove(table_state, opener_position, opener_bet):
     # 1) stack ATRÁS do abridor ~0 => all-in dele.
     if isinstance(remaining, (int, float)) and remaining <= SHOVE_REMAINING_BB:
         return True
+    # 1b) SINAL DO PROMPT — o MAIS robusto (Eduardo 03/12, Q7s flatou 3bet-shove de 15bb c/ hero 35bb):
+    #     facing uma aposta (opener_bet>=SHOVE_MIN_BET_BB, já filtrado acima), se o hero SÓ pode CALL/FOLD
+    #     (sem 'raise'/'bet' LEGAL), o vilão está ALL-IN -> facing-shove, INDEPENDENTE do stack do hero.
+    #     As guardas hero-side (2/2c/2b) usam o stack PROFUNDO do hero (35bb), então um 3bet-shove CURTO
+    #     (15bb) escapava por baixo de todas -> flatava o lixo. O prompt não depende de ler o stack do
+    #     vilão (que falha ao vivo). NÃO quebra o flat normal: 3bet com fichas atrás SEMPRE oferece 4bet.
+    _legal = set(table_state.get('legal_actions') or ())
+    if 'call' in _legal and 'raise' not in _legal and 'bet' not in _legal:
+        return True
     # 2) ROBUSTO (não depende de ler o stack do ABRIDOR, que falha — causou o KK vs 3bet-shove
     #    virar four_bet): se a aposta do abridor >= o stack do HERO, o hero NÃO consegue raisar
     #    (só call-off all-in ou fold) = facing-all-in. Usa o stack do hero (lido confiável).
     hero_stack = (seats.get('hero') or {}).get('stack_bb')
     if isinstance(hero_stack, (int, float)) and hero_stack > 0 and opener_bet >= hero_stack:
+        return True
+    # 2c) GUARDA DE PREÇO HERO-SIDE (Eduardo 30/11): se PAGAR custa fração ALTA do stack do hero,
+    #     NÃO é open p/ flatar — é facing-shove/commit (call-off por equity, que folda o lixo). NÃO
+    #     depende de ler o stack do ABRIDOR (que falha ao vivo -> flatava Q4o/Q6o vs all-in). Usa o
+    #     to_call vs o stack do hero (lidos confiáveis). Pega qualquer aposta não-detectada como shove.
+    to_call_hero = (table_state.get('to_call') or {}).get('to_call_bb')
+    if (isinstance(hero_stack, (int, float)) and hero_stack > 0
+            and isinstance(to_call_hero, (int, float))
+            and to_call_hero >= SHOVE_CALLOFF_TOCALL_FRACTION * hero_stack):
         return True
     # 2b) COMMIT (bug 24/11, JTo SB cold-callou 30bb de 40 = 77%): aposta que exige pagar uma
     #     FRAÇÃO ALTA do stack NÃO é open normal p/ flatar — é call-off/fold. GATED a DEEP (fora
@@ -1092,6 +1152,35 @@ class PreflopAdvisor:
         _log_gap(out['gap_flag'])
         return out
 
+    def _cap_deep_vs_open_jam(self, result, hero_cards, effective_stack, to_call,
+                              *, force_fold=False, tag=None):
+        """Rebaixa uma resposta de vs_open ruim (SIZE-BLIND / short emprestado). `force_fold`=True -> FOLD
+        direto (Leak A: trash/weak vs raise grande). Senão rebaixa um JAM deep marginal: premium->3bet
+        (valor); defensável (strong/playable) vs open pequeno->call; resto->fold (Leak A3o). Heurístico/
+        SHADOW (validated=False, execution_allowed=False): correção de REFERÊNCIA, não nó validado."""
+        tier = _hand_tier(hero_cards)
+        tc = to_call if isinstance(to_call, (int, float)) else 0.0
+        if force_fold:
+            rec = 'fold'
+        elif tier == 'premium':
+            rec = 'three_bet'
+        elif tier in ('strong', 'playable') and tc <= 3.0:
+            rec = 'call'
+        else:
+            rec = 'fold'
+        out = dict(result)
+        out['recommended'] = rec
+        out['mix'] = [dict(action=rec, frequency=1.0)]
+        out['validated'] = False
+        out['execution_allowed'] = False
+        if rec != 'all_in':
+            out.pop('sizing', None)
+        cavs = [c for c in (out.get('caveats') or []) if 'SHOVE' not in c.upper()]  # não é mais shove
+        cavs.append(tag or ('DEEP_VS_OPEN_JAM_CAPPED_%gBB_TIER_%s'
+                            % (round(effective_stack, 1), tier.upper())))
+        out['caveats'] = cavs
+        return out
+
     def _advise_from_reading_core(self, table_state, hero_cards, **kwargs):
         """Núcleo (antigo advise_from_reading). Pode devolver ABSTAIN; o wrapper
         público converte abstém de cobertura em ação."""
@@ -1123,6 +1212,27 @@ class PreflopAdvisor:
         _effective = (min(_hs, max(_villain_stacks))
                       if isinstance(_hs, (int, float)) and _villain_stacks else _hs)
         base['effective_stack_bb'] = _effective
+        # PROFUNDIDADE EFETIVA ao enfrentar um SHOVE confirmado (Eduardo 03/12, leak do Q7s): quando o
+        # vilão está ALL-IN (spot['allin']), a decisão tem a profundidade do TAMANHO DO SHOVE, não do
+        # stack PROFUNDO do hero. O _effective acima (stack ATRÁS do vilão) dá ~0 num shove (ele já
+        # empurrou tudo) -> inútil AQUI. O efetivo real do call-off = min(stack do hero, total que o
+        # vilão comprometeu) = o MAIOR bet na mesa (o all-in), ou to_call + o que o hero já pôs. Isso
+        # rebucketiza vs_3bet/vs_open_shove por ESSA profundidade: o nó flat DEEP deixa de casar (ABSTAIN)
+        # -> cai no call-off por EQUITY (a ferramenta certa p/ all-in), em vez de FLATAR lixo (Q7s) com a
+        # range de defesa deep. SÓ ENCURTA (facing-shove); fora do shove, _decision_stack == stack do hero.
+        _shove_depth = None
+        if spot.get('allin'):
+            _bets_all = [b.get('bet_bb') for b in (table_state.get('bets') or [])
+                         if isinstance(b.get('bet_bb'), (int, float))]
+            _tc0 = (table_state.get('to_call') or {}).get('to_call_bb')
+            _hero_in = next((b.get('bet_bb') for b in (table_state.get('bets') or [])
+                             if b.get('seat') == 'hero' and isinstance(b.get('bet_bb'), (int, float))), 0.0)
+            _shove_size = (max(_bets_all) if _bets_all
+                           else ((_tc0 + (_hero_in or 0.0)) if isinstance(_tc0, (int, float)) else None))
+            if isinstance(_shove_size, (int, float)) and _shove_size > 0 and isinstance(_hs, (int, float)):
+                _shove_depth = min(_hs, _shove_size)
+        _decision_stack = (_shove_depth if isinstance(_shove_depth, (int, float))
+                           else hero.get('stack_bb'))
         # BLIND WAR / STEAL vs SHORTIE -> OPEN-SHOVE pelo EFETIVO (Eduardo 24/11): o hero ABRIRIA
         # (first-in), mas o EFETIVO está na zona de shove E é MENOR que o stack do hero (um vilão ATIVO
         # é o curto, ex. BB 6bb) -> a linha é OPEN ALL-IN pela range de push do bucket EFETIVO, NÃO
@@ -1158,16 +1268,25 @@ class PreflopAdvisor:
         # SQUEEZE (com caller): não há nó multiway validado, então o 3bet-JAM validado
         # vale em TODO o alcance do nó 3bet_shove (12-25bb), não só <20.
         _stk = hero.get('stack_bb')
-        _in_jam_zone = isinstance(_stk, (int, float)) and (
-            _stk < SHOVE_ZONE_MAX_BB or (spot.get('callers') and _stk <= 25))
+        # EFETIVO manda a ZONA DE JAM (Eduardo 03/12, GAP #4): hero FUNDO enfrentando um opener CURTO
+        # (efetivo curto) decide pela range de 3bet-JAM do EFETIVO — não flata/3beta deep (SPR mínimo +
+        # sizing torto). `_effective = min(hero, max(vilões))`: em multiway com um fundão atrás, o max
+        # mantém DEEP (NÃO jama contra caller fundo — proteção 24/11); só encurta quando TODOS atrás são
+        # curtos. Hero curto: _effective == _stk (inalterado). (`_stk` segue hero-cêntrico nos gates abaixo.)
+        _jam_stk = _effective if isinstance(_effective, (int, float)) else _stk
+        _in_jam_zone = isinstance(_jam_stk, (int, float)) and (
+            _jam_stk < SHOVE_ZONE_MAX_BB or (spot.get('callers') and _jam_stk <= 25))
         _short_vs_open = spot['spot'] == 'vs_open' and spot.get('opener') and _in_jam_zone
-        _jam = (self.advise(spot='3bet_shove', vs=(spot['opener'],), **base, **kwargs)
+        # consulta o nó de JAM na profundidade EFETIVA (o stack profundo do hero não tem nó curto -> abstinha)
+        _jam_base = (dict(base, stack_bb=_jam_stk)
+                     if (_short_vs_open and isinstance(_jam_stk, (int, float))) else base)
+        _jam = (self.advise(spot='3bet_shove', vs=(spot['opener'],), **_jam_base, **kwargs)
                 if _short_vs_open else None)
         # Abaixo do menor bucket de 3bet_shove (12bb) não há nó. A range de JAM só
         # ALARGA com stack menor, então usar a range de 12bb num stack <12bb é
         # ESTRITAMENTE SEGURO (jama mais TIGHT que o ótimo, nunca jama demais). Dá
         # decisão validada em vez de abster. Flag honesto marca a aproximação.
-        if (_short_vs_open and isinstance(_stk, (int, float)) and _stk < 12
+        if (_short_vs_open and isinstance(_jam_stk, (int, float)) and _jam_stk < 12
                 and not (isinstance(_jam, dict) and _jam.get('status') == 'ADVICE')):
             base12 = dict(base, stack_bb=12)
             _j12 = self.advise(spot='3bet_shove', vs=(spot['opener'],), **base12, **kwargs)
@@ -1180,7 +1299,43 @@ class PreflopAdvisor:
             _jam.setdefault('caveats', []).append('AGGRESSOR_INFERRED_%s' % spot['opener'])
             result = _jam
         elif spot['spot'] in ('vs_open', 'vs_3bet', 'vs_open_shove'):
-            result = self.advise(spot=spot['spot'], vs=(spot['opener'],), **base, **kwargs)
+            # facing-SHOVE roteia pelo EFETIVO do shove (_decision_stack): num 3bet-shove curto vs hero
+            # deep, o nó flat DEEP deixa de casar -> ABSTAIN -> call-off por equity (abaixo). Fora do
+            # shove _decision_stack == stack do hero, então nada muda no fluxo deep normal.
+            result = self.advise(spot=spot['spot'], vs=(spot['opener'],),
+                                 **dict(base, stack_bb=_decision_stack), **kwargs)
+            # SANIDADE vs_open (Eduardo 26/11): a range de vs_open é SIZE-BLIND (assume open ~2.5bb) e
+            # empresta short-stack no deep -> dois leaks vistos ao vivo. Field under-blefa a FORÇA:
+            if spot['spot'] == 'vs_open' and isinstance(result, dict):
+                _rec = result.get('recommended')
+                _tier = _hand_tier(hero_cards)
+                _tc = (table_state.get('to_call') or {}).get('to_call_bb')
+                _bets = [b.get('bet_bb') for b in (table_state.get('bets') or [])
+                         if isinstance(b.get('bet_bb'), (int, float))]
+                _opener_bet = max(_bets) if _bets else None
+                # (A) RAISE GRANDE (acima de um open normal): NÃO defende size-blind. Trash/weak
+                # (não-strong/premium) FOLDA — 96o BB vs raise 7x pagava (spew). Premium/strong seguem.
+                # GATILHO ROBUSTO (Eduardo 30/11, Fase 0 borda E): a aposta é "grande" quando o opener_bet
+                # lido > 3bb OU — quando bets[] NÃO foi lido — o to_call é claramente acima de um open
+                # (>=4bb) OU uma fração ALTA do stack efetivo (>=40%, faixa logo abaixo do gatilho de
+                # shove de 60% em _opener_is_shove). Fecha o flat de lixo vs aposta grande mesmo sem bets[].
+                _big_bet = (
+                    (isinstance(_opener_bet, (int, float)) and _opener_bet > 3.0)
+                    or (isinstance(_tc, (int, float)) and _tc >= 4.0)
+                    or (isinstance(_tc, (int, float)) and isinstance(_effective, (int, float))
+                        and _effective > 0 and _tc >= 0.40 * _effective))
+                if (_rec in ('call', 'all_in', 'jam', 'shove') and _tier not in ('premium', 'strong')
+                        and _big_bet):
+                    _bbtag = round(_opener_bet, 1) if isinstance(_opener_bet, (int, float)) \
+                        else round(_tc if isinstance(_tc, (int, float)) else 0.0, 1)
+                    result = self._cap_deep_vs_open_jam(
+                        result, hero_cards, _effective, _tc, force_fold=True,
+                        tag='VS_OPEN_RAISE_%gBB_FOLD_FRACO_FIELD_SUBBLEFA' % _bbtag)
+                # (B) JAM DEEP marginal (efetivo >25): a 40/50bb jamar A3o é spew -> rebaixa (premium->
+                # 3bet, defensável->call, resto->fold). vs BTN curto (efetivo<=25) o jam CONTINUA.
+                elif (_rec in ('all_in', 'jam', 'shove')
+                        and isinstance(_effective, (int, float)) and _effective > VS3BET_JAM_MAX_BB):
+                    result = self._cap_deep_vs_open_jam(result, hero_cards, _effective, _tc)
             # Faltou o nó validado da decisão vs shove -> sintetiza o call-off por
             # equity vs o range Nash do vilão. vs_3bet: abri e levei re-shove num
             # stack curto (só há nó em 25bb); em 12-20bb um 3bet é efetivamente
@@ -1214,7 +1369,7 @@ class PreflopAdvisor:
                 vstats = _vh['stats'] if (_vh and _vh.get('confidence') == 'high') else None
                 co = self.advise_call_off(
                     hero_cards=hero_cards, hero_position=positions['hero'],
-                    villain_position=spot['opener'], stack_bb=hero.get('stack_bb'),
+                    villain_position=spot['opener'], stack_bb=_decision_stack,
                     to_call_bb=(table_state.get('to_call') or {}).get('to_call_bb'),
                     pot_bb=(table_state.get('pot') or {}).get('pot_bb'),
                     mode=kwargs.get('mode', 'chip_ev'), stage=kwargs.get('stage', 'mid'),
@@ -1318,10 +1473,19 @@ class PreflopAdvisor:
             # (inexistente, o BB nunca "abre") e ABSTINHA. Eduardo 19/11: cobrir o
             # CONTEXTO da zona de shove (qualquer mão/limp no BB tem decisão).
             _sb_hu_limp = _sb_limped(table_state) and sizing.count_limpers(table_state) == 0
-            _short = isinstance(base.get('stack_bb'), (int, float)) and base['stack_bb'] < SHOVE_ZONE_MAX_BB
+            # EFETIVO no blind war (Eduardo 03/12, GAP #5): o REGIME (SHORT=push vs DEEP=iso/check) é
+            # pela profundidade EFETIVA min(BB, limper), não só pelo stack do BB. BB fundo (35bb) vs SB-
+            # limp CURTO (6bb) = decisão de 6bb (range de push), NÃO blind war deep (check/iso). Espelha
+            # o lado SB (open-shove pelo efetivo vs shortie). _effective = min(hero, maior vilão ATIVO).
+            _eff_bw = _effective if isinstance(_effective, (int, float)) else base.get('stack_bb')
+            _short = isinstance(_eff_bw, (int, float)) and _eff_bw < SHOVE_ZONE_MAX_BB
+            # Quando o LIMPER é o curto (efetivo < stack do BB), consulta a range vs_limp na profundidade
+            # EFETIVA; senão usaria a range DEEP do stack do BB e pularia o override deep -> regime errado.
+            _bw_stack = (_eff_bw if (_short and isinstance(_eff_bw, (int, float))
+                                     and _eff_bw < (base.get('stack_bb') or 1e9)) else base.get('stack_bb'))
             _short_any_limp = _short and (_sb_limped(table_state) or sizing.count_limpers(table_state) >= 1)
             if base['hero_position'] == 'BB' and (_sb_hu_limp or _short_any_limp):
-                result = self.advise(spot='vs_limp', vs=(), **base, **kwargs)
+                result = self.advise(spot='vs_limp', vs=(), **dict(base, stack_bb=_bw_stack), **kwargs)
                 _rr = result if isinstance(result, dict) else {}
                 # vs_limp só tem nó em 25bb. A batalha BB vs limp do SB é estável o
                 # suficiente p/ usar a range de 25bb em QUALQUER stack (aproximacao
@@ -1345,11 +1509,13 @@ class PreflopAdvisor:
                 # Eduardo 23/11: apertar o blind war + matar o jam deep.
                 if (not _short and isinstance(result, dict)
                         and result.get('recommended') in ('all_in', 'raise')):
-                    if self._iso_worthy(hand_key(hero_cards), result.get('stack_bucket'),
-                                        mode=kwargs.get('mode', 'chip_ev'),
-                                        stage=kwargs.get('stage', 'mid'),
-                                        players=kwargs.get('players', 9),
-                                        position=base['hero_position'], strict=True):
+                    # Régua TIGHT de iso (Eduardo 26/11, reafirmada 27/11): só blocker premium +
+                    # jogabilidade multiway (_is_iso_hand) isola sobre o limp; o resto (lixo offsuit
+                    # Q2o/63o/A7o) CHECA de graça no BB. Antes o gate era _iso_worthy (range de open
+                    # do CO), largo o bastante p/ deixar lixo subir p/ raise/all_in sobre o limp
+                    # (log real: Q2o all-in, 63o/A7o raise). _is_iso_hand mantém A5s/KQs/99/AQo
+                    # isolando e derruba o lixo em check — "agressivo != spew".
+                    if _is_iso_hand(hero_cards):
                         # Isolar o complete do SB = 1 limper (count_limpers exclui blinds) -> 3X
                         # pela regra do Eduardo (1 limper=3X). Vale p/ all_in->raise e raise->raise.
                         result['recommended'] = 'raise'
@@ -1428,10 +1594,35 @@ class PreflopAdvisor:
                 result.setdefault('caveats', []).append('TABLE_%dHANDED_USING_9MAX_REF' % occupied)
             if spot['spot'] == 'first_in' and sizing.count_limpers(table_state) > 0:
                 result.setdefault('caveats', []).append('LIMPERS_PRESENT_OPEN_AS_ISO_APPROX')
-                # CAP DO ISO: com limper, NÃO abrir a range larga de blind-battle (SB
+                _stk_iso = base.get('stack_bb')
+                # LIMP-BEHIND/iso-tight só DEEP e em POSIÇÃO TARDIA (early/middle mantém iso/fold existente;
+                # preserva ex.: AJo UTG+2 iso-raisa 1 limper). O leak de iso largo é sobretudo late (range
+                # de open mais aberta lá).
+                _deep_iso = (isinstance(_stk_iso, (int, float)) and _stk_iso >= SHOVE_ZONE_MAX_BB
+                             and base.get('hero_position') in _LIMP_BEHIND_POS)
+                # ISO/LIMP-BEHIND DEEP (Eduardo 26/11): régua TIGHT _is_iso_hand (blocker+multiway) SUBSTITUI
+                # a _iso_worthy larga. iso-set -> ISO-RAISE (punir); abriria mas fora do set -> LIMP-BEHIND
+                # (flat: 22-55, suited connectors, bordas); trash -> fold (intacto). SÓ deep (>=20bb); o
+                # curto mantém a lógica de shove/fold abaixo (gated por `not _deep_iso`). SHADOW.
+                if _deep_iso and result.get('recommended') in ('raise', 'limp', 'call', 'check', 'all_in'):
+                    if _is_iso_hand(hero_cards):
+                        if result.get('recommended') != 'raise':
+                            _refiso = self.advise(spot='open_raise', vs=(),
+                                                  **dict(base, hero_position='BTN'), **kwargs)
+                            if isinstance(_refiso, dict) and _refiso.get('sizing'):
+                                result['sizing'] = _refiso['sizing']   # size do nó real do BTN
+                        result['recommended'] = 'raise'
+                        result.setdefault('caveats', []).append('ISO_PUNIR_BLOCKER_MULTIWAY')
+                    elif result.get('recommended') in ('raise', 'all_in'):
+                        result['recommended'] = 'call'                 # LIMP-BEHIND (flat o limp)
+                        result.pop('sizing', None)
+                        result.setdefault('caveats', []).append('LIMP_BEHIND_BORDA_OU_PAR_PEQUENO')
+                    result['status'] = 'ADVICE'
+                    result['validated'] = False
+                # CAP DO ISO (curto/fallback): com limper, NÃO abrir a range larga de blind-battle (SB
                 # 91%). Só iso VALOR (mão que abriria de UTG); senão FOLD. Mata o
                 # iso de lixo (ex.: 85o SB com BTN limpando).
-                if (result.get('recommended') == 'raise'
+                if (not _deep_iso and result.get('recommended') == 'raise'
                         and not self._iso_worthy(result.get('hand'), result.get('stack_bucket'),
                                                  mode=kwargs.get('mode', 'chip_ev'),
                                                  stage=kwargs.get('stage', 'mid'),
@@ -1445,7 +1636,7 @@ class PreflopAdvisor:
                 # Vira ISO-RAISE (deep) ou SHOVE (curto). Régua = _iso_worthy (range de open do BTN
                 # p/ SB/BB — a mesma do cap). Size do iso = o nó REAL de open do BTN (sem inventar).
                 # SHADOW (validated=False) até homologar ao vivo.
-                elif (result.get('recommended') in ('limp', 'call', 'check')
+                elif (not _deep_iso and result.get('recommended') in ('limp', 'call', 'check')
                       and self._iso_worthy(result.get('hand'), result.get('stack_bucket'),
                                            mode=kwargs.get('mode', 'chip_ev'),
                                            stage=kwargs.get('stage', 'mid'),
@@ -1493,8 +1684,13 @@ class PreflopAdvisor:
                 if _vstats:
                     result = preflop_exploit.exploit_preflop(result, _vstats, spot='vs_open')
             elif (result.get('status') == 'ADVICE' and spot['spot'] in ('first_in', 'open_raise')
-                  and positions.get('hero') in preflop_exploit.LATE):
-                # STEAL: perfil dos BLINDS que defendem (SB/BB), só os com leitura confiável.
+                  and positions.get('hero') in preflop_exploit.LATE
+                  and sizing.count_limpers(table_state) == 0):
+                # STEAL: só em pote NÃO-LIMPADO. Roubar SOBRE um limper é contradição (Eduardo
+                # 27/11): com limper já há dinheiro no pote e alguém que não desistiu — o fluxo de
+                # iso/limp-behind acima (régua tight _is_iso_hand) é quem decide, não o steal-exploit.
+                # Guarda pela contagem de limpers já existente (sizing.count_limpers, exclui blinds).
+                # Perfil dos BLINDS que defendem (SB/BB), só os com leitura confiável.
                 _defs = [s for s in (_stats_of('SB'), _stats_of('BB')) if s]
                 if _defs:
                     result = preflop_exploit.exploit_preflop(

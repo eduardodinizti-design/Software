@@ -122,13 +122,20 @@ def is_game_event(msg):
 # ---------------------------------------------------------------------------
 _AGENT = r"""
 'use strict';
+// QUIESCE (Eduardo 03/12): flag que vira os DOIS hooks em no-op ANTES do script.unload(). O unload
+// reverte os trampolines do SSL_read; se um onLeave estiver EM VOO (lendo o buffer) nesse instante,
+// o cliente 32-bit V8/Cocos crasha ("fatal error ao fechar"). O Python posta {type:'quiesce'} e
+// espera um drain curto -> novos reads só checam a flag e saem; os em voo terminam -> unload seguro.
+let _q = false;
+recv('quiesce', function () { _q = true; });
 const _ssl = Process.getModuleByName('libssl-1_1.dll');
 // SSL_read: ret = nº de bytes lidos; buffer em args[1].
 const a = _ssl.findExportByName('SSL_read');
 if (!a) { send({err: 'sem SSL_read' }); }
 else Interceptor.attach(a, {
-  onEnter(args) { this.buf = args[1]; },
+  onEnter(args) { if (_q) return; this.buf = args[1]; },
   onLeave(ret) {
+    if (_q) return;                                                   // quiescing: não toca o buffer durante o teardown
     try {
       const n = ret.toInt32(); if (n <= 0 || !this.buf) return;
       const take = Math.min(n, 65536);
@@ -143,8 +150,9 @@ else Interceptor.attach(a, {
 const b = _ssl.findExportByName('SSL_read_ex');
 if (!b) { send({err: 'sem SSL_read_ex' }); }
 else Interceptor.attach(b, {
-  onEnter(args) { this.buf = args[1]; this.pn = args[3]; },
+  onEnter(args) { if (_q) return; this.buf = args[1]; this.pn = args[3]; },
   onLeave(ret) {
+    if (_q) return;                                                   // quiescing: idem ao SSL_read acima
     try {
       if (ret.toInt32() !== 1 || !this.buf || this.pn.isNull()) return;
       const n = this.pn.readUInt(); if (n <= 0) return;   // *readbytes (size_t, 32-bit)
@@ -157,7 +165,7 @@ send({ready: true});
 """
 
 
-def run_live(bb_chips, on_state=None, seconds=0, process='SupremaPoker.exe', on_message=None, lock=True, pid=None):
+def run_live(bb_chips, on_state=None, seconds=0, process='SupremaPoker.exe', on_message=None, lock=True, pid=None, on_read=None):
     """Anexa no cliente, hooka SSL_read e mantém um SupremaTable vivo. A cada evento de jogo,
     chama `on_state(table)` (se dado) — ex.: rodar advise_from_suprema em DRY-RUN — e também
     `on_message(msg)` com a MENSAGEM CRUA (dict event/data) p/ quem reconstrói mão a mão
@@ -230,6 +238,9 @@ def run_live(bb_chips, on_state=None, seconds=0, process='SupremaPoker.exe', on_
             else:
                 _diag['read'] += 1
                 _diag['rb'] += len(data)
+            if on_read:                        # BYTES CRUS chegaram (mesmo sem virar evento) -> hook VIVO:
+                try: on_read(len(data))        # deixa o watchdog separar 'hook morto (0 bytes)' de
+                except Exception: pass         # 'parser travado (bytes sem evento)'
             for msg in ex.feed(bytes(data).decode('latin-1', 'replace')):
                 if is_game_event(msg):
                     _diag['game'] += 1
@@ -267,8 +278,17 @@ def run_live(bb_chips, on_state=None, seconds=0, process='SupremaPoker.exe', on_
                     _diag[_k] = 0
                 _last_diag = time.time()
     finally:
-        # unload ANTES do detach: reverte os hooks com a conexão viva -> sem crash.
+        # QUIESCE -> drain -> unload ANTES do detach. O KeyboardInterrupt da parada chega na MAIN thread
+        # (este loop), mas o onLeave do hook roda na thread do Frida e pode estar EM VOO lendo o buffer
+        # do SSL_read. Reverter o trampoline nesse instante crasha o cliente 32-bit ("fatal error ao
+        # fechar"). Então: (1) posta 'quiesce' -> os hooks viram no-op; (2) espera um drain curto p/ os
+        # handlers em voo terminarem; (3) unload (reverte sem chamada ativa); (4) detach com a conexão viva.
         if script is not None:
+            try:
+                script.post({'type': 'quiesce'})   # sinaliza o JS p/ parar de tocar o buffer do SSL
+                time.sleep(0.06)                    # drain: deixa handlers em voo terminarem antes do unload
+            except Exception:
+                pass
             try: script.unload()
             except Exception: pass
         if session is not None:

@@ -92,5 +92,40 @@ class Aggregator(unittest.TestCase):
         self.assertEqual(S.load_rows(os.path.join('nao', 'existe.jsonl')), [])
 
 
+class RoomSegmentacao(unittest.TestCase):
+    """MULTIPLATAFORMA: volume (n) + lucro por SALA e no AGREGADO (prioridade do Eduardo)."""
+    ROWS = [
+        dict(event='tournament_end', room='Suprema', ts='2026-11-26T10:00:00', date='2026-11-26',
+             buyin=10, prize=30, result='itm'),
+        dict(event='tournament_end', room='Suprema', ts='2026-11-26T11:00:00', date='2026-11-26',
+             buyin=10, prize=0, result='busted'),
+        dict(event='tournament_end', room='PPPoker', ts='2026-11-26T12:00:00', date='2026-11-26',
+             buyin=20, prize=50, result='itm'),
+    ]
+
+    def test_agregado_soma_todas_as_salas(self):
+        s = S.summarize(self.ROWS)
+        self.assertEqual(s.n, 3)                       # VOLUME agregado
+        self.assertEqual(s.profit, 40.0)               # LUCRO acumulado agregado (20+(-10)+30)
+
+    def test_filtro_por_sala(self):
+        self.assertEqual(S.summarize(self.ROWS, room='Suprema').n, 2)
+        self.assertEqual(S.summarize(self.ROWS, room='PPPoker').profit, 30.0)
+
+    def test_rooms_e_summarize_by_room(self):
+        self.assertEqual(S.rooms(self.ROWS), ['Suprema', 'PPPoker'])
+        by = S.summarize_by_room(self.ROWS)
+        self.assertEqual(by['Suprema'].n, 2)
+        self.assertEqual(by['PPPoker'].n, 1)
+        self.assertEqual(by['Suprema'].profit, 10.0)
+
+    def test_cumulative_por_sala_e_agregado(self):
+        self.assertEqual(S.cumulative_profit(self.ROWS)[-1][1], 40.0)       # agregado
+        self.assertEqual(S.cumulative_profit(self.ROWS, room='PPPoker'), [('2026-11-26T12:00:00', 30.0)])
+
+    def test_today_por_sala(self):
+        self.assertEqual(S.summarize_today(self.ROWS, today='2026-11-26', room='PPPoker').n, 1)
+
+
 if __name__ == '__main__':
     unittest.main()

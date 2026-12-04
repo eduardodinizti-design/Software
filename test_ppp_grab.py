@@ -437,5 +437,140 @@ class GrabPrimary(unittest.TestCase):
         self.assertIsNone(grab())
 
 
+class GrabWindow(unittest.TestCase):
+    """grab ANCORADO NA JANELA (fix multiplataforma): carimba o window_rect REAL (NÃO identidade) ->
+    rect_frame_to_screen leva o clique pro monitor certo em qualquer posição/escala."""
+    WR = (-1280, 0, 2560, 1440)      # janela num monitor à ESQUERDA do principal (x negativo)
+
+    def _grab(self, frame=None, *, rect='DEFAULT', detect_boxes=()):
+        fr = frame if frame is not None else _screen_frame(felt=(300, 200, 900, 800))
+        wr = self.WR if rect == 'DEFAULT' else rect
+        return G.make_grab_window(
+            hwnd=1, capture=lambda r: fr,
+            detect=lambda rgb, max_tables=6: list(detect_boxes),
+            discover_rect=lambda h: wr, log=lambda *a, **k: None)
+
+    def test_carimba_window_rect_real_nao_identidade(self):
+        v = self._grab()()
+        self.assertIsNotNone(v)
+        self.assertEqual(v['window_rect'], self.WR)          # REAL, não (0,0,...)
+        self.assertEqual(v['full_size'], (2560, 1440))
+        self.assertLessEqual(abs(v['origin'][0] - 300), 40)  # achou o feltro na janela
+
+    def test_clique_cai_no_monitor_certo(self):
+        from screen_coords import rect_frame_to_screen
+        v = self._grab()()
+        ox, oy = v['origin']
+        box = (ox + 50, oy + 10, 120, 60)                    # um "botão" qualquer no frame
+        sx, sy, _, _ = rect_frame_to_screen(box, window_rect=v['window_rect'], frame_size=v['full_size'])
+        # ratio janela/frame = 1 -> tela = window_x + offset. CAI no monitor à ESQUERDA (x negativo),
+        # não em (0,0) como fazia a via de identidade do make_grab_primary.
+        self.assertEqual((int(sx), int(sy)), (-1280 + ox + 50, oy + 10))
+        self.assertLess(int(sx), 0)
+
+    def test_dpi_scale_mapeia_por_razao(self):
+        # janela LÓGICA 1280x720, frame FÍSICO 2560x1440 (DPI 2x): rect_frame_to_screen divide por 2.
+        # Prova que NÃO é identidade e que a razão janela/frame corrige a escala (igual à Suprema).
+        from screen_coords import rect_frame_to_screen
+        v = self._grab(rect=(0, 0, 1280, 720))()
+        self.assertEqual(v['window_rect'], (0, 0, 1280, 720))
+        self.assertEqual(v['full_size'], (2560, 1440))
+        sx, sy, sw, sh = rect_frame_to_screen((400, 200, 120, 60),
+                                              window_rect=v['window_rect'], frame_size=v['full_size'])
+        self.assertEqual((int(sx), int(sy), int(sw), int(sh)), (200, 100, 60, 30))   # tudo /2
+
+    def test_sem_rect_abstem(self):
+        self.assertIsNone(self._grab(rect=None)())
+
+    def test_sem_mesa_abstem(self):
+        preta = np.zeros((1440, 2560, 3), np.uint8)
+        self.assertIsNone(self._grab(frame=preta)())
+
+    def test_oclusao_verde_abstem(self):
+        self.assertIsNone(self._grab(frame=_green_frame(2560, 1440))())
+
+
+class GrabWindowProj(unittest.TestCase):
+    """MULTI-MESA por PROJEÇÃO ancorada na janela: recorta cada roomid DIRETO (robusto a mesas coladas),
+    expande só pra baixo (barra de botões, sem invadir a vizinha), carimba o window_rect REAL."""
+    RENDER = [5760.0, 2160.0]
+    # 2 mesas ADJACENTES (o caso que funde num blob só): projetam p/ ~x1751 e ~x2259 num frame 3840x1440
+    TILES = {'14802382': [2626, 741, 3377, 2077], '14802482': [3388, 747, 4139, 2083]}
+    WR = (-1280, 0, 3840, 1440)
+
+    def _grab(self, frame=None, tiles=None, render='DEFAULT', rect='DEFAULT'):
+        fr = frame if frame is not None else _frame(3840, 1440)      # azul -> felt_check passa
+        rd = self.RENDER if render == 'DEFAULT' else render
+        tl = self.TILES if tiles is None else tiles
+        wr = self.WR if rect == 'DEFAULT' else rect
+        return G.make_grab_window_proj(
+            hwnd=1, tiles_source=lambda: (rd, tl), capture=lambda r: fr,
+            discover_rect=lambda h: wr, log=lambda *a, **k: None)
+
+    def test_recorta_roomids_distintos_e_carimba_rect_real(self):
+        grab = self._grab()
+        v1, v2 = grab('14802382'), grab('14802482')
+        self.assertIsNotNone(v1); self.assertIsNotNone(v2)
+        self.assertNotEqual(v1['box'], v2['box'])
+        self.assertLess(v1['origin'][0], v2['origin'][0])            # esquerda != direita
+        self.assertEqual(v1['window_rect'], self.WR)                 # rect REAL (não identidade)
+
+    def test_default_recorte_igual_projecao_crua(self):
+        # pad_bottom=0 (CALIBRADO 26/11): o rect do readTilesScreen já inclui a barra de botões no fundo
+        v = self._grab()('14802382')
+        px, py, pw, ph = G.unity_rect_to_frame(self.TILES['14802382'], self.RENDER, (3840, 1440))
+        self.assertEqual(v['box'], (px, py, pw, ph))                 # recorte == projeção crua
+        self.assertEqual(v['origin'], (px, py))
+
+    def test_pad_bottom_explicito_expande_sem_pad_lateral(self):
+        grab = G.make_grab_window_proj(
+            hwnd=1, tiles_source=lambda: (self.RENDER, self.TILES), capture=lambda r: _frame(3840, 1440),
+            discover_rect=lambda h: self.WR, pad_bottom=0.3, log=lambda *a, **k: None)
+        v = grab('14802382')
+        px, py, pw, ph = G.unity_rect_to_frame(self.TILES['14802382'], self.RENDER, (3840, 1440))
+        self.assertGreater(v['box'][3], ph)                          # cresceu pra baixo
+        self.assertEqual(v['box'][2], pw)                            # largura = projeção (não invade vizinha)
+
+    def test_roomid_desconhecido_abstem(self):
+        self.assertIsNone(self._grab()('999'))
+
+    def test_sem_tiles_abstem(self):
+        self.assertIsNone(self._grab(tiles={})('14802382'))
+
+    def test_oclusao_verde_abstem(self):
+        self.assertIsNone(self._grab(frame=_green_frame(3840, 1440))('14802382'))
+
+    def test_sem_rect_abstem(self):
+        self.assertIsNone(self._grab(rect=None)('14802382'))
+
+
+class GrabWindowAuto(unittest.TestCase):
+    WR = (-1280, 0, 2560, 1440)
+
+    def test_uma_mesa_usa_single(self):
+        grab = G.make_grab_window_auto(
+            hwnd=1, tiles_source=lambda: ([5760, 2160], {'A': [1000, 200, 2000, 1800]}),   # 1 roomid
+            capture=lambda r: _screen_frame(felt=(300, 200, 900, 800)),
+            discover_rect=lambda h: self.WR, log=lambda *a, **k: None)
+        v = grab('A')
+        self.assertIsNotNone(v)
+        self.assertEqual(v['window_rect'], self.WR)
+
+    def test_duas_mesas_usa_multi_binding(self):
+        grab = G.make_grab_window_auto(
+            hwnd=1,
+            tiles_source=lambda: ([5760, 2160], {'A': [1000, 200, 2000, 1800], 'B': [3200, 200, 4200, 1800]}),
+            capture=lambda r: _screen_frame_2(), discover_rect=lambda h: self.WR, log=lambda *a, **k: None)
+        va, vb = grab('A'), grab('B')
+        self.assertIsNotNone(va); self.assertIsNotNone(vb)
+        self.assertLess(va['origin'][0], vb['origin'][0])    # bindou por ordem (A esq, B dir)
+
+    def test_sem_tiles_source_sempre_single(self):
+        grab = G.make_grab_window_auto(
+            hwnd=1, tiles_source=None, capture=lambda r: _screen_frame(felt=(300, 200, 900, 800)),
+            discover_rect=lambda h: self.WR, log=lambda *a, **k: None)
+        self.assertIsNotNone(grab('qualquer'))
+
+
 if __name__ == '__main__':
     unittest.main()

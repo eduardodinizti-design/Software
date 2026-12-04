@@ -64,7 +64,7 @@ from grade_reader import find_buyin_badges
 from table_reading.tournament_end import detect_tournament_end
 from table_reading.tournament import read_tournament
 from table_reading.busted_table import detect_busted, BustedConfirmer
-from tournament_metrics import record_tournament_end
+from tournament_metrics import record_tournament_end, parse_ranking
 import field_live
 import protobuf_state
 import table_binding
@@ -288,8 +288,31 @@ def _tour_extra(track, tr=None):
     reached_ft = isinstance(t.get('min_left'), int) and t['min_left'] <= 9
     return name, buyin, dict(reached_ft=reached_ft, itm_live=bool(t.get('itm')),
                              min_left=t.get('min_left'))
+
+
+def _rank_info_from(track, tr=None, ranking=None):
+    """Monta um mtt_rank.MttRankInfo com a MESMA percepção que o operador já tem do
+    torneio (OCR 'Lugares pagos'/'Minha posição' do read_tournament -> `tr`, o rastreio
+    por mesa -> `track`, e o 'Ranking N/M' do pop-up de fim -> `ranking`), p/ o
+    record_tournament_end derivar placed/field/places_paid REAIS via
+    fields_from_rank_info. Isso liga o `places_paid` (= 'Lugares pagos') que o caminho
+    LEGADO não passava -> ITM exato + ROI consistente. O PRÊMIO fica 0: o caminho
+    OCR/legado NÃO lê o valor do prêmio (só o MttMyRankInfoBRC do emitter o traz), então
+    record grava prize=None (NÃO inventa). Devolve None quando nada foi percebido
+    (preserva o comportamento atual: campos null)."""
+    from mtt_rank import MttRankInfo
+    t = dict(track or {})
+    placed, field = parse_ranking(ranking)
+    rank = (tr.get('hero_rank') if tr else None) or placed
+    alive = (tr.get('players_left') if tr else None) or t.get('min_left')
+    paid = t.get('paid') or (tr.get('paid') if tr else None)
+    if not any((rank, field, alive, paid)):
+        return None
+    return MttRankInfo.from_fields(
+        rank=rank or 0, total_player_num=field or 0,
+        alive_player_num=alive or 0, itm_player_num=paid or 0)
 from latency_metrics import LatencyMetrics
-from shadow_mode import ShadowMonitor
+from shadow_mode import ShadowMonitor, monitor_enabled
 from operator_robustness import BoundedKeySet, CaptureWatch, raise_outcome, reconcile_targets
 from anticipation import AnticipationStore, available_actions, TurnEpochTracker
 from hero_card_memory import HeroCardMemory
@@ -403,6 +426,31 @@ def _board_sig(board):
     rua + nº de cartas do board (robusto a leitura parcial)."""
     board = board or {}
     return (board.get('street'), len(board.get('cards') or []))
+
+
+def _postflop_bet_route(adv, board):
+    """A decisão de sizing deve ir ao EXECUTOR DE FRAÇÃO de pote (apostar pós-flop)?
+
+    PRESERVA o comportamento antigo: `phase=='postflop'` -> sempre True (igual a antes).
+    ADICIONA a rota que faltava (causa do act=None / "bet que não saía"): um BET/RAISE
+    pós-flop cujo advisor NÃO marcou phase='postflop' caía no sequenciador ×BB, onde o
+    target_multiplier vinha None -> "abstém" -> a aposta SUMIA. Aqui o pós-flop é detectado
+    pelo BOARD (>=3 cartas), então a aposta vai ao painel de fração mesmo sem a tag.
+    SHOVE NÃO entra (segue o caminho do slider all-in via _SHOVE_TARGET_MULT); pré-flop
+    (board vazio) nunca entra. PURO/TESTÁVEL."""
+    adv = adv or {}
+    if adv.get('phase') == 'postflop':
+        return True                                   # comportamento original, intacto
+    rec = str(adv.get('recommended') or '').lower()
+    if rec not in ('bet', 'raise'):                   # só aposta/aumento de fração (shove fora)
+        return False
+    if isinstance(board, dict):
+        cards = board.get('cards') or []
+    elif isinstance(board, (list, tuple)):
+        cards = board
+    else:
+        cards = []
+    return len(cards) >= 3                             # flop/turn/river = pós-flop
 
 
 def _is_premium(cards):
@@ -701,9 +749,15 @@ def main(argv=None):
                   % (rec.get('hero_cards'), rec.get('position'), rec.get('spot'),
                      rec.get('gto_recommended'), rec.get('bot_action'), rec.get('authority')),
                   flush=True)
-    shadow = ShadowMonitor(sink=_shadow_sink)
+    # ARMADO POR PADRÃO (instrumentação em TODA sessão): só NÃO grava se o kill-switch
+    # NVT_SHADOW estiver desligado explicitamente (ver shadow_mode.monitor_enabled).
+    shadow = ShadowMonitor(sink=_shadow_sink) if monitor_enabled() else None
+    print('[SHADOW] registro %s (logs/shadow/decisoes.jsonl) — kill-switch NVT_SHADOW'
+          % ('ATIVO' if shadow is not None else 'DESLIGADO'), flush=True)
 
     def _emit_shadow(result, adv, action, out=None):
+        if shadow is None:
+            return
         ts = result.get('table_state') or {}
         _, health = shadow.observe(
             frame=n, table=tkey_local, hero_cards=result.get('hero_cards'),
@@ -813,7 +867,8 @@ def main(argv=None):
                         ranking=te.get('ranking'), result='busted', mode=args.mode,
                         tournament=_nm, buyin=_bi, extra=_ex,
                         action='closed_via_sair' if close_armed else 'detected_dry_run',
-                        closed=closed, table_key=tk)
+                        closed=closed, table_key=tk,
+                        rank_info=_rank_info_from(tour_track.get(tk), ranking=te.get('ranking')))
                     tourneys_closed.add((hwnd, tk))
                     print('[%03d] >>> TORNEIO ENCERRADO (ranking %s) -> %s | metrica registrada'
                           % (n, te.get('ranking'),
@@ -863,7 +918,8 @@ def main(argv=None):
                                 ranking='%s/%s' % (tr.get('hero_rank'), tr.get('players_left')),
                                 result='busted', mode=args.mode, tournament=_nm, buyin=_bi, extra=_ex,
                                 action='closed_via_x' if close_armed else 'detected_dry_run',
-                                closed=closed, table_key=tkey_local)
+                                closed=closed, table_key=tkey_local,
+                                rank_info=_rank_info_from(tour_track.get(tkey_local), tr))
                             busted_confirmer.mark_done(tkey)
                             tourneys_closed.add((hwnd, tkey_local))
                             print('[%03d] >>> MESA BUSTADA em observador (pos %s/%s) -> %s'
@@ -1081,8 +1137,8 @@ def main(argv=None):
                 # RAISE = fluxo multi-etapa (sequenciador). Só executa ARMADO (em
                 # dry-run os cliques não abrem o painel de verdade).
                 if (br['status'] == 'EXPERIMENTAL_BUTTON_ROW' and adv.get('status') == 'ADVICE'
-                        and is_raise and adv.get('phase') == 'postflop'
-                        and (tkey, hid) not in raise_done):
+                        and is_raise and (tkey, hid) not in raise_done
+                        and _postflop_bet_route(adv, result.get('board'))):
                     # APOSTA PÓS-FLOP (Eduardo 19/11): painel de FRAÇÃO de pote, não ×BB.
                     # Executor dedicado clica o preset da fração (1/3,1/2,2/3,allin) +
                     # confirmar. Antes caía no sequenciador ×BB -> preset não casava -> não
@@ -1098,7 +1154,7 @@ def main(argv=None):
                             engine, hwnd, _bk, adapter=adapter, control=control,
                             discover_rect=lambda h=hwnd: _discover_rect(h))
                         _extra = (' labels=%s' % res.get('labels')) if res.get('state') in (
-                            'NO_FRACTION_PRESET', 'NO_PANEL') else ''
+                            'NO_FRACTION_BUTTON', 'NO_BET_PANEL') else ''
                         print('[%03d] >>> POS-FLOP BET %s -> %s preset=%s%s' % (
                             n, _bk, res.get('state'), res.get('preset'), _extra), flush=True)
                         if res.get('state') in ('DONE', 'PARTIAL'):

@@ -89,5 +89,120 @@ def test_isoworthy_classe_sb_vs_limpers_nunca_passivo(mode, stage, stk, hlabel):
         % (hlabel, stk, mode, stage, rec, (r.get('caveats') if isinstance(r, dict) else None)))
 
 
+# ---------------------------------------------------------------------------
+# REGRESSÃO (Eduardo 27/11): "agressivo != spew". SB open e SB/BB vs limper só agridem com
+# VALOR real + bloqueador premium; lixo offsuit (Q3o/Q2o/K2o/J4o/63o/A7o) NUNCA vira raise/
+# all_in no regime DEEP (>=20bb). O Nash CURTO (<20bb) fica INTACTO (push/fold largo correto).
+_OFF = {'A': 'Ad', 'K': 'Kd', 'Q': 'Qd', 'J': 'Jd', 'T': 'Td', '9': '9d', '8': '8d', '7': '7d',
+        '6': '6d', '5': '5d', '4': '4d', '3': '3d', '2': '2d'}
+_OFF2 = {k: v[0] + 'c' for k, v in _OFF.items()}
+
+
+def _cards(label):
+    """'Q3o'/'A5s'/'99'/'AQo' -> par de cartas (offsuit=cores distintas, suited=mesma cor)."""
+    a, b = label[0], label[1]
+    if len(label) == 2:                       # par
+        return [_OFF[a], _OFF2[b]]
+    if label[2] == 's':
+        return [a + 'd', b + 'd']
+    return [_OFF[a], _OFF2[b]]
+
+
+def _bb_vs_sb_limp(stk):
+    """BB enfrentando o complete (~1bb) do SB — batalha de blinds."""
+    return dict(positions={'hero': 'BB', 'sb': 'SB'},
+                seats={'hero': {'stack_bb': stk, 'occupied': True},
+                       'sb': {'stack_bb': stk, 'occupied': True}},
+                bets=[{'seat': 'sb', 'bet_bb': 1.0}], pot={'pot_bb': 2.0},
+                to_call={'to_call_bb': 0.0}, dealer={'seat': None})
+
+
+LIXO_OFFSUIT = ['Q3o', 'Q2o', 'K2o', 'J4o', 'T5o', '63o']
+VALOR_ISO = ['A5s', 'KQs', '99', 'AQo']
+
+
+@pytest.mark.parametrize("hlabel", LIXO_OFFSUIT)
+def test_sb_deep_vs_limp_lixo_nao_agride(hlabel):
+    # SB 40bb (DEEP) vs CO-limp: lixo offsuit NÃO isola nem shova (fold ou limp-behind).
+    adv = _adv()
+    rec, r = _rec(adv, 'SB', 40, _cards(hlabel), ['CO'], 'chip_ev')
+    assert rec not in ('raise', 'all_in'), (
+        "%s SB 40bb vs CO-limp virou AGRESSÃO (%s) — spew. caveats=%s"
+        % (hlabel, rec, r.get('caveats') if isinstance(r, dict) else None))
+
+
+@pytest.mark.parametrize("hlabel", VALOR_ISO)
+def test_sb_deep_vs_limp_valor_isola(hlabel):
+    # VALOR real continua isolando no deep (não regrediu p/ passivo/fold).
+    adv = _adv()
+    rec, r = _rec(adv, 'SB', 40, _cards(hlabel), ['CO'], 'chip_ev')
+    assert rec == 'raise', (
+        "%s SB 40bb vs CO-limp deveria ISOLAR (raise), veio %s. caveats=%s"
+        % (hlabel, rec, r.get('caveats') if isinstance(r, dict) else None))
+
+
+@pytest.mark.parametrize("hlabel", ['Q2o', '63o', 'A7o'])
+def test_bb_deep_vs_sb_limp_lixo_checa(hlabel):
+    # BB 40bb (DEEP) vs SB-limp: lixo offsuit CHECA de graça (nunca raise/all_in).
+    # Era o nó vs_limp deep devolvendo raise/all_in com lixo (Q2o all-in, 63o/A7o raise).
+    adv = _adv()
+    r = adv.advise_from_reading(_bb_vs_sb_limp(40), _cards(hlabel), mode='chip_ev', stage='mid')
+    rec = r.get('recommended') if isinstance(r, dict) else None
+    assert rec == 'check', (
+        "%s BB 40bb vs SB-limp deveria CHECAR, veio %s. caveats=%s"
+        % (hlabel, rec, r.get('caveats') if isinstance(r, dict) else None))
+
+
+@pytest.mark.parametrize("hlabel", ['KQs', '99', 'AQo'])
+def test_bb_deep_vs_sb_limp_valor_isola(hlabel):
+    # VALOR real (iso-worthy) segue isolando no blind war deep.
+    adv = _adv()
+    r = adv.advise_from_reading(_bb_vs_sb_limp(40), _cards(hlabel), mode='chip_ev', stage='mid')
+    rec = r.get('recommended') if isinstance(r, dict) else None
+    assert rec == 'raise', (
+        "%s BB 40bb vs SB-limp deveria ISOLAR (raise), veio %s. caveats=%s"
+        % (hlabel, rec, r.get('caveats') if isinstance(r, dict) else None))
+
+
+def test_nash_curto_shove_largo_intacto():
+    # PROTEÇÃO DO NASH: <20bb o push/fold largo NÃO foi tocado (Q2o BB 12bb vs SB-limp
+    # continua all_in; AQo continua agressão). As mudanças deep não rebaixam o curto.
+    adv = _adv()
+    r = adv.advise_from_reading(_bb_vs_sb_limp(12), _cards('Q2o'), mode='chip_ev', stage='mid')
+    assert r.get('recommended') == 'all_in', (
+        "Q2o BB 12bb vs SB-limp (Nash curto) deveria shovar, veio %s" % r.get('recommended'))
+    r2 = adv.advise_from_reading(_bb_vs_sb_limp(12), _cards('AQo'), mode='chip_ev', stage='mid')
+    assert r2.get('recommended') in ('all_in', 'raise'), (
+        "AQo BB 12bb vs SB-limp deveria agredir, veio %s" % r2.get('recommended'))
+
+
+def test_steal_exploit_nao_dispara_sobre_limper():
+    # GUARDA DE LIMPER (B): roubar SOBRE um limper é contradição. BTN 40bb com SB/BB nits:
+    # sem limper T7o/Q7o viram STEAL (exploit); COM um CO-limp o exploit NÃO entra.
+    adv = _adv()
+    NIT = {'vpip': 9, 'pfr': 7, 'threebet': 3, 'fold3bet': 40, 'cbet': 40, 'foldcbet': 60}
+
+    def mk(limp):
+        pos = {'hero': 'BTN', 'sb': 'SB', 'bb': 'BB'}
+        seats = {k: {'stack_bb': 40, 'occupied': True} for k in ('hero', 'sb', 'bb')}
+        bets = [{'seat': 'sb', 'bet_bb': 0.5}, {'seat': 'bb', 'bet_bb': 1.0}]
+        if limp:
+            pos['co'] = 'CO'
+            seats['co'] = {'stack_bb': 40, 'occupied': True}
+            bets.append({'seat': 'co', 'bet_bb': 1.0})
+        return dict(positions=pos, seats=seats, bets=bets,
+                    hud={s: {'confidence': 'high', 'stats': NIT} for s in ('sb', 'bb')},
+                    pot={'pot_bb': 1.5}, to_call={'to_call_bb': 0.0}, dealer={'seat': None})
+
+    for cards in (['Td', '7c'], ['Qd', '7c']):
+        r0 = adv.advise_from_reading(mk(False), cards, mode='chip_ev', stage='mid')
+        r1 = adv.advise_from_reading(mk(True), cards, mode='chip_ev', stage='mid')
+        s0 = [c for c in (r0.get('caveats') or []) if 'STEAL' in c]
+        s1 = [c for c in (r1.get('caveats') or []) if 'STEAL' in c]
+        assert s0, "pré-condição: sem limper o steal-exploit deveria disparar (%s) caveats=%s" % (
+            cards, r0.get('caveats'))
+        assert not s1, "%s: steal-exploit disparou SOBRE limper (%s)" % (cards, s1)
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))

@@ -160,5 +160,59 @@ class CapturaRealTests(unittest.TestCase):
             self.assertIsNotNone(h["blinds"]["bb_chips"])
 
 
+def _obs_entry(board=None, pot=0, bets=None):
+    """Entry SEM o herói (mesa observada): só vilões, sem cartas face-up (não aprende hero)."""
+    bets = bets or {}
+    players = [_player(0, 111, stack=9000, bet=bets.get(111, 0), act=1, hascard=1, cards=[]),
+               _player(1, 222, stack=8000, bet=bets.get(222, 0), act=1, hascard=1, cards=[])]
+    return dict(ts=1.0, room="SMALL PKO", players=players,
+                table=dict(dealer=0, sbseat=0, bbseat=1, sb=100, board=board or [],
+                           stage=1, tocall=0, pot=pot))
+
+
+class ObservedVillainHandsTests(unittest.TestCase):
+    """Fase 1 (Eduardo 30/11): opt-in. Mão em que o herói NÃO está -> reconstrói p/ stats de vilão
+    num STORE SEPARADO, sem poluir o banco do herói. Default OFF = legado."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.obs = []
+        self.hero = []
+        _outer = self
+
+        class _W:
+            def commit(self, rec):
+                _outer.obs.append(rec)
+
+        class _HW:
+            def commit(self, rec):
+                _outer.hero.append(rec)
+
+        self.rec = H.HandRecorder(out_dir=self.tmp, clock=_Clock(),
+                                  observe_villains=True, observed_writer=_W(), writer=_HW())
+
+    def test_mao_observada_vai_pro_store_separado(self):
+        rid = "700"
+        flop = _cards("Ah", "7d", "2c")
+        self.rec.observe({rid: _obs_entry(pot=300, bets={111: 100, 222: 200})})   # preflop vilões apostam
+        self.rec.observe({rid: _obs_entry(board=flop, pot=800, bets={111: 300})})  # flop
+        self.rec.observe({rid: _obs_entry(board=flop + _cards("Qs"), pot=1600)})   # turn
+        self.rec.observe({rid: _obs_entry(pot=0)})                                 # board resetou -> fecha
+        self.assertEqual(len(self.obs), 1)                     # 1 mão observada gravada
+        rec = self.obs[0]
+        self.assertTrue(rec.get("observed"))
+        self.assertIsNone(rec["hero"]["uid"])                  # sem herói
+        self.assertTrue(any(not a["is_hero"] for a in rec["actions"]))  # ações de VILÃO capturadas
+        self.assertEqual(self.hero, [])                        # NADA no banco do herói
+
+    def test_default_off_nao_captura_observada(self):
+        rec2 = H.HandRecorder(out_dir=self.tmp, clock=_Clock())   # observe_villains default False
+        rid = "701"
+        flop = _cards("Ah", "7d", "2c")
+        rec2.observe({rid: _obs_entry(board=flop, pot=800, bets={111: 300})})
+        rec2.observe({rid: _obs_entry(pot=0)})
+        self.assertEqual(rec2.flush(), [])                     # nada capturado (legado intacto)
+
+
 if __name__ == "__main__":
     unittest.main()

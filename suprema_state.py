@@ -20,6 +20,7 @@ from __future__ import annotations
 from protobuf_state import assign_positions, _CORE
 
 ROLE_SB, ROLE_BB = 82, 93        # roles do stream na POSTAGEM (ancoram o cross-check de posição)
+ROLE_FOLD = 40                   # role do stream quando o jogador FOLDOU a mão (confirmado por transição no dump cru 03/12)
 
 
 def _positions_from_blinds(ids, sb_seat, bb_seat):
@@ -147,6 +148,8 @@ class SupremaTable:
         self.state = None
         self.hero_seat = None
         self.prompt = {'actions': set(), 'call_amount': None, 'raise_range': None}
+        self.hero_turn_active = False     # True SÓ na vez do herói (prompt real liga; countdown de vilão desliga)
+        self._turn_seat = None            # último countdown.seat visto (assento no relógio) — diagnóstico
         self.mtt = {}                     # contexto do torneio lido do game_info (p/ ICM + bounty)
         self.mtt_bb = None                # BB EXATO do game_info.blinds (autoridade sobre role-derive)
         self._street_bet = {}             # por RUA pós-flop (3/4/5): max chips_round visto = detecta check-check (villain_line)
@@ -155,8 +158,11 @@ class SupremaTable:
         """Nova mão: zera cartas/board/pot/prompt (mantém bb, hero_uid e os stacks)."""
         for p in self.players.values():
             p['cards'] = []
+            p['role'] = 0        # zera o FOLD da mão anterior (role==40) p/ não vazar p/ a nova mão (active_seats)
         self.board, self.pot_chips, self.state, self.hero_seat = [], None, None, None
         self.prompt = {'actions': set(), 'call_amount': None, 'raise_range': None}
+        self.hero_turn_active = False     # nova mão: ninguém na vez até o 1º prompt real
+        self._turn_seat = None
         self._hand_seats = set()          # nova mão: reconta os assentos distribuídos
         # INICIATIVA: quem fez o último RAISE pré-flop = agressor pré-flop. Dá a iniciativa ao
         # pós-flop (destrava c-bet-range/barril/ataque-scare, que são gated em aggressor='hero').
@@ -198,9 +204,36 @@ class SupremaTable:
                 self._seats(data['game_seat'])
         if ev == 'prompt' and isinstance(data.get('gamer_prompt'), dict):
             self.prompt = parse_prompt(data['gamer_prompt'])
+        # TURN-GATE (bug 29/11 ao vivo, 2 contas): o `prompt` do herói ficava STALE. O servidor NEM
+        # SEMPRE manda o prompt-vazio de limpeza, então legal_actions() seguia CHEIO por dezenas de
+        # `moveturn` de vilão (replay do dump: até 22 eventos seguidos) -> o agente re-decidia/re-clicava
+        # FORA DA VEZ do herói, caindo no CHAT (canto inf. esq., onde não há botão de ação). Sinal
+        # AUTORITATIVO = `countdown.seat` (o assento no relógio). Regra: um `prompt` com ações REAIS liga
+        # a vez (o servidor só manda as ações legais ao PEDIR a ação do herói); um `countdown.seat` de
+        # assento VÁLIDO != herói (relógio num vilão) desliga. countdown.seat == -1 (sem relógio) é
+        # ambíguo -> NÃO mexe. Ver legal_actions() e [[nvt-click-so-na-vez-henrique]].
+        cd = data.get('countdown')
+        cd_seat = cd.get('seat') if isinstance(cd, dict) else None
+        if isinstance(cd_seat, int):
+            self._turn_seat = cd_seat
+        if ev == 'prompt' and self.prompt.get('actions'):
+            # LEI INVIOLÁVEL (Eduardo): CLICA SÓ NA VEZ REAL do herói. Um `prompt` com ações NÃO prova a
+            # vez — a Suprema oferece PRÉ-AÇÃO (deixar Fold/Pagar marcado) ANTES da vez, enquanto o relógio
+            # ainda está num VILÃO. Ligar a vez em QUALQUER prompt deixava o agente DECIDIR+CLICAR cedo
+            # (replay dos dumps: 5 ativações com o relógio num vilão). Agora só liga se o sinal AUTORITATIVO
+            # (_turn_seat = countdown.seat) NÃO aponta p/ um vilão: None/-1 (sem relógio/ambíguo — no dump
+            # TODO prompt REAL do herói vem com _turn_seat em {hero,-1}, nunca num vilão, logo não congela)
+            # ou já no herói. Relógio num vilão = prompt de pré-ação -> NÃO liga. Ver nvt-click-so-na-vez-henrique.
+            _ts = self._turn_seat
+            if _ts is None or _ts < 0 or (self.hero_seat is not None and _ts == self.hero_seat):
+                self.hero_turn_active = True
+        if (isinstance(cd_seat, int) and cd_seat >= 0 and self.hero_seat is not None):
+            self.hero_turn_active = (cd_seat == self.hero_seat)
         if ev in ('gameover', 'handover', 'gameResult', 'settle'):
             self.board, self.pot_chips, self.state = [], None, None
             self.prompt = {'actions': set(), 'call_amount': None, 'raise_range': None}
+            self.hero_turn_active = False
+            self._turn_seat = None
 
     def _kodata(self, kd):
         """Eventos de KO: `reward` = metade da CABEÇA da vítima (cash ganho). A menor reward vista
@@ -356,10 +389,34 @@ class SupremaTable:
         return None
 
     def active_seats(self):
-        return [s for s, p in self.players.items() if not p.get('sitout')]
+        # ATIVOS = sentados, NÃO sit-out e que NÃO FOLDARAM a mão (role != 40). Sem o filtro de
+        # fold, TODO spot pós-flop contava todos os sentados -> virava multiway N-way -> o motor
+        # (postflop_advisor) BLOQUEAVA c-bet/semi-blefe (>2 opp) + penalidade de equity enorme ->
+        # check/fold (só ~3% de agressão pós-flop ao vivo; cérebro certo, INPUT mentiroso).
+        # role==40=FOLDOU confirmado por transição no dump cru (replay_suprema_raw).
+        # Ver [[nvt-posflop-multiway-active-seats-0312]].
+        return [s for s, p in self.players.items()
+                if not p.get('sitout') and p.get('role') != ROLE_FOLD]
+
+    def seat_to_id(self):
+        """{seat_key: uid} no MESMO esquema de chaves de to_table_state ('hero' p/ o hero, 'seatN'
+        p/ os vilões) — p/ a ponte uid->exploit_db do villain_stats SHADOW (P1(b)). {} se nenhum uid.
+        OBS: o uid da Suprema pode viver num ESPAÇO DE ID diferente do da DB (construída do PPPoker);
+        a cobertura logada é exatamente o que diz se os uid batem — Eduardo valida ao vivo."""
+        out = {}
+        for seat, p in self.players.items():
+            uid = p.get('uid')
+            if uid is None:
+                continue
+            out['hero' if seat == self.hero_seat else 'seat%s' % seat] = uid
+        return out
 
     def legal_actions(self):
-        """Ações legais do herói na vez atual (p/ a EXECUÇÃO/Fase 2). Vazio = não é a vez."""
+        """Ações legais do herói na vez atual (p/ a EXECUÇÃO/Fase 2). Vazio = não é a vez.
+        GATED por hero_turn_active (prompt real liga; countdown.seat de vilão desliga): sem isto o
+        prompt STALE fazia o agente agir FORA DA VEZ (clique no chat). Ver feed_json (bug 29/11)."""
+        if not self.hero_turn_active:
+            return set()
         return set(self.prompt.get('actions') or set())
 
     def to_table_state(self):
@@ -423,8 +480,16 @@ class SupremaTable:
         n = len(self.board)
         street = ('RIVER' if n >= 5 else 'TURN' if n == 4 else 'FLOP' if n == 3 else 'PREFLOP')
         # to_call: prioriza o valor EXATO do prompt (a vez do herói); senão deriva das apostas.
+        # RECONCILIAÇÃO 02/12 (achado nº3): quando o servidor OFERECE check e NÃO oferece call, não há
+        # NADA a pagar -> to_call=0, ignorando a derivação max_bet-hero_bet (STALE entre ruas: dava 3.75
+        # num spot de check grátis -> cérebro planejava check mas o log/gate commit_authority via 3.75,
+        # desincronizado). Mesma autoridade do _checking_is_free (prompt manda). Só mexe no caso check-
+        # sem-call; o estado-velho 'check E call juntos' cai no ramo normal (não tocado) e segue blindado.
+        _pacts = self.prompt.get('actions') or set()
         if isinstance(self.prompt.get('call_amount'), (int, float)):
             to_call_bb = round(self.prompt['call_amount'] / bb, 2)
+        elif ('check' in _pacts) and ('call' not in _pacts):
+            to_call_bb = 0.0
         else:
             max_bet = max((b['bet_bb'] for b in bets), default=0.0)
             hero_bet = next((b['bet_bb'] for b in bets if b['seat'] == 'hero'), 0.0)
@@ -542,18 +607,43 @@ def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
         # callstation value-heavy -> conservador. Modula o over-fold sem virar spew.
         _stage = kwargs.get('stage', 'mid')
         _soft = _stage in ('early', 'mid', 'pre_itm')
-        advice = advise_postflop(state, hero_or_reason, board, street=state.get('street'),
-                                 mode=kwargs.get('mode', 'chip_ev'), stage=_stage,
-                                 aggressor=state.get('aggressor'), pot_type=state.get('pot_type'),
-                                 villain_line=state.get('villain_line'),
-                                 soft_field=_soft)
-        if isinstance(advice, dict):
-            _stk = (state.get('seats', {}).get('hero') or {}).get('stack_bb')
-            postflop_sizing.enforce(advice, pot_bb=(state.get('pot') or {}).get('pot_bb'),
-                                    stack_bb=_stk, spr=advice.get('spr'))
-            advice['source'] = 'suprema_postflop'
-            advice.setdefault('validated', False)       # heurístico -> shadow até homologar
-            advice.setdefault('hero_cards', hero_or_reason)
+        _mode = kwargs.get('mode', 'chip_ev')
+
+        # P1(b) villain_stats SHADOW: CLOSURE com advise_postflop + enforce + marcação de proveniência.
+        # O villain_stats_shadow decide se passa o stat do vilão (ARMED) ou None (SHADOW/OFF) e loga
+        # cobertura/delta. INVARIANTE: em shadow/off a decisão viva = villain_stats=None (idêntica ao legado).
+        def _advise(_vstats):
+            a = advise_postflop(state, hero_or_reason, board, street=state.get('street'),
+                                mode=_mode, stage=_stage,
+                                aggressor=state.get('aggressor'), pot_type=state.get('pot_type'),
+                                villain_line=state.get('villain_line'), soft_field=_soft,
+                                villain_stats=_vstats)
+            if isinstance(a, dict):
+                _stk = (state.get('seats', {}).get('hero') or {}).get('stack_bb')
+                postflop_sizing.enforce(a, pot_bb=(state.get('pot') or {}).get('pot_bb'),
+                                        stack_bb=_stk, spr=a.get('spr'))
+                a['source'] = 'suprema_postflop'
+                a.setdefault('validated', False)        # heurístico -> shadow até homologar
+                a.setdefault('hero_cards', hero_or_reason)
+            return a
+
+        import villain_stats_shadow
+        try:
+            _s2i = table.seat_to_id()
+            _db = villain_stats_shadow.load_db()
+        except Exception:                               # noqa: BLE001 — ponte nunca derruba o vivo
+            _s2i, _db = {}, {}
+        advice, _ = villain_stats_shadow.apply(
+            site='suprema', table_key=state.get('hand_id') or state.get('room') or 'mesa',
+            state=state, hero=hero_or_reason, board=board,
+            seat_to_id=_s2i, db=_db, advise_fn=_advise)
+        # Anti-over-fold por PREÇO BARATO (SHADOW): pendura cheap_call_shadow quando
+        # um par folda a pot_odds baixíssimo; NÃO altera recommended. Homologar antes de armar.
+        try:
+            import postflop_cheap_defense
+            postflop_cheap_defense.attach_cheap_defense_shadow(advice)
+        except Exception:                               # noqa: BLE001 — ponte nunca derruba o vivo
+            pass
         return advice
     if hunt_bounty and kwargs.get('mode') in ('pko', 'pko_icm'):
         try:
@@ -566,6 +656,19 @@ def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
                     kwargs.setdefault('bounty_bb', min(bts.values()))   # base = cabeça fresca
         except Exception:
             pass
+    # F (Eduardo 30/11): injeta os stats de vilão no estado PRÉ-flop p/ o exploit_preflop/call-off usarem
+    # NOSSA DB (hud_from_seats já filtra vilão com <30 mãos = ruído). SÓ quando ARMADO
+    # (NVT_VILLAIN_STATS=armed) -> shadow/off ficam IDÊNTICOS ao legado (sem hud = cai na base). O pós-flop
+    # tem a própria ponte (villain_stats_shadow). Best-effort: qualquer falha -> sem hud, nunca derruba.
+    try:
+        import villain_stats_shadow as _vss
+        if _vss.mode() == 'armed':
+            import field_live as _fl
+            _hud = _fl.hud_from_seats(table.seat_to_id(), _vss.load_db())
+            if _hud:
+                state['hud'] = _hud
+    except Exception:
+        pass
     advice = advisor.advise_from_reading(state, hero_or_reason, **kwargs)
     # ALARGAR O OPEN pra caçar (bounded): em spot de open com alvo curto bountiado coberto, promove
     # fold->raise só se o GTO já abre a mão em freq mista. O call largo já veio do call-off.
@@ -599,6 +702,28 @@ def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
     try:
         import trap_premium
         advice = trap_premium.trap_flat(advice, state, hero_or_reason)
+    except Exception:
+        pass
+    # PORTÃO DE AUTORIDADE DE COMMIT (Eduardo 30/11, Fase 0): fecha a classe do crime Q6o/Q4o — PAGAR
+    # ficha significativa SEM autoridade (nó validado/referência/call-off). Rebaixa o `call` sem
+    # autoridade pro PISO SEGURO (fold) em vez de clicar às cegas; NÃO abstém. Carve-outs (LEIS) ficam
+    # protegidos dentro de commit_authority (complete pequeno, premium, pós-flop). SÓ pré-flop: o pós-flop
+    # retorna acima (board>=3) e tem trilha própria. Stampa a flag p/ o plan_action usar no jam->CALL.
+    try:
+        import commit_authority
+        _tc = (state.get('to_call') or {}).get('to_call_bb')
+        _hc = hero_or_reason if isinstance(hero_or_reason, (list, tuple)) else None
+        if isinstance(advice, dict) and advice.get('status') == 'ADVICE':
+            _auth = commit_authority.commit_authorized(advice, to_call_bb=_tc, hero_cards=_hc)
+            advice['commit_authorized'] = _auth
+            # Stampa TAMBÉM a STRING de autoridade p/ o shadow/auditoria (antes era só o booleano -> o
+            # shadow logava authority=None e marcava call-off autorizado como fora_dos_trilhos falso).
+            advice['authority'] = commit_authority.commit_authority_label(advice, to_call_bb=_tc, hero_cards=_hc)
+            if not _auth and advice.get('recommended') == 'call':
+                advice = dict(advice, recommended='fold', mix=[{'action': 'fold', 'frequency': 1.0}])
+                advice.setdefault('caveats', []).append('SAFE_FLOOR_CALL_SEM_AUTORIDADE_FASE0')
+                advice['commit_authorized'] = False
+                advice['authority'] = 'SAFETY_NONCOMMIT'       # rebaixado pro piso seguro (fold)
     except Exception:
         pass
     return advice

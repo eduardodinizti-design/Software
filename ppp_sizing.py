@@ -111,12 +111,22 @@ def execute_raise_preset(view, target_mult, *, adapter, open_box=None, capture_b
             'preset_xy': xy_preset, 'confirm_xy': xy_confirm}
 
 
+# FRAÇÕES de calibração do SLIDER no crop (das constantes do raise_panel: handle cx≈0.86/cy≈0.88; topo/
+# all-in cy≈0.44). Usadas como FALLBACK quando read_raise_slider não reconhece o slider ao vivo (ainda
+# não calibrado) — assim o shove ARRASTA mesmo assim em vez de TRAVAR. TUNÁVEL ao vivo.
+_SHOVE_HANDLE_FRAC = (0.86, 0.88)
+_SHOVE_ALLIN_FRAC = (0.86, 0.44)
+
+
 def execute_raise_shove(view, *, adapter, open_box=None, capture_bgr=None, read_slider=None,
-                        read_panel=None, to_screen=None, settle_s=0.5, sleep=None, log=print):
+                        read_panel=None, to_screen=None, settle_s=0.5, sleep=None, log=print,
+                        handle_frac=_SHOVE_HANDLE_FRAC, allin_frac=_SHOVE_ALLIN_FRAC):
     """ALL-IN/SHOVE OCR-free: abre o painel (Aumentar) -> lê o SLIDER (read_raise_slider: handle +
     allin_to=topo do trilho) -> ARRASTA o handle até o topo (all-in) -> clica Raise (confirmar).
     Shove NÃO é preset ×BB: por isso usa o slider no MÁXIMO, não os botões 2×/3×. Injetável p/ teste.
-    Abstém se o slider/confirmar não saem. Devolve {state: CLICKED_SHOVE | NO_SLIDER | NO_CONFIRM | NO_FRAME}."""
+    Se o read do slider FALHA (não calibrou ao vivo), cai num FALLBACK GEOMÉTRICO (handle_frac/allin_frac
+    do crop) e arrasta MESMO ASSIM — não trava o shove (o que o Eduardo viu). Devolve {state:
+    CLICKED_SHOVE, via:'read'|'geom' | NO_CONFIRM | NO_FRAME}."""
     import time as _time
     if capture_bgr is None:
         capture_bgr = ppp_grab.imagegrab_capture_bgr
@@ -150,11 +160,19 @@ def execute_raise_shove(view, *, adapter, open_box=None, capture_bgr=None, read_
         log('[shove] sem frame BGR'); return {'state': 'NO_FRAME'}
     crop = frame[oy:oy + ch, ox:ox + cw]
     sl = read_slider(crop)
-    if sl.get('status') != 'SLIDER_FOUND' or not sl.get('handle') or not sl.get('allin_to'):
-        log('[shove] slider não reconhecido (%s) -> não clica' % sl.get('status'))
-        return {'state': 'NO_SLIDER'}
-    hc = sl['handle']['center']
-    at = sl['allin_to']
+    if sl.get('status') == 'SLIDER_FOUND' and sl.get('handle') and sl.get('allin_to'):
+        hc = sl['handle']['center']
+        at = sl['allin_to']
+        via = 'read'
+    else:
+        # FALLBACK GEOMÉTRICO: o read do slider não reconheceu (não calibrado ao vivo) -> em vez de TRAVAR
+        # o shove (NO_SLIDER), arrasta pelas FRAÇÕES de calibração do crop. Flag via='geom' p/ auditar;
+        # TUNÁVEL (handle_frac/allin_frac). O painel JÁ está aberto (clicou Aumentar), então é o slider.
+        hc = [handle_frac[0] * cw, handle_frac[1] * ch]
+        at = [allin_frac[0] * cw, allin_frac[1] * ch]
+        via = 'geom'
+        log('[shove] slider não lido (%s) -> fallback geométrico handle(%.2f,%.2f)->allin(%.2f,%.2f)'
+            % (sl.get('status'), handle_frac[0], handle_frac[1], allin_frac[0], allin_frac[1]))
     hx, hy = _pt(hc[0], hc[1])
     ax, ay = _pt(at[0], at[1])
     adapter.drag(hx, hy, ax, ay)       # arrasta o handle -> topo do trilho (all-in)
@@ -174,7 +192,7 @@ def execute_raise_shove(view, *, adapter, open_box=None, capture_bgr=None, read_
         log('[shove] sem botão Raise (confirmar) e sem open_box -> não confirma')
         return {'state': 'NO_CONFIRM'}
     xy = _click(confirm_box, 'RAISE(all-in)')
-    return {'state': 'CLICKED_SHOVE', 'drag': (hx, hy, ax, ay), 'confirm_xy': xy}
+    return {'state': 'CLICKED_SHOVE', 'via': via, 'drag': (hx, hy, ax, ay), 'confirm_xy': xy}
 
 
 def make_on_sizing(hwnd, *, adapter, control, discover_rect=None, capture=None,

@@ -2,7 +2,7 @@
 cada roomID mantém seu próprio estado, com o mesmo hero_uid ancorando o herói em cada mesa."""
 import unittest
 
-from suprema_multi import RoomOrder, SupremaRouter, event_ts, room_of
+from suprema_multi import RoomOrder, SupremaRouter, event_ts, room_of, tournament_of
 
 
 def gi(room, board):
@@ -135,6 +135,76 @@ class Order(unittest.TestCase):
         self.assertEqual(event_ts({"data": {"ts": 1795280170}}), 1795280170.0)  # já em s
         self.assertIsNone(event_ts({"data": {}}))
         self.assertIsNone(event_ts({"data": {"ts": 0}}))
+
+
+class Tiles(unittest.TestCase):
+    """TILES por TORNEIO: cada TORNEIO == 1 tile (1 coluna). O table-move dentro de um torneio
+    (roomID da MESA muda _2->_4->_5) é a MESMA coluna e NÃO infla a contagem; torneios distintos
+    são colunas distintas (até 4). A mesa deixada num move é colapsada por SUPERSESSÃO (a de evento
+    mais recente é a atual), e a bustada é podada por staleness. Diagnóstico 29/11 (dump real)."""
+
+    T_A = "14625_51062590"    # torneio A (4.000 GTD)
+    T_B = "14625_51063393"    # torneio B (15.000 GTD)
+    T_C = "14625_70000001"
+    T_D = "14625_80000002"
+
+    def test_tournament_of_extrai_meio(self):
+        from suprema_multi import tournament_of
+        self.assertEqual(tournament_of("14625_51062590_4"), "51062590")
+        self.assertEqual(tournament_of("14625_51062590_5"), "51062590")   # mesma coluna (move)
+        self.assertEqual(tournament_of("14625_51063393_7"), "51063393")
+        self.assertEqual(tournament_of("14625_99_4"), "99")              # meio numérico -> torneio
+        self.assertEqual(tournament_of("A_B_4"), "A_B_4")                 # meio não-numérico -> self
+        self.assertEqual(tournament_of("solo"), "solo")                   # sem estrutura -> self
+
+    def test_table_move_nao_infla_tiles(self):
+        # Henrique move de MESA dentro do MESMO torneio: _2 -> _4 -> _5. É 1 TILE só (1 coluna).
+        o = RoomOrder(ttl=90.0)
+        o.touch(self.T_A + "_2", 100.0)
+        o.touch(self.T_A + "_4", 150.0)            # moveu de mesa (mesma coluna)
+        o.touch(self.T_A + "_5", 200.0)            # moveu de novo
+        self.assertEqual(o.tile_count(), 1)        # 1 TILE (vs live_rooms que ainda lista 3 por ttl)
+        self.assertGreaterEqual(len(o.live_rooms()), 2)   # as deixadas ainda "vivas" por ttl...
+        self.assertEqual(o.live_tiles(), [self.T_A + "_5"])  # ...mas o tile colapsa na mesa ATUAL
+
+    def test_dois_torneios_duas_colunas(self):
+        o = RoomOrder(ttl=90.0)
+        o.touch(self.T_B + "_7", 100.0)            # torneio B aparece 1º -> coluna 0
+        o.touch(self.T_A + "_4", 101.0)            # torneio A -> coluna 1
+        o.touch(self.T_A + "_5", 160.0)            # move dentro de A (não cria coluna)
+        self.assertEqual(o.tile_count(), 2)
+        self.assertEqual(o.live_tiles(), [self.T_B + "_7", self.T_A + "_5"])
+        self.assertEqual(o.tile_index(self.T_B + "_7"), 0)
+        self.assertEqual(o.tile_index(self.T_A + "_4"), 1)   # mesa deixada: mesma coluna do torneio
+        self.assertEqual(o.tile_index(self.T_A + "_5"), 1)
+
+    def test_ate_quatro_torneios(self):
+        o = RoomOrder(ttl=90.0)
+        for i, t in enumerate((self.T_A, self.T_B, self.T_C, self.T_D)):
+            o.touch(t + "_1", 100.0 + i)
+        self.assertEqual(o.tile_count(), 4)
+        self.assertEqual([tournament_of(r) for r in o.live_tiles()],
+                         ["51062590", "51063393", "70000001", "80000002"])
+
+    def test_torneio_bustado_some_do_tile_count(self):
+        # torneio B bustou (Henrique eliminado): para de dar evento; A segue -> B fica >ttl atrás -> poda.
+        o = RoomOrder(ttl=90.0)
+        o.touch(self.T_A + "_4", 100.0)
+        o.touch(self.T_B + "_7", 100.0)
+        self.assertEqual(o.tile_count(), 2)
+        o.touch(self.T_A + "_4", 300.0)            # A joga muito depois; B ficou pra trás (bustou)
+        self.assertEqual(o.tile_count(), 1)
+        self.assertEqual(o.live_tiles(), [self.T_A + "_4"])
+
+    def test_break_global_nao_poda_tile(self):
+        # break da Suprema: os 2 torneios param juntos -> staleness relativa não poda nenhum tile.
+        o = RoomOrder(ttl=90.0)
+        o.touch(self.T_A + "_4", 100.0)
+        o.touch(self.T_B + "_7", 101.0)
+        self.assertEqual(o.tile_count(), 2)        # gap entre eles ~0 -> ambos vivos no break
+
+    def test_tile_count_minimo_1(self):
+        self.assertEqual(RoomOrder().tile_count(), 1)
 
 
 if __name__ == "__main__":

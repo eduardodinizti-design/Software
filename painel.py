@@ -216,6 +216,15 @@ def _row_to_cells(row):
     )
 
 
+# MULTIPLATAFORMA (Henrique—Hoje): mesmas colunas da Suprema + SALA na frente.
+HENRIQUE_COLS = (('sala', 'Sala', 90),) + SUPREMA_COLS
+
+
+def _row_to_cells_multi(row):
+    """Célula da tabela multiplataforma: SALA + as células padrão do torneio. Puro/testável."""
+    return (row.get('room') or '--',) + _row_to_cells(row)
+
+
 # recortes padrão (chave interna -> rótulo)
 RECORTE_HOJE, RECORTE_TUDO = '__hoje__', '__tudo__'
 
@@ -259,6 +268,7 @@ class Painel:
         nb = ttk.Notebook(root); nb.pack(fill='both', expand=True, padx=8, pady=8)
         self.nb = nb
         self._tab_frames = {}
+        self._tab_henrique(nb)      # 🏆 Henrique — Hoje: MULTIPLATAFORMA (Suprema + PPPoker); volume + lucro
         self._tab_suprema(nb)       # 📊 Suprema — Hoje (R$): resultados do dia/histórico
         self._tab_grade(nb)
         self._tab_desempenho(nb)    # Desempenho do PPPoker (schema antigo) — intacto
@@ -342,10 +352,11 @@ class Painel:
                                tags=((tag,) if tag in ('pos', 'neg') else ()))
         self._draw_profit_chart(rows)
 
-    def _draw_profit_chart(self, rows):
+    def _draw_profit_chart(self, rows, canvas=None):
         """Lucro ACUMULADO em R$ no tempo (Canvas puro, sem libs). Linha do zero
-        tracejada; cor pela posição final (verde lucro / vermelho prejuízo)."""
-        c = self.s_chart
+        tracejada; cor pela posição final (verde lucro / vermelho prejuízo).
+        `canvas` opcional (default: o da aba Suprema) -> reusado pela aba Henrique."""
+        c = canvas if canvas is not None else self.s_chart
         c.delete('all')
         W = max(c.winfo_width(), 400)
         H = max(c.winfo_height(), 150)
@@ -382,6 +393,102 @@ class Painel:
         c.create_text(X(len(ys) - 1), max(10, min(H - 10, ty)),
                       text=_fmt_lucro(final), fill=col, anchor='e',
                       font=('Segoe UI', 8, 'bold'))
+
+    # --- aba Henrique — Hoje (MULTIPLATAFORMA: Suprema + PPPoker) ---
+    def _kpi_big(self, parent, title, value, sub, sinal='neutro'):
+        """Card GIGANTE de destaque (headline). sinal pinta o valor (pos=verde/neg=vermelho/neutro=laranja)."""
+        fg = {'pos': GREEN, 'neg': RED}.get(sinal, ACCENT)
+        card = tk.Frame(parent, bg='#1b1b1b', padx=24, pady=16)
+        card.pack(side='left', padx=8, fill='x', expand=True)
+        tk.Label(card, text=title, bg='#1b1b1b', fg='#aaa', font=('Segoe UI', 11, 'bold')).pack()
+        tk.Label(card, text=value, bg='#1b1b1b', fg=fg, font=('Segoe UI', 30, 'bold')).pack()
+        tk.Label(card, text=sub, bg='#1b1b1b', fg='#888', font=('Segoe UI', 9)).pack()
+
+    def _tab_henrique(self, nb):
+        f = ttk.Frame(nb, padding=10); nb.add(f, text='🏆 Henrique — Hoje')
+        self._tab_frames['henrique'] = f
+
+        top = ttk.Frame(f); top.pack(fill='x')
+        ttk.Label(top, text='Recorte:', font=('Segoe UI', 10, 'bold')).pack(side='left')
+        self.h_recorte = ttk.Combobox(top, state='readonly', width=22)
+        self.h_recorte.pack(side='left', padx=(6, 12))
+        self.h_recorte.bind('<<ComboboxSelected>>', lambda _e: self._henrique_render())
+        ttk.Button(top, text='↻ Atualizar', command=self._henrique_refresh).pack(side='left')
+        self.h_source = ttk.Label(top, text='', foreground='#888', font=('Segoe UI', 8))
+        self.h_source.pack(side='right')
+
+        # HEADLINE (prioridade do Eduardo): VOLUME + LUCRO ACUMULADO em destaque
+        self.h_headline = ttk.Frame(f); self.h_headline.pack(fill='x', pady=(10, 2))
+        # quebra POR SALA (Suprema / PPPoker)
+        self.h_rooms = ttk.Frame(f); self.h_rooms.pack(fill='x', pady=(2, 8))
+
+        ttk.Label(f, text='Lucro acumulado em R$ (Suprema + PPPoker) no tempo', foreground='#aaa').pack(anchor='w')
+        self.h_chart = tk.Canvas(f, height=140, bg='#1b1b1b', highlightthickness=0)
+        self.h_chart.pack(fill='x', pady=(2, 8))
+
+        cols = tuple(c for c, _t, _w in HENRIQUE_COLS)
+        self.h_tree = ttk.Treeview(f, columns=cols, show='headings', height=8)
+        for c, t, w in HENRIQUE_COLS:
+            self.h_tree.heading(c, text=t); self.h_tree.column(c, width=w, anchor='w')
+        self.h_tree.tag_configure('pos', foreground=GREEN)
+        self.h_tree.tag_configure('neg', foreground=RED)
+        self.h_tree.pack(fill='both', expand=True)
+
+        self._henrique_rows = []
+        self._henrique_refresh()
+
+    def _henrique_refresh(self):
+        """Relê o jsonl COMPARTILHADO (Suprema+PPPoker), repopula o recorte e redesenha."""
+        self._henrique_rows = load_suprema_rows()   # jsonl compartilhado (segmentado por room)
+        try:
+            src = suprema_log_path()
+            tag = 'AMOSTRA (dev)' if src.upper().endswith('.SAMPLE.JSONL') else 'produção'
+            self.h_source.config(text='fonte: %s' % tag)
+        except Exception:
+            pass
+        opts = _recorte_options(self._henrique_rows)
+        self._h_recorte_keys = [k for _lbl, k in opts]
+        labels = [lbl for lbl, _k in opts]
+        cur = self.h_recorte.get()
+        self.h_recorte['values'] = labels
+        self.h_recorte.set(cur if cur in labels else labels[0])   # 'Hoje' por padrão
+        self._henrique_render()
+
+    def _henrique_render(self):
+        """Headline VOLUME+LUCRO agregado + quebra por sala + gráfico agregado + tabela com Sala."""
+        idx = self.h_recorte.current()
+        recorte = self._h_recorte_keys[idx] if 0 <= idx < len(self._h_recorte_keys) else RECORTE_HOJE
+        rows = _filter_by_recorte(self._henrique_rows, recorte)
+        agg = _ss.summarize(rows)                   # AGREGADO (todas as salas)
+
+        # HEADLINE: VOLUME (nº torneios) + LUCRO ACUMULADO (R$)
+        for w in self.h_headline.winfo_children():
+            w.destroy()
+        self._kpi_big(self.h_headline, 'VOLUME', str(agg.n or 0),
+                      'torneios (Suprema + PPPoker)', 'neutro')
+        self._kpi_big(self.h_headline, 'LUCRO ACUMULADO', _fmt_lucro(agg.profit),
+                      'R$ play money', _lucro_sinal(agg.profit))
+
+        # quebra POR SALA (volume + lucro de cada)
+        for w in self.h_rooms.winfo_children():
+            w.destroy()
+        by = _ss.summarize_by_room(rows)
+        if by:
+            for room, s in by.items():
+                self._kpi(self.h_rooms, '%s · %d torn.' % (room, s.n or 0),
+                          _fmt_lucro(s.profit), sinal=_lucro_sinal(s.profit))
+        else:
+            ttk.Label(self.h_rooms, text='(sem torneios no recorte)', foreground='#777').pack(side='left')
+
+        # tabela de torneios (com Sala), mais recentes primeiro
+        for i in self.h_tree.get_children():
+            self.h_tree.delete(i)
+        for r in sorted(rows, key=lambda r: r.get('ts') or '', reverse=True):
+            tag = _lucro_sinal(_ss.profit_of(r))
+            self.h_tree.insert('', 'end', values=_row_to_cells_multi(r),
+                               tags=((tag,) if tag in ('pos', 'neg') else ()))
+
+        self._draw_profit_chart(rows, canvas=self.h_chart)   # lucro acumulado AGREGADO
 
     # --- aba Grade do Dia ---
     def _tab_grade(self, nb):
@@ -561,8 +668,14 @@ class Painel:
 
 
 def main():
-    # --suprema abre direto na aba de resultados da Suprema (usado pelo launcher .exe/fonte)
-    select = 'suprema' if '--suprema' in sys.argv[1:] else None
+    # --multi/--henrique abre na aba MULTIPLATAFORMA (Suprema+PPPoker); --suprema na aba da Suprema.
+    args = sys.argv[1:]
+    if '--multi' in args or '--henrique' in args:
+        select = 'henrique'
+    elif '--suprema' in args:
+        select = 'suprema'
+    else:
+        select = None
     root = tk.Tk()
     Painel(root, select_tab=select)
     root.mainloop()

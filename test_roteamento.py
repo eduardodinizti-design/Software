@@ -89,6 +89,69 @@ class Roteamento(unittest.TestCase):
         self.assertEqual(r.get('status'), 'ADVICE')
         self.assertIn(r.get('spot'), ('vs_3bet',) )
 
+    # --- LEAK Q7s (Eduardo 03/12): hero DEEP enfrenta 3bet-SHOVE CURTO -> roteia pelo EFETIVO ---
+    def test_vs_3bet_shove_curto_hero_deep_folda_lixo_via_calloff(self):
+        # hero HJ 35bb enfrenta 3bet-SHOVE de 15bb do CO. O stack PROFUNDO do hero levava ao nó flat
+        # DEEP (bucket 40) -> flatava Q7s (call deficitário). O fix roteia o facing-shove pela
+        # profundidade EFETIVA do shove (~15bb) -> call_off_vs_3bet_shove por EQUITY: lixo FOLDA,
+        # premium PAGA. (node vivo era pko|mid|40|vs_3bet REC=CALL.) Detecção via prompt (só call/fold).
+        st = aud._table('HJ', 35, 'iguais', [('CO', 35)])
+        st['seats']['CO']['stack_bb'] = 0.3        # 3bettor all-in: nada atrás
+        st['seats']['hero']['stack_bb'] = 35.0
+        st['bets'] = [{'seat': 'hero', 'bet_bb': 2.3}, {'seat': 'CO', 'bet_bb': 15.0}]
+        st['to_call'] = {'to_call_bb': 13.0}
+        st['pot'] = {'pot_bb': 18.0}
+        st['legal_actions'] = ['call', 'fold']     # vilão all-in -> sem 'raise'
+        q7s = self.adv.advise_from_reading(st, ['Qs', '7s'], mode='pko', stage='mid')
+        self.assertEqual(q7s.get('spot'), 'call_off_vs_3bet_shove', q7s)
+        self.assertEqual(q7s.get('recommended'), 'fold', q7s)   # lixo deficitário NÃO paga o shove
+        aa = self.adv.advise_from_reading(st, ['Ad', 'Ac'], mode='pko', stage='mid')
+        self.assertEqual(aa.get('recommended'), 'call', aa)     # premium paga o call-off
+
+    # --- GAP #5 do EFETIVO (Eduardo 03/12): blind war BB FUNDO vs SB-limp CURTO usa o EFETIVO ---
+    def test_blind_war_bb_deep_vs_sb_limp_curto_usa_efetivo(self):
+        # BB FUNDO (35bb) vs SB que limpou CURTO (6bb): a decisão é de 6bb (regime SHORT/push), não o
+        # blind war DEEP (check/iso). Antes o regime era pelo stack do BB (35) -> K7o CHECAVA. Fix: o
+        # regime + a range vêm da profundidade EFETIVA min(BB, limper) -> espelha o short-vs-short.
+        def _bw(sb_stack, bb_stack):
+            return {'positions': {'s_sb': 'SB', 'hero': 'BB'},
+                    'seats': {'s_sb': {'stack_bb': sb_stack, 'occupied': True},
+                              'hero': {'stack_bb': bb_stack, 'occupied': True}},
+                    'bets': [{'seat': 's_sb', 'bet_bb': 1.0}, {'seat': 'hero', 'bet_bb': 1.0}],
+                    'to_call': {'to_call_bb': 0.0}, 'pot': {'pot_bb': 2.0},
+                    'legal_actions': ['check', 'raise']}
+        c = dict(mode='chip_ev', stage='mid')
+        k7_eff = self.adv.advise_from_reading(_bw(6.0, 35.0), ['Ks', '7d'], **c)    # BB fundo vs SB curto
+        k7_short = self.adv.advise_from_reading(_bw(6.0, 6.0), ['Ks', '7d'], **c)   # ambos curtos (ref)
+        k7_deep = self.adv.advise_from_reading(_bw(35.0, 35.0), ['Ks', '7d'], **c)  # ambos fundos (ref)
+        self.assertEqual(k7_eff.get('recommended'), k7_short.get('recommended'), (k7_eff, k7_short))
+        self.assertEqual(k7_eff.get('recommended'), 'raise', k7_eff)    # push short, NÃO o check deep
+        self.assertEqual(k7_deep.get('recommended'), 'check', k7_deep)  # blind war DEEP preservado
+
+    # --- GAP #4 do EFETIVO (Eduardo 03/12): hero FUNDO vs opener CURTO decide pela zona de jam EFETIVA ---
+    def test_vs_open_hero_deep_vs_opener_curto_jama_pelo_efetivo(self):
+        # hero FUNDO (35bb) vs opener CURTO (12bb), SÓ os 2 ativos (efetivo 12) -> range de 3bet-JAM do
+        # EFETIVO, não flat/3bet deep (SPR mínimo, sizing torto). Com um jogador FUNDO ativo atrás, o
+        # max(vilões) mantém DEEP -> NÃO jama (proteção 24/11). Estados REALISTAS (foldados fora de seats).
+        def _vo(co_stk, hero_stk, cards, behind=None):
+            st = {'positions': {'s_co': 'CO', 'hero': 'BB'},
+                  'seats': {'s_co': {'stack_bb': co_stk, 'occupied': True},
+                            'hero': {'stack_bb': hero_stk, 'occupied': True}},
+                  'bets': [{'seat': 's_co', 'bet_bb': 2.3}, {'seat': 'hero', 'bet_bb': 1.0}],
+                  'to_call': {'to_call_bb': 1.3}, 'pot': {'pot_bb': 3.8},
+                  'legal_actions': ['call', 'raise', 'fold']}
+            if behind is not None:                       # um jogador ATIVO atrás com stack `behind`
+                st['positions']['s_sb'] = 'SB'
+                st['seats']['s_sb'] = {'stack_bb': behind, 'occupied': True}
+                st['bets'].append({'seat': 's_sb', 'bet_bb': 0.5})
+            return self.adv.advise_from_reading(st, cards, mode='chip_ev', stage='mid')
+        jam = _vo(12, 35, ['9h', '9d'])                  # HU efetivo curto -> JAM pela range do efetivo
+        self.assertEqual(jam.get('spot'), '3bet_shove', jam)
+        self.assertEqual(jam.get('recommended'), 'all_in', jam)
+        prot = _vo(12, 35, ['9h', '9d'], behind=40.0)    # FUNDO atrás -> proteção: NÃO jama
+        self.assertEqual(prot.get('spot'), 'vs_open', prot)
+        self.assertNotEqual(prot.get('recommended'), 'all_in', prot)
+
     # --- FALLBACK DE SPREAD (fecha os 63 gaps vs_3bet pko_icm/curtos_fim @40bb, 20/11):
     #     sem no no spread especifico, reusa o 'iguais' do MESMO modo/stage/bucket como
     #     REFERENCIA executavel (node_id setado). So p/ spots nao-shove. ---
@@ -131,6 +194,26 @@ class FacingAllInRobusto(unittest.TestCase):
         st = {'positions': {'s_btn': 'BTN', 'hero': 'LJ'},
               'seats': {'s_btn': {'stack_bb': 0.3}, 'hero': {'stack_bb': 100.0}}}
         self.assertTrue(_opener_is_shove(st, 'BTN', 12.0))
+
+    def test_facing_shove_detectado_pelo_prompt_sem_raise(self):
+        from preflop_advisor import _opener_is_shove
+        # BUG Q7s (Eduardo 03/12): 3bet-SHOVE de 15bb, hero DEEP (35bb), stack atrás do 3bettor NÃO
+        # lido -> todas as guardas hero-side (0.5/0.6*stack do hero=35) falham (13 < 0.6*35=21; 15 < 35).
+        # Mas o PROMPT só oferece call/fold (sem 'raise') = vilão all-in -> detecta shove -> call-off
+        # folda o lixo (Q7s), em vez de flatar o shove com a range de defesa deep.
+        st = {'positions': {'s_co': 'CO', 'hero': 'HJ'},
+              'seats': {'s_co': {'stack_bb': None}, 'hero': {'stack_bb': 35.0}},
+              'to_call': {'to_call_bb': 13.0}, 'legal_actions': ['call', 'fold']}
+        self.assertTrue(_opener_is_shove(st, 'CO', 15.0))
+
+    def test_prompt_com_raise_nao_e_shove(self):
+        from preflop_advisor import _opener_is_shove
+        # 3bet NORMAL: o prompt oferece 'raise' (4bet) = vilão TEM fichas atrás -> NÃO é shove (flat
+        # normal preservado). O sinal do prompt NÃO pode disparar aqui.
+        st = {'positions': {'s_co': 'CO', 'hero': 'HJ'},
+              'seats': {'s_co': {'stack_bb': 89.0}, 'hero': {'stack_bb': 100.0}},
+              'to_call': {'to_call_bb': 6.0}, 'legal_actions': ['call', 'fold', 'raise']}
+        self.assertFalse(_opener_is_shove(st, 'CO', 8.0))
 
 
 class DeriveToCall(unittest.TestCase):

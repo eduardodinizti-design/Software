@@ -91,8 +91,18 @@ def make_execute(hwnd, adapter, *, grab_frame, read_buttons=None, to_screen=None
         sx, sy, sw, sh = to_screen(tuple(full), window_rect=view['window_rect'],
                                    frame_size=view['full_size'])
         cx, cy = int(sx + sw / 2), int(sy + sh / 2)
-        adapter.move_to(cx, cy)          # LEI: cursor físico (move antes do clique)
-        adapter.click_once(cx, cy)
+        # UM ÚNICO ato de cursor: click_once já MOVE em curva até (cx,cy) antes de clicar (LEI cursor
+        # físico visível). NÃO fazer um move_to solto antes: com o árbitro de cursor, cada chamada é um
+        # lock SEPARADO, e a Suprema podia clicar o botão DELA (rodapé, fy=0.95) ENTRE o move e o clique
+        # -> o cursor MERGULHAVA pro rodapé e voltava (parecia bug; acertava no fim só porque click_once
+        # re-move). Um ato só = atômico sob o lock, sem interleave. [[cursor_arbiter]]
+        res = adapter.click_once(cx, cy)
+        # Se o ÁRBITRO pulou (cursor ocupado por outra plataforma), o adapter devolve {'skipped':True}
+        # SEM clicar -> NÃO é sucesso: devolve estado reententável p/ o worker tentar de novo no próximo
+        # tick (enquanto for a vez do hero), em vez de marcar 'agiu' sem ter clicado. [[cursor_arbiter]]
+        if isinstance(res, dict) and res.get('skipped'):
+            log('[PPPexec %s] cursor ocupado (árbitro pulou) -> NÃO clicou, re-tenta' % table_key)
+            return {'state': 'CURSOR_BUSY', 'action': r['action'], 'xy': (cx, cy)}
         log('[PPPexec %s] CLIQUE %s em (%d,%d)' % (table_key, r['action'], cx, cy))
         return {'state': 'CLICKED', 'action': r['action'], 'xy': (cx, cy)}
 

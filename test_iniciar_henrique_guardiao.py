@@ -1,0 +1,172 @@
+"""TRAVA do wiring do GUARDIÃO no launcher único (iniciar_henrique): sobe junto com a sessão, é
+idempotente, e no stop_all é parado ANTES das plataformas (p/ não dar falso-alarme no desligamento)."""
+import json
+import os
+import tempfile
+import unittest
+
+import iniciar_henrique as IH
+
+
+class FakeProc:
+    def __init__(self, pid, order, name):
+        self.pid = pid
+        self._order = order
+        self._name = name
+        self._exited = False
+        self.killed = False
+
+    def poll(self):
+        return 0 if self._exited else None
+
+    def wait(self, timeout=None):
+        self._order.append(self._name)      # registra a ORDEM em que cada processo é esperado/parado
+        self._exited = True
+        return 0
+
+    def terminate(self):
+        self.killed = True
+        self._exited = True
+
+    def kill(self):
+        self.killed = True
+        self._exited = True
+
+
+class GuardiaoWiring(unittest.TestCase):
+    def _core(self):
+        self.order = []
+        self.platform_spawns = []
+        self.watcher_spawns = []
+
+        def spawn(cmd):
+            p = FakeProc(1000 + len(self.platform_spawns), self.order, "plat%d" % len(self.platform_spawns))
+            self.platform_spawns.append(p)
+            return p
+
+        def spawn_watcher(cmd):
+            p = FakeProc(5000, self.order, "guardiao")
+            self.watcher_spawns.append(p)
+            return p
+
+        return IH.LauncherCore(spawn=spawn, spawn_watcher=spawn_watcher, python_exe="py",
+                               sleep=lambda *_a, **_k: None, log=lambda *_a, **_k: None)
+
+    def test_start_many_nao_sobe_guardiao_sozinho(self):
+        core = self._core()
+        core.start_many(["suprema", "pppoker"])
+        self.assertFalse(core.guardiao_running())     # guardião só sobe por start_guardiao()
+        self.assertEqual(self.watcher_spawns, [])
+
+    def test_start_guardiao_idempotente(self):
+        core = self._core()
+        core.start_guardiao()
+        self.assertTrue(core.guardiao_running())
+        g1 = self.watcher_spawns[0]
+        core.start_guardiao()                          # 2ª chamada não respawna
+        self.assertEqual(len(self.watcher_spawns), 1)
+        self.assertIs(core._guardiao, g1)
+
+    def test_stop_all_para_guardiao_ANTES_das_plataformas(self):
+        core = self._core()
+        core.start_many(["suprema", "pppoker"])
+        core.start_guardiao()
+        self.assertTrue(core.guardiao_running())
+        core.stop_all(grace_s=0.1)
+        self.assertFalse(core.guardiao_running())      # guardião parado
+        self.assertEqual(self.order[0], "guardiao")    # e ANTES de qualquer plataforma
+        self.assertIn("plat0", self.order)             # plataformas também pararam
+
+    def test_stop_guardiao_sem_guardiao_nao_quebra(self):
+        core = self._core()
+        core.stop_guardiao()                           # nada a parar -> no-op
+        self.assertFalse(core.guardiao_running())
+
+
+class CommandBridge(unittest.TestCase):
+    """PONTE do CONTROLE AO VIVO (item 3): o launcher lê agent_cmd.json e executa start/pause/resume/stop
+    no seq NOVO. start = SEMPRE DRY (armed=False). Idempotente por seq. Flags criados/removidos p/ a pausa."""
+
+    def _core(self, cmd_file, pause_flag):
+        self.order = []
+        self.platform_spawns = []
+        self.watcher_spawns = []
+
+        def spawn(cmd):
+            p = FakeProc(1000 + len(self.platform_spawns), self.order, "plat%d" % len(self.platform_spawns))
+            self.platform_spawns.append(p)
+            return p
+
+        def spawn_watcher(cmd):
+            p = FakeProc(5000, self.order, "guardiao")
+            self.watcher_spawns.append(p)
+            return p
+
+        return IH.LauncherCore(spawn=spawn, spawn_watcher=spawn_watcher, python_exe="py",
+                               sleep=lambda *_a, **_k: None, log=lambda *_a, **_k: None,
+                               cmd_file=cmd_file, pause_flag=pause_flag)
+
+    def _write(self, path, action, seq):
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump({"action": action, "ts": 0, "seq": seq}, fh)
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.cmd = os.path.join(self.tmp, "agent_cmd.json")
+        self.flag = os.path.join(self.tmp, "agent_pause.flag")
+
+    def test_no_file_is_noop(self):
+        core = self._core(self.cmd, self.flag)
+        self.assertIsNone(core.poll_commands())
+
+    def test_start_sobe_plataformas_DRY_e_guardiao(self):
+        core = self._core(self.cmd, self.flag)
+        self._write(self.cmd, "start", 1)
+        self.assertEqual(core.poll_commands(), "start")
+        self.assertEqual(len(self.platform_spawns), len(core._platforms))  # subiu as habilitadas
+        self.assertTrue(core.guardiao_running())
+        self.assertTrue(all(v is False for v in core._armed.values()))      # SEMPRE DRY
+
+    def test_pause_cria_flag_resume_remove(self):
+        core = self._core(self.cmd, self.flag)
+        self._write(self.cmd, "pause", 1)
+        self.assertEqual(core.poll_commands(), "pause")
+        self.assertTrue(os.path.exists(self.flag))
+        self._write(self.cmd, "resume", 2)
+        self.assertEqual(core.poll_commands(), "resume")
+        self.assertFalse(os.path.exists(self.flag))
+
+    def test_stop_chama_stop_all(self):
+        core = self._core(self.cmd, self.flag)
+        self._write(self.cmd, "start", 1)
+        core.poll_commands()
+        self._write(self.cmd, "stop", 2)
+        self.assertEqual(core.poll_commands(), "stop")
+        self.assertFalse(any(core.is_running(k) for k in core._platforms))  # tudo parado
+        self.assertFalse(core.guardiao_running())
+
+    def test_idempotente_por_seq(self):
+        core = self._core(self.cmd, self.flag)
+        self._write(self.cmd, "start", 1)
+        self.assertEqual(core.poll_commands(), "start")
+        self.assertIsNone(core.poll_commands())                 # mesmo seq -> NÃO re-executa
+        self.assertEqual(len(self.platform_spawns), len(core._platforms))
+
+    def test_baseline_nao_reexecuta_comando_velho(self):
+        # Arquivo de uma sessão ANTERIOR já no disco: ao nascer o launcher adota o seq e NÃO re-dispara.
+        self._write(self.cmd, "start", 7)
+        core = self._core(self.cmd, self.flag)
+        self.assertIsNone(core.poll_commands())                 # seq 7 == baseline -> nada
+        self.assertEqual(self.platform_spawns, [])
+        self._write(self.cmd, "start", 8)                       # só um seq NOVO dispara
+        self.assertEqual(core.poll_commands(), "start")
+
+    def test_comando_invalido_nao_quebra(self):
+        core = self._core(self.cmd, self.flag)
+        self._write(self.cmd, "launch", 1)                      # ação desconhecida
+        self.assertIsNone(core.poll_commands())                 # ignora, não derruba
+        self.assertEqual(self.platform_spawns, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -74,7 +74,7 @@ def _preflop_AA_btn(bb_chips=500):
     t.feed_json({"route": "onMsg", "event": "moveturn", "data": {"game_seat": {
         "1754193": {"seat": 2, "uid": 1754193, "coins": 10000, "cards": [78, 62], "chips": 0, "sitout": False, "role": 0},
         "388769":  {"seat": 3, "uid": 388769, "coins": 9000, "cards": None, "chips": 250, "sitout": False, "role": 0},
-        "295455":  {"seat": 6, "uid": 295455, "coins": 12000, "cards": [0, 0], "chips": 500, "sitout": False, "role": 40},
+        "295455":  {"seat": 6, "uid": 295455, "coins": 12000, "cards": [0, 0], "chips": 500, "sitout": False, "role": 93},  # BB postando (role REAL=93; era 40, que active_seats agora lê como FOLDADO)
     }}})
     return t
 
@@ -102,6 +102,22 @@ class SupremaPerception(unittest.TestCase):
         self.assertEqual(state['street'], 'FLOP')
         self.assertEqual(state['board'], ['4c', 'Jh', '7c'])     # 36=4c,59=Jh,39=7c
         self.assertAlmostEqual(state['pot']['pot_bb'], 6.0)      # 3000/500
+
+    def test_active_seats_exclui_foldados(self):
+        # REGRESSÃO (03/12): role==40 = FOLDOU (confirmado no dump cru: folders transitam p/ 40 e
+        # 0 revelam cartas no showdown). active_seats NÃO pode contá-los — senão todo spot pós-flop
+        # vira multiway N-way e o cérebro trava c-bet/semi-blefe (era 3% de agressão pós-flop ao vivo).
+        t = SupremaTable(bb_chips=500)
+        t.feed_json({"route": "onMsg", "event": "moveturn", "data": {"game_seat": {
+            "100": {"seat": 2, "uid": 100, "cards": [78, 62], "sitout": False, "role": 0},    # hero (na mão)
+            "101": {"seat": 3, "uid": 101, "cards": None, "sitout": False, "role": 42},        # caller (na mão)
+            "102": {"seat": 4, "uid": 102, "cards": None, "sitout": False, "role": 33},        # caller (na mão)
+            "103": {"seat": 5, "uid": 103, "cards": None, "sitout": False, "role": 40},        # FOLDOU
+            "104": {"seat": 6, "uid": 104, "cards": None, "sitout": False, "role": 40},        # FOLDOU
+            "105": {"seat": 0, "uid": 105, "cards": None, "sitout": True,  "role": 0},         # sit-out
+        }}})
+        act = set(t.active_seats())
+        self.assertEqual(act, {2, 3, 4}, 'active_seats deve excluir foldados(role 40) e sit-out')
 
     def test_legal_actions_from_prompt(self):
         t = _preflop_AA_btn()
@@ -237,6 +253,41 @@ class SupremaPerception(unittest.TestCase):
         self.assertIsNotNone(state, hero)
         self.assertEqual(state['street'], 'FLOP')                 # board de 3 cartas
         self.assertAlmostEqual(state['to_call']['to_call_bb'], 1.0)   # chips_round, NÃO chips
+
+    def test_to_call_zera_quando_servidor_oferece_check_sem_call(self):
+        # ACHADO nº3 (02/12): servidor OFERECE check e NÃO call (grátis), mas o chips_round do vilão
+        # ficou VELHO (1875 = 3.75bb) -> derivação max_bet-hero_bet dava 3.75 enquanto o cérebro
+        # (certo) planejava check -> to_call DESINCRONIZADO no log/gate. FIX: prompt manda -> to_call=0.
+        t = SupremaTable(bb_chips=500, hero_uid=100)
+        t.feed_json({"event": "gameinfo", "data": {"game_info": {
+            "dealer_seat": 2, "shared_cards": [73, 77, 20], "pot": 5000, "state": 4}}})
+        t.feed_json({"event": "prompt", "uid": 100, "data": {
+            "gamer_prompt": {"fold": True, "check": True, "call": None, "raise": None, "all_in": None},
+            "game_seat": {
+                "100": {"seat": 2, "uid": 100, "coins": 50000, "cards": [78, 62],
+                        "chips": 1000, "chips_round": 0, "sitout": False},
+                "200": {"seat": 5, "uid": 200, "coins": 40000, "cards": None,
+                        "chips": 3000, "chips_round": 1875, "sitout": False}}}})
+        state, _ = t.to_table_state()
+        self.assertEqual(sorted(state['legal_actions']), ['check', 'fold'])
+        self.assertAlmostEqual(state['to_call']['to_call_bb'], 0.0)   # prompt (check-sem-call) manda, não 3.75
+
+    def test_to_call_NAO_zera_quando_check_E_call_ambos_presentes(self):
+        # Blindagem Ah5d #26 preservada: estado VELHO com check E call juntos -> NÃO força 0;
+        # deriva das apostas (positivo) e o _checking_is_free (CALL em legal) mantém fold=fold.
+        t = SupremaTable(bb_chips=500, hero_uid=100)
+        t.feed_json({"event": "gameinfo", "data": {"game_info": {
+            "dealer_seat": 2, "shared_cards": [73, 77, 20], "pot": 5000, "state": 4}}})
+        t.feed_json({"event": "prompt", "uid": 100, "data": {
+            "gamer_prompt": {"fold": True, "check": True, "call": True, "raise": None, "all_in": None},
+            "game_seat": {
+                "100": {"seat": 2, "uid": 100, "coins": 50000, "cards": [78, 62],
+                        "chips": 1000, "chips_round": 0, "sitout": False},
+                "200": {"seat": 5, "uid": 200, "coins": 40000, "cards": None,
+                        "chips": 3000, "chips_round": 1875, "sitout": False}}}})
+        state, _ = t.to_table_state()
+        self.assertIn('call', state['legal_actions'])
+        self.assertGreater(state['to_call']['to_call_bb'], 1.0)       # NÃO forçado a 0 (call presente)
 
     def test_cold_attach_sem_cartas_do_heroi_abstem(self):
         # Anexar no MEIO da mão (sem ver o deal do herói) + oponente revelado: NÃO pode ler a

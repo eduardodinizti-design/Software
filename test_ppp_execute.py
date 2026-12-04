@@ -67,6 +67,10 @@ class _Adapter:
         self.moves.append((x, y))
 
     def click_once(self, x=None, y=None, bounds=None, hold_s=None):
+        # click_once REAL (SmoothCursor/WindowsCursorInput) move em curva até (x,y) ANTES de clicar;
+        # o fake reflete isso p/ o teste cobrir o "move até o alvo" sem um move_to solto no executor.
+        if x is not None and y is not None:
+            self.moves.append((x, y))
         self.clicks.append((x, y))
 
 
@@ -120,6 +124,21 @@ class MakeExecute(unittest.TestCase):
         self.assertEqual(res['state'], 'SIZED')
         self.assertEqual(chamado, [('raise', True)])    # recebeu a view (crop) p/ localizar o painel
         self.assertEqual(ad.clicks, [])
+
+    def test_cursor_ocupado_vira_estado_reententavel(self):
+        # árbitro pulou o clique (cursor ocupado) -> adapter.click_once devolve {'skipped':True}:
+        # execute NÃO marca sucesso, devolve CURSOR_BUSY p/ o worker re-tentar (não "morre").
+        class _SkipAdapter:
+            def __init__(self): self.clicks = []
+            def move_to(self, x, y, bounds=None): pass
+            def click_once(self, x=None, y=None, bounds=None, hold_s=None):
+                self.clicks.append((x, y)); return {'skipped': True, 'reason': 'cursor ocupado'}
+        ad = _SkipAdapter()
+        ex = X.make_execute(hwnd=1, adapter=ad, grab_frame=lambda tk, h: _view(),
+                            read_buttons=lambda crop: _row('FOLD', 'CALL', 'RAISE'),
+                            to_screen=_to_screen, log=lambda *a, **k: None)
+        res = ex({'recommended': 'call', 'to_call_bb': 2.0}, 'm', {})
+        self.assertEqual(res['state'], 'CURSOR_BUSY')
 
     def test_sem_view_nao_clica(self):
         ad = _Adapter()

@@ -21,6 +21,39 @@ LIVE = os.path.join("logs", "estado_mesa.json")
 NEW_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
 
 
+def _kill_stale_ppp_stacks(log=print):
+    """Mata AGENTES e LAUNCHERS PPPoker já rodando antes de subir um novo — evita o acúmulo de stacks
+    duplicados que, com 4 agentes armados + 4 hooks Frida no MESMO cliente, TRAVOU o PPPoker 26/11
+    [[nvt-rotina-limpar-antes-de-iniciar]]. NÃO mata o emitter direto (matar o host Frida no osso deixa
+    hooks IL2CPP pendurados -> crash): o ClientLock do emitir_seats já barra um 2º hook, e fechar o
+    cliente encerra os emitters via 'detached'. Também fica o watchdog de parent (NVT_PARENT_PID) p/ o
+    emitter desanexar limpo quando ESTE launcher morrer. Devolve quantos matou."""
+    try:
+        import psutil
+    except Exception:
+        log("[PPPoker] psutil ausente -> não limpo órfãos (cuidado com duplicatas).")
+        return 0
+    me = os.getpid()
+    alvos = ("pppoker_agente.py", "iniciar_pppoker.py")
+    mortos = 0
+    for p in psutil.process_iter(["pid", "name", "cmdline"]):
+        try:
+            if p.info["pid"] == me:
+                continue
+            if "python" not in (p.info["name"] or "").lower():
+                continue
+            cmd = " ".join(p.info["cmdline"] or [])
+            if any(a in cmd for a in alvos):
+                p.kill()
+                mortos += 1
+                log("[PPPoker] limpei stack antigo pid=%s" % p.info["pid"])
+        except Exception:
+            pass
+    if mortos:
+        time.sleep(0.5)      # deixa o SO liberar antes de subir o novo
+    return mortos
+
+
 def _pppoker_pid_hwnd():
     """(pid, hwnd) da 1ª janela PPPoker, ou (None, None). Usa o discover já validado."""
     try:
@@ -50,7 +83,10 @@ def main(argv=None):
         print("[PPPoker] nenhuma janela PPPoker aberta -> nada a subir.")
         return 1
     print("[PPPoker] instância pid=%s hwnd=%s | %s" % (pid, hwnd, "ARMADO" if args.armar else "DRY"))
-    env = dict(os.environ, NVT_PPP_PID=str(pid))
+    _kill_stale_ppp_stacks()                     # LIMPA órfãos ANTES de subir (anti-duplicação do crash)
+    # NVT_PARENT_PID = este launcher: o emitter (watchdog _parent_gone) desanexa LIMPO se eu morrer de
+    # qualquer jeito (kill/fechar GUI), sem deixar hook Frida pendurado -> sem fatal error no PPPoker.
+    env = dict(os.environ, NVT_PPP_PID=str(pid), NVT_PARENT_PID=str(os.getpid()))
     procs = []
     try:
         # 1) EMITTER (protobuf -> logs/estado_mesa.json + tiles.json)

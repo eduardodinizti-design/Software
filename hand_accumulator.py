@@ -94,10 +94,48 @@ class HandAccumulator:
         if self._h is None:
             self._begin_hand()
         decoded = decode_cards(cards) if cards and not isinstance(cards[0], str) else list(cards or [])
+        # VILÃO revelado: a carta chega com um seatid que NÃO é o do herói (herói JÁ conhecido).
+        # Vai p/ shown_raw (sai como `shows` no showdown), nunca sobrescreve hero_cards. Enquanto
+        # o assento do herói é DESCONHECIDO, qualquer carta com seatid ainda ancora o herói
+        # (comportamento legado das 1ªs mãos) — só roteia p/ vilão DEPOIS de sabermos quem é o hero.
+        hero_seat = self._h.get('hero_seat')
+        if hero_seat is None:
+            hero_seat = self._hero_seat
+        if seatid is not None and hero_seat is not None and int(seatid) != int(hero_seat):
+            if decoded:
+                self._h['shown_raw'][int(seatid)] = {'cards': decoded, 'mucked': False}
+            return
         if decoded:
             self._h['hero_cards'] = decoded
         if seatid is not None:
             self._h['hero_seat'] = int(seatid)
+
+    def on_showdown(self, shown):
+        """Cartas REVELADAS no showdown/gameover, por assento. Aceita:
+          - dict {seatid: cards}
+          - lista de {seat|seatid, cards, mucked?}
+        `cards` pode ser códigos CRUS do stream (ints — decodificados pelo MESMO ppp_cards que o
+        hero, responsabilidade do caller escolher o decodificador do site, igual a on_hand_card)
+        ou já strings ('Kh','Qs'). Guarda SÓ o que a captura REVELOU; assento oculto ([0,0]/vazio)
+        é IGNORADO (NUNCA inventa carta). O assento do herói é filtrado no finalize (as cartas do
+        herói entram por on_hand_card). Idempotente por assento: a última revelação vista vale."""
+        if self._h is None:
+            self._begin_hand()
+        if isinstance(shown, dict):
+            items = [{'seat': s, 'cards': c} for s, c in shown.items()]
+        else:
+            items = list(shown or [])
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            seat = it.get('seat', it.get('seatid'))
+            if seat is None:
+                continue
+            raw = it.get('cards')
+            decoded = decode_cards(raw) if raw and not isinstance(raw[0], str) else list(raw or [])
+            if not decoded:
+                continue          # [0,0]/oculto/mucked sem reveal -> não grava (nunca chuta)
+            self._h['shown_raw'][int(seat)] = {'cards': decoded, 'mucked': bool(it.get('mucked', False))}
 
     def on_action(self, seatid, action_type, chips, hand_chips=None, is_all_in=False):
         if self._h is None:
@@ -116,6 +154,10 @@ class HandAccumulator:
                 self._h['posts'].append({'seatid': seatid, 'kind': kind, 'amount': chips})
                 if kind == 'sb':
                     self._h['sb'] = chips or self._h['sb']
+                elif kind == 'ante':
+                    # mantém o Ante do CABEÇALHO em dia com o ante REALMENTE postado em jogo (antes só
+                    # os pending-antes atualizavam -> header "Ante 0" apesar do ante no corpo, bug 02/12).
+                    self._h['ante'] = chips or self._h['ante']
                 elif kind == 'bb':
                     self._h['bb'] = chips or self._h['bb']
                 if kind in ('sb', 'bb'):      # semeia o comprometido do preflop (p/ o 'to' dos raises)
@@ -177,6 +219,9 @@ class HandAccumulator:
             'hero_seat': hero_seat,
             'hero_cards': [],
             'posts': [], 'streets': {}, 'board_cumulative': [],
+            # cartas de VILÃO reveladas no showdown (seatid -> {cards:[str], mucked:bool}).
+            # Fica vazio quando a captura não revela nada; NUNCA é preenchido por chute.
+            'shown_raw': {},
             # preflop JÁ tem "agressão" (o BB é a aposta) -> a 1ª voluntária vira RAISE (PFR
             # conta); pós-flop começa limpo -> a 1ª vira BET. _cs = comprometido por rua/assento.
             'street': 'preflop', '_aggr': {'preflop': True}, '_cs': {}, '_closing': False,
@@ -302,6 +347,21 @@ class HandAccumulator:
         hero_label = self._player(hs) if hs is not None else None
         if hero_label not in seat_labels:
             hero_label = None
+        # CARTAS DE VILÃO (showdown): resolve o rótulo (uid) por assento agora que o mapa
+        # seat->conta está completo. Exclui o HERÓI (as cartas dele vão por hero_cards) e só
+        # inclui assento que é da mão (Seat:) com 2 cartas reveladas. Vilão sem cartas = sem
+        # entrada (o emissor só emite `shows` p/ quem tem carta; nunca inventa).
+        shown = []
+        for seatid, entry in h.get('shown_raw', {}).items():
+            if hs is not None and int(seatid) == int(hs):
+                continue
+            cards = entry.get('cards') or []
+            if len(cards) < 2:
+                continue
+            player = self._player(seatid)
+            if player not in seat_labels:
+                continue
+            shown.append({'player': player, 'cards': list(cards), 'mucked': bool(entry.get('mucked'))})
         hand = dict(
             room=self.meta['room'],
             hand_id=h['hand_id'], tournament_id=self.meta['tournament_id'],
@@ -311,6 +371,7 @@ class HandAccumulator:
             button_seat=h['button_seat'] if h['button_seat'] is not None else 0,
             seats=self._seats_list(h),
             hero=hero_label, hero_cards=h['hero_cards'] if hero_label else [],
+            shown=shown,
             posts=posts, streets=streets, board=board, uncalled=uncalled,
             collected=collected, total_pot=total_pot, rake=0,
             # "Hand ended at ..." — o SPLITTER do watcher usa esta linha p/ saber que a

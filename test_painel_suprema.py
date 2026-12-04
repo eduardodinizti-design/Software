@@ -169,5 +169,55 @@ class Gui(unittest.TestCase):
                 pass
 
 
+class MultiPlataforma(unittest.TestCase):
+    """Aba 🏆 Henrique—Hoje: colunas com SALA + agregação multiplataforma (VOLUME + LUCRO, prioridade)."""
+
+    def test_colunas_tem_sala_na_frente(self):
+        self.assertEqual(P.HENRIQUE_COLS[0][0], 'sala')
+        self.assertEqual(P.HENRIQUE_COLS[1:], P.SUPREMA_COLS)   # resto == Suprema
+
+    def test_row_to_cells_multi_prefixa_sala(self):
+        row = {'room': 'PPPoker', 'name': 'T1', 'buyin': 20, 'prize': 50}
+        cells = P._row_to_cells_multi(row)
+        self.assertEqual(len(cells), len(P.HENRIQUE_COLS))
+        self.assertEqual(cells[0], 'PPPoker')
+        self.assertEqual(cells[1:], P._row_to_cells(row))       # demais == célula padrão
+
+    def test_sala_ausente_vira_tracinho(self):
+        self.assertEqual(P._row_to_cells_multi({'name': 'x'})[0], '--')
+
+    def test_headline_agregado_volume_e_lucro(self):
+        import session_summary as S
+        rows = [
+            {'event': 'tournament_end', 'room': 'Suprema', 'ts': '2026-11-26T10:00:00',
+             'date': '2026-11-26', 'buyin': 10, 'prize': 30},
+            {'event': 'tournament_end', 'room': 'PPPoker', 'ts': '2026-11-26T12:00:00',
+             'date': '2026-11-26', 'buyin': 20, 'prize': 50},
+        ]
+        agg = S.summarize(rows)
+        self.assertEqual(agg.n, 2)           # VOLUME (Suprema + PPPoker)
+        self.assertEqual(agg.profit, 50.0)   # LUCRO ACUMULADO (20 + 30)
+        self.assertEqual(set(S.summarize_by_room(rows).keys()), {'Suprema', 'PPPoker'})
+
+    def test_monta_aba_henrique_gui(self):
+        try:
+            import tkinter as tk
+            root = tk.Tk(); root.withdraw()
+        except Exception as e:
+            self.skipTest('sem display/tkinter: %s' % e)
+        try:
+            pan = P.Painel(root, select_tab='henrique')
+            self.assertIn('henrique', pan._tab_frames)
+            self.assertTrue(pan.h_recorte['values'])     # recorte populado
+            pan._henrique_refresh()                      # render sem exceção
+            self.assertTrue(hasattr(pan, 'h_tree'))
+            _ = pan.h_tree.get_children()
+        finally:
+            try:
+                root.destroy()
+            except Exception:
+                pass
+
+
 if __name__ == '__main__':
     unittest.main()

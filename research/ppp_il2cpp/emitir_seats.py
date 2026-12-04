@@ -48,6 +48,50 @@ BOUNTY = os.path.join(REPO, "logs", "mtt_bounty.json")    # bounty PKO (leitura 
 HOLECARDS = os.path.join(REPO, "logs", "live_holecards.json")  # cartas do heroi POR MESA (multi-mesa)
 SECONDS = float(sys.argv[1]) if len(sys.argv) > 1 else 0.0
 
+# --- LOG EM ARQUIVO (Eduardo 26/11: o emitter era CEGO — só console, perdido quando o launcher fecha).
+# TEE do stdout/stderr p/ logs/emitir_seats_<data>.log: na próxima queda/freeze dá p/ ver SE/QUANDO
+# desanexamos, erro de hook, lock recusado, motivo do detach e exit. Best-effort; nunca quebra o emitter.
+_LOGFILE = os.path.join(REPO, "logs", "emitir_seats_%s.log" % time.strftime("%Y-%m-%d"))
+try:
+    os.makedirs(os.path.dirname(_LOGFILE), exist_ok=True)
+    _logfh = open(_LOGFILE, "a", encoding="utf-8", errors="replace")
+
+    class _Tee:
+        """Espelha um stream (stdout/stderr) para o console E para o arquivo de log."""
+        def __init__(self, stream):
+            self._s = stream
+
+        def write(self, s):
+            try:
+                self._s.write(s)
+            except Exception:
+                pass
+            try:
+                _logfh.write(s); _logfh.flush()
+            except Exception:
+                pass
+            return len(s)
+
+        def flush(self):
+            for t in (self._s, _logfh):
+                try:
+                    t.flush()
+                except Exception:
+                    pass
+
+        def __getattr__(self, n):
+            return getattr(self._s, n)
+
+    sys.stdout = _Tee(sys.stdout); sys.stderr = _Tee(sys.stderr)
+    print("[emit] ===== START pid=%d ppp_pid=%s argv=%s %s =====" % (
+        os.getpid(), os.environ.get("NVT_PPP_PID", "?"), sys.argv[1:],
+        time.strftime("%Y-%m-%d %H:%M:%S")), flush=True)
+except Exception as _e:
+    try:
+        sys.__stderr__.write("[emit] log em arquivo indisponível: %s\n" % _e)
+    except Exception:
+        pass
+
 _tables = {}        # ref -> {seat: uid}
 _rich = {}          # ref -> {room, players:[...]}
 _estado = {}        # ref -> {ts, room, table:{dealer,sb/bb seats,sb,...}, players:[full]}
@@ -143,12 +187,33 @@ def main():
         print("[emit] NVT_PPP_PID=%d não está entre os PPPoker abertos -> aborta (não anexa errado)." % want)
         return
     target = chosen or procs[0]
+    # LOCK DE INSTÂNCIA ÚNICA POR CLIENTE: recusa um 2º hook Frida no MESMO PPPoker.exe. Injeção dupla
+    # no mesmo processo IL2CPP 32-bit = crash/FREEZE — foi o que TRAVOU 26/11 (4 emitters no mesmo pid).
+    # Mutex nomeado por PID: duas INSTÂNCIAS distintas do PPPoker ainda podem ter 1 hook cada.
+    _lock = None
+    try:
+        from client_lock import ClientLock, ClientBusy
+        _lock = ClientLock("pppoker_%d" % target.pid)
+        _lock.acquire()
+    except ClientBusy as e:
+        print("[emit] JÁ HÁ um emitter anexado neste PPPoker (pid %d) -> ABORTA (nunca 2º hook). %s"
+              % (target.pid, e), flush=True)
+        return
+    except Exception as e:
+        print("[emit] lock de instância indisponível (%s) -> segue sem ele." % e, flush=True)
+        _lock = None
     s = dev.attach(target.pid)
     with open(os.path.join(HERE, "emitir_seats.js"), encoding="utf-8") as fh:
         sc = s.create_script(fh.read())
     sc.set_log_handler(lambda l, t: print(t, flush=True))
     sc.on("message", on_msg)
-    s.on("detached", lambda *a: _request_stop())   # PPPoker fechou -> para sem tentar detach morto
+    def _on_detached(reason=None, *a):              # loga o MOTIVO (process-terminated? connection? crash?)
+        try:                                        # -> na próxima queda sabemos se foi o cliente ou o nosso lado
+            print("[emit] SESSÃO DETACHED (reason=%r) -> encerrando." % (reason,), flush=True)
+        except Exception:
+            pass
+        _request_stop()                             # PPPoker fechou/caiu -> para sem tentar detach morto
+    s.on("detached", _on_detached)
     sc.load()
     print("[emit] anexado (pid %d). Gravando %s. Ctrl+C p/ sair." % (target.pid, OUT), flush=True)
     # TILES (binding multi-mesa v228): 2º script na MESMA sessão + thread que grava logs/tiles.json
@@ -190,6 +255,35 @@ def main():
         print("[emit] TILES ativo (binding multi-mesa v228) -> %s" % TILES_OUT, flush=True)
     except Exception as e:
         print("[emit] tiles NÃO subiu (%s) -> segue SEM binding multi-mesa." % e, flush=True)
+    # HAND HISTORY H2N .txt (Eduardo 26/11): 3º script na MESMA sessão Frida. capturar_maos.js emite os
+    # EVENTOS de mão (round_start/action/hand_card/winner/dealer); RoomRouter -> HandAccumulator(room=
+    # "PPPoker") -> HandTextSink grava .txt no padrão Hand2Note (importável), EVENT-BASED/completo (ação por
+    # ação), diferente do nosso JSONL por polling do ppp_h2n (que CONTINUA, é o DB de estudo). ADITIVO e
+    # best-effort: se falhar, o emitter segue gravando seats/estado/tiles/mtt normalmente.
+    hands_sc = None
+    hands_router = None
+    try:
+        from capturar_maos import RoomRouter
+        from hand_text_sink import HandTextSink
+        # importar capturar_maos RE-REGISTRA os sinais p/ os handlers DELE (_GSTOP) -> restaura os do
+        # EMITTER (_request_stop -> _stop) senão o Ctrl+C/CTRL_BREAK não encerraria LIMPO o emitter.
+        for _s in ("SIGBREAK", "SIGTERM", "SIGINT"):
+            try:
+                signal.signal(getattr(signal, _s), _request_stop)
+            except Exception:
+                pass
+        _h2n_base = os.environ.get("NVT_H2N_BASE") or r"C:\Hand2Note4Hh\PPPoker"
+        _tourn = os.environ.get("NVT_TOURNAMENT") or ("sessao_%s" % time.strftime("%Y-%m-%d"))
+        hands_router = RoomRouter(HandTextSink(base=_h2n_base), _tourn)
+        with open(os.path.join(HERE, "capturar_maos.js"), encoding="utf-8") as fh:
+            hands_sc = s.create_script(fh.read())
+        hands_sc.set_log_handler(lambda l, t: print(t, flush=True))
+        hands_sc.on("message", lambda m, d: (hands_router.route(m["payload"])
+                    if m.get("type") == "send" and isinstance(m.get("payload"), dict) else None))
+        hands_sc.load()
+        print("[emit] HAND HISTORY H2N .txt ativo (PPPoker -> %s)" % _h2n_base, flush=True)
+    except Exception as e:
+        print("[emit] H2N .txt NÃO subiu (%s) -> segue sem hand history em texto." % e, flush=True)
     t0 = time.time()
     try:
         while not _stop["flag"] and (not SECONDS or (time.time() - t0) < SECONDS):
@@ -201,6 +295,15 @@ def main():
         pass
     finally:
         # unload ANTES do detach: reverte os hooks IL2CPP com a conexão viva -> sem crash.
+        # HAND HISTORY: fecha a mão aberta de cada mesa e descarrega o hook de mãos ANTES do detach.
+        try:
+            if hands_router is not None:
+                hands_router.close_all()
+        except Exception: pass
+        try:
+            if hands_sc is not None:
+                hands_sc.unload()
+        except Exception: pass
         try:
             if tiles_sc is not None:
                 tiles_sc.unload()
@@ -209,8 +312,20 @@ def main():
         except Exception: pass
         try: s.detach()
         except Exception: pass
+        try:
+            if _lock is not None:
+                _lock.release()         # libera o mutex de instância única (permite re-anexar depois)
+        except Exception: pass
     print("[emit] fim (desanexado limpo). Mesas capturadas:", list(_tables.keys()), flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        import traceback
+        print("[emit] EXCEÇÃO FATAL no main:\n%s" % traceback.format_exc(), flush=True)
+        raise
+    finally:
+        print("[emit] ===== EXIT pid=%d %s =====" % (
+            os.getpid(), time.strftime("%Y-%m-%d %H:%M:%S")), flush=True)

@@ -281,7 +281,11 @@ def test_launcher_para_tudo_limpo():
     core = L.LauncherCore(spawn=spawn, python_exe="python", log=lambda *a, **k: None)
     core.start_many(["suprema", "pppoker"], armed=False)
     core.stop_all(grace_s=0.1)
-    assert core.status() == {"suprema": "parado", "pppoker": "parado"}
+    st = core.status()
+    # "para tudo limpo" = TODAS as trilhas registradas ficam 'parado'. Resiliente a novas trilhas (ex.
+    # suprema_duo, add. 29/11): antes o teste fixava {suprema,pppoker} e quebrava a cada trilha nova.
+    assert all(v == "parado" for v in st.values()), st
+    assert st.get("suprema") == "parado" and st.get("pppoker") == "parado"
 
 
 if __name__ == "__main__":

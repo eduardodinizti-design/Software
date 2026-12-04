@@ -114,6 +114,36 @@ def bb_should_donk(board):
     return t == 'blank' and turn_rank < flop_high
 
 
+# (i) P4 — ALARGAR O VALOR FINO do barril de turn (top pair BOM KICKER / 2º par FORTE) p/ a linha NÃO
+# ficar face-up em campo mole (onde os blefes de turn ficam desligados). "Bom kicker"/"forte" = kicker
+# >= Q. Usado SÓ sob gate soft_field+iniciativa+HU no advisor; aqui é PURO (sem soft_field/posição).
+_RANK_ORDER_TB = '23456789TJQKA'
+_GOOD_KICKER_TB = _RANK_ORDER_TB.index('Q')     # kicker >= Q = top pair bom kicker / 2º par forte
+
+
+def thin_value_turn_ok(made, hero, board, bclass):
+    """(i) P4: a mão é VALOR FINO alargável no barril de turn? True p/ top pair BOM KICKER (>= Q) ou
+    2º par FORTE (kicker >= Q) num board SECO. Board MOLHADO (flush possível ou 4-seq / straightish>=3)
+    -> False (conservador: não alarga valor em board molhado). NÃO é blefe; é VALOR FINO (a mão tem
+    showdown e bate o par pior/A-high do station). PURO: sem soft_field/posição (gated no advisor)."""
+    if made not in ('top_pair', 'second_pair'):
+        return False
+    if bclass.get('flush_possible') or (bclass.get('straightish') or 0) >= 3:
+        return False
+    branks = sorted({c[0] for c in board if c and c[0] in _RANK_ORDER_TB},
+                    key=_RANK_ORDER_TB.index, reverse=True)
+    if not branks:
+        return False
+    # Rank que o hero pareou: a MAIOR do board (top pair) ou a 2ª maior distinta (2º par).
+    pair_char = branks[0] if made == 'top_pair' else (branks[1] if len(branks) > 1 else None)
+    if pair_char is None:
+        return False
+    hr = [c[0] for c in hero if c and c[0] in _RANK_ORDER_TB]
+    others = [r for r in hr if r != pair_char]
+    kicker = max(others, key=_RANK_ORDER_TB.index) if others else pair_char
+    return _RANK_ORDER_TB.index(kicker) >= _GOOD_KICKER_TB
+
+
 def barrel_lean(turn_type, *, range_bet_flop=True):
     """Lean de FREQUÊNCIA do second barrel pelo tipo de carta + se o flop foi range-bet.
     Devolve dict(freq_lean='check'/'less'/'neutral'/'more', give_up=bool, freq≈, note).

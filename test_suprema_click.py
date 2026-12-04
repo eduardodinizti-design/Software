@@ -281,5 +281,66 @@ class ColumnsFromSize(unittest.TestCase):
             C.client_wh = orig
 
 
+class RealRectRegistry(unittest.TestCase):
+    """RECTS REAIS por VISÃO (publicados pelo suprema_tile_binder): quando há rect real fresco e
+    consistente com n_rooms, o clique usa a geometria REAL (mesa larga); senão cai no _tile_rect
+    (colunas iguais, caminho de 1/2 mesas já testado). Resolve o bug do Lobby (28/11)."""
+    HWND = 909
+
+    def setUp(self):
+        self._orig = C.client_rect_screen
+        self._origwh = C.client_wh
+        C.client_rect_screen = lambda hwnd: (100, 50, 1662, 738)
+        C.client_wh = lambda hwnd: (1662, 738)
+        C.clear_room_rects(self.HWND)
+
+    def tearDown(self):
+        C.client_rect_screen = self._orig
+        C.client_wh = self._origwh
+        C.clear_room_rects(self.HWND)
+
+    def test_rect_real_substitui_tile_rect(self):
+        # mesa larga real: col1 = [0.40..0.75] do client (não a coluna retrato igual).
+        C.set_room_rects(self.HWND, 3, {0: (0.0, 0.37), 1: (0.40, 0.35), 2: (0.75, 0.25)})
+        left, top, w, h = 100, 50, 1662, 738
+        self.assertEqual(C.table_rect_for_room(self.HWND, 1, 3),
+                         (int(round(left + 0.40 * w)), top, int(round(0.35 * w)), h))
+        # a mesa real é mais larga que o retrato 9:16 do _tile_rect
+        self.assertGreater(C.table_rect_for_room(self.HWND, 1, 3)[2],
+                           C._tile_rect(left, top, w, h, 1, 3)[2])
+
+    def test_fallback_quando_n_rooms_diverge(self):
+        # publicado p/ 3 mesas; pedido com n_rooms=2 -> NÃO usa o rect (grade diferente) -> _tile_rect.
+        C.set_room_rects(self.HWND, 3, {0: (0.0, 0.37), 1: (0.40, 0.35), 2: (0.75, 0.25)})
+        self.assertIsNone(C.real_rect_frac(self.HWND, 0, 2))
+        left, top, w, h = 100, 50, 1662, 738
+        self.assertEqual(C.table_rect_for_room(self.HWND, 0, 2),
+                         C._tile_rect(left, top, w, h, 0, 2))
+
+    def test_fallback_quando_velho(self):
+        import time
+        C.set_room_rects(self.HWND, 3, {0: (0.0, 0.37)}, ts=time.time() - (C.REAL_RECT_TTL + 5))
+        self.assertIsNone(C.real_rect_frac(self.HWND, 0, 3))
+
+    def test_sem_publicacao_cai_no_tile_rect(self):
+        left, top, w, h = 100, 50, 1662, 738
+        self.assertEqual(C.table_rect_for_room(self.HWND, 0, 3),
+                         C._tile_rect(left, top, w, h, 0, 3))
+
+    def test_frac_cai_dentro_da_mesa_real(self):
+        # col0 ocupa [0..0.37] (Lobby seria a col0 do modelo antigo!): o clique de Fold NÃO cai no x=0.
+        C.set_room_rects(self.HWND, 2, {0: (0.25, 0.37), 1: (0.62, 0.37)})
+        left = 100
+        x0, _ = C.frac_to_screen_room(self.HWND, 0.185, 0.95, 0, 2)
+        # dentro da mesa 0 real: entre left+0.25*w e left+0.62*w (não no Lobby à esquerda de 0.25)
+        self.assertGreater(x0, left + 0.25 * 1662)
+        self.assertLess(x0, left + 0.62 * 1662)
+
+    def test_bg_client_usa_rect_real(self):
+        C.set_room_rects(self.HWND, 2, {0: (0.25, 0.37), 1: (0.62, 0.37)})
+        cx0, _ = C.frac_to_client_room(self.HWND, 0.5, 0.5, 0, 2)
+        self.assertAlmostEqual(cx0, (0.25 + 0.185) * 1662, delta=2)   # centro da mesa 0 real
+
+
 if __name__ == '__main__':
     unittest.main()

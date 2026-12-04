@@ -61,7 +61,7 @@ def decide_entry(table_key, entry, advisor, **kwargs):
                pot_bb=_bb(table.get('pot'), bb), to_call_bb=_bb(table.get('tocall'), bb),
                pos=None, hero=None, status=None, recommended=None, size=None, reason=None)
     try:
-        state, hero_or_reason = PB.build_table_state(entry)
+        state, hero_or_reason = PB.build_table_state(entry, table_key=table_key)
     except Exception as e:  # leitura nunca derruba o replay
         return dict(out, status='ABSTAIN', reason='BUILD_ERRO:%s' % e)
     if state is None:
@@ -69,7 +69,7 @@ def decide_entry(table_key, entry, advisor, **kwargs):
     out['hero'] = _hero_str(hero_or_reason)
     out['pos'] = (state.get('positions') or {}).get('hero')
     try:
-        adv = PB.advise_from_protobuf(entry, advisor, **kwargs) or {}
+        adv = PB.advise_from_protobuf(entry, advisor, table_key=table_key, **kwargs) or {}
     except Exception as e:
         return dict(out, status='ABSTAIN', reason='ADVISE_ERRO:%s' % e)
     sz = adv.get('sizing') or {}

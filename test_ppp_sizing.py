@@ -112,6 +112,7 @@ class ExecuteRaisePreset(unittest.TestCase):
                                     read_panel=panel, to_screen=lambda box, **k: box,
                                     sleep=lambda s: None, log=lambda *a, **k: None)
         self.assertEqual(res['state'], 'CLICKED_SHOVE')
+        self.assertEqual(res['via'], 'read')   # usou o slider LIDO (não o fallback)
         self.assertEqual(len(drags), 1)
         x0, y0, x1, y1 = drags[0]
         self.assertEqual(x0, x1)          # arrasto VERTICAL (mesma coluna)
@@ -157,13 +158,28 @@ class ExecuteRaisePreset(unittest.TestCase):
                                     log=lambda *a, **k: None)
         self.assertEqual(res['state'], 'NO_CONFIRM')
 
-    def test_shove_sem_slider_abstem(self):
-        v = self._view()
-        res = S.execute_raise_shove(v, adapter=_Adapter(), capture_bgr=lambda r: v['_frame'],
+    def test_shove_sem_slider_usa_fallback_geometrico(self):
+        # read do slider FALHA (NO_SLIDER) -> NÃO trava o shove: fallback geométrico arrasta e confirma.
+        # (era o que o Eduardo via: shove travado. Agora arrasta pelas frações de calibração, via='geom'.)
+        clicks, drags = [], []
+        class Ad:
+            def move_to(self, *a, **k): pass
+            def click_once(self, x=None, y=None, **k): clicks.append((x, y))
+            def drag(self, x0, y0, x1, y1, **k): drags.append((x0, y0, x1, y1))
+        v = self._view(origin=(1850, 0))
+        res = S.execute_raise_shove(v, adapter=Ad(), open_box=[500, 1250, 100, 60],
+                                    capture_bgr=lambda r: v['_frame'],
                                     read_slider=lambda crop: {'status': 'NO_SLIDER'},
-                                    read_panel=lambda c, _ocr=None: {}, to_screen=lambda box, **k: box,
-                                    sleep=lambda s: None, log=lambda *a, **k: None)
-        self.assertEqual(res['state'], 'NO_SLIDER')
+                                    read_panel=lambda c, _ocr=None: {'confirm': {'box': [700, 1318, 180, 70]}},
+                                    to_screen=lambda box, **k: box, sleep=lambda s: None,
+                                    log=lambda *a, **k: None)
+        self.assertEqual(res['state'], 'CLICKED_SHOVE')
+        self.assertEqual(res['via'], 'geom')      # usou o FALLBACK geométrico
+        self.assertEqual(len(drags), 1)
+        x0, y0, x1, y1 = drags[0]
+        self.assertEqual(x0, x1)                  # vertical (mesma coluna)
+        self.assertLess(y1, y0)                   # p/ cima = all-in
+        self.assertTrue(clicks)                   # confirmou
 
     def test_painel_nao_reconhecido_abstem(self):
         clicks = []

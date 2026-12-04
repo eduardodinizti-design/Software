@@ -17,6 +17,20 @@ from suprema_state import SupremaTable
 _SUFFIX = re.compile(r"#\d+$")        # '..._4#113' -> '..._4' (sub-contexto da mesma sala)
 
 
+def tournament_of(room):
+    """Token do TORNEIO de um roomID normalizado. Na Suprema o roomID é '<clube>_<TORNEIO>_<mesa>'
+    (ex.: '14625_51062590_4'): o MEIO é o torneio e o fim é a MESA física. Um jogador ocupa UMA mesa
+    por torneio de cada vez; quando é rebalanceado (table-move) a MESA muda (_2 -> _4 -> _5) mas o
+    TORNEIO não. Logo cada TORNEIO == exatamente UM tile na tela (uma coluna). Sem a estrutura de 3
+    partes (salas sintéticas de teste 'A'/'B'), cai no próprio room (cada sala = seu tile)."""
+    if room is None:
+        return None
+    parts = str(room).split("_")
+    if len(parts) >= 3 and parts[1].isdigit():
+        return parts[1]
+    return str(room)
+
+
 def room_of(msg):
     """roomID normalizado do evento (sem o sufixo #NNN), ou None se não houver."""
     if not isinstance(msg, dict):
@@ -115,6 +129,51 @@ class RoomOrder:
         """Coluna-na-tela (0-based) da sala na lista viva compactada; 0 se desconhecida/bustada."""
         live = self.live_rooms()
         return live.index(room) if room in live else 0
+
+    # ---- TILES por TORNEIO (1 tile == 1 torneio; colapsa table-move) ---------------------------------
+    # Motivação (diagnóstico 29/11, dump real suprema_c0/c1): a janela tilada mostra 1 mesa por TORNEIO.
+    # Dentro de um torneio, o rebalanceamento cria roomIDs de MESA diferentes ao longo do tempo
+    # (..._2 -> ..._4 -> ..._5); por staleness relativa, as mesas RECÉM-DEIXADas ainda ficam "vivas" por
+    # até `ttl`, inflando live_rooms() p/ 3/4/5 logo após um move — e a mesa ANTIGA do torneio NÃO é um
+    # tile novo, é a MESMA coluna. live_tiles() colapsa isso: 1 entrada por torneio = a MESA ATUAL (a de
+    # evento mais recente). Assim n_tiles reflete os tiles FÍSICOS (torneios distintos), nem inflado por
+    # move nem subcontado. A mesa deixada num move é "podada" (não é tile) por SUPERSESSÃO (sinal real),
+    # não por palpite de tempo. Mantém a API antiga (live_rooms/index/n_rooms) intacta.
+
+    def live_tiles(self):
+        """Salas VIVAS colapsadas por TORNEIO: 1 roomID por torneio (a MESA de evento mais recente),
+        na ordem estável de 1ª aparição do torneio. == os tiles FÍSICOS da janela."""
+        live = self.live_rooms()
+        current = {}          # torneio -> (room, last_ts, first_seq)
+        for r in live:
+            t = tournament_of(r)
+            last = self._last.get(r, 0.0)
+            seq = self._seq.get(r, 0)
+            cur = current.get(t)
+            # mesa ATUAL do torneio = maior _last; desempate pelo maior _seq (entrou por último = o move).
+            if cur is None or (last, seq) > (cur[1], cur[2]):
+                current[t] = (r, last, seq)
+        # ordena os tiles pela 1ª aparição do TORNEIO (menor _seq entre as mesas já vistas dele).
+        first_seq = {}
+        for r in self._seq:
+            t = tournament_of(r)
+            first_seq[t] = min(first_seq.get(t, self._seq[r]), self._seq[r])
+        tiles = sorted(current.values(), key=lambda z: first_seq.get(tournament_of(z[0]), z[2]))
+        return [r for r, _l, _s in tiles]
+
+    def tile_count(self):
+        """Nº de tiles FÍSICOS (torneios distintos VIVOS); mínimo 1 (camada de clique nunca divide por 0)."""
+        return max(1, len(self.live_tiles()))
+
+    def tile_index(self, room):
+        """Coluna-na-tela (0-based) do TILE da sala (índice do torneio dela entre os tiles vivos). Vale
+        para QUALQUER mesa do torneio (a atual ou uma recém-deixada): todas moram na MESMA coluna. 0 se
+        o torneio não está vivo/visível."""
+        if room is None:
+            return 0
+        t = tournament_of(room)
+        order = [tournament_of(r) for r in self.live_tiles()]
+        return order.index(t) if t in order else 0
 
 
 class SupremaRouter:

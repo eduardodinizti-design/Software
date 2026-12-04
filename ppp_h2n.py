@@ -89,7 +89,8 @@ class HandRecorder:
     um `writer` próprio com .commit(dict) nos testes."""
 
     def __init__(self, *, out_dir=DEFAULT_DIR, filename=DEFAULT_FILE, clock=None,
-                 writer=None, hero_uid=None):
+                 writer=None, hero_uid=None, observe_villains=False,
+                 observed_filename="pppoker_hands_observed.jsonl", observed_writer=None):
         self.clock = clock or time.time
         self.path = os.path.join(out_dir, filename)
         self.hero_uid = hero_uid
@@ -99,8 +100,21 @@ class HandRecorder:
             self._writer = _DurableRecorder(path=self.path)
         else:                                    # pragma: no cover
             self._writer = None
-        self._open = {}                          # roomid -> mão em andamento (dict)
+        self._open = {}                          # roomid -> mão do HERÓI em andamento (dict)
         self._seq = 0                            # contador p/ hand_id
+        # MÃOS OBSERVADAS (Eduardo 30/11, Fase 1 — paridade com a Suprema): opt-in. Quando o herói NÃO
+        # está na mão (observa a mesa), reconstrói a mão de VILÃO num store SEPARADO (p/ stats de
+        # oponente), SEM poluir o banco do herói. Default OFF = comportamento legado idêntico. Boundary
+        # por RESET de board (polling: best-effort, pode perder mão pré-flop pura sem board).
+        self.observe_villains = bool(observe_villains)
+        self._open_obs = {}                      # roomid -> mão OBSERVADA em andamento
+        self._obs_writer = None
+        if observe_villains:
+            self.observed_path = os.path.join(out_dir, observed_filename)
+            if observed_writer is not None:
+                self._obs_writer = observed_writer
+            elif _DurableRecorder is not None:
+                self._obs_writer = _DurableRecorder(path=self.observed_path)
 
     # ---------------------------------------------------------------- API pública
     def observe(self, estado):
@@ -140,6 +154,7 @@ class HandRecorder:
         closed = None
 
         if pair:                                 # herói tem cartas visíveis nesta mesa
+            self._open_obs.pop(rid, None)        # é mão do HERÓI -> descarta a observada (não duplica)
             if cur is None:
                 self._open[rid] = self._begin(rid, entry)
             elif cur["hero"]["cards"] and cur["hero"]["cards"] != pair:
@@ -157,6 +172,8 @@ class HandRecorder:
                     self._open.pop(rid, None)
                 else:
                     self._update(cur, entry)     # mantém a mão aberta; atualiza board/pote
+            elif self.observe_villains:          # herói NÃO está na mão -> captura OBSERVADA (opt-in)
+                self._observe_villain_hand(rid, entry, board)
         return closed
 
     def flush(self):
@@ -164,6 +181,8 @@ class HandRecorder:
         out = []
         for rid in list(self._open):
             out.append(self._commit(self._open.pop(rid)))
+        for rid in list(self._open_obs):         # observadas abertas -> store separado
+            out.append(self._commit(self._open_obs.pop(rid), writer=self._obs_writer, observed=True))
         return out
 
     def load(self):
@@ -274,18 +293,39 @@ class HandRecorder:
         stack_bb = ((state.get("seats") or {}).get("hero") or {}).get("stack_bb")
         return pos, (round(stack_bb, 2) if isinstance(stack_bb, (int, float)) else None)
 
-    def _commit(self, rec):
+    def _commit(self, rec, *, writer=None, observed=False):
         rec.pop("_last_bets", None)
         bb = (rec.get("blinds") or {}).get("bb_chips")
         pot = rec.get("pot_chips_final")
         if isinstance(bb, (int, float)) and bb and isinstance(pot, (int, float)):
             rec["pot_bb_final"] = round(pot / bb, 2)
-        if self._writer is not None:
+        if observed:
+            rec["observed"] = True               # mão de VILÃO (herói não estava) -> store separado
+        w = writer if writer is not None else self._writer
+        if w is not None:
             try:
-                self._writer.commit(dict(rec))
+                w.commit(dict(rec))
             except Exception:                    # gravação nunca derruba o tracker
                 pass
         return rec
+
+    def _observe_villain_hand(self, rid, entry, board):
+        """Reconstrói a mão OBSERVADA (herói fora) ancorada no RESET de board; store separado.
+        Abre só quando há mão de verdade (board OU alguém apostou). Best-effort (polling)."""
+        ocur = self._open_obs.get(rid)
+        if ocur is None:
+            has_action = bool(board) or any(
+                isinstance(p.get("bet"), (int, float)) and p.get("bet")
+                for p in (entry.get("players") or []) if isinstance(p, dict))
+            if has_action:
+                self._open_obs[rid] = self._begin(rid, entry)
+        else:
+            had_board = bool(ocur["board_full"])
+            if had_board and len(board) == 0:
+                self._commit(ocur, writer=self._obs_writer, observed=True)
+                self._open_obs.pop(rid, None)
+            else:
+                self._update(ocur, entry)
 
 
 def load_hands(path=None):

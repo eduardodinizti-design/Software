@@ -141,6 +141,33 @@ class PlanAction(unittest.TestCase):
         self.assertEqual(p['action'], A.RAISE)
         self.assertEqual(p['chips'], 600.0)           # min do range do bet
 
+    def test_bet_legal_sem_raise_range_NAO_vira_check(self):
+        # BUG 2 (Eduardo 26/11 — act=None/sem_no): 'bet' É legal mas o raise_range NÃO foi parseado
+        # (veio booleano, ou string fora do formato 'range,...'). ANTES o cérebro=bet caía em
+        # 'RAISE_SEM_BOTAO->CHECK' -> a aposta recomendada SUMIA (vira check, ou nem sai = act=None).
+        # Agora EMITE a aposta: com size do cérebro resolve os chips; sem size, emite p/ o painel
+        # resolver. JAMAIS rebaixa um bet LEGAL a check.
+        GP_BOOL = {"fold": True, "check": True, "call": None, "raise": None,
+                   "all_in": True, "bet": True}            # 'bet' booleano -> raise_range None
+        t = _table_with_prompt(GP_BOOL, bb_chips=600)
+        self.assertIn('bet', t.legal_actions())
+        self.assertIsNone(t.prompt.get('raise_range'))
+        # com size do cérebro (7bb * 600 = 4200): emite RAISE com os chips (nunca check)
+        p = A.plan_action(ADV('bet', sizing={'size_bb': 7}), t)
+        self.assertEqual(p['action'], A.RAISE)
+        self.assertEqual(p['chips'], 4200.0)
+        # sem size: ainda assim EMITE a aposta (chips resolvidos ao vivo), nunca vira check/abstain
+        p2 = A.plan_action(ADV('bet'), t)
+        self.assertEqual(p2['action'], A.RAISE)
+        self.assertNotIn(p2['action'], (A.CHECK, A.ABSTAIN))
+
+    def test_raise_sem_botao_de_aumento_ainda_cai_pra_check(self):
+        # RESTRIÇÃO: quando o hero REALMENTE não pode apostar/aumentar (sem 'bet'/'raise' legal),
+        # continua caindo no fallback seguro (check de graça) — não inventa um botão que não existe.
+        GP = {"fold": True, "check": True, "call": None, "raise": None, "all_in": None}
+        p = A.plan_action(ADV('bet', sizing={'size_bb': 7}), _table_with_prompt(GP, bb_chips=600))
+        self.assertEqual(p['action'], A.CHECK)
+
 
 class DecideAndPlanIntegrado(unittest.TestCase):
     """Fim-a-fim offline: SupremaTable vivo -> cérebro -> plano (via assistir_suprema)."""

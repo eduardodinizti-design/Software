@@ -103,12 +103,18 @@ class Lean(unittest.TestCase):
 
 
 class PromocaoDecisao(unittest.TestCase):
-    def test_nao_valor_checa_em_turn_que_completa_flush(self):
-        # flop two-tone de copas + turn de copas (3ª); hero KJ sem copas = ar -> CHECK
+    def test_scare_flush_ar_barrela_bluff_campo_duro_check_campo_mole(self):
+        # L3 (Eduardo 30/11): turn que completa flush (scare) + hero AR (KJ sem copas) -> em CAMPO DURO
+        # vira BARRIL DE BLEFE de scare representado (supera o antigo "ar sempre checa carta do caller",
+        # que era de 20/11). Em CAMPO MOLE o freio TURN_BARREL_CHECK_CALLER_CARD ainda dampeia.
         a = advise_postflop(_st(6, 0), ['Kd', 'Js'], ['Qh', '7h', '2c', 'Ah'],
-                            street='TURN', aggressor='hero')
-        self.assertEqual(a['recommended'], 'check')
-        self.assertIn('TURN_BARREL_CHECK_CALLER_CARD', a['caveats'])
+                            street='TURN', aggressor='hero')             # default: campo duro
+        self.assertEqual(a['recommended'], 'bet')
+        self.assertIn('TURN_BARREL_SCARE_BLUFF_CAMPO_DURO_L3', a['caveats'])
+        soft = advise_postflop(_st(6, 0), ['Kd', 'Js'], ['Qh', '7h', '2c', 'Ah'],
+                               street='TURN', aggressor='hero', soft_field=True)
+        self.assertEqual(soft['recommended'], 'check')                  # campo mole: freio ainda vale
+        self.assertIn('TURN_BARREL_CHECK_CALLER_CARD', soft['caveats'])
 
     def test_valor_segue_apostando_em_turn_que_completa_flush(self):
         # mesmo turn, hero com set de 7 = valor -> NÃO é dampeado (aposta)
@@ -117,12 +123,17 @@ class PromocaoDecisao(unittest.TestCase):
         self.assertEqual(a['recommended'], 'bet')
         self.assertNotIn('TURN_BARREL_CHECK_CALLER_CARD', a.get('caveats', []))
 
-    def test_nao_valor_checa_em_turn_que_completa_sequencia(self):
-        # flop J-T-8 (alto, não é low-connected) + turn 9 -> completa sequência; hero K2 = ar
+    def test_scare_sequencia_ar_barrela_bluff_campo_duro_check_campo_mole(self):
+        # L3 (Eduardo 30/11): flop J-T-8 + turn 9 completa sequência (scare) + hero AR (K2) -> em CAMPO
+        # DURO vira scare-bluff; em CAMPO MOLE segue checando (freio TURN_BARREL_CHECK_CALLER_CARD).
         a = advise_postflop(_st(6, 0), ['Kd', '2s'], ['Jh', 'Td', '8c', '9s'],
-                            street='TURN', aggressor='hero')
-        self.assertEqual(a['recommended'], 'check')
-        self.assertIn('TURN_BARREL_CHECK_CALLER_CARD', a['caveats'])
+                            street='TURN', aggressor='hero')             # default: campo duro
+        self.assertEqual(a['recommended'], 'bet')
+        self.assertIn('TURN_BARREL_SCARE_BLUFF_CAMPO_DURO_L3', a['caveats'])
+        soft = advise_postflop(_st(6, 0), ['Kd', '2s'], ['Jh', 'Td', '8c', '9s'],
+                               street='TURN', aggressor='hero', soft_field=True)
+        self.assertEqual(soft['recommended'], 'check')                  # campo mole: freio ainda vale
+        self.assertIn('TURN_BARREL_CHECK_CALLER_CARD', soft['caveats'])
 
     def test_turn_blank_nao_dampeia(self):
         # turn blank: a promoção não intervém (segue a lógica normal do advisor)

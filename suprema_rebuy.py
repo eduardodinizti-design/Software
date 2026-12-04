@@ -48,3 +48,38 @@ def find_rebuy(img):
                                 double=(bot[0] / w, bot[1] / h),
                                 sair=(sair[0] / w, sair[1] / h))
     return None
+
+
+def click_recompra(hwnd, C, det, *, armed=False, log=print):
+    """EXECUTOR do clique de REBUY SIMPLES (botão 'Recompra' de cima; NUNCA Double, NUNCA Sair).
+    `det` = saída de find_rebuy (fração do botão). `C` = suprema_click. Respeita o ÁRBITRO DE
+    CURSOR (click_lock): se o cursor estiver ocupado por outra plataforma, PULA (não força). Em
+    DRY (armed=False) só loga o PLANO. Devolve True se de fato clicou. A POLÍTICA (se deve recomprar)
+    é decidida ANTES, no núcleo puro reentry_policy; aqui é só a mão-de-obra do clique."""
+    if not det or "recompra" not in det:
+        return False
+    fx, fy = det["recompra"]
+    x, y = C.frac_to_screen(hwnd, fx, fy)
+    import time as _t
+    log("[REBUY] %s modal detectado -> Recompra (%d,%d)%s"
+        % (_t.strftime("%H:%M:%S"), x, y, "" if armed else " [DRY]"))
+    if not armed:
+        return False
+    try:
+        from click_arbiter import click_lock, ClickBusy
+    except Exception:                                  # sem árbitro -> clica direto
+        click_lock = ClickBusy = None
+    try:
+        if click_lock is not None:
+            with click_lock():
+                C._click_sendinput(x, y)
+        else:
+            C._click_sendinput(x, y)
+    except Exception as e:                             # ClickBusy (cursor ocupado) ou falha -> não força
+        if ClickBusy is not None and isinstance(e, ClickBusy):
+            log("[REBUY] cursor ocupado (outra plataforma) -> pulo o clique")
+        else:
+            log("[REBUY] clique falhou: %s" % e)
+        return False
+    log("[REBUY] >>> CLIQUE Recompra executado (rebuy simples).")
+    return True

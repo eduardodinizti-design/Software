@@ -404,6 +404,132 @@ def make_grab_primary_auto(*, tiles_source=None, capture=None, felt_check=is_ppp
     return grab
 
 
+# === GRAB ANCORADO NA JANELA (fix MULTIPLATAFORMA) =========================================
+# make_grab_primary* captura o MONITOR PRINCIPAL e carimba window_rect=(0,0,w,h) -> assume que o
+# pixel da imagem == coord de tela do cursor (IDENTIDADE). Isso só vale com a mesa no monitor 1, em
+# (0,0), a 100% de escala. Quando o Henrique joga MULTIPLATAFORMA a janela do PPPoker sai dessas
+# condições (outro monitor / escala != 100%) e o clique cai torto. As funções abaixo ancoram na
+# JANELA REAL (discover_rect) e carimbam o window_rect verdadeiro, deixando rect_frame_to_screen
+# mapear pixel-da-janela -> TELA por razão janela/frame (= 1/DPI) — a MESMA robustez da Suprema (que
+# ancora via GetClientRect+ClientToScreen e é DPI-aware). Requer o processo DPI-aware (ver
+# build_live_execute). Detecção pelo blob de feltro (robusta) + detect como reforço, idêntica ao
+# make_grab_primary; muda só a ÂNCORA de coordenada (monitor -> janela).
+
+def make_grab_window(hwnd, *, capture=None, detect=None, discover_rect=None,
+                     felt_check=is_pppoker_felt, max_tables=6, log=print):
+    """grab ANCORADO NA JANELA (DPI-aware) — substitui make_grab_primary no setup multiplataforma.
+    Captura o rect REAL da janela PPPoker (discover_rect; px físico quando o processo é DPI-aware), acha
+    a mesa pelo blob de FELTRO (robusto) + detect como reforço, e carimba o window_rect REAL no view.
+    Assim rect_frame_to_screen mapeia pixel-da-janela -> TELA correta em QUALQUER monitor/escala, sem a
+    suposição de monitor principal/identidade que quebrava fora do monitor 1 ou com escala != 100%."""
+    if discover_rect is None:
+        from operar_mesa import _discover_rect as discover_rect
+    if capture is None:
+        capture = imagegrab_capture
+    if detect is None:
+        from table_reading.automatic_table_crops import detect_table_crops as detect
+
+    def grab_frame(table_key=None, hwnd_=hwnd):
+        wr = discover_rect(hwnd_)
+        if wr is None:
+            log('[grabW] sem rect da janela -> abstém')
+            return None
+        frame = capture(wr)
+        if frame is None:
+            log('[grabW] sem frame da janela -> abstém')
+            return None
+        boxes = []
+        felt_box = locate_table_by_felt(frame)               # ROBUSTO (blob de feltro)
+        if felt_box is not None:
+            boxes.append(felt_box)
+        try:                                                 # detect como reforço (quando acha, é preciso)
+            boxes += [c.box for c in detect(frame, max_tables=max_tables)
+                      if getattr(c, 'status', None) == _COMPLETE]
+        except Exception:
+            pass
+        boxes.sort(key=lambda b: b[2] * b[3], reverse=True)  # maior primeiro (a mesa domina a janela)
+        for x, y, w, h in boxes:
+            if w < 150 or h < 250:
+                continue
+            crop = frame[y:y + h, x:x + w]
+            if felt_check and not felt_check(crop):
+                continue
+            return build_view(frame, (x, y, w, h), wr)       # ANCORA na janela REAL (não identidade)
+        log('[grabW] nenhuma mesa (feltro/detect) na janela -> abstém')
+        return None
+
+    return grab_frame
+
+
+def make_grab_window_proj(hwnd, *, tiles_source, capture=None, discover_rect=None,
+                          felt_check=is_pppoker_felt, pad_bottom=0.0, log=print):
+    """MULTI-MESA ancorado na JANELA por PROJEÇÃO (robusto a mesas ADJACENTES e a clutter). Para o roomid
+    pedido, projeta o rect Unity (tiles.json readTilesScreen) -> frame via unity_rect_to_frame, recorta e
+    carimba o window_rect REAL. Supera o binding por contagem de blobs de feltro, que FUNDE mesas coladas
+    e conta faixas azuis de UI (visto no setup do Eduardo: 2 mesas adjacentes viram 1 blob + 2 faixas = 3
+    != 2 roomids -> abstinha à toa). Não depende de detect_table_crops (flaky).
+    pad_bottom=0 por PADRÃO (CALIBRADO 26/11 no frame real): o rect do readTilesScreen JÁ inclui a barra
+    Fold/Call/Raise no seu fundo (barra a ~93-98% da altura); expandir pra baixo jogava o recorte pro
+    wallpaper ABAIXO da mesa e o read_action_buttons (que varre os 8% de baixo) perdia a barra. Mantido
+    o parâmetro p/ ajuste fino. Abstém se não há tile/render, tile fora do frame, ou recorte ocluído."""
+    if discover_rect is None:
+        from operar_mesa import _discover_rect as discover_rect
+    if capture is None:
+        capture = imagegrab_capture
+
+    def grab(table_key, hwnd_=hwnd):
+        wr = discover_rect(hwnd_)
+        if wr is None:
+            log('[grabWp %s] sem rect da janela -> abstém' % table_key); return None
+        try:
+            render, tiles = tiles_source()
+        except Exception as e:
+            log('[grabWp %s] tiles_source falhou: %s' % (table_key, e)); return None
+        urect = (tiles or {}).get(str(table_key)) or (tiles or {}).get(table_key)
+        if not urect or not render:
+            log('[grabWp %s] sem tile/render p/ este roomid -> abstém' % table_key); return None
+        frame = capture(wr)
+        if frame is None:
+            log('[grabWp %s] sem frame -> abstém' % table_key); return None
+        fh, fwid = frame.shape[0], frame.shape[1]
+        px, py, pw, ph = unity_rect_to_frame(urect, render, (fwid, fh))
+        y2 = min(fh, int(py + ph + ph * pad_bottom))      # expande SÓ pra baixo (barra de botões)
+        box = (px, py, pw, y2 - py)
+        if px < 0 or py < 0 or px + pw > fwid or pw <= 0 or box[3] <= 0:
+            log('[grabWp %s] tile fora do frame -> abstém' % table_key); return None
+        v = build_view(frame, box, wr)
+        if felt_check and not felt_check(v['crop']):
+            log('[grabWp %s] recorte não é feltro (oclusão?) -> abstém' % table_key); return None
+        return v
+
+    return grab
+
+
+def make_grab_window_auto(hwnd, *, tiles_source=None, capture=None, discover_rect=None,
+                          felt_check=is_pppoker_felt, max_tables=6, log=print):
+    """Grab ancorado na JANELA que ESCOLHE sozinho: >1 roomid no tiles.json -> multi POR PROJEÇÃO (recorta
+    cada roomid direto, robusto a mesas coladas); senão -> single (a maior mesa pelo feltro). Serve mesa
+    única E multi com o mesmo grab, SEM a suposição de monitor principal/identidade (o fix do clique
+    multiplataforma). tiles_source opcional (sem ele, sempre single)."""
+    single = make_grab_window(hwnd, capture=capture, discover_rect=discover_rect,
+                              felt_check=felt_check, max_tables=max_tables, log=log)
+    multi = (make_grab_window_proj(hwnd, tiles_source=tiles_source, capture=capture,
+                                   discover_rect=discover_rect, felt_check=felt_check, log=log)
+             if tiles_source is not None else None)
+
+    def grab(table_key=None, hwnd_=hwnd):
+        if multi is not None:
+            try:
+                _, tiles = tiles_source()
+            except Exception:
+                tiles = {}
+            if tiles and len(tiles) > 1:
+                return multi(table_key, hwnd_)           # multi-mesa: binding por ordem
+        return single(table_key, hwnd_)                  # mesa única: maior blob de feltro
+
+    return grab
+
+
 def load_tiles_world(path):
     """Lê logs/tiles.json {roomid: [wx0,wy0,wx1,wy1]} (cantos de MUNDO, do emitir_tiles.py). {} se falhar."""
     import json

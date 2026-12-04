@@ -10,7 +10,8 @@ SCHEMA (torneios_suprema.jsonl — append-only, 1 objeto JSON por linha)   schem
   ts           str     ISO-8601 UTC de quando foi gravado
   date         str     "YYYY-MM-DD" LOCAL da sessão (é o recorte "Hoje" do painel)
   session_id   str     agrupa torneios da MESMA sessão (ex.: "2026-11-25#1")
-  room         str     "Suprema"
+  room         str     "Suprema" | "PPPoker" (MULTIPLATAFORMA: segmenta por sala; agregado soma todas)
+  account      str|None conta que jogou (ex.: "c0"/"c1" no DUO) — segmenta métricas por conta
   event        str     "tournament_end"
   tournament_id str    id do torneio na Suprema (ex.: "20261125")
   name         str|None nome do torneio (se lido do lobby)
@@ -47,25 +48,37 @@ DEFAULT_LOG = os.path.join('logs', 'metrics', 'torneios_suprema.jsonl')
 
 
 # ───────────────────────────── carga ─────────────────────────────
-def load_rows(path=DEFAULT_LOG):
-    """Lê o jsonl (tolerante a linha corrompida; nunca lança). Só eventos de fim de torneio."""
+def load_rows(path=DEFAULT_LOG, merge_edits=True, edits_path=None):
+    """Lê o jsonl (tolerante a linha corrompida; nunca lança). Só eventos de fim de torneio.
+    Por padrão MESCLA a camada de edição/confirmação do gestor (result_edits): prêmio/buy-in
+    digitados no painel vencem o bruto, e torneios adicionados à mão viram linhas novas. Passe
+    merge_edits=False p/ o bruto puro (ex.: inspeção)."""
     rows = []
-    if not path or not os.path.exists(path):
-        return rows
-    try:
-        with open(path, encoding='utf-8') as fh:
-            for ln in fh:
-                ln = ln.strip()
-                if not ln:
-                    continue
-                try:
-                    r = json.loads(ln)
-                except Exception:
-                    continue
-                if isinstance(r, dict) and r.get('event') == 'tournament_end':
-                    rows.append(r)
-    except Exception:
-        return rows
+    if path and os.path.exists(path):
+        try:
+            with open(path, encoding='utf-8') as fh:
+                for ln in fh:
+                    ln = ln.strip()
+                    if not ln:
+                        continue
+                    try:
+                        r = json.loads(ln)
+                    except Exception:
+                        continue
+                    if isinstance(r, dict) and r.get('event') == 'tournament_end':
+                        rows.append(r)
+        except Exception:
+            pass
+    if merge_edits:
+        try:
+            import result_edits as _RE
+            ep = edits_path if edits_path is not None else \
+                os.path.join(os.path.dirname(path) or '.', 'result_edits.json')
+            ed = _RE.load_edits(ep)
+            if ed:
+                rows = _RE.apply_edits(rows, ed)
+        except Exception:
+            pass
     return rows
 
 
@@ -134,19 +147,30 @@ class Summary:
     addons: int = 0
     by_result: dict = _dc_field(default_factory=dict)
     n_with_money: int = 0            # quantos torneios tinham dado de $ (p/ honestidade do ROI)
+    abi: float | None = None         # buy-in médio (invested / torneios com buy-in conhecido)
+    n_with_buyin: int = 0            # quantos torneios tinham buy-in conhecido (p/ honestidade do ABI)
 
     def as_dict(self):
         return self.__dict__.copy()
 
 
-def summarize(rows):
-    """Resumo de um conjunto de linhas (já filtrado por dia/sessão pelo chamador)."""
+def summarize(rows, room=None, account=None):
+    """Resumo de um conjunto de linhas (já filtrado por dia/sessão pelo chamador).
+    `room` opcional: filtra por sala ("Suprema"/"PPPoker"); None = AGREGADO (todas as salas).
+    `account` opcional: filtra por conta ("c0"/"c1"); None = todas as contas."""
+    if room is not None:
+        rows = [r for r in rows if r.get('room') == room]
+    if account is not None:
+        rows = [r for r in rows if r.get('account') == account]
     s = Summary(n=len(rows))
-    invs, profs, prizes, itms, fts, poss = [], [], [], [], [], []
+    invs, profs, prizes, itms, fts, poss, buyins = [], [], [], [], [], [], []
     res = Counter()
     for r in rows:
         if r.get('currency'):
             s.currency = r['currency']
+        bi = _num(r.get('buyin'))
+        if bi is not None:
+            buyins.append(bi)
         inv = invested_of(r)
         pf = profit_of(r)
         prize = _num(r.get('prize'))
@@ -183,6 +207,8 @@ def summarize(rows):
     s.ft_pct = (100.0 * sum(1 for x in fts if x) / len(fts)) if fts else None
     s.avg_pos_pct = (sum(poss) / len(poss)) if poss else None
     s.best_prize = max(prizes) if prizes else None
+    s.n_with_buyin = len(buyins)
+    s.abi = round(sum(buyins) / len(buyins), 2) if buyins else None
     s.by_result = dict(res)
     return s
 
@@ -193,10 +219,43 @@ def _today_str(today=None):
     return datetime.now().strftime('%Y-%m-%d')
 
 
-def summarize_today(rows, today=None):
-    """Resumo SÓ do dia atual (recorte "Hoje" do painel)."""
+def summarize_today(rows, today=None, room=None):
+    """Resumo SÓ do dia atual (recorte "Hoje" do painel). `room` opcional (None = agregado)."""
     day = _today_str(today)
-    return summarize([r for r in rows if day_key(r) == day])
+    return summarize([r for r in rows if day_key(r) == day], room=room)
+
+
+def rooms(rows):
+    """Salas distintas presentes nas linhas, na ordem de 1ª aparição (p/ a quebra por sala do painel)."""
+    seen = OrderedDict()
+    for r in rows:
+        rm = r.get('room')
+        if rm and rm not in seen:
+            seen[rm] = True
+    return list(seen.keys())
+
+
+def summarize_by_room(rows):
+    """OrderedDict sala -> Summary (uma por sala presente). Para a quebra Suprema/PPPoker do painel
+    multiplataforma. O AGREGADO é `summarize(rows)` (room=None)."""
+    return OrderedDict((rm, summarize(rows, room=rm)) for rm in rooms(rows))
+
+
+def accounts(rows):
+    """Contas distintas presentes (ordem de 1ª aparição), p/ a quebra por conta do painel.
+    Linhas sem `account` são ignoradas aqui (entram só no agregado)."""
+    seen = OrderedDict()
+    for r in rows:
+        ac = r.get('account')
+        if ac and ac not in seen:
+            seen[ac] = True
+    return list(seen.keys())
+
+
+def summarize_by_account(rows):
+    """OrderedDict conta -> Summary (uma por conta presente). Para a quebra c0/c1 do painel.
+    O AGREGADO é `summarize(rows)` (account=None)."""
+    return OrderedDict((ac, summarize(rows, account=ac)) for ac in accounts(rows))
 
 
 def summarize_session(rows, session_id):
@@ -221,8 +280,11 @@ def sessions(rows):
     return list(seen.keys())
 
 
-def cumulative_profit(rows):
-    """Série (ts, lucro_acumulado) em ordem cronológica, p/ o gráfico de lucro/ROI."""
+def cumulative_profit(rows, room=None):
+    """Série (ts, lucro_acumulado) em ordem cronológica, p/ o gráfico de lucro/ROI.
+    `room` opcional: só a sala dada; None = AGREGADO (lucro acumulado de TODAS as salas)."""
+    if room is not None:
+        rows = [r for r in rows if r.get('room') == room]
     out, cum = [], 0.0
     for r in sorted(rows, key=lambda x: x.get('ts') or ''):
         pf = profit_of(r)

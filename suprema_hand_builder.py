@@ -13,7 +13,7 @@ Códigos ppp_actions: 1=fold 2=check 3=call 4=agressão 8=SB 9=BB 10=ante.
 from __future__ import annotations
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from suprema_state import decode_cards, decode_board   # noqa: E402
@@ -35,12 +35,18 @@ def _is_fold_role(role):
 
 
 class SupremaHandBuilder:
-    def __init__(self, acc):
+    def __init__(self, acc, observed_acc=None):
         self.acc = acc
+        # acc SEPARADO p/ mãos OBSERVADAS (vilão, sem o hero: pós-bust / mesa só observada). Vai pro SEU
+        # próprio sink -> alimenta stats de vilão SEM poluir o H2N do hero (Eduardo 30/11, Fase 1). None =
+        # comportamento antigo (descarta a mão observada).
+        self.observed_acc = observed_acc
         self.counter = None
         self.open = False
         self.buf = []
         self.built = 0
+        self.hero_uid = None     # uid do HERO, APRENDIDO 1x (prompt) e PERSISTIDO — a conta do Henrique é
+        #                          estável na sessão; impede o mis-tag de vilão pós-bust (sem prompt).
 
     def feed(self, msg):
         if not isinstance(msg, dict):
@@ -124,8 +130,14 @@ class SupremaHandBuilder:
         # herói: PELO uid da raiz do prompt (DEFINITIVO). O fallback "assento com 2 cartas reais"
         # vale SÓ se o uid for desconhecido — senão uma REVELAÇÃO de oponente (showdown/all-in)
         # sequestra o hero_seat/hero_cards (bug 21/11: lia a mão do vilão). Igual suprema_state.
-        hero_uid = next((m.get("uid") for m in self.buf
-                         if m.get("event") == "prompt" and m.get("uid") is not None), None)
+        # PERSISTE o uid do hero: aprende do "prompt" (jogo pede ação AO hero) e GUARDA. Sem prompt nesta
+        # mão (hero JÁ BUSTOU), o uid persistido segue valendo -> o assento não casa -> hero_seat=None ->
+        # NÃO tagueia vilão. BUG CORRIGIDO 26/11: pós-bust o builder pegava o showdown do vilão como "hero".
+        _prompt_uid = next((m.get("uid") for m in self.buf
+                            if m.get("event") == "prompt" and m.get("uid") is not None), None)
+        if _prompt_uid is not None:
+            self.hero_uid = _prompt_uid                        # a conta do Henrique (estável na sessão)
+        hero_uid = self.hero_uid
         for m in self.buf:
             gs = (m.get("data") or {}).get("game_seat")
             if not isinstance(gs, dict):
@@ -140,7 +152,15 @@ class SupremaHandBuilder:
                         if len(cc) == 2:
                             hero_cards = cc                    # cartas só do PRÓPRIO herói
                 elif len(cc) == 2:
-                    hero_seat, hero_cards = seat, cc           # uid ainda desconhecido: fallback
+                    hero_seat, hero_cards = seat, cc           # SÓ enquanto o hero NUNCA foi conhecido (1ªs mãos)
+        # PÓS-BUST / OBSERVADOR: já conhecemos o hero mas ele NÃO está nesta mão. Antes era descartada p/
+        # não poluir o H2N do hero. Fase 1 (Eduardo 30/11): se há acc OBSERVADO, reconstrói a mão de VILÃO
+        # e grava no sink SEPARADO (stats de oponente) — hero_seat segue None (sem cartas do hero), e o H2N
+        # estrito do hero fica intacto. Sem observed_acc, mantém o descarte antigo.
+        if hero_uid is not None and hero_seat is None:
+            if self.observed_acc is None:
+                return
+            acc = self.observed_acc
 
         seats_sorted = sorted(start_stack)
 
@@ -148,7 +168,9 @@ class SupremaHandBuilder:
         for s in seats_sorted:
             acc.set_seat(s, player=seat_uid.get(s, s), stack=start_stack[s])
         acc.on_dealer(button_seat=dealer, seats=[{"seat": s, "stack": start_stack[s]} for s in seats_sorted])
-        dt = datetime.fromtimestamp(ts / 1000).strftime("%Y/%m/%d %H:%M:%S") if ts else None
+        # UTC (não local): o cabeçalho H2N rotula " UTC" e o end_datetime usa _utc_stamp() (UTC real).
+        # `fromtimestamp` SEM tz dava hora LOCAL com rótulo UTC -> header 3h defasado do footer (bug 02/12).
+        dt = datetime.fromtimestamp(ts / 1000, tz=timezone.utc).strftime("%Y/%m/%d %H:%M:%S") if ts else None
         acc.on_round_start(1, cur_blind=sb_amt or bb_amt // 2, button_seat=dealer,
                            hand_id=str(self.counter), datetime=dt)
         # posts: antes + blinds
@@ -249,6 +271,19 @@ class SupremaHandBuilder:
             winners = [p["seat"] for p in gr["seats"].values() if (p.get("coins") or 0) == mx]
         seat_uids = [{"seat": s, "uid": seat_uid.get(s)} for s in seats_sorted]
         collected = [(w, total_pot // len(winners)) for w in winners] if winners else None
+        # cartas reveladas no showdown (gameover.game_result.seats) -> accumulator (gap #2).
+        # decode_cards já validado (31/31, nvt-suprema-cartas-maior-59); assento oculto -> [] (omitido).
+        # O accumulator exclui o próprio herói do bloco `shown` (cartas do hero seguem por hero_cards).
+        shown = []
+        for p in (gr.get("seats") or {}).values():
+            seat = p.get("seat")
+            if seat is None:
+                continue
+            cc = decode_cards(p.get("cards") or [])
+            if len(cc) == 2:
+                shown.append({"seat": seat, "cards": cc})
+        if shown and hasattr(acc, "on_showdown"):
+            acc.on_showdown(shown)
         acc.on_winner(collected=collected, total_pot=total_pot, seat_uids=seat_uids)
         acc.on_hand_over()
 

@@ -118,11 +118,19 @@ def _spot_sig(state):
 
 
 def make_on_state(advisor, *, mode='chip_ev', stage='mid', emit=None, stats=None,
-                  hunt_bounty=False, head_fraction=0.5, starting_stack=None):
+                  hunt_bounty=False, head_fraction=0.5, starting_stack=None,
+                  advice_hook=None):
     """Fábrica do callback `on_state` de CONSELHO (dry-run), reutilizável por quem já tem um
     SupremaTable vivo (assistir OU o capturador unificado). Decide 1x por spot ESTÁVEL da vez
     do herói (trava anti-flicker _SpotGate), chamando `emit(state, advice, plan, hero)`.
-    Default emit = imprime a linha _fmt. NÃO clica."""
+    Default emit = imprime a linha _fmt. NÃO clica.
+
+    `advice_hook` (OPCIONAL, default None): se dado, é chamado `advice_hook(table, state, advice)`
+    LOGO DEPOIS de calcular `advice` e ANTES de `_emit`, SEMPRE dentro de try/except (um erro no
+    hook NUNCA derruba o jogo). É um gancho EM SOMBRA (ex.: anti-colisão DUO): pode ANOTAR no
+    `advice` (pendurar chaves de sombra), mas NÃO deve alterar `advice['recommended']`/plano — o
+    plano já foi calculado a partir do advice e NÃO é recalculado após o hook. Sem o hook
+    (default None) o comportamento é IDÊNTICO ao anterior."""
     gate = _SpotGate()
     stats = stats if stats is not None else {"decisao": 0}
 
@@ -146,9 +154,31 @@ def make_on_state(advisor, *, mode='chip_ev', stage='mid', emit=None, stats=None
             return                       # ainda sem herói; espera o prompt trazer as cartas
         verdict = gate.offer(_spot_sig(state))
         if verdict == 'decide':
-            _, advice, plan = decide_and_plan(table, advisor, mode=mode, stage=stage,
+            # AUTO-ESTÁGIO ICM/BOLHA (Eduardo 28/11): a Suprema sempre decidia chip_ev/mid
+            # (defaults do suprema_agente passados RETO) -> o Henrique não sentia a bolha de ITM.
+            # Agora, antes de decidir, auto-detecta mode/stage pela table.mtt VIVA (players_left/
+            # places_paid/avg_stack) + stack do herói. Respeita override manual (mode/stage !=
+            # 'chip_ev'/'mid') e o kill-switch NVT_SUPREMA_AUTO_STAGE=0. Ver suprema_icm_stage.
+            import suprema_icm_stage
+            eff_mode, eff_stage, icm_info = suprema_icm_stage.decide_for_table(
+                table, mode=mode, stage=stage)
+            if icm_info.get('applied'):
+                stats["icm_auto"] = stats.get("icm_auto", 0) + 1
+                print("[SUPREMA][ICM-AUTO] %s/%s (%s) pressure=%s dist=%s field=%s"
+                      % (eff_mode, eff_stage, icm_info.get('reason'),
+                         (icm_info.get('pressure') or {}).get('cls'),
+                         icm_info.get('bubble_distance'), icm_info.get('field_fraction')),
+                      flush=True)
+            _, advice, plan = decide_and_plan(table, advisor, mode=eff_mode, stage=eff_stage,
                                               hunt_bounty=hunt_bounty, head_fraction=head_fraction,
                                               starting_stack=starting_stack)
+            # GANCHO EM SOMBRA (opcional): anota no advice (ex.: anti-colisão DUO) SEM mexer no
+            # plano, que já foi calculado acima. Blindado: um erro aqui nunca derruba o jogo.
+            if advice_hook is not None:
+                try:
+                    advice_hook(table, state, advice)
+                except Exception:
+                    pass
             stats["decisao"] = stats.get("decisao", 0) + 1
             # hero = o 2º retorno do to_table_state (consistente com `state`); a re-busca em
             # players[hero_seat] às vezes vinha None (hero=None nos logs pós-flop). `reason`

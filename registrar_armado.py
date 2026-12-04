@@ -242,7 +242,18 @@ def main(argv=None):
                    help='Autoriza EXPLICITAMENTE rebuy/add-on fora de PKO (desliga a guarda '
                         'rebuy_pko_only). So com autorizacao direta do usuario p/ o evento.')
     p.add_argument('--no-hotkeys', action='store_true')
+    # TIME CHIP (Eduardo 02/12): separa o registro antecipado da entrada na mesa.
+    #   --register-only : clica CARTÃO -> "Registrar" e PARA (pega o bônus de fichas; mesa NÃO abre).
+    #   --enter-only    : clica CARTÃO -> "Entrar" (abre a mesa de um torneio JÁ inscrito; sem Registrar).
+    # Sem nenhum dos dois = fluxo completo de sempre (registrar -> Entrar), inalterado.
+    p.add_argument('--register-only', dest='register_only', action='store_true',
+                   help='TIME CHIP: só REGISTRA (antecipado), não abre a mesa.')
+    p.add_argument('--enter-only', dest='enter_only', action='store_true',
+                   help='TIME CHIP: só ENTRA na mesa de um torneio já inscrito (sem Registrar).')
     args = p.parse_args(argv)
+    if args.register_only and args.enter_only:
+        print('--register-only e --enter-only são mutuamente exclusivos.'); return 1
+    mode = 'enter' if args.enter_only else ('register' if args.register_only else 'full')
 
     configure_ocr()
     engine = WindowCaptureEngine()
@@ -372,17 +383,53 @@ def main(argv=None):
         sig = detail_screen_signal(frame)
         return dict(confirmed=bool(sig['detail_open']), signal=sig)
 
-    print('\n[passo 1/2] clicando no CARTÃO do alvo...')
+    # --- helper: ENTRAR NA MESA (clica "Entrar" até a mesa abrir). Usado pelo fluxo completo
+    #     (após registrar) E pelo modo --enter-only (torneio já inscrito, em andamento). ------
+    def _enter_table():
+        """Clica 'Entrar' (até 3x) até o botão sumir (= mesa aberta). Devolve True se entrou."""
+        time.sleep(0.8)
+
+        def _verify_entered(_i, _n):
+            fr, _ = engine.capture_frame(hwnd=args.hwnd)
+            return dict(confirmed=(fr is None or find_enter_button_frame_rect(fr) is None))
+
+        entered = False
+        for _try in range(3):
+            fr, _ = engine.capture_frame(hwnd=args.hwnd)
+            if fr is None or find_enter_button_frame_rect(fr) is None:
+                entered = True
+                break                             # botão sumiu = mesa já aberta
+            re = _click_step(engine, args.hwnd,
+                             locate_frame_rect=find_enter_button_frame_rect,
+                             source_key='btn:entrar', adapter=adapter, control=control,
+                             verifier=_verify_entered, label='entrar')
+            print('[ENTRAR] -> %s %s' % (re['state'], re.get('reasons') or ''))
+            if re['state'] in ('DONE', 'UNKNOWN_RESULT'):
+                entered = True
+                break
+            time.sleep(0.6)
+        return entered
+
+    print('\n[passo 1] clicando no CARTÃO do alvo... (modo=%s)' % mode)
     r1 = _click_step(engine, args.hwnd, locate_frame_rect=card_locator,
                      source_key='card:%s' % args.target.upper(), adapter=adapter,
                      control=control, verifier=verify_detail, label='card')
     print('   -> %s %s' % (r1['state'], r1.get('reasons') or ''))
     if r1['state'] not in ('DONE', 'UNKNOWN_RESULT'):
-        print('   cartão não abriu detalhes (cancelado). Nada enviado ao Registrar.')
+        print('   cartão não abriu detalhes (cancelado). Nada enviado.')
         ledger.close()
         if listener: listener.stop()
         return 1
     time.sleep(0.8)   # deixa a tela de detalhes assentar
+
+    # --- MODO --enter-only: torneio JÁ inscrito (time chip), só abrir a mesa (sem Registrar) ---
+    if mode == 'enter':
+        entered = _enter_table()
+        print('*** %s ***' % ('NA MESA (entrada do torneio já inscrito cumprida).' if entered
+                              else 'ENTRAR não confirmado — botão "Entrar" ainda visível; confira no cliente.'))
+        ledger.close()
+        if listener: listener.stop()
+        return 0 if entered else 2
 
     # Passo 2: clicar em "Registrar" -> verifica "Registro concluído"/"Entrar".
     def verify_registered(_intent, _now):
@@ -393,7 +440,7 @@ def main(argv=None):
         ok = bool(sig['concluido'] or sig['entrar'])
         return dict(confirmed=ok, signal=sig)
 
-    print('[passo 2/2] clicando em "Registrar"...')
+    print('[passo 2] clicando em "Registrar"...')
     r2 = _click_step(engine, args.hwnd,
                      locate_frame_rect=find_register_button_frame_rect,
                      source_key='btn:registrar', adapter=adapter, control=control,
@@ -417,31 +464,16 @@ def main(argv=None):
         print('\n*** RESULTADO DESCONHECIDO: não confirmei a inscrição na tela. '
               'Reserva mantida; confira no cliente. ***')
 
-    # ROTINA OBRIGATÓRIA (Eduardo, LEI 19/11): identificar -> registrar -> ENTRAR NA MESA
-    # -> organizar. O registrador PARAVA na inscrição (bug recorrente de "esquecer de
-    # abrir a mesa"). Agora SEMPRE clica "Entrar" após inscrever. Organizar só aparece com
-    # >1 mesa (com 1 mesa é manual/N-A) -> feito pelo tiling quando houver multi-mesa.
-    if registered and args.arm:
-        time.sleep(0.8)
-
-        def _verify_entered(_i, _n):
-            fr, _ = engine.capture_frame(hwnd=args.hwnd)
-            return dict(confirmed=(fr is None or find_enter_button_frame_rect(fr) is None))
-
-        for _try in range(3):
-            fr, _ = engine.capture_frame(hwnd=args.hwnd)
-            if fr is None or find_enter_button_frame_rect(fr) is None:
-                break                             # botão sumiu = mesa já aberta
-            re = _click_step(engine, args.hwnd,
-                             locate_frame_rect=find_enter_button_frame_rect,
-                             source_key='btn:entrar', adapter=adapter, control=control,
-                             verifier=_verify_entered, label='entrar')
-            print('[ENTRAR] -> %s %s' % (re['state'], re.get('reasons') or ''))
-            if re['state'] in ('DONE', 'UNKNOWN_RESULT'):
-                break
-            time.sleep(0.6)
-        print('*** NA MESA (rotina registrar->ENTRAR cumprida). Organizar: automático só '
-              'com >1 mesa (tiling); com 1 mesa não há atalho (manual/N-A). ***')
+    # ROTINA OBRIGATÓRIA (Eduardo, LEI 19/11): identificar -> registrar -> ENTRAR NA MESA.
+    # No fluxo COMPLETO, SEMPRE clica "Entrar" após inscrever. No --register-only (TIME CHIP),
+    # PARA aqui de propósito: a mesa só abre na HORA DE ENTRAR, via --enter-only.
+    if mode == 'register':
+        print('\n*** REGISTRO ANTECIPADO concluído (time chip). Mesa NÃO aberta — '
+              'a entrada acontece na hora de entrar (--enter-only). ***')
+    elif registered and args.arm:
+        if _enter_table():
+            print('*** NA MESA (rotina registrar->ENTRAR cumprida). Organizar: automático só '
+                  'com >1 mesa (tiling); com 1 mesa não há atalho (manual/N-A). ***')
     ledger.close()
     if listener:
         listener.stop()

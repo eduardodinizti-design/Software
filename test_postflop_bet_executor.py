@@ -96,6 +96,22 @@ class Executor(unittest.TestCase):
         self.assertEqual(r['state'], 'NO_FRACTION_BUTTON')
         self.assertIn('t33', r['labels'])
 
+    def test_bet_com_size_resolvivel_emite_fracao_e_confirm(self):
+        # BUG 2 (regressão): um bet com bucket RESOLVÍVEL deve CLICAR a fração + "Bet" (estado DONE),
+        # nunca sumir (act=None). Isola o clique físico: _click_step fake registra os 2 passos.
+        rp = lambda f: _panel('t33', 't50', 't66', confirm=True)   # alvo t50 presente + "Bet"
+        clicks = []
+        orig = pfbe._click_step
+        pfbe._click_step = lambda *a, **k: (clicks.append(k.get('source_key')) or {'state': 'DONE'})
+        try:
+            r = pfbe.execute_postflop_bet(_FakeEngine(object()), 1, '1/2', adapter=object(),
+                                          control=object(), read_panel=rp)
+        finally:
+            pfbe._click_step = orig
+        self.assertEqual(r['state'], 'DONE')
+        self.assertEqual(r['bucket'], 't50')
+        self.assertEqual(clicks, ['pf_frac:t50', 'pf_confirm'])   # fração E confirmar saíram
+
 
 if __name__ == '__main__':
     unittest.main()
