@@ -13,10 +13,14 @@ Segurança:
   - Anti-thrash: 1 ação por (hand_id, rua) no pós-flop (o to_call pós-flop flicka).
   - Kill-switch: Ctrl+C / matar o processo.
 
+Re-entrada (Eduardo 26/11): o vigia UNIFICADO de rebuy+add-on sobe por padrão (--no-reentry desliga).
+Ele identifica a oferta, decide pela POLÍTICA (reentry_policy: add-on sempre; rebuy simples c/ gate de
+stack) e clica só quando ARMADO/RUNNING — em DRY só loga "faria REBUY/ADDON".
+
 Uso:
-  python -I suprema_agente.py                      # DRY: salva H2N + loga o plano (não clica)
-  python -I suprema_agente.py --armed              # JOGA sozinho pré+pós e salva H2N
-  python -I suprema_agente.py --armed --rebuy      # idem + recompra simples se der tempo
+  python -I suprema_agente.py                      # DRY: salva H2N + loga o plano + "faria REBUY/ADDON"
+  python -I suprema_agente.py --armed              # JOGA sozinho pré+pós, salva H2N e faz rebuy/add-on
+  python -I suprema_agente.py --armed --rebuy-trigger-bb 30   # recompra só com stack <= 30bb
 """
 from __future__ import annotations
 
@@ -47,6 +51,7 @@ except Exception:
 import suprema_act as A            # noqa: E402
 import suprema_click as C          # noqa: E402
 import suprema_net                 # noqa: E402
+import shadow_mode                 # noqa: E402  (instrumentação: grava a decisão do hero p/ auditoria)
 from click_arbiter import click_lock, ClickBusy  # noqa: E402  (lock GLOBAL do cursor: multi-plataforma)
 from hand_accumulator import HandAccumulator          # noqa: E402
 from hand_text_sink import HandTextSink, DEFAULT_BASE  # noqa: E402
@@ -121,22 +126,18 @@ def _rebuy_loop(hwnd, armed, seconds, stop):
 def _human_delay(posflop, act, tocall):
     """Delay HUMANIZADO e RANDOMIZADO (LEI Eduardo): varia por mão — às vezes insta, às vezes
     'hmm... foldo', e quanto mais COMPLEXA (3bet/4bet/squeeze) ou PÓS-FLOP, mais pondera. PÓS-FLOP
-    NUNCA insta. Outliers ocasionais (tanque) p/ não virar padrão legível."""
-    r = random.random()
-    tc = tocall if isinstance(tocall, (int, float)) else 0.0
-    if posflop:                                            # pós-flop: SEMPRE pensa
-        return round(random.uniform(1.8, 3.0) if r < 0.15 else random.uniform(0.7, 1.8), 2)
-    if act in (A.RAISE, A.ALL_IN) and tc > 1.0:            # 3bet/4bet/squeeze/resteal: pondera
-        return round(random.uniform(2.2, 3.2) if r < 0.12 else random.uniform(1.0, 2.2), 2)
-    if act == A.FOLD:                                      # fold: varia (insta / normal / 'hmm')
-        if r < 0.35:
-            return round(random.uniform(0.0, 0.12), 2)     # insta-fold (lixo)
-        if r < 0.80:
-            return round(random.uniform(0.3, 1.0), 2)
-        return round(random.uniform(1.0, 1.8), 2)          # 'hmm... foldo'
-    if r < 0.25:                                           # open/call simples: rápido-médio variado
-        return round(random.uniform(0.1, 0.3), 2)
-    return round(random.uniform(0.4, 1.3), 2)
+    NUNCA insta. Outliers ocasionais (tanque) p/ não virar padrão legível.
+
+    FONTE ÚNICA (Eduardo 26/11): o timing agora vive em human_timing.human_delay, compartilhado com o
+    PPPoker — as DUAS plataformas usam a MESMA distribuição (qualidade idêntica). A Suprema delega aqui;
+    comportamento inalterado (A.FOLD='fold'/A.ALL_IN='all_in'; human_timing normaliza o case)."""
+    import human_timing
+    try:                                   # MOTOR DE ACELERAÇÃO (Eduardo 26/11): mais TELAS (Suprema+PPPoker)
+        import screen_count                # -> decide mais rápido, p/ não estourar o tempo das outras mesas.
+        _n = screen_count.total()
+    except Exception:
+        _n = 1
+    return human_timing.human_delay(posflop, act, tocall, n_tables=_n)
 
 
 def _click_worker(q, stats, stop, *, stale_s=6.0):
@@ -151,26 +152,157 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
         except queue.Empty:
             continue
         try:
-            ts, plan, hwnd, ri, nr, posflop, act, tocall, delay, tag = item
+            ts, plan, hwnd, ri, nr, posflop, act, tocall, delay, tag = item[:10]
+            revalidate = item[10] if len(item) > 10 else None    # (revalidate_fn, mão_decidida) ou None
             waited = time.time() - ts
             if waited > stale_s:
                 print("%s %s ação STALE na fila (%.1fs) -> pulo (não clica fora de hora)"
                       % (tag, time.strftime("%H:%M:%S"), waited), flush=True)
                 continue
+            # BLINDAGEM ANTI-LOBBY (bug 29/11, 2 contas): se a MESA não preenche a janela (Lobby ABERTO),
+            # o clique de ação cairia na LISTA DE TORNEIOS do lobby ("clicando no chat"). ABSTÉM — não
+            # clica no lobby (LEI: clicar errado é pior que abster; a próxima atualização re-tenta quando a
+            # mesa estiver cheia). FAIL-OPEN se não der p/ medir. Ver suprema_lobby_guard.
+            # CAPTURA ÚNICA (Eduardo 30/11): 1 screenshot da janela alimenta lobby-guard + evidência +
+            # window_detect. Eram 3 ImageGrab de janela inteira POR CLIQUE — ~9s CEGOS no multi-conta
+            # (contenção de CPU com 2 agentes) que estouravam o tempo da ação. _grab/_rect já existem nas
+            # 3 funções. FAIL-OPEN: se a captura falhar, cada função recaptura sozinha (comportamento antigo).
+            _oneshot = None
+            _onerect = None
+            _vist0 = time.time()
+            try:
+                import suprema_click as _C2
+                from PIL import ImageGrab as _IG
+                _ol, _ot, _ow, _oh = _C2.client_rect_screen(hwnd)
+                if _ow > 0 and _oh > 0:
+                    _img1 = _IG.grab(bbox=(_ol, _ot, _ol + _ow, _ot + _oh)).convert('RGB')
+                    _onerect = (_ol, _ot, _ow, _oh)
+                    _oneshot = (lambda *_a, _im=_img1: _im)
+            except Exception:
+                _oneshot = None
+                _onerect = None
+            try:
+                import suprema_lobby_guard as _LG
+                if not _LG.window_is_clean_table(hwnd, _grab=_oneshot, _rect=_onerect):
+                    print("%s %s LOBBY ABERTO / mesa não preenche a janela -> ABSTÉM (não clico no lobby) [%s]"
+                          % (tag, time.strftime("%H:%M:%S"), act), flush=True)
+                    continue
+            except Exception:
+                pass
+            try:
+                import screen_count as _sc
+                _ntel = _sc.total()
+            except Exception:
+                _ntel = 1
             think = _human_delay(posflop, act, tocall)         # timing humanizado (LEI Eduardo)
             if think > 0:
                 time.sleep(think)
+            # GRAVADOR DE EVIDÊNCIA (Eduardo 29/11: validar de verdade, não achar): salva o screenshot da
+            # janela NO INSTANTE do clique, com o ponto exato marcado (geometria REAL do executor). Prova
+            # onde o clique cai vs o botão. Default LIGADO (NVT_CLICK_SHOTS=0 desliga); cap de arquivos.
+            if os.environ.get('NVT_CLICK_SHOTS', '1') != '0':
+                try:
+                    import suprema_evidence as _EV
+                    _tfs = ''.join(ch if ch.isalnum() else '_' for ch in tag).strip('_')[:24]
+                    _EV.save_click_shot(hwnd, plan, ri, nr,
+                                        {'tag': tag, 'act': act, 'tocall': tocall, 'tagfs': _tfs},
+                                        _grab=_oneshot, _rect=_onerect)
+                except Exception:
+                    pass
+            # GUARDA DE PRÉ-CLIQUE POR VISÃO (Eduardo 29/11: "pare de achar, VALIDE"): VARRE a tela e
+            # localiza a BARRA DE AÇÃO REAL onde quer que esteja (inclusive no rodapé de UMA coluna de uma
+            # janela TILADA — achar a barra já cai na coluna certa). ABSTÉM se:
+            #   (a) NÃO há UI de ação na tela -> o clique cairia no FELTRO (bug provado logs/click_shots);
+            #   (b) só há o PAINEL DE APOSTA aberto e o plano é clique ÚNICO (fold/check/call) -> a fração
+            #       cairia num preset ("1 POT"/"All In"), não num botão simples (bug provado *_check.png).
+            # FAIL-OPEN: se não der p/ medir (ou vê ALGUMA barra), NÃO bloqueia -> não congela o bot. A
+            # guarda só BLOQUEIA quando VÊ a UI errada/ausente. Ver suprema_action_vision + testes.
+            _det = None
+            _routed = None
+            try:
+                import suprema_action_vision as _AV
+                _det = _AV.window_detect(hwnd, _grab=_oneshot, _rect=_onerect)
+                _ok, _why = _AV.preclick_allows(act, _det)
+                if not _ok:
+                    print("%s %s VISÃO: UI de ação ausente/errada (%s) -> ABSTÉM (não clico no feltro/preset) [%s]"
+                          % (tag, time.strftime("%H:%M:%S"), _why, act), flush=True)
+                    # EVIDÊNCIA (Eduardo 02/12): abstenção de ação NÃO-fold (raise/check/call/all_in) é cara e
+                    # pode ser FALSO-NEGATIVO da visão. Salva 1 frame com o que a visão viu -> diagnóstico do
+                    # achado [1]/[2] na próxima sessão. Fold abstido = time-fold (mesmo desfecho) -> não grava.
+                    if act != A.FOLD and os.environ.get('NVT_ABSTAIN_SHOTS', '1') != '0':
+                        try:
+                            import suprema_evidence as _EV2
+                            _tfs2 = ''.join(ch if ch.isalnum() else '_' for ch in tag).strip('_')[:24]
+                            _EV2.save_abstain_shot(hwnd, _det, {'act': act, 'why': _why, 'tagfs': _tfs2},
+                                                   _grab=_oneshot, _rect=_onerect)
+                        except Exception:
+                            pass
+                    continue
+                _routed = _AV.route_click_screen(_det, act)   # FOLD/CALL -> centro REAL do botão (coluna certa)
+            except Exception:
+                pass
+            # ROTEAMENTO POR VISÃO vs COLUNA (Eduardo 29/11, tiling): se a coluna NÃO foi localizada (binder
+            # sem mapa — caso tilado/desigual) E a visão TAMBÉM não achou a barra p/ rotear -> ABSTÉM (LEI:
+            # nunca clica às cegas numa coluna adivinhada). Se a visão achou a barra -> clica o CENTRO REAL
+            # (já na coluna certa, sem depender do OCR do ID). Senão (mesa única mapeada) -> executor por fração.
+            if _routed is None and ri is None:
+                print("%s %s sem coluna (binder sem mapa) e visão não achou a barra -> ABSTÉM [%s]"
+                      % (tag, time.strftime("%H:%M:%S"), act), flush=True)
+                continue
+            # RE-VALIDAÇÃO ANTI-STALE (Eduardo 29/11 CRÍTICO + ESTENDIDA 02/12): entre a decisão e o clique
+            # (ao vivo chega a ~10-16s) a mão MUDA — um vilão dá RAISE/SHOVE. Clicar o plano ATUAL comete um
+            # erro caro (bug real: decidiu call 1.33bb de Q7o na BB, chegou overshove no flop K-high, clicou
+            # call = all-in, BUSTOU). Agora NÃO só CALL/CHECK: também RAISE e ALL_IN re-validam (gap documentado
+            # "RAISE não re-valida"). Relê o estado VIVO: se a MÃO mudou OU o to_call SUBIU acima do decidido
+            # (entrou aposta/3bet/shove depois da decisão), ABORTA — o plano ficou stale (ex.: raise planejado
+            # vira 3bet de tamanho errado; call viraria pagar shove); o próximo prompt re-decide o spot novo.
+            # Só ABORTA com sinal CONFIRMADO (hand/to_call numéricos); flicker None NÃO aborta (não trava ação).
+            if revalidate is not None and act in (A.CALL, A.CHECK, A.RAISE, A.ALL_IN):
+                try:
+                    _rfn, _dec_hand = revalidate
+                    _snap = _rfn() if _rfn else None
+                    if _snap is not None:
+                        _live_hand, _live_tc = _snap
+                        if _dec_hand is not None and _live_hand is not None and _live_hand != _dec_hand:
+                            print("%s %s ABORTA %s: mão mudou (decidiu h=%s, vivo h=%s) -> não clica stale"
+                                  % (tag, time.strftime("%H:%M:%S"), act, _dec_hand, _live_hand), flush=True)
+                            continue
+                        _base = float(tocall) if isinstance(tocall, (int, float)) else 0.0
+                        _thresh = max(_base, 0.0) + max(1.5, 0.5 * max(_base, 0.0))
+                        if isinstance(_live_tc, (int, float)) and _live_tc > _thresh:
+                            print("%s %s ABORTA %s: to_call %.1f->%.1fbb (raise/shove entrou após a decisão) "
+                                  "-> plano stale, re-decide" % (tag, time.strftime("%H:%M:%S"), act, _base, _live_tc),
+                                  flush=True)
+                            continue
+                except Exception:
+                    pass
+            # Tempo gasto no bloco de VISÃO (lobby-guard + evidência + window_detect), SEM o think-sleep.
+            # Era o ponto cego que escondia ~9s/clique no multi-conta; agora é medido e logado (visão=).
+            _vis = max(0.0, (time.time() - _vist0) - (think if think > 0 else 0.0))
             # ÁRBITRO DE CLIQUE (multi-plataforma): lock GLOBAL do cursor -> NÃO colide com o PPPoker
             # clicando ao mesmo tempo. Se o cursor estiver ocupado pela outra plataforma, PULA (não força).
+            _t0 = time.time()
             try:
                 with click_lock():
-                    res = C.execute(plan, hwnd, armed=True, step_delay=delay, room_index=ri, n_rooms=nr)
+                    _tlock = time.time() - _t0            # espera pelo lock do árbitro (cursor de outra conta)
+                    # MOTOR DE ACELERAÇÃO NO EXEC (Eduardo 02/12): o custo REAL da ação é o CURSOR + os
+                    # step/panel-delays (exec ~4.7s), NÃO o think (0.8s) que o motor antigo comprimia. Passa o
+                    # nº de TELAS vivas (_ntel, já medido/logado) ao executor p/ encurtar a DURAÇÃO do trajeto
+                    # min-jerk + os delays, com piso conservador (suprema_click.exec_accel_factor). 1 tela = igual.
+                    if _routed is not None:               # clique ÚNICO no centro REAL do botão (visão)
+                        C._click_sendinput(int(_routed[0]), int(_routed[1]), speed_factor=C.exec_accel_factor(_ntel))
+                        res = {'action': act, 'screen': [tuple(_routed)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
+                    else:                                  # mesa única mapeada -> caminho de fração do executor
+                        res = C.execute(plan, hwnd, armed=True, step_delay=delay, room_index=ri, n_rooms=nr,
+                                        n_tables=_ntel)
             except ClickBusy:
                 print("%s %s cursor ocupado (outra plataforma) -> pulo o clique [%s]"
                       % (tag, time.strftime("%H:%M:%S"), act), flush=True)
                 continue
+            _texec = time.time() - _t0                    # lock + movimento do cursor + cliques
             stats["acoes"] += 1
-            print("%s %s CLIQUE[m%s/%s]: %s" % (tag, time.strftime("%H:%M:%S"), ri, nr, res), flush=True)
+            print("%s %s CLIQUE[m%s/%s] (fila=%.1fs think=%.1fs visão=%.1fs lock=%.1fs exec=%.1fs telas=%s): %s"
+                  % (tag, time.strftime("%H:%M:%S"), ri, nr, waited, think, _vis, _tlock, _texec, _ntel, res), flush=True)
         except Exception as e:
             print("[AG] clique worker erro: %s" % e, flush=True)
         finally:
@@ -181,7 +313,7 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
 
 
 def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, n_rooms_fn=None,
-                   control=None, overlay=None, click_q=None):
+                   control=None, overlay=None, click_q=None, shadow=None, revalidate_fn=None):
     """Fábrica do emit (por MESA): decide 1x por spot estável e, se armado, CLICA na COLUNA da
     mesa (room_index/n_rooms -> execute roteia). Cursor volta à posição (restore) p/ multi-mesa.
     Anti-thrash: 1 ação por (sala, hand_id, rua) no pós-flop."""
@@ -218,10 +350,55 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
             print("%s %s %s pos=%s hero=%s board=%s -> %s (não age)" % (_tag, ts, fase, pos, hero, board, act), flush=True)
             return
         acted[akey] = _tc          # MARCA ANTES de clicar -> nunca re-clica a mesma ação
+        # SHADOW: registra a DECISÃO do hero (vale em DRY e ARMADO; é o PLANO = o que o cérebro
+        # resolveu). 1 por ação (o anti-thrash acima já deduplica). Best-effort: nunca derruba o jogo.
+        if shadow is not None:
+            try:
+                _seats = (state or {}).get("seats") or {}
+                shadow.observe(
+                    frame=(state or {}).get("hand_id"), table=room, hero_cards=hero,
+                    position=(pos if pos not in ("?", None) else None),
+                    stack_bb=((_seats.get("hero") or {}).get("stack_bb")),
+                    to_call_bb=tocall, spot=(advice or {}).get("spot"),
+                    node_id=((advice or {}).get("node_id") or (advice or {}).get("node")),
+                    validated=(advice or {}).get("validated"),
+                    gto_status=(advice or {}).get("status"),
+                    gto_recommended=(advice or {}).get("recommended"),
+                    bot_action=act, authority=(advice or {}).get("authority"),
+                    result_state="PLAN")
+            except Exception:
+                pass
         # COLUNA-na-tela (0-based) da mesa + nº de mesas vivas. Calculado e LOGADO também no DRY:
         # é o que o Eduardo confere na validação multi-tela (sala->coluna vs a tela) ANTES de armar.
         ri = room_index_fn() if room_index_fn else 0
         nr = n_rooms_fn() if n_rooms_fn else 1
+        if ri is None:                     # coluna da mesa não localizada (binder+ordem falharam)
+            # TILING (Eduardo 29/11, rumo às 8 telas): em vez de abster cego, se a ação é de CLIQUE ÚNICO
+            # ROTEÁVEL por VISÃO (FOLD/CALL), ENFILEIRA mesmo sem coluna -> o worker acha a barra de ação na
+            # COLUNA CERTA (a barra só aparece na mesa da vez) e clica o CENTRO REAL, sem depender do OCR do
+            # ID. Se a visão falhar lá, o worker abstém (LEI). Ações MULTI-PASSO (raise/check/all-in) sem
+            # coluna seguem abstendo aqui: o painel por fração cairia na coluna errada da janela tilada.
+            if act not in (A.FOLD, A.CALL):
+                print("%s %s %s pos=%s hero=%s board=%s PLANO=%s -> ABSTÉM: coluna não localizada "
+                      "(ação multi-passo sem coluna)" % (_tag, ts, fase, pos, hero, board, act), flush=True)
+                acted.pop(akey, None)      # desfaz a trava: ninguém agiu, a próxima atualização re-tenta
+                return
+            # fold/call sem coluna: NÃO aborta -> enfileira com ri=None; o worker roteia por visão.
+        # TRAVA DE MÃO (bug 29/11, ao vivo multi-conta): FOLD ou ALL-IN = o hero SAIU / COMITOU ->
+        # trava a mão INTEIRA (nunca age de novo nela). Sem isto, quando um vilão aposta ATRÁS (o
+        # to_call PULA acima de _last+1), o re-disparo legítimo de 3bet/4bet re-ativava a ação numa
+        # mão JÁ FOLDADA -> clique FORA DA VEZ do hero: cai na PRÉ-AÇÃO ('deixar Pagar marcado') ou na
+        # coordenada do botão da mesa errada. O `folded` existia (L190/209) mas NUNCA era populado.
+        if act in (A.FOLD, A.ALL_IN):
+            folded.add(hkey)
+        try:                               # reporta as telas da Suprema p/ o motor de aceleração (total
+            import screen_count            # Suprema+PPPoker). Best-effort.
+            # POR JANELA (bug 29/11, duo): no multi-CONTA cada agente é um PROCESSO com seu hwnd. Reportar
+            # a chave fixa 'SUPREMA' fazia os 2 agentes gravarem o MESMO arquivo (n=1 cada), um sobrescrevendo
+            # o outro -> total()=1 -> SEM aceleração (lento). Chave por hwnd -> os 2 SOMAM (total=2 -> ~0.62).
+            screen_count.report('SUPREMA:%s' % hwnd, nr)
+        except Exception:
+            pass
         allowed = control.execution_allowed() if control is not None else armed
         _label = "" if allowed else ("  [%s: não clica]" % (control.state if control is not None else "DRY"))
         print("%s %s >>> %s col=m%s/%s pos=%s hero=%s board=%s pot=%sbb to_call=%sbb CÉREBRO=%s PLANO=%s%s%s%s"
@@ -243,36 +420,78 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
         # mesas). A decisão/anti-thrash/log do CÉREBRO já saíram acima (síncronos, corretos). Sem fila
         # (teste/fallback) mantém o clique síncrono.
         if click_q is not None:
-            click_q.put((time.time(), plan, hwnd, ri, nr, posflop, act, tocall, delay, _tag))
+            # 11º campo = (revalidate_fn, mão_decidida) p/ a RE-VALIDAÇÃO anti-call-off no worker (relê o
+            # to_call VIVO no instante do clique; aborta CALL/CHECK se entrou raise/shove ou mudou a mão).
+            click_q.put((time.time(), plan, hwnd, ri, nr, posflop, act, tocall, delay, _tag,
+                         (revalidate_fn, (state or {}).get("hand_id"))))
         else:
             think = _human_delay(posflop, act, tocall)
             if think > 0:
                 time.sleep(think)
-            res = C.execute(plan, hwnd, armed=True, step_delay=delay, room_index=ri, n_rooms=nr)
+            try:                                   # mesmo motor de aceleração do exec no caminho síncrono
+                import screen_count as _sc2
+                _nt2 = _sc2.total()
+            except Exception:
+                _nt2 = 1
+            res = C.execute(plan, hwnd, armed=True, step_delay=delay, room_index=ri, n_rooms=nr, n_tables=_nt2)
             stats["acoes"] += 1
             print("%s %s CLIQUE[m%s/%s]: %s" % (_tag, time.strftime("%H:%M:%S"), ri, nr, res), flush=True)
 
     return auto_emit
 
 
+def _should_kill_agent(*, pid, name, cmdline, ppid, cohort, me, pp, my_cohort):
+    """PURA/testável: True se `pid` é uma cópia ÓRFÃ de suprema_agente.py que deve morrer na largada.
+    NUNCA mata a si (me), o pai (pp), nem um IRMÃO do MESMO launch — num launch MULTI-CONTA (duo) os
+    agentes são irmãos (mesmo pai = o launcher) e NÃO podem se matar (bug 29/11: c0 matava o c1 com
+    'matei cópias órfãs' -> 2ª conta nunca clicava). Irmão = mesmo pai (ppid==pp) OU mesmo cohort de
+    launch (NVT_PARENT_PID igual). Só morre quem é de SESSÃO ANTERIOR (pai diferente/morto, cohort !=)."""
+    if pid in (me, pp):
+        return False
+    if (name or '').lower() != 'python.exe':
+        return False
+    if 'suprema_agente.py' not in ' '.join(cmdline or []):
+        return False
+    if ppid is not None and ppid == pp:                 # irmão do mesmo launch (mesmo pai) -> não é órfão
+        return False
+    if my_cohort is not None and cohort is not None and cohort == my_cohort:   # mesmo cohort -> irmão
+        return False
+    return True
+
+
 def _kill_other_agents():
     """ROTINA (LEI Eduardo 22/11): LIMPAR ANTES DE INICIAR. TaskStop/kill do launcher NÃO mata o
     filho python -> órfãos acumulam, TODOS hookados na Suprema, colidindo nos hooks SSL -> sit out.
-    Na largada, o próprio agente mata as OUTRAS cópias de suprema_agente.py (nunca a si/pai) antes
+    Na largada, o próprio agente mata as OUTRAS cópias de suprema_agente.py (nunca a si/pai/IRMÃO) antes
     de hookar, garantindo hook ÚNICO. Roda no processo do agente (não no terminal) -> sem bloqueio."""
     try:
         import psutil
         me, pp = os.getpid(), os.getppid()
+        my_cohort = os.environ.get('NVT_PARENT_PID')    # launcher duo/multi carimba o cohort (= seu pid)
         killed = []
-        for p in psutil.process_iter(['pid', 'name', 'cmdline']):
+        for p in psutil.process_iter(['pid', 'name', 'cmdline', 'ppid']):
             try:
-                if p.info['pid'] in (me, pp):
+                info = p.info
+                if info['pid'] in (me, pp):
                     continue
-                if (p.info.get('name') or '').lower() != 'python.exe':
+                if (info.get('name') or '').lower() != 'python.exe':
                     continue
-                if 'suprema_agente.py' in ' '.join(p.info.get('cmdline') or []):
-                    p.kill()
-                    killed.append(p.info['pid'])
+                if 'suprema_agente.py' not in ' '.join(info.get('cmdline') or []):
+                    continue
+                if info.get('ppid') == pp:               # IRMÃO (mesmo pai) -> nunca mata o duo
+                    continue
+                cohort = None
+                if my_cohort is not None:                # só lê env (pode ser caro) se há cohort p/ comparar
+                    try:
+                        cohort = (p.environ() or {}).get('NVT_PARENT_PID')
+                    except Exception:
+                        cohort = None
+                if not _should_kill_agent(pid=info['pid'], name=info.get('name'),
+                                          cmdline=info.get('cmdline'), ppid=info.get('ppid'),
+                                          cohort=cohort, me=me, pp=pp, my_cohort=my_cohort):
+                    continue
+                p.kill()
+                killed.append(info['pid'])
             except Exception:
                 pass
         if killed:
@@ -283,12 +502,48 @@ def _kill_other_agents():
         pass
 
 
+def classify_mute(silence_evt, silence_read, minute, hook_gate=45, read_gate=30):
+    """Classifica o estado do hook de rede a partir do silêncio de EVENTOS de jogo (silence_evt) e de
+    BYTES CRUS lidos (silence_read), + o minuto do relógio (p/ janela de break). Puro p/ ser testável.
+
+    Devolve (kind, msg):
+      'ok'        -> dados fluindo (silêncio de eventos dentro do normal entre mãos).
+      'break'     -> intervalo ~:55->:00: silêncio ESPERADO (todas as mesas param), não é mute.
+      'hook_dead' -> 0 bytes crus há muito: hook MORTO. Reabrir a Suprema É a cura (re-injetar NÃO traz
+                     dados — medido 24/11, ver suprema_net). Era o caso do c1 (ficou ~2h mudo, 01/12).
+      'parser'    -> bytes chegam mas nenhum vira evento: parser/buffer travado. Costuma voltar sozinho
+                     em ~3-4min (fix do '{' lixo); NÃO reabrir ainda."""
+    if silence_evt <= hook_gate:
+        return 'ok', ''
+    if minute >= 53 or minute <= 2:
+        return 'break', "BREAK (intervalo ~:55->:00) — silêncio esperado, não é hook mudo"
+    if silence_read > read_gate:
+        return 'hook_dead', ("HOOK MORTO há %ds (0 bytes crus) — FECHE E REABRA a Suprema desta conta "
+                             "(re-injetar não traz dados)" % int(silence_evt))
+    return 'parser', ("PARSER travado há %ds (bytes chegam, sem evento) — costuma voltar sozinho "
+                      "~3-4min; NÃO reabra ainda" % int(silence_evt))
+
+
 def main():
     _kill_other_agents()          # LIMPAR ANTES DE INICIAR (rotina) — hook único
     ap = argparse.ArgumentParser()
     ap.add_argument("--armed", action="store_true", help="CLICA de verdade (sem isso = DRY, só salva H2N + loga)")
-    ap.add_argument("--rebuy", action="store_true", help="liga o vigia de rebuy (Recompra simples se der tempo)")
-    ap.add_argument("--addon", action="store_true", help="liga o vigia de ADD-ON/re-entrada (confirma o add-on; NÃO clica se o botão estiver cortado pela janela estreita)")
+    ap.add_argument("--rebuy", action="store_true", help="(LEGADO) vigia de rebuy sozinho — só vale com --no-reentry; o vigia unificado já cobre rebuy")
+    ap.add_argument("--addon", action="store_true", help="(LEGADO) vigia de add-on sozinho — só vale com --no-reentry; o vigia unificado já cobre add-on")
+    ap.add_argument("--no-reentry", dest="reentry", action="store_false",
+                    help="DESLIGA o vigia UNIFICADO de re-entrada (rebuy+add-on). Default LIGADO: "
+                         "identifica a oferta, decide pela política (reentry_policy) e CLICA só quando "
+                         "ARMADO/RUNNING (DRY só loga 'faria REBUY/ADDON').")
+    ap.add_argument("--rebuy-trigger-bb", dest="rebuy_trigger_bb", type=float, default=40.0,
+                    help="CALIBRAR (POLÍTICA §4): recompra só com stack <= isto. Default 40bb.")
+    ap.add_argument("--rebuy-pko-only", dest="rebuy_pko_only", action="store_true", default=True,
+                    help="POLÍTICA §4 (Eduardo 26/11, LIGADO por default): recompra automática SÓ em PKO/"
+                         "bounty. O formato é detectado pelo NOME do torneio (bounty/pko/ko/mystery/knockout). "
+                         "Não-PKO -> recompra só MANUAL. Desligue com --no-rebuy-pko-only.")
+    ap.add_argument("--no-rebuy-pko-only", dest="rebuy_pko_only", action="store_false",
+                    help="DESLIGA o PKO-only: permite recompra automática em qualquer formato de rebuy.")
+    ap.add_argument("--no-addon-auto", dest="addon_enabled", action="store_false",
+                    help="NÃO fazer add-on automático (default: FAZER sempre que ofertado — +EV, play money).")
     ap.add_argument("--bb", type=float, default=600.0, help="BB semente (o estado usa o BB exato do game_info)")
     ap.add_argument("--seconds", type=float, default=0.0, help="0 = roda até Ctrl+C")
     ap.add_argument("--mode", default="chip_ev")
@@ -401,11 +656,31 @@ def main():
     # idêntico ao de antes (n_rooms=1).
     sink = HandTextSink(base=args.base)
     save = SaveStats()
+    # MÃOS OBSERVADAS (Eduardo 30/11, Fase 1): mãos SEM o hero (pós-bust / mesa só observada) são
+    # reconstruídas e salvas num sink SEPARADO (base/observed) p/ alimentar stats de vilão, SEM poluir o
+    # H2N do hero (importador estrito intacto). on_hand próprio (não revalida saldo do hero, que não existe).
+    observed_sink = HandTextSink(base=os.path.join(args.base, 'observed'))
+    _obs_count = [0]
+    def _obs_on_hand(_text, _hand):
+        _obs_count[0] += 1
+        print("[H2N-OBS] mão observada #%d salva (vilão, sem hero)" % _obs_count[0], flush=True)
     tour_id = "".join(ch for ch in args.tournament if ch.isdigit()) or datetime.now().strftime("%Y%m%d")
     from assistir_suprema import load_advisor, make_on_state
     import suprema_multi
     advisor = load_advisor()
     stats = {"acoes": 0}
+    # SHADOW MODE — instrumentação ARMADA POR PADRÃO em TODA sessão (o gap da auditoria: as
+    # sessões 26/27 da Suprema não tinham registro porque o agente não armava o monitor). Grava
+    # cada decisão do hero em logs/shadow/decisoes.jsonl. NÃO clica/nem Frida — só registra.
+    # Kill-switch p/ DESLIGAR: NVT_SHADOW em {0,off,false,...} (ver shadow_mode.monitor_enabled).
+    def _shadow_sink(rec):
+        if rec.get("verdict") == "fora_dos_trilhos":
+            print("[SHADOW] FORA DOS TRILHOS: %s pos=%s spot=%s | CÉREBRO=%s ação=%s autoridade=%s"
+                  % (rec.get("hero_cards"), rec.get("position"), rec.get("spot"),
+                     rec.get("gto_recommended"), rec.get("bot_action"), rec.get("authority")), flush=True)
+    shadow = shadow_mode.ShadowMonitor(sink=_shadow_sink) if shadow_mode.monitor_enabled() else None
+    print("[AG] SHADOW: registro %s (logs/shadow/decisoes.jsonl) — kill-switch NVT_SHADOW."
+          % ("ATIVO" if shadow is not None else "DESLIGADO"), flush=True)
     router = suprema_multi.SupremaRouter(bb_chips=args.bb)
     # Ordem roomID->COLUNA estável (append-only por 1ª aparição) + contagem de mesas VIVAS (poda
     # bustadas por staleness relativa). NÃO re-ordena (o sorted() antigo embaralhava colunas vivas
@@ -418,6 +693,8 @@ def main():
     binder = suprema_tile_binder.TileBinder(hwnd)
     _ctx = {}                         # room -> {builder, on_state, acc, emit_hud}
     _last_evt = [time.time()]         # watchdog de HOOK MUDO: carimba cada evento recebido
+    _last_read = [time.time()]        # carimba cada LEITURA CRUA (bytes SSL): separa 'hook morto (0 bytes)'
+    #                                   de 'parser travado (bytes sem evento)' no watchdog (classify_mute)
 
     raw_fp = None
     if args.dump_raw:                 # evidência crua durável (paridade c/ o capturador)
@@ -425,16 +702,126 @@ def main():
         raw_fp = open(args.dump_raw, "a", encoding="utf-8")
 
     def _n_rooms():
-        return binder.n_cols or order.n_rooms()
+        # TILE = 1 TORNEIO (Agente3 29/11): table-moves do MESMO torneio (roomIDs ..._2/_4/_5) NÃO são
+        # 2 mesas tiladas — colapsam em 1 tile. `tile_count` conta TORNEIOS distintos na tela (fim da
+        # inflação de live_rooms p/ 3 por table-move, que dava geometria de 3 colunas p/ 2 tiles físicos).
+        if order.tile_count() <= 1:        # 1 torneio na tela: caminho de MESA ÚNICA (ancora à direita)
+            return 1
+        return binder.n_cols or order.tile_count()
 
     def _room_index(room):
-        binder.ensure(order.live_rooms())      # re-liga só se a grade mudou (cacheado; 1 mesa = atalho)
-        col = binder.column_of(room)
+        binder.ensure(order.live_tiles())      # 1 sala POR TORNEIO (tile) -> casa 1:1 com os boxes do binder
+        n = _n_rooms()
+        col = binder.column_of(room)           # já vem clampado a 0..n-1 (ou None)
         if col is not None:
             return col
-        print("[AG] binder SEM mapa p/ sala %s (OCR do ID falhou?) -> fallback ordem de aparição"
-              % room, flush=True)
-        return order.index(room)
+        # 1 MESA (sem ambiguidade de coluna): clica pelo caminho de MESA ÚNICA (frac_to_screen ancora à
+        # DIREITA, que já pula o Lobby à esquerda — nvt-suprema-lobby-mesa-clique, validado). A blindagem
+        # anti-Lobby abaixo só vale a partir de 2+ mesas (onde a coluna é ambígua). Sem isto, 1 mesa
+        # abstinha e NÃO CLICAVA (regressão 28/11: "armado mas não clica").
+        if order.tile_count() <= 1:
+            return 0
+        # SEM MAPA DE VISÃO (2+ mesas) -> ABSTÉM. NÃO usar fallback de ordem de 1ª aparição: quando a janela tem
+        # o LOBBY ocupando uma coluna (layout real 28/11: [Lobby | mesa | mesa | mesa]), order.index
+        # manda a 1ª sala p/ a COLUNA 0 = o LOBBY e o clique de Fold cai no Lobby/chat (bug ao vivo
+        # 28/11). A ordem de aparição NÃO sabe onde está o Lobby, logo é insegura. LEI: leitura ruim
+        # não clica — clicar a coluna errada/Lobby é pior que abster; a próxima atualização re-tenta.
+        print("[AG] binder SEM mapa p/ sala %s (read_tile_ids=0? Lobby na grade?) -> ABSTÉM "
+              "(NÃO uso ordem às cegas: col0 pode ser o Lobby)" % room, flush=True)
+        return None
+
+    def _live_snap(room):
+        """(hand_id, to_call_bb) VIVO da sala p/ a RE-VALIDAÇÃO anti-call-off no instante do clique
+        (o worker aborta CALL/CHECK se a mão mudou ou o to_call subiu entre a decisão e o clique)."""
+        try:
+            t = router.table(room)
+            if t is None:
+                return None
+            st, _r = t.to_table_state()
+            if st is None:
+                return None
+            return (st.get("hand_id"), (st.get("to_call") or {}).get("to_call_bb"))
+        except Exception:
+            return None
+
+    def _make_advice_hook(room):
+        """ANTI-COLISÃO DUO EM SOMBRA (defensivo/anti-colusão): quando a OUTRA conta do operador
+        está sentada NESTA mesma mesa (room real igual), ANOTA no advice o que a política de
+        RETIRADA PASSIVA faria (`advice['duo_avoid_shadow']`), SEM alterar `recommended`/plano.
+        JAMAIS compara cartas nem escolhe "a melhor mão" (isso seria colusão) — só evita que as
+        próprias contas se enfrentem. Tudo best-effort/blindado; o seam em make_on_state já roda
+        este hook dentro de try/except. Ver duo_partner.py + duo_avoid.py."""
+        _seen = {"hand": None}            # loga 1x por MÃO detectada (sem spam)
+
+        def _hook(table, state, advice):
+            # SHADOW pós-flop (Eduardo 03/12): anti-spew (dois pares contrafeitos) + range-bet (vantagem de
+            # range). Rodam em TODA mão, ANTES do gate de parceiro. Best-effort e NUNCA alteram
+            # recommended/plano — só gravam *_shadow em `advice` e logam 1 linha quando disparam. Homologados
+            # offline ([[nvt-posflop-antispew...]], [[nvt-posflop-rangebet...]]); AINDA não armados.
+            try:
+                _sd = state if isinstance(state, dict) else {}
+                _board = _sd.get("board") or []
+                _hseat = getattr(table, "hero_seat", None)
+                _hp = (getattr(table, "players", {}) or {}).get(_hseat) or {}
+                _hcards = _hp.get("cards")
+                _pos = (_sd.get("positions") or {}).get("hero")
+                _tc = (_sd.get("to_call") or {}).get("to_call_bb")
+                _stk = _hp.get("stack_bb")
+                _rec = advice.get("recommended") if isinstance(advice, dict) else None
+                _pfr = (getattr(table, "preflop_aggressor_seat", None) is not None
+                        and getattr(table, "preflop_aggressor_seat", None) == _hseat)
+                if _hcards and _board:
+                    import postflop_antispew
+                    postflop_antispew.attach_shadow(advice, _hcards, _board, action=_rec)
+                if _board:
+                    import postflop_rangebet_shadow
+                    postflop_rangebet_shadow.attach_shadow(
+                        advice, board=_board, aggressor=("hero" if _pfr else "other"),
+                        to_call=_tc, hero_pos=(_pos if _pos not in ("?", None) else None),
+                        hero_stack=_stk, planned_action=_rec)
+                if isinstance(advice, dict) and (advice.get("antispew_shadow") or advice.get("rangebet_shadow")):
+                    _asp = advice.get("antispew_shadow") or {}
+                    _rb = advice.get("rangebet_shadow") or {}
+                    print("[SHADOW-POSFLOP] mesa=%s board=%s rec=%s | anti-spew=%s | range-bet=%s "
+                          "(recommended INALTERADO)" % (room, _board, _rec,
+                          _asp.get("would"), _rb.get("would")), flush=True)
+            except Exception:
+                pass
+            import duo_partner
+            import duo_avoid
+            hero_uid = getattr(table, "hero_uid", None)
+            if hero_uid is None:          # sem uid do herói -> no-op silencioso
+                return
+            # (a) publica a identidade DESTA conta (pid + room real + uid do herói)
+            duo_partner.publish_identity(hero_uid, room, pid=args.pid)
+            # (b) registry fresco (poda contas que saíram/bustaram) + uids das OUTRAS contas
+            registry = duo_partner.stale_prune(duo_partner.read_registry())
+            partner_uids = duo_partner.partner_hero_uids(registry, args.pid)
+            partners = duo_partner.detect_partners_at_table(
+                table.seat_to_id(), hero_uid, partner_uids, my_room=room, registry=registry)
+            if not partners:              # nenhuma outra conta nesta mesa -> no-op silencioso
+                return
+            # (c) best-effort honesto p/ 'hero foi o agressor inicial' (pré-flop): assento do último
+            # raise pré == assento do herói. Na dúvida, False — a sombra carrega validated=False.
+            hero_was_first_aggressor = bool(
+                getattr(table, "preflop_aggressor_seat", None) is not None
+                and getattr(table, "preflop_aggressor_seat", None) == getattr(table, "hero_seat", None))
+            to_call = None
+            if isinstance(state, dict):
+                to_call = (state.get("to_call") or {}).get("to_call_bb")
+            duo_avoid.attach_avoid_shadow(
+                advice, partners_in_hand=partners,
+                hero_was_first_aggressor=hero_was_first_aggressor, to_call=to_call)
+            # (d) log UMA linha por mão detectada (sem spam)
+            _hand = (state or {}).get("hand_id") if isinstance(state, dict) else None
+            if _hand != _seen["hand"]:
+                _seen["hand"] = _hand
+                _shadow = (advice.get("duo_avoid_shadow") or {}) if isinstance(advice, dict) else {}
+                print("[ANTI-COLISÃO] parceiro(s) na mesa %s: seats=%s -> sombra=%s (recommended INALTERADO=%s)"
+                      % (room, [p.get("seat") for p in partners], _shadow.get("would_recommend"),
+                         (advice or {}).get("recommended") if isinstance(advice, dict) else None), flush=True)
+
+        return _hook
 
     def _ctx_for(room):
         c = _ctx.get(room)
@@ -442,9 +829,13 @@ def main():
             acc = HandAccumulator(room="SupremaPoker", tournament_id=tour_id,
                                   table_tag="%s_%s" % (args.tournament, room), max_seats=9,
                                   sink=sink, on_hand=save.on_hand)
+            observed_acc = HandAccumulator(room="SupremaPoker", tournament_id=tour_id,
+                                           table_tag="%s_%s_obs" % (args.tournament, room), max_seats=9,
+                                           sink=observed_sink, on_hand=_obs_on_hand)
             emit = make_auto_emit(hwnd, armed=args.armed, delay=args.delay, stats=stats, room=room,
                                   room_index_fn=(lambda r=room: _room_index(r)), n_rooms_fn=_n_rooms,
-                                  control=control, overlay=overlay, click_q=_click_q)
+                                  control=control, overlay=overlay, click_q=_click_q, shadow=shadow,
+                                  revalidate_fn=(lambda r=room: _live_snap(r)))
             emit_hud = None
             if args.hud_dir:          # 1 snapshot por SALA (table_id=sala) -> a HUD overlay desenha cada mesa
                 try:
@@ -452,12 +843,16 @@ def main():
                     emit_hud = SupremaLiveEmitter(args.hud_dir, table_id=room)
                 except Exception:
                     emit_hud = None
-            c = {"acc": acc, "builder": SupremaHandBuilder(acc), "emit_hud": emit_hud,
+            c = {"acc": acc, "builder": SupremaHandBuilder(acc, observed_acc=observed_acc), "emit_hud": emit_hud,
                  "on_state": make_on_state(advisor, mode=args.mode, stage=args.stage, emit=emit,
                                            hunt_bounty=args.hunt_bounty, head_fraction=args.head_fraction,
-                                           starting_stack=args.starting_stack)}
+                                           starting_stack=args.starting_stack,
+                                           advice_hook=_make_advice_hook(room))}
             _ctx[room] = c
         return c
+
+    def on_read(_n):                                     # BYTES CRUS do hook (NET-DIAG read) -> hook VIVO
+        _last_read[0] = time.time()                      # (mesmo que não virem evento -> separa dos 2 mutes)
 
     def on_message(msg):
         _last_evt[0] = time.time()                       # hook VIVO (qualquer evento de jogo recebido)
@@ -533,51 +928,143 @@ def main():
             print("[AG] guardião de quedas ATIVO — alarme de crash (PPPoker+Suprema).", flush=True)
         except Exception as e:
             print("[AG] guardião NÃO subiu (%s) — sigo sem alarme de crash." % e, flush=True)
-    if args.rebuy:
-        threading.Thread(target=_rebuy_loop, args=(hwnd, args.armed, args.seconds, stop), daemon=True).start()
-    if args.addon:
+    # VIGIA UNIFICADO de RE-ENTRADA (rebuy + add-on) — Eduardo 26/11. Identifica a oferta (imagem),
+    # decide pela POLÍTICA (reentry_policy, deduplicada + logada) e CLICA só quando ARMADO/RUNNING
+    # (DRY loga "faria REBUY/ADDON"). Default LIGADO (--no-reentry desliga -> cai nos vigias legados).
+    # O clique é gated por control.execution_allowed() e passa pelo árbitro de cursor (não colide com
+    # o PPPoker). Fonte de stack VIVA (best-effort): menor stack_bb entre as mesas vivas (candidata ao
+    # rebuy); fase/formato ainda não expostos no stream -> None (gate não barra). Ver reentry_policy.
+    if args.reentry:
+        # FORMATO p/ o gate rebuy_pko_only (LEI Eduardo 26/11): PKO detectado pelo NOME do torneio
+        # (bounty/pko/ko/mystery/knockout) — o sinal mais confiável e sob controle do Eduardo (cadastro).
+        import re as _re
+        _tour_is_pko = bool(_re.search(r"bounty|pko|mystery|knockout|ca[çc]a|\bko\b",
+                                       (args.tournament or "").lower()))
+
+        def _reentry_state_fn():
+            try:
+                best = None
+                start_ss = None                # stack inicial (fichas) do torneio
+                cur_bb = None                  # bb atual (fichas)
+                for room in order.live_rooms():
+                    t = router.table(room)
+                    if t is None:
+                        continue
+                    hs = getattr(t, "hero_seat", None)
+                    players = getattr(t, "players", {}) or {}
+                    bb = t.bb() if hasattr(t, "bb") else None
+                    p = players.get(hs) if hs is not None else None
+                    chips = (p or {}).get("chips") if isinstance(p, dict) else None
+                    if chips is not None and bb and bb > 0:
+                        sbb = float(chips) / float(bb)
+                        best = sbb if best is None else min(best, sbb)
+                    ss = (getattr(t, "mtt", {}) or {}).get("starting_stack")
+                    if ss and bb and bb > 0:
+                        start_ss, cur_bb = float(ss), float(bb)
+                out = {"stack_bb": best, "tournament_id": tour_id,
+                       "format": "pko" if _tour_is_pko else "freezeout"}   # gate rebuy_pko_only
+                if start_ss and cur_bb:        # LEI Eduardo: bb com que o hero VOLTARIA se recomprar
+                    out["rebuy_stack_bb"] = start_ss / cur_bb       # (gate dos 50bb)
+                return out
+            except Exception:
+                return {}
         try:
-            import suprema_addon as ADD
+            import reentry_watcher
+            import reentry_policy
+            _rcfg = reentry_policy.ReentryConfig(
+                addon_enabled=args.addon_enabled,
+                rebuy_trigger_bb=args.rebuy_trigger_bb,
+                rebuy_pko_only=args.rebuy_pko_only)
             threading.Thread(
-                target=ADD.watch_and_addon,
+                target=reentry_watcher.watch_suprema_reentry,
                 args=(hwnd, C),
-                kwargs=dict(armed=args.armed, timeout_s=(args.seconds or 1e9), stop=stop),
+                kwargs=dict(armed=args.armed, control=control, cfg=_rcfg, seconds=args.seconds,
+                            state_fn=_reentry_state_fn, stop=stop,
+                            log=lambda m: print(m, flush=True)),
                 daemon=True).start()
-            print("[AG] vigia de ADD-ON/re-entrada ATIVO%s (não clica se o botão estiver cortado — "
-                  "alargue a janela)." % ("" if args.armed else " [DRY]"), flush=True)
+            print("[AG] vigia de RE-ENTRADA (rebuy+add-on) ATIVO%s — política: add-on=%s, rebuy<=%.0fbb"
+                  "%s. Decisão deduplicada+logada; clique gated por RUNNING + árbitro de cursor."
+                  % ("" if args.armed else " [DRY]", "SIM" if args.addon_enabled else "NÃO",
+                     args.rebuy_trigger_bb, " (PKO only)" if args.rebuy_pko_only else ""), flush=True)
         except Exception as e:
-            print("[AG] vigia de add-on NÃO subiu (%s)." % e, flush=True)
+            print("[AG] vigia de re-entrada NÃO subiu (%s)." % e, flush=True)
+        if args.rebuy or args.addon:
+            print("[AG] (--rebuy/--addon LEGADOS ignorados: o vigia unificado já cobre os dois; "
+                  "use --no-reentry p/ voltar aos antigos.)", flush=True)
+    else:
+        # LEGADO (--no-reentry): os dois vigias antigos, independentes (sem núcleo de política).
+        if args.rebuy:
+            threading.Thread(target=_rebuy_loop, args=(hwnd, args.armed, args.seconds, stop), daemon=True).start()
+        if args.addon:
+            try:
+                import suprema_addon as ADD
+                threading.Thread(
+                    target=ADD.watch_and_addon,
+                    args=(hwnd, C),
+                    kwargs=dict(armed=args.armed, timeout_s=(args.seconds or 1e9), stop=stop),
+                    daemon=True).start()
+                print("[AG] vigia de ADD-ON/re-entrada (LEGADO) ATIVO%s (não clica se o botão estiver "
+                      "cortado — alargue a janela)." % ("" if args.armed else " [DRY]"), flush=True)
+            except Exception as e:
+                print("[AG] vigia de add-on NÃO subiu (%s)." % e, flush=True)
 
     # WATCHDOG DE HOOK MUDO: se nenhum evento chega há >15s, o hook pode estar pendurado (religou com
     # a Suprema aberta = o bug recorrente). Em vez de ficar parado em silêncio, AVISA na tela (badge)
     # e no log; some quando os eventos voltam. Mata o mistério "não clica e não sei por quê".
     def _mute_watchdog():
-        # 45s: lull normal entre mãos (herói espera) NÃO alarma; hook mudo de verdade = silêncio
-        # permanente (passa de 45s). Evita falso-alarme a cada pausa.
-        warned = False
+        # 45s: lull normal entre mãos (herói espera) NÃO alarma; mute de verdade = silêncio permanente.
+        # Distingue a CAUSA pelo byte cru (on_read, via classify_mute): HOOK MORTO (0 bytes -> reabrir a
+        # Suprema É a cura) vs PARSER travado (bytes chegam, sem evento -> recupera sozinho ~3-4min).
+        # ESCALA: re-avisa a cada 60s enquanto persiste. (c1 ficou ~2h mudo com UM aviso só que passou
+        # batido, 01/12 — o aviso 1x-e-silêncio era o buraco real.) Break: avisa 1x calmo, sem escalar.
+        REWARN = 60.0
+        last_warn = [0.0]                 # ts do último print do episódio de mute (0 = fora de episódio)
+        in_break = [False]
         while not stop.wait(3.0):
-            silence = time.time() - _last_evt[0]
-            if silence > 45:
-                # BREAK-AWARE (LEI Eduardo 23/11): silêncio na janela do intervalo (:55->:00, com folga
-                # p/ o drift) é ESPERADO, NÃO é hook mudo. No break todas as mesas param juntas. Fora da
-                # janela, silêncio longo = provável hook mudo real.
-                _mnt = datetime.now().minute
-                if _mnt >= 53 or _mnt <= 2:
-                    m = "BREAK (intervalo ~:55->:00) — silêncio esperado, não é hook mudo"
-                else:
-                    m = "SEM DADOS há %ds — hook mudo? feche e reabra a Suprema" % int(silence)
+            now = time.time()
+            silence = now - _last_evt[0]
+            kind, m = classify_mute(silence, now - _last_read[0], datetime.now().minute)
+            if kind == 'ok':
+                if last_warn[0] or in_break[0]:        # recuperou -> limpa badge e rearma o episódio
+                    if overlay:
+                        try: overlay.note("")
+                        except Exception: pass
+                    if not in_break[0]:
+                        print("[AG] ✓ dados de volta (silêncio encerrado).", flush=True)
+                    last_warn[0], in_break[0] = 0.0, False
+                continue
+            if kind == 'break':
                 if overlay:
-                    try: overlay.note("⚠ " + m)
+                    try: overlay.note("⏸ " + m)
                     except Exception: pass
-                if not warned:
-                    print("[AG] ⚠ %s" % m, flush=True)
-                    warned = True
-            elif warned:
-                if overlay:
-                    try: overlay.note("")
-                    except Exception: pass
-                warned = False
+                if not in_break[0]:
+                    print("[AG] ⏸ %s" % m, flush=True)
+                    in_break[0] = True
+                continue
+            in_break[0] = False                        # hook_dead | parser: badge + ESCALA a cada 60s
+            if overlay:
+                try: overlay.note("⚠ " + m)
+                except Exception: pass
+            if (now - last_warn[0]) >= REWARN:          # 1º aviso e depois a cada 60s -> NÃO passa batido
+                print("[AG] ⚠ %s" % m, flush=True)
+                last_warn[0] = now
     threading.Thread(target=_mute_watchdog, daemon=True).start()
+
+    # HEARTBEAT do contador de TELAS (bug 29/11, duo): o report só saía quando o agente DECIDIA; se
+    # uma conta passava >25s sem decidir, seu arquivo vencia (stale) e a OUTRA voltava a ver 1 tela ->
+    # aceleração oscilava. Este pulso mantém 'SUPREMA:<hwnd>' FRESCO com o nº de mesas vivas, sempre que
+    # a mesa está aberta (independe de decidir) -> telas=2 estável enquanto as 2 contas rodam.
+    def _screens_heartbeat():
+        try:
+            import screen_count as _sc
+        except Exception:
+            return
+        while not stop.wait(5.0):
+            try:
+                _sc.report('SUPREMA:%s' % hwnd, _n_rooms())
+            except Exception:
+                pass
+    threading.Thread(target=_screens_heartbeat, daemon=True).start()
 
     # ANTI-SIT-OUT (LEI Eduardo 23/11): vigia a TELA (independente do hook); se o hero fica SIT-OUT,
     # clica "Estou de volta" p/ reentrar. Default LIGADO (--no-sitout-guard desliga). DETECÇÃO POR OCR
@@ -606,7 +1093,11 @@ def main():
             import suprema_results as _RES
             _sess_id = _RES.new_session_id()
             _buyin = _RES.buyin_from_grade(name=args.tournament, tournament_id=tour_id)
+            # CONTA (c0/c1 no DUO): derivada do nome da pasta base (.../live/c0). Carimba cada linha
+            # p/ as métricas POR CONTA do painel (Eduardo 03/12). Fora do DUO vira o nome da base.
+            _account = os.path.basename(os.path.normpath(args.base)) or None
             _bust_recorded = set()
+            _FT_SEATS = 9           # mesa final da Suprema (9-max); abaixo disso = resultado importante
 
             def _state_for_column(col):
                 try:
@@ -623,12 +1114,38 @@ def main():
                 except Exception:
                     return None
 
+            def _resultado_importante(row):
+                # Eduardo 03/12: galeria SÓ guarda resultado importante (ITM / mesa final / com prêmio).
+                # Cair ANTES do ITM não rende print. Sem sinal de importância -> NÃO captura (evita ruído).
+                if not isinstance(row, dict):
+                    return False
+                if row.get('itm') is True or row.get('reached_ft'):
+                    return True
+                p = row.get('prize')
+                if isinstance(p, (int, float)) and not isinstance(p, bool) and p > 0:
+                    return True
+                rk = row.get('rank')
+                return isinstance(rk, int) and rk <= _FT_SEATS
+
             def _on_bust(column=None, tile=None):
+                # Registra PRIMEIRO (daí temos rank/itm), DEPOIS captura o print — mas só se for importante.
                 rec = _RES.make_bust_recorder(
                     session_id=_sess_id, tournament_id=tour_id, name=args.tournament,
                     buyin=_buyin, get_state=(lambda c=column: _state_for_column(c)),
-                    recorded=_bust_recorded)
-                return rec(column=column, tile=tile)
+                    recorded=_bust_recorded, account=_account)
+                row = rec(column=column, tile=tile)
+                # GALERIA DE PRÊMIOS (Eduardo 29/11, gate 03/12): print da CLASSIFICAÇÃO numa pasta durável
+                # (<base>/premios/), só quando o resultado é importante. Best-effort, nunca quebra o registro.
+                try:
+                    if _resultado_importante(row):
+                        import suprema_galeria
+                        _gal = os.path.dirname(args.base) or args.base   # galeria COMPARTILHADA (.../live/premios)
+                        _p = suprema_galeria.save_prize_shot(_gal, hwnd=hwnd, tile=tile)
+                        if _p:
+                            print("[AG] 🏆 PRÊMIO salvo na galeria (resultado importante): %s" % _p, flush=True)
+                except Exception:
+                    pass
+                return row
 
             threading.Thread(target=suprema_bust.bust_watch, args=(hwnd, control, stop),
                              kwargs=dict(seconds=args.seconds, on_bust=_on_bust), daemon=True).start()
@@ -637,12 +1154,72 @@ def main():
         except Exception as e:
             print("[AG] vigia de bust NÃO subiu (%s)." % e, flush=True)
 
+    # ESTADO VIVO p/ ALARMES (Eduardo 26/11): grava {room:{table:{mtt}}} no MESMO shape do estado_mesa.json
+    # do PPPoker, com os campos CANÔNICOS (places_paid->itm_player_num, players_total->total_player_num,
+    # players_left->alive_player_num) p/ o guardião tocar FT/ITM/QUEDA (alarmes.snapshot_suprema_multi).
+    # SPLIT POR CONTA (01/12, anti-clobber): cada agente grava o SEU `estado_suprema_<pid>.json`. Antes os 2
+    # agentes do duo gravavam o MESMO `estado_suprema.json` (1 slot) -> com c0 ITM/bustando e c1 congelado
+    # (hook morto) o slot PISCAVA e o guardião GRITAVA QUEDA/ITM a cada tick. Arquivos separados => c0 e c1
+    # rastreados INDEPENDENTES pelo AlarmeWatcher (chaves 'sup:<pid>:<room>'); 1 QUEDA por conta no bust real.
+    def _estado_suprema_loop():
+        import json as _json, tempfile as _tmp
+        _acct = int(args.pid or os.getpid())
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs",
+                            "estado_suprema_%d.json" % _acct)
+
+        def _canon(m):
+            m = m or {}
+            return {"rank": m.get("rank", 0), "itm_player_num": m.get("places_paid", 0),
+                    "total_player_num": m.get("players_total", 0),
+                    "alive_player_num": m.get("players_left", 0),
+                    "current_reward_ppcoins": m.get("prize", m.get("_min_reward", 0))}
+
+        while not stop.is_set():
+            try:
+                est = {}
+                for room in order.live_rooms():
+                    t = router.table(room)
+                    m = dict(getattr(t, "mtt", {}) or {}) if t is not None else {}
+                    if m.get("players_left") or m.get("players_total"):
+                        est[str(room)] = {"table": {"mtt": _canon(m)}}
+                d = os.path.dirname(path)
+                os.makedirs(d, exist_ok=True)
+                fd, tmp = _tmp.mkstemp(dir=d, suffix=".tmp")
+                os.close(fd)
+                with open(tmp, "w", encoding="utf-8") as f:
+                    _json.dump(est, f, ensure_ascii=False)
+                os.replace(tmp, path)
+            except Exception:
+                pass
+            stop.wait(2.5)
+    threading.Thread(target=_estado_suprema_loop, daemon=True).start()
+
     print("[AG] AGENTE no ar MULTI-MESA (estado=%s). Salva H2N em %s %s%s" % (
-        control.state, sink.base, "| rebuy ON" if args.rebuy else "", "" if _HAS_PARSER else " | (sem parser)"),
-        flush=True)
+        control.state, sink.base, "| re-entrada ON" if args.reentry else "| re-entrada OFF",
+        "" if _HAS_PARSER else " | (sem parser)"), flush=True)
+    # BANNER ICM/ITM no startup (Eduardo 01/12: "já ter a percepção do ITM e jogar ICM perto da bolha").
+    # A percepção é AUTOMÁTICA e default-on: o agente sobe com (chip_ev,mid) = o SINAL de auto; o
+    # suprema_icm_stage lê a mesa VIVA (players_left/places_paid) e sobe p/ ICM na aproximação (pré-ITM),
+    # bolha e mesa final. Só este print é novo — a lógica já existia; o c1 ficou sem ICM por DADO (hook
+    # morto), não por estar desligado. Deixa VISÍVEL a cada abertura p/ confirmar que está armado.
+    try:
+        import suprema_icm_stage as _sis
+        if args.mode == 'chip_ev' and args.stage == 'mid':
+            if _sis.auto_enabled():
+                print("[AG] ICM/ITM: percepção AUTOMÁTICA LIGADA — lê a mesa (players_left/places_paid) "
+                      "e sobe p/ ICM na aproximação (pré-ITM), na bolha e na mesa final.", flush=True)
+            else:
+                print("[AG] ICM/ITM: auto-estágio DESLIGADO (NVT_SUPREMA_AUTO_STAGE) — chip-EV fixo. "
+                      "Remova a env p/ religar.", flush=True)
+        else:
+            print("[AG] ICM/ITM: OVERRIDE MANUAL (--mode %s --stage %s) — auto-estágio não sobrescreve."
+                  % (args.mode, args.stage), flush=True)
+    except Exception:
+        pass
     try:
         suprema_net.run_live(bb_chips=args.bb, on_message=on_message, on_state=None,
-                             seconds=args.seconds, process=args.process, pid=args.pid)
+                             seconds=args.seconds, process=args.process, pid=args.pid,
+                             on_read=on_read)
     except KeyboardInterrupt:
         pass
     finally:

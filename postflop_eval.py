@@ -277,6 +277,41 @@ def hand_strength(hero, board):
                 made=_relative_label(hc, bc, score), draws=draws, outs=draws['outs'])
 
 
+def counterfeit_two_pair(hero, board):
+    """True quando o hero tem DOIS PARES contrafeitos: um dos pares é o par do BOARD e o
+    par PRÓPRIO do hero NÃO é a carta mais alta não-pareada do board. Essa mão parece
+    valor ('two_pair') mas é batida por overpair e por qualquer par de carta mais alta do
+    board — NÃO é valor absoluto (lei anti-spew: board perigoso/pareado não comporta
+    stack-off com dois pares fracos). Puro e sem efeito colateral: só RESPONDE.
+
+    Ex.: hero 8x em 8-J-T-J -> JJ(board)+88(próprio); 8 < T (topo não-pareado) -> True.
+    Não dispara em: overpair+board (QQ em JJT8 -> Q>T), top-two real (AT em JJT8 -> T==T),
+    dois pares do board (hero só kicker), ou board não pareado (dois pares legítimos)."""
+    try:
+        hc, bc = _cards(hero), _cards(board)
+    except Exception:
+        return False
+    if len(hc) != 2 or not 3 <= len(bc) <= 5:
+        return False
+    if len(set(hc) | set(bc)) != len(hc) + len(bc):
+        return False
+    if eval7(hc + bc)[0] != 2:                      # categoria tem de ser DOIS PARES
+        return False
+    board_counts = Counter(r for r, _ in bc)
+    board_pairs = [r for r, ct in board_counts.items() if ct >= 2]
+    if len(board_pairs) != 1:                        # 0 pares no board (two pair real) ou
+        return False                                 # 2+ (board_two_pair: hero só kicker)
+    bp = board_pairs[0]
+    combined = Counter(r for r, _ in (hc + bc))
+    own = [r for r, ct in combined.items() if ct >= 2 and r != bp]
+    if not own:
+        return False
+    own_pair = max(own)
+    non_paired = [r for r, ct in board_counts.items() if ct == 1]
+    top_unpaired = max(non_paired) if non_paired else 0
+    return own_pair < top_unpaired                   # par próprio abaixo do topo -> contrafeito
+
+
 # Range de CONTINUAÇÃO: quais mãos do vilão seguem apostando no board. Pesos de
 # estudo CONSERVADORES (não é saída de solver): valor sempre segue; mão média segue
 # pela metade; draw forte blefa/segue; draw fraco pouco; ar entra só como blefe, numa
