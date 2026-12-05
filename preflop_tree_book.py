@@ -7,6 +7,11 @@ policies. Unknown contexts/hands leave the continuous NVT policy available.
 import hashlib
 import json
 import math
+
+# P0-1: TETO de distância contextual. ln(3)≈1.0986 admite até ~3x de profundidade — cobre a
+# referência bucketizada validada (500bb->200bb = ln(2.5)≈0.92) e REJEITA aproximações absurdas
+# (devolve None -> o advise segue o fluxo normal, sem inventar referência).
+MAX_CONTEXT_DISTANCE = math.log(3.0)
 from pathlib import Path
 
 from preflop_study import hand_key
@@ -152,7 +157,9 @@ class TreeBook:
                 score+=abs(math.log(context['to_beat']/c['to_beat']))
             choices.append((score,node))
         if not choices:return None
-        node=min(choices,key=lambda x:(x[0],x[1]['id']))[1]
+        best=min(choices,key=lambda x:(x[0],x[1]['id']))
+        if best[0]>MAX_CONTEXT_DISTANCE:return None  # aproximação longe demais -> fluxo normal
+        node=best[1]
         result=dict(node,options=node['hands'][hand]);differences=[]
         for field in ('effective_stack_bb','players','hero_stack','hero_bet','to_call','to_beat','pot'):
             observed=context.get(field);reference=node['context'].get(field)

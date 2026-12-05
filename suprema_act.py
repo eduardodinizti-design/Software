@@ -13,6 +13,8 @@ Regras herdadas do PPPoker:
 """
 from __future__ import annotations
 
+from decision_contract import _is_premium_cards  # carve-out premium TT+/AK/AQ (fonte única; R1a)
+
 # rótulos de ação do PLANO (o executor ao vivo mapeia p/ o botão da Suprema)
 FOLD, CHECK, CALL, RAISE, ALL_IN, WAIT, ABSTAIN = \
     'fold', 'check', 'call', 'raise', 'all_in', 'wait', 'abstain'
@@ -155,6 +157,15 @@ def plan_action(advice, table):
         if CHECK in legal:
             return dict(action=CHECK, reason='CALL->CHECK')
         return dict(action=ABSTAIN, reason='CALL_INDISPONIVEL')
+
+    # R1(a) (Trilha 1, defesa em profundidade): uma AGRESSÃO (raise/all-in) cuja ORIGEM é uma
+    # ÁRVORE DE REFERÊNCIA (origin=CONTEXTUAL_TREE_REFERENCE — consultiva, nunca executável) NÃO é
+    # executada. ÚNICA exceção: o carve-out premium TT+/AK/AQ (via _is_premium_cards), preservado
+    # integralmente. O decision_contract já retira a autoridade da árvore; aqui o executor recusa a
+    # agressão mesmo que ela chegue (não toca fold/check/call, nem mãos premium).
+    if fam in (RAISE, ALL_IN) and advice.get('origin') == 'CONTEXTUAL_TREE_REFERENCE' \
+            and not _is_premium_cards(advice.get('hero_cards')):
+        return dict(action=ABSTAIN, reason='ARVORE_REFERENCIA_NAO_EXECUTAVEL')
 
     want_jam = False
     if fam == ALL_IN:
