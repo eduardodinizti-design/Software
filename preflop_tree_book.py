@@ -12,6 +12,13 @@ from pathlib import Path
 from preflop_study import hand_key
 
 DEFAULT_DIRECTORY=Path(__file__).resolve().parent/'strategy_data/preflop_trees'
+# P0-1 (Camille, 05/12): TETO de distância contextual do lookup. A distância é
+# |ln(depth/ref_depth)| (+ |ln(to_beat/ref_to_beat)| quando aplicável); sem teto, um
+# contexto arbitrariamente fundo casava o nó mais próximo (ex.: 1000bb usando um solve de
+# 200bb) sem limite. ln(3)=~1.0986 admite até ~3x de profundidade — cobre a referência
+# bucketizada já validada (500bb->200bb = ln(2.5)=0.92) e REJEITA aproximações absurdas
+# (devolve None -> o advise segue o fluxo normal, sem inventar referência).
+MAX_CONTEXT_DISTANCE=math.log(3.0)
 _RANKS='AKQJT98765432'
 HAND_LABELS={r+r for r in _RANKS}|{a+b+s for i,a in enumerate(_RANKS) for b in _RANKS[i+1:] for s in ('s','o')}
 
@@ -152,7 +159,9 @@ class TreeBook:
                 score+=abs(math.log(context['to_beat']/c['to_beat']))
             choices.append((score,node))
         if not choices:return None
-        node=min(choices,key=lambda x:(x[0],x[1]['id']))[1]
+        best=min(choices,key=lambda x:(x[0],x[1]['id']))
+        if best[0]>MAX_CONTEXT_DISTANCE:return None  # P0-1: aproximação longe demais -> fluxo normal
+        node=best[1]
         result=dict(node,options=node['hands'][hand]);differences=[]
         for field in ('effective_stack_bb','players','hero_stack','hero_bet','to_call','to_beat','pot'):
             observed=context.get(field);reference=node['context'].get(field)
