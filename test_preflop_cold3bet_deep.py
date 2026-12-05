@@ -12,18 +12,18 @@ Invariantes verificados pelo CAMINHO COMPLETO (cérebro + gate commit_authority)
   3. o fold do não-nut NÃO é commit (piso seguro) e nunca carrega safety_premium;
   4. SHORT (<20bb) permanece inalterado (jam/fold tight-safe do 19/11).
 Pula se os packs reais não existem (lab sem ranges)."""
+import app_paths
 import os
 import sys
 
 import pytest
 
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import auditar_cobertura_preflop as aud
 import commit_authority as CA
 from preflop_advisor import PreflopAdvisor
 
-VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+VAL = app_paths.find_data('nvt-ranges-validados.json')
+DEEP = app_paths.find_data('nvt-ranges-deep.json')
 _PACKS = [p for p in (VAL, DEEP) if os.path.exists(p)]
 pytestmark = pytest.mark.skipif(not _PACKS, reason="packs de range reais ausentes (lab)")
 

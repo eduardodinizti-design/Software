@@ -13,12 +13,13 @@ Invariantes travados aqui:
  - contextos que JÁ têm nó validado continuam validated=True (sem regressão);
  - spots de RAISE na zona de shove continuam abstendo (guarda anti mini-raise intacta).
 """
+import app_paths
 import unittest
 
 from preflop_advisor import PreflopAdvisor, NASH_SHADOW_SPOTS
 import auditar_cobertura_preflop as A
 
-PACK = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
+PACK = app_paths.find_data('nvt-ranges-validados.json')
 
 
 class NashShadowTest(unittest.TestCase):

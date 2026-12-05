@@ -3,10 +3,13 @@ Gated no binário do Tesseract E na captura (pula se faltar)."""
 import os
 import unittest
 
+import pytest
+pytest.importorskip("vision_yolo")  # ocr_read vem de vision_yolo (opcional, 2GB, só Stable)
+
 _TESS = any(os.path.exists(p) for p in (
     r'C:\Program Files\Tesseract-OCR\tesseract.exe',
     r'C:\Users\tacao\AppData\Local\Programs\Tesseract-OCR\tesseract.exe'))
-_CAP = r'C:\Meus Projetos\Aplicativos\_repo_software\research\suprema_cocos\raise_c_01.png'
+_CAP = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'research', 'suprema_cocos', 'raise_c_01.png')
 
 
 @unittest.skipUnless(_TESS and os.path.exists(_CAP), 'tesseract ou captura ausente')

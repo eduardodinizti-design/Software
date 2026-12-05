@@ -2,7 +2,6 @@
 (complete vs BB, odds 5:1+) o hero JAMAIS folda -> abre (se o GTO abre misto) ou completa. Bounded:
 fora do SB, com to_call de raise real, pós-flop, ou se o cérebro já não foldava -> nada muda."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import sb_complete as S
 
 _MIX_OPEN = [{'action': 'raise', 'frequency': 0.9}, {'action': 'fold', 'frequency': 0.1}]

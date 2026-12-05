@@ -2,13 +2,14 @@
 Varre TODAS as posicoes x TODOS os stacks, carregando os DOIS pacotes (validados+
 deep, como o operador). Reporta: cobertura (decidiu vs abstem) e ERROS de sanidade
 (premium que folda, lixo que abre de EP). Fonte da verdade = ranges do Eduardo."""
+import app_paths
 import os
 import sys
 
 from preflop_advisor import PreflopAdvisor
 
-_VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-_DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+_VAL = app_paths.find_data('nvt-ranges-validados.json')
+_DEEP = app_paths.find_data('nvt-ranges-deep.json')
 try:
     from app_paths import find_data
     _VAL = find_data('nvt-ranges-validados.json')

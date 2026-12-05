@@ -6,16 +6,16 @@ ABRIU e enfrenta um 3bet NÃO-all-in deve 4bet-JAMAR (commit), nunca cold-callar
   3. premium DEEP (>=20) com nó vs_3bet VALIDADO -> inalterado (a range manda, pode ser call);
   4. o guard é só p/ premium: não carimba o jam-caveat em não-premium.
 Pula se os packs reais não existem (lab sem ranges)."""
+import app_paths
 import os
 import sys
 import pytest
 
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import auditar_cobertura_preflop as aud
 from preflop_advisor import PreflopAdvisor
 
-VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+VAL = app_paths.find_data('nvt-ranges-validados.json')
+DEEP = app_paths.find_data('nvt-ranges-deep.json')
 _PACKS = [p for p in (VAL, DEEP) if os.path.exists(p)]
 pytestmark = pytest.mark.skipif(not _PACKS, reason="packs de range reais ausentes (lab)")
 

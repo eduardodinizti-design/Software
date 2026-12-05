@@ -170,14 +170,20 @@ class PipelineValidator:
         self._add("V6_reprodutibilidade", "Reprodutibilidade determinística", repro_ok,
                   {"iguais": repro_ok})
 
-        # V7 — isolamento absoluto (varredura estática + runtime)
-        import sys
+        # V7 — isolamento absoluto: varredura estática (fonte) + import em processo NOVO
+        # por módulo (robusto em processo compartilhado; não usa sys.modules in-process,
+        # que outro teste contamina).
+        import shadow_isolation
         hits = self._isolation_scan()
-        runtime_bad = [m for m in ("preflop_advisor", "postflop_advisor", "commit_authority",
-                                   "decision_contract") if m in sys.modules]
-        iso_ok = not hits and not runtime_bad
+        subproc_bad = {}
+        for mod in ("observer_showdowns", "showdown_aggregator", "villain_profile",
+                    "villain_stats_engine", "villain_intel", "counter_hypotheses"):
+            f = shadow_isolation.forbidden_after_import(mod)
+            if f:
+                subproc_bad[mod] = f
+        iso_ok = not hits and not subproc_bad
         self._add("V7_isolamento", "Isolamento do caminho de decisão (sem advisor/commit/router)",
-                  iso_ok, {"import_hits": hits, "runtime_modules": runtime_bad})
+                  iso_ok, {"import_hits": hits, "subprocess_forbidden": subproc_bad})
 
         # V8 — testes de falha (corrupção, módulo/entrada ausente, exceção, sem histórico)
         self._add("V8_falhas", "Robustez a falhas (corrupção/ausência/exceção/sem histórico)",

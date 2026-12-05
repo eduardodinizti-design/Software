@@ -10,15 +10,15 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import suprema_click as C
 import suprema_tile_binder as B
 from suprema_tile_binder import (_mid_token, _matches, match_rooms_to_columns, _lcs_len,
                                  cluster_fragments, boxes_from_fragments, match_rooms_to_boxes,
                                  rects_from_boxes, TileBinder)
 
-FIXT = r"C:\Meus Projetos\Aplicativos\_repo_software\research\suprema_cocos\fixtures\multitable_2811"
-FIXT_TILED = r"C:\Meus Projetos\Aplicativos\_repo_software\research\suprema_cocos\fixtures\tiled_2tables_2911"
+_ROOT = os.path.dirname(os.path.abspath(__file__))  # raiz do repo Next (era _repo_software)
+FIXT = os.path.join(_ROOT, "research", "suprema_cocos", "fixtures", "multitable_2811")
+FIXT_TILED = os.path.join(_ROOT, "research", "suprema_cocos", "fixtures", "tiled_2tables_2911")
 # tokens da MESA (parte do meio do ID) lidos no feltro dos PNGs do fixture:
 TOK_BATTLE = "99451007547"   # Mesa 9 Battle  (col esquerda)
 TOK_PLUS = "99251007571"     # Mesa 7 Plus

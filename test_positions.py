@@ -2,6 +2,9 @@
 ancoradas no BTN, ordem horária. Sem modelo/tela."""
 import unittest
 
+import pytest
+pytest.importorskip("vision_yolo")  # pacote opcional (2GB, só no Stable); pula se ausente no Next
+
 from vision_yolo.positions import (resolve_positions, clockwise_seats, nearest_seat,
                                    resolve_from_detections)
 from vision_yolo.vision_state import Detection

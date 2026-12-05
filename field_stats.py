@@ -14,6 +14,19 @@ from collections import defaultdict
 
 from hand_history import _HAND_SPLIT
 
+
+def read_hand_history(path):
+    """Lê uma hand history PRESERVANDO os dados. Decodifica UTF-8 estrito; havendo byte
+    inválido, cai p/ latin-1 (mapeia os 256 bytes 1:1, nunca falha e NUNCA injeta U+FFFD).
+    Isso evita o bug que corrompia nomes de jogador no exploit_db.json (antes: errors='replace',
+    que trocava bytes inválidos por '�' e persistia a chave corrompida)."""
+    data = open(path, 'rb').read()
+    try:
+        return data.decode('utf-8')
+    except UnicodeDecodeError:
+        return data.decode('latin-1')
+
+
 _ACT_RE = re.compile(r'^(.+?):\s+(.+)$')
 _SEAT_RE = re.compile(r'^Seat\s+(\d+):\s+(.+?)\s+\([\d,.]+\s+in\s+chips', re.I)
 _BTN_RE = re.compile(r'Seat\s+#?(\d+)\s+is\s+the\s+button', re.I)
@@ -355,7 +368,7 @@ def _main():
     raw = []
     for p in paths:
         try:
-            raw.append(open(p, encoding='utf-8', errors='replace').read())
+            raw.append(read_hand_history(p))
         except OSError as e:
             print('[field] erro lendo', p, e)
     f = build_field('\n'.join(raw))

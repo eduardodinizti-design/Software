@@ -156,8 +156,8 @@ class TestIntegracaoEIsolamento(unittest.TestCase):
         self.assertTrue(all(h["verification_criterion"] and h["gate"] for h in hs))
 
     def test_isolamento_sem_caminho_de_decisao(self):
-        for m in ("preflop_advisor", "postflop_advisor", "commit_authority", "decision_contract"):
-            self.assertNotIn(m, sys.modules, f"2.5 puxou {m} (viola a sombra)")
+        import shadow_isolation
+        self.assertEqual(shadow_isolation.forbidden_after_import("counter_hypotheses"), [])
 
 
 if __name__ == "__main__":

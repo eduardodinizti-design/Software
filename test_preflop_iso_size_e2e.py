@@ -14,14 +14,15 @@ o executor usa, para garantir que:
   - os dois opens [3X] da sessao reproduzem como iso legitimo, nao como open limpo.
 Se alguem quebrar a LEI (open limpo saindo 3X) ou o iso (N errado), a SUITE FALHA.
 """
+import app_paths
 import os
 import unittest
 
 import auditar_cobertura_preflop as aud
 from preflop_advisor import PreflopAdvisor, infer_live_spot
 
-_VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-_DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+_VAL = app_paths.find_data('nvt-ranges-validados.json')
+_DEEP = app_paths.find_data('nvt-ranges-deep.json')
 
 
 class TestPreflopIsoSizeE2E(unittest.TestCase):

@@ -1,14 +1,15 @@
 """TRAVA do adaptador de rede da SUPREMA (Fase 1b, offline): alimenta o SupremaTable com
 MENSAGENS JSON REAIS (schema capturado ao vivo 20/11, ver SUPREMA_PROTOCOL.md) e exige
 table_state correto + decisão do MESMO cérebro. Sem cliente aberto, sem clique."""
+import app_paths
 import os
 import unittest
 
 from suprema_state import (SupremaTable, advise_from_suprema, decode_card, decode_cards,
                            parse_raise_range, parse_prompt)
 
-PACK = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+PACK = app_paths.find_data('nvt-ranges-validados.json')
+DEEP = app_paths.find_data('nvt-ranges-deep.json')
 
 
 class Decode(unittest.TestCase):

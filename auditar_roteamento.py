@@ -10,6 +10,7 @@ Cenarios por spot: first-in (open_*), vs-open-normal (vs_open), vs-open-ALL-IN
 Uso: python auditar_roteamento.py [pack.json]
 Read-only: a sonda e removida apos cada teste; o pack nao e alterado.
 """
+import app_paths
 import sys
 
 import auditar_cobertura_preflop as aud
@@ -80,7 +81,7 @@ def matrix(adv, mode='chip_ev', stage='mid', spread=None):
 
 
 def main(argv=None):
-    pack = (argv or sys.argv[1:] or [r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'])[0]
+    pack = (argv or sys.argv[1:] or [app_paths.find_data('nvt-ranges-validados.json')])[0]
     adv = PreflopAdvisor.from_file(pack)
     print('=' * 70)
     print('MATRIZ DE REACHABILITY DO ROTEADOR (buckets que o Henrique REALMENTE usa)')

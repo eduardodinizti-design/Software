@@ -18,6 +18,7 @@ Uso:
 Sem --dry-run: faz backup <pack>.bak-pipeline-<data> e grava o pack promovido.
 Passivo/offline: so le/escreve JSON; nao captura, nao clica.
 """
+import app_paths
 import argparse
 import datetime
 import json
@@ -100,7 +101,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='Pipeline de ingestao HRC -> cerebro validado')
     ap.add_argument('--dir', required=True, help='pasta com os exports NOVOS')
     ap.add_argument('--glob', default='*', help='filtro (default: *.json e *.zip)')
-    ap.add_argument('--pack', default=r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json')
+    ap.add_argument('--pack', default=app_paths.find_data('nvt-ranges-validados.json'))
     ap.add_argument('--modes', default='icm,pko_icm,chip_ev,pko')
     ap.add_argument('--dry-run', action='store_true')
     args = ap.parse_args(argv)

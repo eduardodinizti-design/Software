@@ -3,7 +3,6 @@ SHOVE — num CAMPO MOLE (vilão sobre-shova light) a equity real supera a nomin
 com equity). Campo DURO (value-shove) respeita. Overbet gigante folda sempre (pote capa). Draw
 FRACO (gutshot) não ganha o bônus. Odds ótimas (shove curto) pagam em qualquer campo."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from postflop_advisor import advise_postflop
 
 BOARD = ['8h', '7s', '2c']       # flop

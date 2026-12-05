@@ -1,5 +1,6 @@
 """TRAVA do planejador de ação da Suprema (Fase 2, offline): decisão do cérebro + prompt
 real -> plano concreto, GATED pelas ações legais, com os fallbacks de segurança do PPPoker."""
+import app_paths
 import unittest
 
 from suprema_state import SupremaTable
@@ -174,7 +175,7 @@ class DecideAndPlanIntegrado(unittest.TestCase):
 
     def test_aa_btn_prompt_ativo(self):
         import os
-        pack = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
+        pack = app_paths.find_data('nvt-ranges-validados.json')
         if not os.path.exists(pack):
             self.skipTest('pack ausente')
         import assistir_suprema

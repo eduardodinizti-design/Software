@@ -14,18 +14,18 @@ Só rebaixa p/ fold (nunca amplia execução). strong/playable/não-facing inalt
 Regras do Eduardo honradas: não mexe em _is_premium_cards nem commit_authority; não amplia execução;
 não inventa range/size; preserva P0.3 e os caminhos cobertos.
 Pula se os packs reais não existem (lab sem ranges)."""
+import app_paths
 import os
 import sys
 
 import pytest
 
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import auditar_cobertura_preflop as aud
 import commit_authority as CA
 from preflop_advisor import PreflopAdvisor
 
-VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+VAL = app_paths.find_data('nvt-ranges-validados.json')
+DEEP = app_paths.find_data('nvt-ranges-deep.json')
 _PACKS = [p for p in (VAL, DEEP) if os.path.exists(p)]
 pytestmark = pytest.mark.skipif(not _PACKS, reason="packs de range reais ausentes (lab)")
 

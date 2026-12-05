@@ -15,16 +15,16 @@ ESTADO:
 Testes: unit PACK-FREE (instância crua) + e2e com advise_from_reading no FORMATO REAL dos
 abstains (packs presentes). Regras do Eduardo: não toca _is_premium_cards/commit_authority;
 não amplia execução; núcleo {AA,KK,QQ,AKs,AKo} preservado; sem range/size novo."""
+import app_paths
 import os
 import sys
 
 import pytest
 
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from preflop_advisor import PreflopAdvisor
 
-VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+VAL = app_paths.find_data('nvt-ranges-validados.json')
+DEEP = app_paths.find_data('nvt-ranges-deep.json')
 _PACKS = [p for p in (VAL, DEEP) if os.path.exists(p)]
 
 CARDS = {'TT': ['Ts', 'Td'], 'JJ': ['Js', 'Jd'], 'QQ': ['Qs', 'Qd'], 'AQo': ['Ad', 'Qc'],

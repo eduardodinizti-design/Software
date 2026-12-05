@@ -1,7 +1,11 @@
 """TRAVA da integração de VISÃO da Suprema: detecções YOLO (mock) + OCR REAL dos stacks numa
 captura -> table_state completo -> MESMO cérebro decide. Gated em tesseract+captura+pack."""
+import app_paths
 import os
 import unittest
+
+import pytest
+pytest.importorskip("vision_yolo")  # pacote opcional (2GB, só no Stable); pula se ausente no Next
 
 from vision_yolo.vision_state import Detection
 from vision_yolo.classes import NAME_TO_ID
@@ -10,9 +14,9 @@ from vision_yolo.suprema_vision import read_table, advise_from_vision
 _TESS = any(os.path.exists(p) for p in (
     r'C:\Program Files\Tesseract-OCR\tesseract.exe',
     r'C:\Users\tacao\AppData\Local\Programs\Tesseract-OCR\tesseract.exe'))
-_CAP = r'C:\Meus Projetos\Aplicativos\_repo_software\research\suprema_cocos\raise_c_01.png'
-_PACK = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-_DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+_CAP = os.path.join(app_paths.repo_root(), 'research', 'suprema_cocos', 'raise_c_01.png')
+_PACK = app_paths.find_data('nvt-ranges-validados.json')
+_DEEP = app_paths.find_data('nvt-ranges-deep.json')
 
 
 def _box(cx, cy, w=0.07, h=0.05):

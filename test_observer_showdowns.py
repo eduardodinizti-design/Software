@@ -93,11 +93,11 @@ class TestObservaSemHero(unittest.TestCase):
         self.assertTrue(rec[0]["hero_in_hand"])
 
     def test_sombra_pura_sem_caminho_de_decisao(self):
-        # o módulo é sombra: não traz o advisor/commit_authority para o processo
+        # sombra: importar o módulo num processo NOVO não traz advisor/commit_authority
+        # (prova robusta em processo compartilhado — ver shadow_isolation).
         self.assertTrue(self.ob.shadow)
-        for m in ("preflop_advisor", "postflop_advisor", "commit_authority"):
-            self.assertNotIn(m, sys.modules,
-                             f"observer_showdowns puxou {m} (viola a sombra)")
+        import shadow_isolation
+        self.assertEqual(shadow_isolation.forbidden_after_import("observer_showdowns"), [])
 
 
 class TestEndToEndComAcumuladorReal(unittest.TestCase):

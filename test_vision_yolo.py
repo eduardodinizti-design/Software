@@ -1,5 +1,8 @@
 """Testes OFFLINE do F0 da visão/YOLO: esquema de classes + adaptador vision_state.
 Puro: sem modelo, sem screenshot, sem Windows."""
+import pytest
+pytest.importorskip("vision_yolo")  # pacote opcional (2GB, só no Stable); pula se ausente no Next
+
 from vision_yolo import classes as C
 from vision_yolo import vision_state as V
 from vision_yolo.vision_state import Detection

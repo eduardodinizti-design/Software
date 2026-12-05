@@ -1,5 +1,6 @@
 """Ingere as ranges de SB-vs-open (image.png, paleta custom) como nós vs_open AUTORIDADE
 (validated=True) no pack do Eduardo. Mapeia opener->painel. Mata o flat de marginal do SB."""
+import app_paths
 import json
 import os
 
@@ -7,7 +8,7 @@ import hrc_ingest
 import ingerir_ranges_transcritos as ing
 import transcrever_sb_vs_open as T
 
-EDU = r'C:\Meus Projetos\Aplicativos\nvt-ranges-eduardo.json'
+EDU = app_paths.find_data('nvt-ranges-eduardo.json')
 SOURCE = {'name': 'eduardo_gtow_sb_vs_open'}
 # opener -> painel
 OPENER_PANEL = {'UTG': 'SB x EP', 'UTG+1': 'SB x EP', 'UTG+2': 'SB x EP',

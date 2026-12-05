@@ -4,9 +4,10 @@ rua), sem olhar a resposta. Compara a ação IMEDIATA: guia bet/all_in/raise -> 
 from __future__ import annotations
 import collections
 import json
+import os
 import sys
 
-REPO = r"C:\Meus Projetos\Aplicativos\_repo_software"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # raiz do repo Next (era _repo_software)
 sys.path.insert(0, REPO)
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from postflop_advisor import advise_postflop   # noqa: E402

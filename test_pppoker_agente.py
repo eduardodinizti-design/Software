@@ -4,6 +4,7 @@ marca 'agiu' quando o clique SAI (mark-on-success), re-tentando falhas reentent�
 
 Lógica determinística com advisor FAKE (sem depender do pack) + um smoke de integração com o pack
 real (skip se ausente). Offline: sem tela, sem clique, sem rede, sem thread (worker chamado à mão)."""
+import app_paths
 import os
 import queue
 import unittest
@@ -389,7 +390,7 @@ class ClickSoNaVezDoHero(unittest.TestCase):
 
 
 class IntegracaoPackReal(unittest.TestCase):
-    PACK = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
+    PACK = app_paths.find_data('nvt-ranges-validados.json')
     CAPTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                            'research', 'ppp_il2cpp', 'estado_mesa_multitable_20261120.json')
 

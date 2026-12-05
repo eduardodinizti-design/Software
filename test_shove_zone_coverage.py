@@ -2,13 +2,14 @@
 Na zona de shove (<20bb) o Henrique NUNCA pode abster por falta de range: regime push/fold
 tem sempre decisão (shove ou fold) pela Nash (empresta bucket vizinho). Trava o
 CONTEXTO inteiro — vários spots e mãos diferentes, não o 88 específico."""
+import app_paths
 import os
 import unittest
 
 from preflop_advisor import PreflopAdvisor
 
-_VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-_DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+_VAL = app_paths.find_data('nvt-ranges-validados.json')
+_DEEP = app_paths.find_data('nvt-ranges-deep.json')
 
 
 def _ts(positions, stacks_bb, bets):

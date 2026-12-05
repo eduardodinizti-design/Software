@@ -2,13 +2,14 @@
 ranges validadas ou re-introduziriam o risco de usar range de 3bet-JAM para PAGAR
 um all-in. Roda advise_from_reading (o MESMO caminho ao vivo) contra o pack real e
 exige que cada spot seja alcancado no bucket certo. Pula se o pack real nao existe."""
+import app_paths
 import os
 import unittest
 
 import auditar_cobertura_preflop as aud
 from preflop_advisor import PreflopAdvisor
 
-PACK = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
+PACK = app_paths.find_data('nvt-ranges-validados.json')
 
 
 def _facing_allin(hero, opener, bucket, spread='iguais'):
@@ -156,7 +157,7 @@ class Roteamento(unittest.TestCase):
     #     sem no no spread especifico, reusa o 'iguais' do MESMO modo/stage/bucket como
     #     REFERENCIA executavel (node_id setado). So p/ spots nao-shove. ---
     def test_spread_fallback_vs_3bet_executavel(self):
-        deep = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+        deep = app_paths.find_data('nvt-ranges-deep.json')
         if not os.path.exists(deep):
             self.skipTest('pack deep ausente')
         adv = PreflopAdvisor.from_files(PACK, deep)   # Henrique AO VIVO usa os dois

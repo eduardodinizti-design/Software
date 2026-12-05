@@ -4,6 +4,9 @@ import os
 import tempfile
 import unittest
 
+import pytest
+pytest.importorskip("vision_yolo")  # pacote opcional (2GB, só no Stable); pula se ausente no Next
+
 from vision_yolo.autolabel import to_yolo_labels, format_yolo, write_example
 from vision_yolo.classes import NAME_TO_ID, ID_TO_NAME, card_name
 

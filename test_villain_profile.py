@@ -114,8 +114,8 @@ class TestPersistenciaConsultas(unittest.TestCase):
         self.assertTrue(book.open_hypotheses("SMALL", "PPPoker"))
 
     def test_sem_import_advisor_commit(self):
-        for m in ("preflop_advisor", "postflop_advisor", "commit_authority", "decision_contract"):
-            self.assertNotIn(m, sys.modules, f"villain_profile puxou {m} (viola a sombra)")
+        import shadow_isolation
+        self.assertEqual(shadow_isolation.forbidden_after_import("villain_profile"), [])
 
 
 if __name__ == "__main__":

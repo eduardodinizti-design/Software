@@ -115,9 +115,13 @@ class TestValidacao26(unittest.TestCase):
         self.assertEqual(self.report["verdict"], "VALIDATED_WITH_LIMITATIONS")
         self.assertTrue(self.report["limitations"])
 
-    def test_isolamento_runtime(self):
-        for m in ("preflop_advisor", "postflop_advisor", "commit_authority", "decision_contract"):
-            self.assertNotIn(m, sys.modules, f"pipeline puxou {m}")
+    def test_isolamento_subprocesso(self):
+        # prova robusta: cada módulo da 2.x, importado num processo NOVO, não traz o
+        # caminho de decisão (sys.modules in-process é contaminado por outros testes).
+        import shadow_isolation
+        for mod in ("observer_showdowns", "showdown_aggregator", "villain_profile",
+                    "villain_stats_engine", "villain_intel", "counter_hypotheses"):
+            self.assertEqual(shadow_isolation.forbidden_after_import(mod), [], mod)
 
 
 if __name__ == "__main__":

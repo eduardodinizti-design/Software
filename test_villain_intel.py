@@ -135,8 +135,8 @@ class TestIntel(unittest.TestCase):
 
 class TestPureza(unittest.TestCase):
     def test_sem_advisor_commit(self):
-        for m in ("preflop_advisor", "postflop_advisor", "commit_authority", "decision_contract"):
-            self.assertNotIn(m, sys.modules, f"villain_intel puxou {m} (viola a sombra)")
+        import shadow_isolation
+        self.assertEqual(shadow_isolation.forbidden_after_import("villain_intel"), [])
 
 
 if __name__ == "__main__":

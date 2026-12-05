@@ -6,6 +6,7 @@ buracos por categoria. Regra do Eduardo: cobertura em TODAS as situacoes preflop
 
 Uso: python auditar_cobertura_preflop.py [caminho_do_pack.json]
 """
+import app_paths
 import sys
 import collections
 
@@ -254,8 +255,8 @@ def audit_passive_leaks(adv, modes=MODES):
 def main(argv=None):
     import os
     args = list(argv or sys.argv[1:])
-    pack = args[0] if args else r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-    deep = args[1] if len(args) > 1 else r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+    pack = args[0] if args else app_paths.find_data('nvt-ranges-validados.json')
+    deep = args[1] if len(args) > 1 else app_paths.find_data('nvt-ranges-deep.json')
     # Audita o que o Henrique AO VIVO serve: operar_mesa usa from_files(validados, deep). Medir só
     # o pack validado SUB-REPORTA (ex.: refs de spread/nós que moram no deep) — foi o que fazia
     # os 63 'gaps' vs_3bet pko_icm/curtos_fim aparecerem sendo que o Henrique os cobre pelo deep.

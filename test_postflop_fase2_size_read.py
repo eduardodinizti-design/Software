@@ -5,7 +5,6 @@
   DRAW segue a conta de pot-odds (não é foldado na marra -> [[nvt-nao-matar-matematica-draw-shove]]).
 Ver [[nvt-posflop-barril-deep-size-read-0412]]."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from postflop_advisor import advise_postflop
 
 RIVER_SECO = ['Ac', '9d', '4s', 'Kh', '2c']   # board seco, sem flush/seq

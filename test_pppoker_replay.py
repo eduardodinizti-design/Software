@@ -2,13 +2,14 @@
 
 Determinístico (AA abre) + tolerância + smoke na captura real do repo. Puro/offline: sem cliente,
 sem clique, sem rede."""
+import app_paths
 import os
 import unittest
 
 import pppoker_replay as R
 from ppp_cards import decode_cards
 
-PACK = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
+PACK = app_paths.find_data('nvt-ranges-validados.json')
 CAPTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        'research', 'ppp_il2cpp', 'estado_mesa_multitable_20261120.json')
 

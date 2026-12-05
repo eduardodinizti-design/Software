@@ -7,7 +7,6 @@ over-foldava 2º par. Tudo OFFLINE/sintético: sem cliente, sem rede, sem clique
 
 Também cobre a unificação de soft_field no table_advisor (OCR) — o helper _soft_field."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import unittest
 
 import protobuf_state as P

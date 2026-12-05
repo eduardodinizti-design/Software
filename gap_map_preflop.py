@@ -6,6 +6,7 @@ ou SPARSE (não existe em lugar nenhum -> precisa ingerir/gerar range). Read-onl
 
 Uso: python gap_map_preflop.py [pack.json]
 """
+import app_paths
 import collections
 import sys
 
@@ -24,7 +25,7 @@ EXEC_SPOTS = ('open_raise', 'open_shove', 'vs_open', 'vs_open_shove', '3bet_shov
 
 
 def main(argv=None):
-    pack = (argv or sys.argv[1:] or [r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'])[0]
+    pack = (argv or sys.argv[1:] or [app_paths.find_data('nvt-ranges-validados.json')])[0]
     adv = PreflopAdvisor.from_file(pack)
     # índice de nós VALIDADOS: (mode,stage,spot,hero,vs,spread) -> set de buckets
     val = collections.defaultdict(set)

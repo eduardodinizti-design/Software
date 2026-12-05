@@ -6,6 +6,9 @@ import unittest
 
 from PIL import Image
 
+import pytest
+pytest.importorskip("vision_yolo")  # pacote opcional (2GB, só no Stable); pula se ausente no Next
+
 from vision_yolo.synth import render_card, make_scene, generate
 from vision_yolo.classes import ID_TO_NAME, card_name
 

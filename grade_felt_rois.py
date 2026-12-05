@@ -15,6 +15,7 @@ ROI daquela mesa. Determinístico frame-a-frame (validado ao vivo 12/11: 14/14).
 Karekas (v228, DPI 1.5, frame 5760×2160). Outro layout pode exigir ajustar os
 limiares; a técnica (felt azul + projeção de colunas) é geral.
 """
+import app_paths
 import numpy as np
 
 
@@ -75,7 +76,7 @@ def _cli():
     from table_advisor import advise_table
     from preflop_advisor import PreflopAdvisor
 
-    DEFAULT_RANGES = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
+    DEFAULT_RANGES = app_paths.find_data('nvt-ranges-validados.json')
     p = argparse.ArgumentParser(description='Leitura ao vivo por ROI de felt (mesas organizadas)')
     p.add_argument('--hwnd', type=lambda s: int(s, 0), required=True)
     p.add_argument('--ranges', default=DEFAULT_RANGES)

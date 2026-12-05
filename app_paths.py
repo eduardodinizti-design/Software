@@ -15,6 +15,13 @@ def base_dir():
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def repo_root():
+    """Raiz do repositório Next (pasta deste app_paths.py). Usar no lugar de caminho
+    hardcoded do Stable (_repo_software) para IMPORTS e fixtures — mantém o ambiente
+    Next isolado e portátil."""
+    return os.path.dirname(os.path.abspath(__file__))
+
+
 def find_data(filename, *, subdirs=('', 'data', 'ranges', 'logs')):
     """1º caminho EXISTENTE de `filename`, procurando (nesta ordem): bundle do
     PyInstaller (_MEIPASS), pasta do app + subdirs, pasta PAI do app + subdirs

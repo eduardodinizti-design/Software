@@ -6,13 +6,14 @@ Fonte da verdade = ranges do Eduardo, carregadas como o OPERADOR carrega: os DOI
 pacotes (validados + deep) via from_files. Auditar com so um pacote e ERRO (as
 ranges de 100bb estao no deep). Ver memoria nvt-ranges-fonte-da-verdade.
 """
+import app_paths
 import os
 import unittest
 
 from preflop_advisor import PreflopAdvisor
 
-_VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-_DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+_VAL = app_paths.find_data('nvt-ranges-validados.json')
+_DEEP = app_paths.find_data('nvt-ranges-deep.json')
 
 
 def _cards(h):

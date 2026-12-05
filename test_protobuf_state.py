@@ -1,6 +1,7 @@
 """Percepção pré-flop via PROTOBUF (protobuf_state): conversão estado->table_state,
 derivação de posição auto-validada, identificação do hero, e decisão ponta-a-ponta
 pelo MESMO roteamento (advise_from_reading). Tudo OFFLINE/sintético."""
+import app_paths
 import os
 import unittest
 
@@ -216,8 +217,8 @@ class AdviseFromProtobuf(unittest.TestCase):
         self.assertFalse(hasattr(fake, 'seen'))
 
 
-_VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-_DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+_VAL = app_paths.find_data('nvt-ranges-validados.json')
+_DEEP = app_paths.find_data('nvt-ranges-deep.json')
 
 
 class EndToEndComAdvisorReal(unittest.TestCase):
@@ -294,8 +295,8 @@ class PostflopFromMemory(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import os as _os
-        v = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-        d = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+        v = app_paths.find_data('nvt-ranges-validados.json')
+        d = app_paths.find_data('nvt-ranges-deep.json')
         if not (_os.path.exists(v) and _os.path.exists(d)):
             raise unittest.SkipTest('ranges nao encontrados')
         from preflop_advisor import PreflopAdvisor

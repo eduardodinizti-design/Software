@@ -2,13 +2,13 @@
 fosse um open de 2bb — o engine não olhava o TAMANHO da aposta. Fix: uma aposta que exige pagar
 >= SHOVE_COMMIT_FRACTION do stack vira facing-shove (call-off por equity), não flat de range de
 open. Resultado: lixo (JTo) FOLDA, premium (AA) paga o call-off, open normal (2.5bb) intacto."""
+import app_paths
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import auditar_cobertura_preflop as aud
 from preflop_advisor import PreflopAdvisor, infer_live_spot, _opener_is_shove
 
-VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+VAL = app_paths.find_data('nvt-ranges-validados.json')
+DEEP = app_paths.find_data('nvt-ranges-deep.json')
 _adv = PreflopAdvisor.from_files(VAL, DEEP)
 
 

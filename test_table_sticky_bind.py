@@ -1,6 +1,5 @@
 """Invariantes do binding grudento posição->roomid (anti-crossing do multi-mesa tilado PPPoker)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from table_sticky_bind import StickyBinder
 
 

@@ -3,7 +3,6 @@ rua (max chips_round por rua = detecta CHECK-CHECK) e deriva villain_line p/ LIG
 agressão que estavam MORTAS (probe, delayed c-bet, valor fino bet-check-bet). TRAVA anti-spew: só
 afirma check-check se a rua foi OBSERVADA (entrada em _street_bet)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from suprema_state import SupremaTable, advise_from_suprema
 from assistir_suprema import load_advisor
 

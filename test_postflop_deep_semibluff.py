@@ -3,7 +3,6 @@ PAREOU/scare (não desiste), e DEEP (SPR alto) polariza o size do semi-blefe (2/
 de river). Reproduz o turn que o Henrique 'morria' dando check. Draw é EQUIDADE -> barril +EV, não spew.
 Ver [[nvt-suprema-duo-raise-visao-0412]] / [[nvt-posflop-rangebet-vantagem-de-range-0312]]."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from postflop_advisor import advise_postflop
 
 # A MÃO do Eduardo: hero Qd6d; flop Kc8d3h (c-bet), TURN 3d = PAREOU a baixa (3) E trouxe o 2o diamante

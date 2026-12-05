@@ -3,13 +3,14 @@ as situacoes preflop, funcionando p/ sempre). Roda o auditor contra o pack valid
 real e EXIGE os pisos de cobertura por categoria. Se alguem quebrar o roteamento
 (ex.: squeeze/vs_open curto voltar a abster), este teste FALHA. Pula se o pack real
 nao estiver presente (CI sem o arquivo)."""
+import app_paths
 import os
 import unittest
 
 import auditar_cobertura_preflop as aud
 from preflop_advisor import PreflopAdvisor
 
-PACK = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
+PACK = app_paths.find_data('nvt-ranges-validados.json')
 
 
 @unittest.skipUnless(os.path.exists(PACK), 'pack validado real ausente')

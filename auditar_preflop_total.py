@@ -3,12 +3,13 @@ modo × mão) e conta os ABSTÉM de verdade (status ABSTAIN / sem ação). OUT_O
 ADVICE (mesmo não-validado) CONTAM como AÇÃO (fold/decisão). Eduardo 19/11: "NÃO PODE
 HAVER ABSTÉM". Lista cada abstenção real com o contexto — sem mentir que cobriu.
 """
+import app_paths
 from collections import Counter, defaultdict
 
 from preflop_advisor import PreflopAdvisor
 
-_VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-_DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+_VAL = app_paths.find_data('nvt-ranges-validados.json')
+_DEEP = app_paths.find_data('nvt-ranges-deep.json')
 
 CORE = ['UTG', 'UTG+1', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']
 STACKS = [5, 8, 10, 12, 15, 20, 25, 30, 40, 60, 100]

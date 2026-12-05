@@ -113,8 +113,8 @@ class TestPersistenciaConsistencia(unittest.TestCase):
         self.assertEqual(sum(v["n"] for v in a["by_position"].values()), a["n"])
 
     def test_sem_import_advisor_commit(self):
-        for m in ("preflop_advisor", "postflop_advisor", "commit_authority", "decision_contract"):
-            self.assertNotIn(m, sys.modules, f"aggregator puxou {m} (viola a sombra)")
+        import shadow_isolation
+        self.assertEqual(shadow_isolation.forbidden_after_import("showdown_aggregator"), [])
 
 
 class TestEndToEndObserver(unittest.TestCase):

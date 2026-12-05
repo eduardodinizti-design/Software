@@ -5,6 +5,7 @@ assistir_suprema. Prova OFFLINE (dump real + sintético) que:
   (3) a assimetria CHIP-LEADER vs VULNERÁVEL existe (via icm_rp);
   (4) a fiação respeita override manual e o kill-switch.
 """
+import app_paths
 import json
 import os
 
@@ -14,9 +15,9 @@ import suprema_icm_stage as sis
 from suprema_state import SupremaTable
 
 DUMP_C0 = os.path.join('logs', 'suprema_raw', 'suprema_c0_2026-11-29.jsonl')
-PACKS = [r'C:\Meus Projetos\Aplicativos\nvt-ranges-eduardo.json',
-         r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json',
-         r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json']
+PACKS = [app_paths.find_data('nvt-ranges-eduardo.json'),
+         app_paths.find_data('nvt-ranges-validados.json'),
+         app_paths.find_data('nvt-ranges-deep.json')]
 
 
 def _load_advisor():

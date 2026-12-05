@@ -26,7 +26,7 @@ try:
 except Exception:
     pass
 
-_REPO = r"C:\Meus Projetos\Aplicativos\_repo_software"
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # raiz do repo Next (era _repo_software)
 if _REPO not in sys.path:
     sys.path.insert(0, _REPO)
 from mtt_rank import MttRankInfo  # noqa: E402

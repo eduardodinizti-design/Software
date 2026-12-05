@@ -2,16 +2,16 @@
 passivo (limp/call/check) — ou isola (raise), ou shova (curto), ou folda. Trava o gap #1 que
 apareceu ao vivo (AQo no SB vs limpers virou limp). Lixo (72o) PODE ser passivo/fold (guard cirúrgico,
 não force-aggress). Pula se os packs reais não existem (lab sem ranges)."""
+import app_paths
 import os
 import sys
 import pytest
 
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from preflop_advisor import PreflopAdvisor
 import auditar_cobertura_preflop as aud
 
-VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+VAL = app_paths.find_data('nvt-ranges-validados.json')
+DEEP = app_paths.find_data('nvt-ranges-deep.json')
 _PACKS = [p for p in (VAL, DEEP) if os.path.exists(p)]
 pytestmark = pytest.mark.skipif(not _PACKS, reason="packs de range reais ausentes (lab)")
 

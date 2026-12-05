@@ -6,13 +6,12 @@ import glob
 import os
 import shutil
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from PIL import Image
 import pytest
 
 import suprema_sitout as SO
 
-_CAPDIR = r"C:\Meus Projetos\Aplicativos\_repo_software\logs\suprema_captures"
+_CAPDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "suprema_captures")
 _SITOUT = sorted(glob.glob(os.path.join(_CAPDIR, "col*_of2_183814.png")))   # hero SIT-OUT
 _PLAY_ACT = sorted(glob.glob(os.path.join(_CAPDIR, "col*_of2_184547.png")))  # JOGANDO c/ botões de ação
 _PLAY_BTW = sorted(glob.glob(os.path.join(_CAPDIR, "col*_of2_183319.png")))  # entre mãos (sem botões)

@@ -12,6 +12,7 @@ isto so DECIDE e imprime (dry-run). Ver SUPREMA_PROTOCOL.md / nvt-multisite-expa
 """
 from __future__ import annotations
 
+import app_paths
 import argparse
 import os
 import sys
@@ -23,13 +24,13 @@ try:
 except Exception:
     pass
 
-PACK = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
-DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'
+PACK = app_paths.find_data('nvt-ranges-validados.json')
+DEEP = app_paths.find_data('nvt-ranges-deep.json')
 # RANGES DO EDUARDO (AUTORIDADE, ordem direta 24/11): as ranges transcritas do Eduardo
 # (GTOWizard) carregam PRIMEIRO -> na colisão de chave (B02, from_files strict=False) o 1º
 # vence, então a range do Eduardo SOBREPÕE o solve GTO onde ela cobre (RFI por posição + blind
 # war). O Henrique joga a ESTRATÉGIA DO EDUARDO, não o GTO que inventava flats.
-EDUARDO = r'C:\Meus Projetos\Aplicativos\nvt-ranges-eduardo.json'
+EDUARDO = app_paths.find_data('nvt-ranges-eduardo.json')
 
 
 def load_advisor():
