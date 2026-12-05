@@ -41,7 +41,7 @@ class _InitiativeTracker:
         self._t = {}          # table_key -> {agg_uid, max_bet_bb, sig, board_len}
 
     def _reset(self, sig, board_len):
-        return {'agg_uid': None, 'max_bet_bb': 0.0, 'sig': sig, 'board_len': board_len}
+        return {'agg_uid': None, 'max_bet_bb': 0.0, 'raises': 0, 'sig': sig, 'board_len': board_len}
 
     def observe(self, table_key, *, bb, hero_uid, hero_sig, dealer, board_len, players):
         """Alimenta um frame e devolve o UID do agressor pré-flop conhecido (ou None).
@@ -68,7 +68,17 @@ class _InitiativeTracker:
                 if bet_bb > 1.0 + 1e-9 and bet_bb > st['max_bet_bb'] + 1e-9:
                     st['max_bet_bb'] = bet_bb
                     st['agg_uid'] = p.get('uid')
+                    # P0-2 (3bet pot): cada ESCALADA do topo acima do BB = 1 raise (open=1, 3bet=2...).
+                    # Cross-frame: acumula entre snapshots. Call (act!=7 ou bet não acima do topo) não
+                    # conta -> NUNCA superconta um pote single-raised; SUBconta se perder um nível entre
+                    # frames (stateless) -> conservador (cai p/ single_raised, comportamento atual).
+                    st['raises'] += 1
         return st['agg_uid']
+
+    def preflop_raises(self, table_key):
+        """Nº de raises pré-flop acumulados cross-frame p/ esta mesa (0 se desconhecido)."""
+        st = self._t.get(table_key if table_key is not None else 'mesa')
+        return st['raises'] if st else 0
 
     def reset(self, table_key=None):
         if table_key is None:
@@ -253,7 +263,11 @@ def build_table_state(entry, table_key=None):
     # HU -> None (single_raised/unknown tratados pelo advisor). villain_line (probe/delayed/bet-check-bet)
     # exige rastreio cross-frame de check-check por rua (o _street_bet stateful da Suprema), que o
     # caminho protobuf STATELESS não tem -> None explícito (lacuna relatada, não chuta).
-    pot_type = 'multiway' if len(players) > 2 else None
+    # P0-2 (3bet pot): multiway domina (>2 na mão); senão HU com >=2 raises pré (cross-frame) = three_bet.
+    # Espelha suprema_state/hand_history. Stateless pode SUBcontar (conservador); nunca superconta.
+    _pf_raises = _INITIATIVE.preflop_raises(table_key)
+    pot_type = ('multiway' if len(players) > 2
+                else ('three_bet' if _pf_raises >= 2 else None))
     villain_line = None
     state = dict(positions=positions, seats=seats, bets=bets, phase='mid',
                  source='protobuf', scope=('POSTFLOP_PROTOBUF' if n >= 3 else 'PREFLOP_PROTOBUF'),
@@ -288,6 +302,13 @@ def advise_from_protobuf(entry, advisor, table_key=None, **kwargs):
         _soft = _stage in ('early', 'mid', 'pre_itm')
         _mode = kwargs.get('mode', 'chip_ev')
 
+        # P0-3 (equity viva): deriva o villain_range dos ranges pré-flop JÁ CALIBRADOS do advisor
+        # (open/flat por posição) — NÃO inventa. Só HU single-raised rende range; 3bet/multiway/sem
+        # nó -> None (Fase 1, equity=None como antes). Antes o PPPoker passava villain_range=None SEMPRE
+        # -> equity=None -> buckets nuts/strong/value mortos ao vivo.
+        from preflop_context import villain_range_from_state
+        _vr, _vr_meta = villain_range_from_state(advisor, state, mode=_mode, stage=_stage)
+
         # P1(b) villain_stats SHADOW: um CLOSURE roda o advise_postflop + enforce; o
         # villain_stats_shadow decide se passa o stat do vilão (ARMED) ou None (SHADOW/OFF) e loga
         # cobertura/delta. INVARIANTE: em shadow/off a decisão viva = advise_postflop(villain_stats=None),
@@ -297,8 +318,10 @@ def advise_from_protobuf(entry, advisor, table_key=None, **kwargs):
                                 mode=_mode, stage=_stage,
                                 aggressor=state.get('aggressor'), pot_type=state.get('pot_type'),
                                 villain_line=state.get('villain_line'), soft_field=_soft,
+                                villain_range=(_vr or None), narrow_range=True,
                                 villain_stats=_vstats)
             if isinstance(a, dict):
+                a['villain_range_source'] = _vr_meta if _vr else {'reason': _vr_meta}
                 _hs = (state.get('seats', {}).get('hero') or {}).get('stack_bb')
                 postflop_sizing.enforce(a, pot_bb=(state.get('pot') or {}).get('pot_bb'),
                                         stack_bb=_hs, spr=a.get('spr'))

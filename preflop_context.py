@@ -182,3 +182,43 @@ def villain_postflop_range(advisor, ctx, *, mode='chip_ev', stage='mid', players
     meta = dict(kind='call', villain_position=vpos, opener_position=hpos,
                 villain_stack_bb=vstack, stack_proxy=proxy, node=node['id'], combos=len(combos))
     return combos, meta
+
+
+def ctx_from_state(state):
+    """P0-3: monta o ctx (posições/stacks/iniciativa/nível de raise) p/ villain_postflop_range
+    DIRETO do state VIVO (suprema_state/protobuf_state), sem precisar do tracker do OCR. As chaves
+    de `positions`/`seats` são 'hero' e 'seat<N>' (idênticas nos dois caminhos). Só HU single-raised
+    rende range; fora disso heads_up/single_raised vêm False e villain_postflop_range devolve o
+    motivo (Fase 1), nunca um range inventado."""
+    positions = state.get('positions') or {}
+    seats = state.get('seats') or {}
+    pot_type = state.get('pot_type')
+    hero_pos = positions.get('hero')
+    vkeys = [k for k in positions if k != 'hero']
+    vkey = vkeys[0] if len(vkeys) == 1 else None
+    vpos = positions.get(vkey) if vkey else None
+    vstack = (seats.get(vkey) or {}).get('stack_bb') if vkey else None
+    aggressor = state.get('aggressor')
+    heads_up = (len(vkeys) == 1 and pot_type != 'multiway')
+    # single_raised = NÃO é 3bet (P0-2) e NÃO é multiway -> pote de um raise só (equity confiável HU)
+    single_raised = pot_type in (None, 'single_raised', 'unknown')
+    return dict(aggressor=aggressor, raises=(2 if pot_type == 'three_bet' else 1),
+                hero_aggressor=(aggressor == 'hero'), villain_stack=vstack,
+                villain_position=vpos, hero_position=hero_pos, heads_up=heads_up,
+                single_raised=single_raised, pending=False, hand_key=None)
+
+
+def villain_range_from_state(advisor, state, *, mode='chip_ev', stage='mid', players=9, spread=None):
+    """P0-3: `villain_range` p/ a equity pós-flop a partir do state VIVO, REUSANDO os ranges
+    pré-flop JÁ CALIBRADOS do advisor (open da posição do vilão, ou flat vs o open do hero) —
+    NÃO inventa range. Devolve (combos, meta) ou (None, motivo). Só HU single-raised; 3bet/
+    multiway/sem-posição/sem-nó -> motivo e o pós-flop segue na Fase 1 (equity=None, como hoje)."""
+    if advisor is None:
+        return None, 'NO_ADVISOR'
+    ctx = ctx_from_state(state)
+    hero_stack = ((state.get('seats') or {}).get('hero') or {}).get('stack_bb')
+    try:
+        return villain_postflop_range(advisor, ctx, mode=mode, stage=stage, players=players,
+                                      spread=spread, hero_stack_bb=hero_stack)
+    except Exception as e:                       # noqa: BLE001 — NUNCA derruba o vivo; cai p/ Fase 1
+        return None, 'RANGE_UNAVAILABLE:%s' % type(e).__name__
