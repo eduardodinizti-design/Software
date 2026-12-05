@@ -57,6 +57,7 @@ from click_arbiter import click_lock, ClickBusy  # noqa: E402  (lock GLOBAL do c
 from hand_accumulator import HandAccumulator          # noqa: E402
 from hand_text_sink import HandTextSink, DEFAULT_BASE  # noqa: E402
 from suprema_hand_builder import SupremaHandBuilder    # noqa: E402
+import shadow_showdown                                 # noqa: E402  (Trilha 2: wiring SHADOW de showdowns; flag NVT_SHADOW_SHOWDOWN, OFF por padrão)
 from suprema_operar import find_suprema_hwnd           # noqa: E402
 from bot_control import BotControl, HotkeyListener, DISABLED  # noqa: E402  (plano de controle: RUNNING/PAUSED/DISABLED)
 from status_overlay import StatusOverlay                # noqa: E402  (badge na tela: ARMADO/PAUSADO/DESABILITADO)
@@ -732,6 +733,10 @@ def main():
     def _obs_on_hand(_text, _hand):
         _obs_count[0] += 1
         print("[H2N-OBS] mão observada #%d salva (vilão, sem hero)" % _obs_count[0], flush=True)
+    # Trilha 2 (SHADOW): liga o observer de showdowns ao callback observado, SÓ com
+    # NVT_SHADOW_SHOWDOWN=1 (OFF por padrão). Preserva _obs_on_hand e grava apenas em
+    # showdown_knowledge.json. Instância única (compartilhada entre salas). Não toca advisor/decisão.
+    _obs_on_hand_wired = shadow_showdown.attach(_obs_on_hand)
     tour_id = "".join(ch for ch in args.tournament if ch.isdigit()) or datetime.now().strftime("%Y%m%d")
     from assistir_suprema import load_advisor, make_on_state
     import suprema_multi
@@ -902,7 +907,7 @@ def main():
                                   sink=sink, on_hand=save.on_hand)
             observed_acc = HandAccumulator(room="SupremaPoker", tournament_id=tour_id,
                                            table_tag="%s_%s_obs" % (args.tournament, room), max_seats=9,
-                                           sink=observed_sink, on_hand=_obs_on_hand)
+                                           sink=observed_sink, on_hand=_obs_on_hand_wired)
             emit = make_auto_emit(hwnd, armed=args.armed, delay=args.delay, stats=stats, room=room,
                                   room_index_fn=(lambda r=room: _room_index(r)), n_rooms_fn=_n_rooms,
                                   control=control, overlay=overlay, click_q=_click_q, shadow=shadow,
