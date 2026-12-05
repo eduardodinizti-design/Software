@@ -86,6 +86,11 @@ def evaluate(advice, *, action, hero_cards=None, action_available=True,
 
     has_node = bool(advice.get('node_id'))
     is_postflop = advice.get('phase') == 'postflop'
+    # P0-1: uma ÁRVORE DE REFERÊNCIA (solve/estudo offline) é CONSULTIVA
+    # (origin=CONTEXTUAL_TREE_REFERENCE, validated=False, execution_allowed=False) mas TEM
+    # node_id, então ganhava REFERENCE só por has_node e virava EXECUTÁVEL. A árvore NUNCA é
+    # autoridade de commit; premium segue por SAFETY_PREMIUM (P4 intacta).
+    is_reference_tree = advice.get('origin') == 'CONTEXTUAL_TREE_REFERENCE'
     # REFERENCE (Eduardo 18/11, LEI): decisão vinda de um NÓ REAL da range (validado OU
     # referência; bucket emprestado p/ COBERTURA é OK) é AUTORIDADE em QUALQUER bb. As
     # tabelas/RangeLab/solver são referência, não regra — a range é a verdade. Exclui
@@ -96,7 +101,7 @@ def evaluate(advice, *, action, hero_cards=None, action_available=True,
     # seguro); o squeeze de VALOR puro é val=True (não multiway_approx) e segue 3betando.
     reference_authority = (advice.get('status') == 'ADVICE' and has_node
                            and not is_fallback and not is_premium and not is_postflop
-                           and not advice.get('multiway_approx'))
+                           and not advice.get('multiway_approx') and not is_reference_tree)
 
     source_validated = (advice.get('validated') is True and not borrowed
                         and not is_fallback and not is_premium)
@@ -161,6 +166,8 @@ def evaluate(advice, *, action, hero_cards=None, action_available=True,
             blockers.append('PREMIUM_SO_PAGA_NAO_AGRIDE')   # premium nunca inicia agressão sem nó
         elif is_premium and observation_confirmed and not _is_premium_cards(hero_cards):
             blockers.append('PREMIUM_FLAG_SEM_MAO_PREMIUM')  # flag setado em mão não-premium
+        elif is_reference_tree:
+            blockers.append('REFERENCIA_ARVORE_CONSULTIVA_NAO_EXECUTAVEL')
         elif not is_calloff:
             blockers.append('SEM_AUTORIDADE_VALIDADA')
 

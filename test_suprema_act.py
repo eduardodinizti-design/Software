@@ -196,5 +196,121 @@ class DecideAndPlanIntegrado(unittest.TestCase):
         self.assertIn(plan['action'], (A.RAISE, A.ALL_IN, A.CALL))   # AA agride, nunca folda
 
 
+# --- SPEC 1 v4 §4.3: GATE DE AGRESSÃO POR ORIGEM (R1) ---------------------------------
+# Só a árvore seta origin='CONTEXTUAL_TREE_REFERENCE'. Um raise/all_in de árvore NÃO-premium
+# NUNCA executa pela árvore (qualquer call_amount): cai p/ CHECK de graça, senão FOLD, senão
+# ABSTAIN. Premium (TT+/AK/AQ) passa intacto. Sem origin (pack/fallback/first-in/pós-flop/
+# squeeze) NÃO é afetado.
+TREE = 'CONTEXTUAL_TREE_REFERENCE'
+FACING_BOOL = {"fold": True, "check": None, "call": True,
+               "raise": "range,1000,10000,2X,1000,3X,1500", "all_in": True}
+FACING_NO_ALLIN = {"fold": True, "check": None, "call": 500,
+                   "raise": "range,1000,10000,2X,1000,3X,1500", "all_in": None}
+NO_OUT = {"fold": None, "check": None, "call": 500,
+          "raise": "range,1000,10000,2X,1000,3X,1500", "all_in": True}
+NO_BUTTON = {"fold": True, "call": 500, "raise": None, "check": None, "all_in": None}
+
+
+def TADV(rec, cards=None, **kw):
+    """Conselho de ÁRVORE (origin setado), opcionalmente com hero_cards."""
+    d = dict(status='ADVICE', recommended=rec, origin=TREE, **kw)
+    if cards is not None:
+        d['hero_cards'] = list(cards)
+    return d
+
+
+class GateAgressaoPorOrigem(unittest.TestCase):
+
+    # G1-G7: ARVORE NAO-premium -> nunca agride
+    def test_G1_tree_allin_facing_call_numerico_FOLD(self):
+        p = A.plan_action(TADV('all_in', ['5h', '5c']), _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.FOLD)
+        self.assertEqual(p['reason'], 'AGRESSAO_ARVORE_SEM_AUTORIDADE->FOLD')
+
+    def test_G2_tree_allin_call_booleano_call_amount_None_FOLD(self):
+        t = _table_with_prompt(FACING_BOOL)
+        self.assertIsNone(t.prompt.get('call_amount'))   # call booleano
+        p = A.plan_action(TADV('all_in', ['5h', '5c']), t)
+        self.assertEqual(p['action'], A.FOLD)            # call_amount None NAO salva a arvore
+
+    def test_G3_tree_allin_sem_botao_allin_nunca_jamma_FOLD(self):
+        p = A.plan_action(TADV('all_in', ['5h', '5c']), _table_with_prompt(FACING_NO_ALLIN))
+        self.assertEqual(p['action'], A.FOLD)            # nunca cai no slider/jam
+
+    def test_G4_tree_four_bet_facing_FOLD(self):
+        p = A.plan_action(TADV('four_bet', ['7h', '6h'], sizing={'size_bb': 3}),
+                          _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.FOLD)
+
+    def test_G5_tree_five_bet_check_de_graca_CHECK(self):
+        p = A.plan_action(TADV('five_bet', ['7h', '6h']), _table_with_prompt(OPEN))
+        self.assertEqual(p['action'], A.CHECK)
+        self.assertEqual(p['reason'], 'AGRESSAO_ARVORE_SEM_AUTORIDADE->CHECK')
+
+    def test_G6_tree_three_bet_sem_fold_sem_check_ABSTAIN(self):
+        p = A.plan_action(TADV('three_bet', ['7h', '6h']), _table_with_prompt(NO_OUT))
+        self.assertEqual(p['action'], A.ABSTAIN)
+        self.assertEqual(p['reason'], 'AGRESSAO_ARVORE_SEM_AUTORIDADE_SEM_SAIDA')
+
+    def test_G7_tree_jam_familia_allin_FOLD(self):
+        p = A.plan_action(TADV('jam', ['5h', '5c']), _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.FOLD)
+
+    # G8-G12: PREMIUM (TT+/AK/AQ) vindo de arvore PASSA INTACTO
+    def test_G8_premium_AA_allin_facing_ALLIN(self):
+        p = A.plan_action(TADV('all_in', ['Ah', 'Ad']), _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.ALL_IN)
+
+    def test_G9_premium_KK_four_bet_facing_RAISE(self):
+        p = A.plan_action(TADV('four_bet', ['Kh', 'Kd'], sizing={'size_bb': 3}),
+                          _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.RAISE)
+
+    def test_G10_premium_QQ_allin_open_nao_rebaixa_ALLIN(self):
+        p = A.plan_action(TADV('all_in', ['Qh', 'Qd']), _table_with_prompt(OPEN))
+        self.assertEqual(p['action'], A.ALL_IN)          # premium agride, nao vira check
+
+    def test_G11_premium_AK_four_bet_RAISE(self):
+        for cards in (['Ah', 'Kh'], ['Ah', 'Kd']):       # AKs e AKo
+            p = A.plan_action(TADV('four_bet', cards, sizing={'size_bb': 3}),
+                              _table_with_prompt(FACING))
+            self.assertEqual(p['action'], A.RAISE, cards)
+
+    def test_G12_premium_TT_fronteira_four_bet_RAISE(self):
+        p = A.plan_action(TADV('four_bet', ['Th', 'Tc'], sizing={'size_bb': 3}),
+                          _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.RAISE)
+
+    # G13-G16: SEM origin -> gate NAO afeta (pack/fallback/first-in/pos-flop/squeeze)
+    def test_G13_sem_origin_raise_validado_RAISE(self):
+        p = A.plan_action(ADV('four_bet', sizing={'size_bb': 3}), _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.RAISE)
+
+    def test_G14_sem_origin_allin_firstin_ALLIN(self):
+        p = A.plan_action(ADV('all_in'), _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.ALL_IN)
+
+    def test_G15_sem_origin_bet_posflop_RAISE(self):
+        t = _table_with_prompt(POSFLOP_BET, bb_chips=600)
+        p = A.plan_action(ADV('bet', sizing={'size_bb': 7}), t)
+        self.assertEqual(p['action'], A.RAISE)
+
+    def test_G16_sem_origin_squeeze_multiway_approx_RAISE(self):
+        p = A.plan_action(ADV('three_bet', sizing={'size_bb': 3}, multiway_approx=True),
+                          _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.RAISE)           # gate chaveia SO por origin
+
+    # G17: o gate de arvore precede o fallback raise->call: arvore sem botao FOLDA (nao paga);
+    # sem origin, o comportamento legado (raise sem botao -> CALL) e preservado.
+    def test_G17_tree_raise_sem_botao_FOLDA_sem_origin_vira_CALL(self):
+        tree = A.plan_action(TADV('raise', ['7h', '6h'], sizing={'size_bb': 3}),
+                             _table_with_prompt(NO_BUTTON))
+        self.assertEqual(tree['action'], A.FOLD)         # arvore nao paga raise sem autoridade
+        legacy = A.plan_action(ADV('raise', sizing={'size_bb': 3}),
+                               _table_with_prompt(NO_BUTTON))
+        self.assertEqual(legacy['action'], A.CALL)       # sem origin: fallback legado intacto
+        self.assertIn('CALL', legacy['reason'])
+
+
 if __name__ == '__main__':
     unittest.main()

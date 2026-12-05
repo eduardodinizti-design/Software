@@ -13,6 +13,10 @@ Regras herdadas do PPPoker:
 """
 from __future__ import annotations
 
+# R1 (Spec 1 v4): _is_premium_cards p/ o gate de agressão por origem — importação
+# pura de decision_contract (só importa `re`; sem ciclo). Precedente: commit_authority.py:18.
+from decision_contract import _is_premium_cards
+
 # rótulos de ação do PLANO (o executor ao vivo mapeia p/ o botão da Suprema)
 FOLD, CHECK, CALL, RAISE, ALL_IN, WAIT, ABSTAIN = \
     'fold', 'check', 'call', 'raise', 'all_in', 'wait', 'abstain'
@@ -157,6 +161,24 @@ def plan_action(advice, table):
         return dict(action=ABSTAIN, reason='CALL_INDISPONIVEL')
 
     want_jam = False
+    # GATE DE AUTORIDADE P/ AGRESSÃO POR ORIGEM (R1, Spec 1 v4): um `four_bet`/`all_in`
+    # de árvore não-premium NUNCA executa por caminho de árvore, qualquer que seja o
+    # `call_amount` (inclusive None) e qualquer que seja o `to_call_bb` — D-C6. A origem
+    # é o discriminador: só a árvore seta origin='CONTEXTUAL_TREE_REFERENCE'
+    # (preflop_advisor.py:873, única ocorrência de origin= no tip);
+    # pack/fallback/first-in/call-off/pós-flop NÃO têm a chave.
+    # Premium (TT+/AK/AQ, _is_premium_cards) passa intacto (S2/P4): o predicado NÃO lê
+    # commit_authorized, authority nem to_call_bb — logo o fail-open de
+    # commit_authority.py:41 e a condição "enfrentando aposta" deixam de existir p/ o gate.
+    if fam in (ALL_IN, RAISE):
+        _is_tree = advice.get('origin') == 'CONTEXTUAL_TREE_REFERENCE'
+        _is_premium = _is_premium_cards(advice.get('hero_cards') or [])
+        if _is_tree and not _is_premium:
+            if CHECK in legal and _checking_is_free(legal, table):
+                return dict(action=CHECK, reason='AGRESSAO_ARVORE_SEM_AUTORIDADE->CHECK')
+            if FOLD in legal:
+                return dict(action=FOLD, reason='AGRESSAO_ARVORE_SEM_AUTORIDADE->FOLD')
+            return dict(action=ABSTAIN, reason='AGRESSAO_ARVORE_SEM_AUTORIDADE_SEM_SAIDA')
     if fam == ALL_IN:
         if ALL_IN in legal:
             return dict(action=ALL_IN, reason='all_in')
