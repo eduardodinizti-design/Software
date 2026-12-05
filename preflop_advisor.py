@@ -1107,6 +1107,25 @@ class PreflopAdvisor:
         new['to_call'] = dict(table_state.get('to_call') or {}, to_call_bb=derived, derived=True)
         return new
 
+    @staticmethod
+    def _resolve_fallback_spot(prev, table_state):
+        """Resolução de spot em 3 camadas (Muse, 05/12) do abstain REAL recebido pelo fallback.
+        Confirmado por captura ao vivo: o abstain NÃO carrega 'spot' top-level. O spot real vem de:
+          1) prev['context']['spot'] (abstain de nó — ex. vs_3bet traz context.spot='vs_3bet');
+          2) prev['context']['shove_spot']=='3bet_shove' -> 'vs_3bet' (abstain do call-off);
+          3) infer_live_spot(table_state)['spot'] (rede de segurança — recomputa do estado).
+        vs_4bet_or_more é identificado pelo REASON ('MULTIWAY_OR_4BET_NOT_COVERED'), não por spot.
+        READ-ONLY: só rotula (usado no caveat); não decide ação."""
+        ctx = prev.get('context') if isinstance(prev.get('context'), dict) else {}
+        if ctx.get('spot'):
+            return ctx['spot']
+        if ctx.get('shove_spot') == '3bet_shove':
+            return 'vs_3bet'
+        try:
+            return (infer_live_spot(table_state) or {}).get('spot')
+        except Exception:                               # noqa: BLE001 — rótulo nunca quebra
+            return None
+
     def _never_abstain_fallback(self, table_state, hero_cards, prev):
         """Ação pela TEORIA MAIS PRÓXIMA p/ um abstém de cobertura. Sempre devolve uma
         decisão (nunca None). Flagga o gap p/ cobertura real posterior."""
@@ -1121,6 +1140,7 @@ class PreflopAdvisor:
         tier = _hand_tier(hero_cards)
         short = isinstance(stack, (int, float)) and stack <= SHOVE_ZONE_MAX_BB
         allin = bool(prev.get('allin') or (facing and any(b and b >= (stack or 1e9) - 1e-6 for b in bets)))
+        _protect_fold = False
         if facing:
             if tier == 'premium':
                 # P4 (05/12, Opção A) — fallback HAND-AWARE (mesmo núcleo do P0.3). O 'call' cego de
@@ -1130,6 +1150,9 @@ class PreflopAdvisor:
                 # NÃO-núcleo: all_in short/allin; flata só aposta PEQUENA (to_call<=3 = min-raise/limp-
                 # reraise, barato); reraise grande deep -> FOLDA (piso seguro, fecha o resíduo). NÃO toca
                 # commit_authority/_is_premium_cards; só rebaixa p/ fold (NUNCA amplia execução).
+                # (05/12 — item 1 SPOT-GATING REVERTIDO: a 1ª versão resolvia o spot por
+                # prev['spot'] top-level, que NÃO existe no abstain real -> reexporia TT/JJ em
+                # vs_open sem nó. Volta à proteção P4 completa até a reespecificação da Camille.)
                 if short or allin:
                     rec = 'all_in'
                 else:
@@ -1141,6 +1164,7 @@ class PreflopAdvisor:
                         rec = 'call'
                     else:
                         rec = 'fold'
+                        _protect_fold = True
             elif tier == 'strong' and not short and isinstance(to_call, (int, float)) and to_call <= 3.0:
                 rec = 'call'
             else:
@@ -1164,9 +1188,45 @@ class PreflopAdvisor:
                             'APONTAR_PARA_SOLVER'],
                    gap_flag=dict(reason=reason, spot=prev.get('spot'),
                                  hero_pos=hero_pos, stack_bb=stack, tier=tier, facing=facing))
+        if _protect_fold:
+            # Híbrido Muse (05/12, ponto 2 — CAVEAT específico, APROVADO): registra o fold de
+            # proteção do premium não-núcleo e o spot corrigido via resolução em 3 camadas
+            # (vs_4bet pelo reason). Auditoria do resíduo da classe do TT. NÃO altera ação,
+            # sizing nem autorização de execução (só anexa caveats/flags).
+            _spot_lbl = ('vs_4bet_or_more' if reason == 'MULTIWAY_OR_4BET_NOT_COVERED'
+                         else (self._resolve_fallback_spot(prev, table_state) or reason))
+            out['caveats'].extend(['FALLBACK_PREMIUM_PROTECT_FOLD',
+                                   'PROTECT_FOLD_SPOT_%s' % _spot_lbl])
+            out['gap_flag']['protect_fold'] = True
+            out['gap_flag']['resolved_spot'] = _spot_lbl
         if rec == 'all_in' and isinstance(stack, (int, float)):
             out['sizing'] = dict(size_bb=round(stack, 1), basis='nearest-theory shove', heuristic=True)
         _log_gap(out['gap_flag'])
+        return out
+
+    def _commit_band_vs3bet_cover(self, hero_cards, stk, hero_position):
+        """Híbrido Muse (05/12, ponto 3-A) — COBERTURA do commit-band 21-25bb de `vs_3bet`
+        quando o `advise_call_off` ABSTÉM (equity/range/pot-odds indisponíveis). Evita que o
+        abstain vaze para o fallback genérico (onde o núcleo viraria flat passivo por caminho
+        genérico e o não-núcleo poderia escapar do fold). Resolve pela MESMA regra tight
+        hand-aware já existente: núcleo {AA,KK,QQ,AKs,AKo} MANTÉM a ação atual (flat do 3bet —
+        a Opção 3-B de 4bet-jam em 21-25bb NÃO foi autorizada); todo o resto FOLDA (piso
+        seguro). SEM range/size novo. execution_allowed=False -> NÃO amplia execução (idêntico
+        ao que o fallback genérico já entregava para o núcleo nesta banda)."""
+        try:
+            _h = hand_key(hero_cards)
+        except Blocked:
+            _h = None
+        rec = 'call' if _h in ('AA', 'KK', 'QQ', 'AKs', 'AKo') else 'fold'
+        out = dict(status='ADVICE', recommended=rec, validated=False,
+                   execution_allowed=False, exploratory=True,
+                   mix=[{'action': rec, 'frequency': 1.0}],
+                   spot='vs_3bet', hero_position=hero_position,
+                   hero_cards=list(hero_cards), stack_bb=stk,
+                   caveats=['COLD_3BET_COMMIT_BAND_21_25', 'GAP_COBERTURA_APROX',
+                            'APONTAR_PARA_SOLVER'])
+        if rec == 'call':
+            out['safety_premium'] = True
         return out
 
     def _cap_deep_vs_open_jam(self, result, hero_cards, effective_stack, to_call,
@@ -1397,6 +1457,14 @@ class PreflopAdvisor:
                                   for s in (table_state.get('seats') or {}).values()
                                   if isinstance((s or {}).get('stack_bb'), (int, float))
                                   and (s or {}).get('stack_bb') > 0])
+                # Híbrido Muse (05/12, ponto 3-A): o call-off ABSTEVE no commit-band 21-25bb de
+                # vs_3bet -> NÃO vaza o abstain pro fallback genérico; cobre pela regra tight
+                # hand-aware (núcleo mantém flat; resto folda). 3-B (jam 21-25bb) NÃO autorizada.
+                if (isinstance(co, dict) and co.get('status') == 'ABSTAIN'
+                        and spot['spot'] == 'vs_3bet'
+                        and isinstance(_stk, (int, float))
+                        and SHOVE_ZONE_MAX_BB < _stk <= VS3BET_JAM_MAX_BB):
+                    return self._commit_band_vs3bet_cover(hero_cards, _stk, positions['hero'])
                 if isinstance(co, dict):
                     if bcav:
                         co.setdefault('caveats', []).append(bcav)
