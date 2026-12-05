@@ -128,7 +128,7 @@ class ShowdownAggregator:
                 a["observations"].append({
                     "hand_id": s.get("hand_id"), "cards": s.get("cards"), "label": label,
                     "line": s.get("line"), "position": s.get("position"),
-                    "board": s.get("board"), "actions": s.get("actions"),
+                    "board": s.get("board"), "actions": s.get("actions"), "ts": s.get("ts"),
                 })
                 a["_by_line"].setdefault(s.get("line") or "NA", []).append(s)
                 a["_by_position"].setdefault(s.get("position") or "NA", []).append(s)

@@ -28,6 +28,19 @@ from datetime import datetime, timezone
 _STREETS = ("preflop", "flop", "turn", "river")
 
 
+def _hand_ts(hand: dict) -> str:
+    """Instante da mão em ISO-UTC (p/ recência/VALIDADE na camada de perfil 2.2).
+    Usa o `datetime` da mão ('AAAA/MM/DD H:MM:SS', relógio do acumulador); se ausente
+    ou ilegível, carimba agora. Nunca quebra."""
+    raw = hand.get("datetime") or hand.get("end_datetime")
+    if isinstance(raw, str):
+        try:
+            return datetime.strptime(raw, "%Y/%m/%d %H:%M:%S").replace(tzinfo=timezone.utc).isoformat()
+        except ValueError:
+            pass
+    return datetime.now(timezone.utc).isoformat()
+
+
 def _default_store() -> str:
     base = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(base, "logs", "next", "showdown_knowledge.json")
@@ -130,6 +143,7 @@ def extract_observations(hand: dict) -> list[dict]:
             "position": position_of(hand, player),
             "actions": actions_of(hand, player),
             "bb": hand.get("bb") if isinstance(hand.get("bb"), (int, float)) else None,
+            "ts": _hand_ts(hand),          # recência p/ a camada de perfil (2.2)
             "hero_in_hand": hero_in_hand,  # False => mão observada SEM o herói
         })
     return out
@@ -191,10 +205,12 @@ class ShowdownObserver:
                 continue  # já registrado
             rec["showdowns"] += 1
             rec["last_hand_id"] = o["hand_id"]
+            if o.get("ts"):
+                rec["last_seen"] = o["ts"] if o["ts"] > (rec.get("last_seen") or "") else rec.get("last_seen")
             sample = {"hand_id": o["hand_id"], "cards": o["cards"], "line": o["line"],
                       "board": o["board"], "mucked": o["mucked"], "hero_in_hand": o["hero_in_hand"],
                       "room": o.get("room"), "position": o.get("position"),
-                      "actions": o.get("actions"), "bb": o.get("bb")}
+                      "actions": o.get("actions"), "bb": o.get("bb"), "ts": o.get("ts")}
             rec["samples"].append(sample)
             if len(rec["samples"]) > self.max_samples:
                 rec["samples"] = rec["samples"][-self.max_samples:]
