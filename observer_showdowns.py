@@ -55,6 +55,53 @@ def line_of(hand: dict, player: str) -> str:
     return " | ".join(parts)
 
 
+def actions_of(hand: dict, player: str) -> list[dict]:
+    """Ações VOLUNTÁRIAS de `player` por rua, estruturadas (p/ a agregação 2.1.1
+    segmentar por street/sequência/sizing). amount = `to` em raise, senão `amount`."""
+    out = []
+    streets = hand.get("streets") or {}
+    for st in _STREETS:
+        for a in streets.get(st, []):
+            if a.get("player") != player:
+                continue
+            amt = a.get("to") if a.get("action") == "raises" and a.get("to") is not None else a.get("amount")
+            out.append({"street": st, "action": a.get("action", "?"),
+                        "amount": amt if isinstance(amt, (int, float)) else None})
+    return out
+
+
+def position_of(hand: dict, player: str) -> str:
+    """Posição do vilão na mão (heurística do anel de assentos + blinds).
+    SB/BB/BTN/CO/HJ/MP/EP, ou 'NA' quando não dá p/ determinar. É um rótulo de
+    PERFIL em sombra (aproximado), nunca entra em decisão."""
+    by_player = {s.get("player"): s.get("seat") for s in (hand.get("seats") or [])}
+    seat = by_player.get(player)
+    if seat is None:
+        return "NA"
+    posts = {p.get("kind"): p.get("player") for p in (hand.get("posts") or [])}
+    if posts.get("sb") == player:
+        return "SB"
+    if posts.get("bb") == player:
+        return "BB"
+    btn = hand.get("button_seat")
+    ring = sorted(s.get("seat") for s in (hand.get("seats") or []) if s.get("seat") is not None)
+    if btn is None or btn not in ring:
+        return "NA"
+    if seat == btn:
+        return "BTN"
+    # anel no sentido horário a partir do botão (exclui o botão): [SB, BB, ..., CO]
+    i = ring.index(btn)
+    order = ring[i + 1:] + ring[:i]
+    if seat not in order:
+        return "NA"
+    back = len(order) - order.index(seat)   # 1 = imediatamente antes do botão (CO)
+    if back == 1:
+        return "CO"
+    if back == 2:
+        return "HJ"
+    return "MP" if back <= 4 else "EP"
+
+
 def extract_observations(hand: dict) -> list[dict]:
     """Observações de showdown de ADVERSÁRIOS nesta mão (exclui o herói).
     Funciona mesmo quando o herói não participa (hero=None). Uma entrada por vilão
@@ -78,8 +125,12 @@ def extract_observations(hand: dict) -> list[dict]:
             "mucked": bool(s.get("mucked", False)),
             "board": board_cards,
             "line": line_of(hand, player),
-            "hero_in_hand": hero_in_hand,  # False => mão observada SEM o herói
+            # campos p/ a agregação 2.1.1 (plataforma/posição/sizing):
             "room": hand.get("room"),
+            "position": position_of(hand, player),
+            "actions": actions_of(hand, player),
+            "bb": hand.get("bb") if isinstance(hand.get("bb"), (int, float)) else None,
+            "hero_in_hand": hero_in_hand,  # False => mão observada SEM o herói
         })
     return out
 
@@ -141,7 +192,9 @@ class ShowdownObserver:
             rec["showdowns"] += 1
             rec["last_hand_id"] = o["hand_id"]
             sample = {"hand_id": o["hand_id"], "cards": o["cards"], "line": o["line"],
-                      "board": o["board"], "mucked": o["mucked"], "hero_in_hand": o["hero_in_hand"]}
+                      "board": o["board"], "mucked": o["mucked"], "hero_in_hand": o["hero_in_hand"],
+                      "room": o.get("room"), "position": o.get("position"),
+                      "actions": o.get("actions"), "bb": o.get("bb")}
             rec["samples"].append(sample)
             if len(rec["samples"]) > self.max_samples:
                 rec["samples"] = rec["samples"][-self.max_samples:]
