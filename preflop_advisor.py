@@ -1123,7 +1123,24 @@ class PreflopAdvisor:
         allin = bool(prev.get('allin') or (facing and any(b and b >= (stack or 1e9) - 1e-6 for b in bets)))
         if facing:
             if tier == 'premium':
-                rec = 'all_in' if (short or allin) else 'call'
+                # P4 (05/12, Opção A) — fallback HAND-AWARE (mesmo núcleo do P0.3). O 'call' cego de
+                # premium por TIER deixava o NÃO-núcleo (TT/JJ) flatar reraise grande deep sem nó e
+                # EXECUTAR via carve-out `_is_premium_cards` da Suprema (resíduo da classe do TT).
+                # Núcleo {AA,KK,QQ,AKs,AKo} segue IGUAL (all_in short/allin; senão flat = valor). Premium
+                # NÃO-núcleo: all_in short/allin; flata só aposta PEQUENA (to_call<=3 = min-raise/limp-
+                # reraise, barato); reraise grande deep -> FOLDA (piso seguro, fecha o resíduo). NÃO toca
+                # commit_authority/_is_premium_cards; só rebaixa p/ fold (NUNCA amplia execução).
+                if short or allin:
+                    rec = 'all_in'
+                else:
+                    try:
+                        _nuc = hand_key(hero_cards) in {'AA', 'KK', 'QQ', 'AKs', 'AKo'}
+                    except Blocked:
+                        _nuc = False
+                    if _nuc or (isinstance(to_call, (int, float)) and to_call <= 3.0):
+                        rec = 'call'
+                    else:
+                        rec = 'fold'
             elif tier == 'strong' and not short and isinstance(to_call, (int, float)) and to_call <= 3.0:
                 rec = 'call'
             else:
