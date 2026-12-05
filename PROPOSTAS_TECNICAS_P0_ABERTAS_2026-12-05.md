@@ -11,7 +11,7 @@ Legenda de prioridade: 🔴 defesa/risco · 🟡 EV/qualidade · 🟢 refinament
 **Prioridade:** 🟡 (EV; não é risco — o risco já foi fechado no P0.3)
 
 ### Estado atual
-`preflop_advisor.py`, ramo `threebet_cold` DEEP (~:1553, fix do P0.3): o núcleo {AA,KK,QQ,AKs,AKo} **flata** o cold-3bet (call-off vs shove; senão `call`). O resto folda. Curto (<20bb) faz 4bet-jam (`:1546`). **Não existe caminho de 4bet-to-size deep** no ramo (o short usa `all_in`).
+`preflop_advisor.py`, ramo `threebet_cold` DEEP (~:1571, fix do P0.3): o núcleo {AA,KK,QQ,AKs,AKo} **flata** o cold-3bet (call-off vs shove; senão `call`). O resto folda. Curto (<20bb) faz 4bet-jam (`:1563`). **Não existe caminho de 4bet-to-size deep** no ramo (o short usa `all_in`).
 
 ### Problema / oportunidade
 Flatar AA/KK/QQ/AK **OOP** vs um cold-3bet deep é subótimo: joga pote inflado fora de posição, não nega equity e não extrai o máximo. O GTO 4beta por valor boa parte desse núcleo. Perda de EV, não perda de ficha catastrófica.
@@ -73,7 +73,7 @@ Tornar o núcleo **sensível ao modo**, reusando a infra que já existe:
 **Prioridade:** 🟢 (refinamento; o dano agudo — 10x pote — já foi fechado no P0.2)
 
 ### Estado atual
-`postflop_advisor.py:82` — `_BIG_BET_POT_ODDS = 0.40`, que equivale a **~2x pote**. Ou seja, o caminho rotulado "defende barril" (`TOP_PAIR_DEFENDE_BARRIL_GUIA_CAP14`, :736→:775) só é acionado para apostas **≥2x pote** — e defende top pair sem leitura em overbets de 2x a ~3,7x pote. Apostas ≤pote (pot_odds ≤0,333) vão por outro caminho (`BLUFFCATCH_DEFEND_TO_MDF`).
+`postflop_advisor.py:82` — `_BIG_BET_POT_ODDS = 0.40`, que equivale a **~2x pote**. Ou seja, o caminho rotulado "defende barril" (`TOP_PAIR_DEFENDE_BARRIL_GUIA_CAP14`, :736→:776) só é acionado para apostas **≥2x pote** — e defende top pair sem leitura em overbets de 2x a ~3,7x pote. Apostas ≤pote (pot_odds ≤0,333) vão por outro caminho (`BLUFFCATCH_DEFEND_TO_MDF`).
 
 ### Problema / oportunidade
 Defender top pair sem read contra overbet de 2-3,7x pote é largo demais em muitos campos (especialmente campo duro). A "largura" certa de defesa deveria ser calibrada por sizing (defender ≤pote; estreitar acima disso). Hoje `_BIG_BET=0.40` mistura "aposta grande" com "overbet".
@@ -103,33 +103,36 @@ Praticamente toda a defesa pós-flop vs aposta (bluffcatch, underpair, draws, he
 **Prioridade:** 🔴 (é RISCO de ficha, mesma classe do desastre do TT)
 **STATUS:** ✅ **AUTORIZADA e IMPLEMENTADA (Opção A)** — 05/12, commit `88af749`. Fallback hand-aware (núcleo do P0.3); TT/JJ não flatam mais reraise grande deep sem nó. Testes: `test_preflop_fallback_hand_aware.py` (+19). Sem tocar `_is_premium_cards`/`commit_authority`. Ver `RELATORIO_P0_FASE1_HENRIQUE_2026-12-05.md`.
 
-### Estado atual (CONFIRMADO, read-only)
-`preflop_advisor.py:1110` — `_never_abstain_fallback`, enfrentando aposta: `tier=='premium'` deep não-allin → **`call` (flat)**. Spots que ainda chegam: `vs_3bet` (hero abriu e enfrenta 3bet/4bet) **sem nó validado para o contexto exato**, e sequências ambíguas. **Provado no dump sintético:** TT/JJ/QQ/AQ em `vs_3bet` sem nó, deep → `call` e `commit_authority.commit_authorized` retorna **True** (carve-out `_is_premium_cards`, `commit_authority.py`) → **o flat EXECUTA na Suprema**. É a MESMA doença do TT, no caminho `vs_3bet` (frequência depende da cobertura do pack).
+### Estado ANTES do fix (diagnóstico que motivou a proposta — já RESOLVIDO)
+`preflop_advisor.py` — `_never_abstain_fallback` (def em :1110), enfrentando aposta: `tier=='premium'` deep não-allin **recomendava `call` (flat) por TIER**. Spots que chegavam: `vs_3bet` (hero abriu e enfrenta 3bet/4bet) **sem nó validado para o contexto exato**, e sequências ambíguas. Comprovado: TT/JJ em `vs_3bet` sem nó, deep → `call` e `commit_authority.commit_authorized` retornava **True** (carve-out `_is_premium_cards`) → **o flat EXECUTAVA na Suprema** (mesma classe do desastre do TT).
 
-### Mudança proposta (3 opções — NÃO mexer no carve-out sem tua ordem)
-- **Opção A (recomendada):** tornar o `_never_abstain_fallback` **hand-aware** quando enfrenta reraise grande deep — mesmo padrão já validado no P0.3: núcleo {AA,KK,QQ,AKs,AKo} continua, **não-nut (TT/JJ/AQ) FOLDA**. Fecha o buraco na RAIZ (o cérebro deixa de emitir o `call` ruim) **sem tocar `commit_authority`**. Baixo risco, alto valor.
-- **Opção B:** limitar o `call` do fallback a apostas pequenas (to_call ≤ limiar); reraise grande → fold de TODA a classe premium. Fecha o buraco, mas folda AA/KK também nesses spots raros (pior em EV).
-- **Opção C (fora do escopo autorizado):** estreitar o carve-out `_is_premium_cards` para exigir alguma autoridade (não só o rótulo premium). **Requer tua autorização expressa** — o carve-out é LEI tua ("premium sempre commita").
+### Solução ADOTADA e IMPLEMENTADA — Opção A (05/12, commit `88af749`)
+Tornou-se o `_never_abstain_fallback` **hand-aware** no ramo premium enfrentando aposta (`preflop_advisor.py:1126`), mesmo núcleo do P0.3:
+- núcleo {AA,KK,QQ,AKs,AKo}: inalterado (all_in short/allin; senão flat);
+- premium NÃO-núcleo (TT/JJ): all_in short/allin; flata só aposta pequena (`to_call<=3`); **reraise grande deep → FOLDA**.
+Só rebaixa p/ fold (NUNCA amplia execução). **NÃO tocou `_is_premium_cards` nem `commit_authority`.** AQ é tier `strong` (já foldava reraise grande) → inalterado.
+
+Opções avaliadas e **NÃO adotadas**: **B** (limitar `call` a aposta pequena e foldar TODA a classe premium — foldaria AA/KK, pior em EV); **C** (estreitar o carve-out `_is_premium_cards` — fora do escopo; é LEI do Eduardo, exigiria autorização expressa).
 
 ### Cenários afetados
-Opção A: só o fallback enfrentando reraise grande deep (`vs_3bet`/ambíguo sem nó). Não toca spots cobertos (que têm nó), nem short, nem agressão first-in, nem pós-flop.
+Só o fallback enfrentando reraise grande deep (`vs_3bet`/ambíguo sem nó). Não toca spots cobertos (com nó), nem short, nem agressão first-in, nem pós-flop. Delta único verificado: TT/JJ vs reraise grande deep.
 
 ### Impacto
-- **Benefício:** elimina o último vetor conhecido de "premium não-nut flata reraise deep e executa" — fecha a classe inteira do desastre do TT.
-- **Risco (Opção A):** baixo — folda não-nut em spots sem cobertura (piso seguro), preserva AA/KK; é o mesmo padrão já verde no P0.3.
+- **Benefício:** eliminou o último vetor conhecido de "premium não-nut flata reraise deep e executa" — fecha a classe do desastre do TT.
+- **Risco:** baixo — folda não-nut em spots sem cobertura (piso seguro), preserva AA/KK; mesmo padrão já verde no P0.3.
 
-### Testes necessários
-- Novo `test_preflop_fallback_hand_aware`: TT/JJ/AQ em `vs_3bet`/ambíguo sem nó, deep → fold + `commit_authorized=False` (não executa); AA/KK → mantém; aposta pequena → flat premium OK; short/first-in inalterados.
-- Regressão pré-flop (190) + `test_roteamento` + os spots cobertos (garantir que o fallback só muda o não-coberto).
+### Testes realizados ✅
+- `test_preflop_fallback_hand_aware.py` (**+19, verdes**): TT/JJ em `vs_3bet` sem nó deep → fold (e2e cérebro→`commit_authorized`, não executa); núcleo {AA,KK,QQ,AKs,AKo} → mantém call autorizado; aposta pequena → flat premium preservado; short/allin inalterados; AQ(strong) folda.
+- Regressão pré-flop (190) + gates de execução + `test_preflop_cold3bet_deep` (P0.3 preservado) — verdes.
 
 ### Justificativa estratégica
-É a continuação direta do P0.3 e o único risco de ficha remanescente desta classe. **Recomendo esta como a PRÓXIMA a implementar** (após tua ordem), por ser risco 🔴 e de baixo risco de regressão (padrão já provado). Dependência: nenhuma range nova (usa o mesmo núcleo do P0.3).
+Continuação direta do P0.3 e único risco de ficha remanescente da classe — **implementado**. Sem range nova (reusa o núcleo do P0.3).
 
 ---
 
-## Ordem recomendada de execução (após tua decisão)
-1. **Proposta 4** (🔴 risco; baixo risco de regressão; sem range nova) — fecha a classe do TT por completo.
-2. **Propostas 1 + 2** juntas (🟡 mesmo ramo `threebet_cold`; **dependem das tuas ranges/size** + engenharia de sizing pré-flop).
-3. **Proposta 3** (🟢 alto risco de regressão; isolada; **só com solver/dumps**).
+## Ordem recomendada de execução
+1. ~~**Proposta 4**~~ ✅ **FEITA** (commit `88af749`) — classe do TT fechada por completo.
+2. **Propostas 1 + 2** juntas (🟡 mesmo ramo `threebet_cold`; **dependem das tuas ranges/size** + engenharia de sizing pré-flop) — **SEM autorização**.
+3. **Proposta 3** (🟢 alto risco de regressão; isolada; **só com solver/dumps**) — **SEM autorização**.
 
-**Nada acima será implementado sem tua ordem. Nada será deployado.**
+**Propostas 1, 2 e 3 NÃO serão implementadas sem tua ordem. Nada será deployado.**

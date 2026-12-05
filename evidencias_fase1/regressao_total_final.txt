@@ -1,0 +1,747 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Meus Projetos\Aplicativos\_repo_software
+configfile: pytest.ini
+plugins: anyio-4.15.1, platformdirs-4.13.5
+collected 3575 items
+
+research\ppp_il2cpp\test_room_router.py ...                              [  0%]
+test_action_buttons.py ..........                                        [  0%]
+test_action_coordinator.py ....................                          [  0%]
+test_action_executor.py ...................                              [  1%]
+test_action_scheduler.py ...........                                     [  1%]
+test_addon_runner.py ....                                                [  1%]
+test_alarmes.py ...........................                              [  2%]
+test_anticipation.py ............................                        [  3%]
+test_anticolisao_wiring.py FFF                                           [  3%]
+test_assistir_mesa.py ...                                                [  3%]
+test_audit_contracts_group_a.py ......                                   [  3%]
+test_autolabel.py ......                                                 [  3%]
+test_board_karekas.py .                                                  [  3%]
+test_board_memory.py ...........                                         [  4%]
+test_bot_control.py ..............                                       [  4%]
+test_bot_exploit.py .......................                              [  5%]
+test_bounty.py ...............                                           [  5%]
+test_bounty_autoarm.py ..FF                                              [  5%]
+test_bounty_model.py ......                                              [  5%]
+test_bounty_open.py ........                                             [  6%]
+test_bounty_reader.py ........                                           [  6%]
+test_bright_rank.py ....                                                 [  6%]
+test_busted_table.py .........                                           [  6%]
+test_button_templates.py ..........                                      [  7%]
+test_capturar_xpoker_net.py ...                                          [  7%]
+test_capture_regressions.py ...                                          [  7%]
+test_capture_review.py ...                                               [  7%]
+test_capture_windows_native.py .                                         [  7%]
+test_click_arbiter.py ...                                                [  7%]
+test_club_actions.py ........                                            [  7%]
+test_club_grid.py ........................                               [  8%]
+test_club_switcher.py ...........                                        [  8%]
+test_cmd_executor_lock.py ....                                           [  8%]
+test_cockpit_control.py ....                                             [  8%]
+test_cockpit_history_career.py ..........                                [  9%]
+test_commit_authority_fase0.py ...................                       [  9%]
+test_community_cards.py ...............                                  [ 10%]
+test_concurrent_reads.py .....                                           [ 10%]
+test_continuous_observer.py ......                                       [ 10%]
+test_corner_sampling.py ...                                              [ 10%]
+test_cursor.py ...........................................               [ 11%]
+test_cursor_arbiter.py ............                                      [ 12%]
+test_dashboard_arm_e2e.py ......                                         [ 12%]
+test_deal_guard.py .........                                             [ 12%]
+test_dealer_button.py .......                                            [ 12%]
+test_decision_contract.py ..........................                     [ 13%]
+test_detector_batch.py .....                                             [ 13%]
+test_detector_proposals.py ....                                          [ 13%]
+test_diagnostic_storage.py ....                                          [ 13%]
+test_duo_avoid.py .............                                          [ 14%]
+test_duo_partner.py ....................                                 [ 14%]
+test_eightmax_layout.py ...                                              [ 14%]
+test_exact_call_template.py .......                                      [ 14%]
+test_field_exploit.py .....                                              [ 15%]
+test_field_live.py .............                                         [ 15%]
+test_field_stabilizer.py ............                                    [ 15%]
+test_field_stats.py ..............                                       [ 16%]
+test_grade_do_dia.py ............                                        [ 16%]
+test_grade_reader.py ............                                        [ 16%]
+test_grade_runner.py ..................................                  [ 17%]
+test_grade_runner_timechip.py ..........                                 [ 18%]
+test_grade_store.py .............................                        [ 18%]
+test_grade_templates.py ........                                         [ 19%]
+test_grade_timechip.py ..................                                [ 19%]
+test_grind_planner.py ...........                                        [ 19%]
+test_guardiao.py ...........                                             [ 20%]
+test_guardiao_hang.py ......                                             [ 20%]
+test_hand_accumulator.py ..........                                      [ 20%]
+test_hand_db.py .....                                                    [ 20%]
+test_hand_history.py ......                                              [ 20%]
+test_hand_history_emit.py ..............                                 [ 21%]
+test_hand_logger.py ..........                                           [ 21%]
+test_hand_reconcile.py ......                                            [ 21%]
+test_hand_recorder.py ......                                             [ 21%]
+test_hand_regression_2011.py ........                                    [ 22%]
+test_hand_sink.py .....                                                  [ 22%]
+test_hand_state.py ................                                      [ 22%]
+test_hand_text_sink.py ....                                              [ 22%]
+test_hand_tracking.py .........                                          [ 23%]
+test_henrique_stats.py ....................                              [ 23%]
+test_hero_card_memory.py .............                                   [ 24%]
+test_homologar_ranges_transcritos.py ......                              [ 24%]
+test_homologate_srp.py ...                                               [ 24%]
+test_hrc_ingest.py ...............                                       [ 24%]
+test_hrc_tree_ingest.py ............                                     [ 25%]
+test_hud_exploit.py .......                                              [ 25%]
+test_hud_reader.py ....                                                  [ 25%]
+test_human_timing.py .............                                       [ 25%]
+test_icm_rp.py ........                                                  [ 25%]
+test_icm_rp_ft_refinos.py ..........                                     [ 26%]
+test_ingerir_ranges_transcritos.py ........                              [ 26%]
+test_iniciar_henrique_dashboard.py ....                                  [ 26%]
+test_iniciar_henrique_grade.py ....                                      [ 26%]
+test_iniciar_henrique_guardiao.py ...........                            [ 27%]
+test_iniciar_multi.py .......                                            [ 27%]
+test_iniciar_suprema.py .......                                          [ 27%]
+test_iniciar_suprema_duo.py ........                                     [ 27%]
+test_keyboard_input_win.py ......                                        [ 27%]
+test_kill_other_agents_duo.py .......                                    [ 28%]
+test_lab_metrics.py .....                                                [ 28%]
+test_latency_metrics.py .........                                        [ 28%]
+test_leak_audit.py .......                                               [ 28%]
+test_lobby_runner.py ..............                                      [ 28%]
+test_manual_windows.py ......                                            [ 29%]
+test_mtt_rank.py ...........                                             [ 29%]
+test_multitable_protobuf_binding.py .........                            [ 29%]
+test_multiway_bb_defense.py .............                                [ 30%]
+test_multiway_equity.py .......                                          [ 30%]
+test_multiway_guard.py ..                                                [ 30%]
+test_nash_shadow.py ............                                         [ 30%]
+test_never_fold_free.py ....                                             [ 30%]
+test_nvt_policy.py ......                                                [ 30%]
+test_observer.py .....                                                   [ 31%]
+test_ocr_inprocess.py ......                                             [ 31%]
+test_ocr_locate.py ....                                                  [ 31%]
+test_ocr_read.py ..                                                      [ 31%]
+test_ocr_runtime.py .................                                    [ 31%]
+test_open_size_regressao.py ......                                       [ 32%]
+test_operar_mesa.py ..........                                           [ 32%]
+test_operar_postflop_route.py ......                                     [ 32%]
+test_operar_sticky.py ....                                               [ 32%]
+test_operar_troca_clube.py ...................                           [ 33%]
+test_operar_xpoker.py ....................                               [ 33%]
+test_operator_robustness.py ................                             [ 34%]
+test_padrao_vs_limpers.py .............................................. [ 35%]
+........................................................................ [ 37%]
+...................................                                      [ 38%]
+test_painel_cockpit_server.py .........................                  [ 39%]
+test_painel_suprema.py ....................                              [ 39%]
+test_paridade_meter.py ...                                               [ 39%]
+test_pipeline_ingest.py ....                                             [ 39%]
+test_plano_mesa.py .....                                                 [ 40%]
+test_player_tags.py .......                                              [ 40%]
+test_position_stabilizer.py ..........                                   [ 40%]
+test_positions.py ......                                                 [ 40%]
+test_postflop_adjustments.py ................                            [ 41%]
+test_postflop_advisor.py ............................................... [ 42%]
+...................................                                      [ 43%]
+test_postflop_antispew.py .....................                          [ 44%]
+test_postflop_arm.py .......                                             [ 44%]
+test_postflop_barrel.py .................                                [ 44%]
+test_postflop_bet_executor.py ............                               [ 45%]
+test_postflop_cbet_bb.py .....................                           [ 45%]
+test_postflop_cheap_defense.py ....                                      [ 45%]
+test_postflop_checkraise.py .....                                        [ 45%]
+test_postflop_counterexamples.py ....                                    [ 45%]
+test_postflop_deep_semibluff.py ....                                     [ 46%]
+test_postflop_draw_commit.py .....                                       [ 46%]
+test_postflop_eval.py .................................................  [ 47%]
+test_postflop_exploit.py ..........                                      [ 47%]
+test_postflop_fase2_size_read.py .......                                 [ 48%]
+test_postflop_freq_agressor.py ............                              [ 48%]
+test_postflop_hero_call.py ..........                                    [ 48%]
+test_postflop_homologation.py ........                                   [ 48%]
+test_postflop_lines.py ....                                              [ 49%]
+test_postflop_outs.py ......                                             [ 49%]
+test_postflop_p2_thin_value.py ................                          [ 49%]
+test_postflop_p3_p4.py ......................                            [ 50%]
+test_postflop_rangebet.py ...........                                    [ 50%]
+test_postflop_river.py .................                                 [ 51%]
+test_postflop_sizing.py ................                                 [ 51%]
+test_postflop_soft_field.py .....                                        [ 51%]
+test_postflop_texture.py ..............                                  [ 52%]
+test_postflop_turn_barrel.py ..............................              [ 52%]
+test_postflop_underpair_leak.py ...                                      [ 52%]
+test_ppp_actions.py .........                                            [ 53%]
+test_ppp_cards.py .......                                                [ 53%]
+test_ppp_dump.py ........                                                [ 53%]
+test_ppp_execute.py ................                                     [ 54%]
+test_ppp_grab.py ....................................................... [ 55%]
+..............                                                           [ 55%]
+test_ppp_guards.py ................                                      [ 56%]
+test_ppp_h2n.py ...........                                              [ 56%]
+test_ppp_h2n_text.py ..                                                  [ 56%]
+test_ppp_modal.py ..                                                     [ 56%]
+test_ppp_sizing.py ....................                                  [ 57%]
+test_pppoker_agente.py ...............................                   [ 58%]
+test_pppoker_discovery.py .....                                          [ 58%]
+test_pppoker_postflop_wiring.py ............                             [ 58%]
+test_pppoker_replay.py ....                                              [ 58%]
+test_pppoker_results.py .........                                        [ 59%]
+test_preflop_advisor.py ................................................ [ 60%]
+...........................                                              [ 61%]
+test_preflop_cold3bet_deep.py .......................................... [ 62%]
+                                                                         [ 62%]
+test_preflop_commit_size.py ....                                         [ 62%]
+test_preflop_context.py .......................                          [ 63%]
+test_preflop_coverage.py ..........                                      [ 63%]
+test_preflop_effective_stack.py ...                                      [ 63%]
+test_preflop_equity.py ...............                                   [ 63%]
+test_preflop_exploit.py .......................                          [ 64%]
+test_preflop_fallback_hand_aware.py ...................                  [ 65%]
+test_preflop_iso_size_e2e.py ....                                        [ 65%]
+test_preflop_live_coverage.py .......                                    [ 65%]
+test_preflop_opens_regressao.py ..                                       [ 65%]
+test_preflop_study.py ...................                                [ 65%]
+test_preflop_trees.py ............                                       [ 66%]
+test_protobuf_state.py ..............................                    [ 67%]
+test_raise_panel.py ......                                               [ 67%]
+test_raise_plan.py ..............                                        [ 67%]
+test_raise_sequencer.py ..............                                   [ 68%]
+test_rank_confirmation.py .............                                  [ 68%]
+test_rank_templates.py .............                                     [ 68%]
+test_reader_cache.py ........                                            [ 69%]
+test_reentry_policy.py ........................                          [ 69%]
+test_reentry_watcher.py ...........                                      [ 70%]
+test_region_presentation.py ...                                          [ 70%]
+test_registration.py ......................................              [ 71%]
+test_result_edits.py .........                                           [ 71%]
+test_roi_geometry.py .......                                             [ 71%]
+test_roteamento.py ....................                                  [ 72%]
+test_sb_complete.py .........                                            [ 72%]
+test_scenarios.py ...........                                            [ 72%]
+test_screen_coords.py .....                                              [ 72%]
+test_screen_count.py .....                                               [ 73%]
+test_session_collection.py ......                                        [ 73%]
+test_session_config.py .....................                             [ 73%]
+test_session_readiness.py ....                                           [ 73%]
+test_session_summary.py .................                                [ 74%]
+test_shadow_mode.py .........................                            [ 75%]
+test_shove_zone_coverage.py .......                                      [ 75%]
+test_sitout_defend.py .....                                              [ 75%]
+test_sizing.py .........                                                 [ 75%]
+test_smooth_cursor.py .....                                              [ 75%]
+test_solver_cbet_shadow.py ...............                               [ 76%]
+test_solver_pr12_shadow.py .........                                     [ 76%]
+test_solver_sb40_shadow.py .....                                         [ 76%]
+test_solver_srp_shadow.py .................                              [ 77%]
+test_solver_turn_shadow.py ...........                                   [ 77%]
+test_source_linkage.py ........                                          [ 77%]
+test_spot_frequency.py ....                                              [ 77%]
+test_squeeze_sizing.py ....                                              [ 77%]
+test_stage_instrumentation.py ..........                                 [ 78%]
+test_state_observer.py ......................                            [ 78%]
+test_suprema_act.py .....................                                [ 79%]
+test_suprema_act_jam.py .....                                            [ 79%]
+test_suprema_action_vision.py .........................                  [ 80%]
+test_suprema_addon.py ..                                                 [ 80%]
+test_suprema_addon_tiles.py ......                                       [ 80%]
+test_suprema_agente.py ...............................                   [ 81%]
+test_suprema_bounty.py ..................                                [ 81%]
+test_suprema_bounty_wire.py ....                                         [ 81%]
+test_suprema_bust.py .......                                             [ 82%]
+test_suprema_click.py ..................................                 [ 83%]
+test_suprema_click_accel.py ..............                               [ 83%]
+test_suprema_click_bg.py ...........                                     [ 83%]
+test_suprema_decode_groundtruth.py ..                                    [ 83%]
+test_suprema_evidence.py ....                                            [ 83%]
+test_suprema_galeria.py ....                                             [ 84%]
+test_suprema_hand_builder.py ............                                [ 84%]
+test_suprema_icm_stage.py .................                              [ 84%]
+test_suprema_initiative.py ....                                          [ 84%]
+test_suprema_lobby_guard.py .....                                        [ 85%]
+test_suprema_multi.py ...................                                [ 85%]
+test_suprema_net.py ...........                                          [ 85%]
+test_suprema_operar.py ....                                              [ 86%]
+test_suprema_postflop_bridge.py .....                                    [ 86%]
+test_suprema_raise_timing.py ....                                        [ 86%]
+test_suprema_raise_vision.py .................                           [ 86%]
+test_suprema_registro.py .....                                           [ 86%]
+test_suprema_results.py .......................                          [ 87%]
+test_suprema_sitout.py .......                                           [ 87%]
+test_suprema_state.py ........................................           [ 88%]
+test_suprema_tile_binder.py ................................             [ 89%]
+test_suprema_turn_gate.py ......                                         [ 89%]
+test_suprema_villain_line.py .........                                   [ 90%]
+test_suprema_vision.py ..                                                [ 90%]
+test_suprema_vision_routing.py ......                                    [ 90%]
+test_sync_ranges.py .......                                              [ 90%]
+test_synth.py ...                                                        [ 90%]
+test_table_advisor.py ..................                                 [ 91%]
+test_table_binding.py ......                                             [ 91%]
+test_table_grid.py ....                                                  [ 91%]
+test_table_reading.py .............                                      [ 91%]
+test_table_state.py ...................                                  [ 92%]
+test_table_sticky_bind.py ..........                                     [ 92%]
+test_tag_live.py ...........                                             [ 92%]
+test_tag_plan.py .......                                                 [ 93%]
+test_template_sample_collection.py .......                               [ 93%]
+test_to_call_derivation.py ..........                                    [ 93%]
+test_tournament.py ..........                                            [ 93%]
+test_tournament_end.py .......                                           [ 94%]
+test_tournament_metrics.py ...........                                   [ 94%]
+test_transcrever_range_gtow.py ....                                      [ 94%]
+test_transcrever_range_pko.py .....                                      [ 94%]
+test_trap_premium.py .......                                             [ 94%]
+test_trocar_clube_dryrun.py ..                                           [ 94%]
+test_villain_stats_shadow.py ...............                             [ 95%]
+test_villain_strategy.py ......                                          [ 95%]
+test_vision_yolo.py ...............                                      [ 95%]
+test_vs3bet_defense.py ............                                      [ 96%]
+test_vs3bet_premium_short_jam.py ....................................... [ 97%]
+..............................................................           [ 99%]
+test_window_capture_audit.py ....                                        [ 99%]
+test_window_capture_engine.py ...............                            [ 99%]
+test_xpoker_proto.py .....                                               [ 99%]
+test_xpoker_state.py ..........                                          [100%]
+
+================================== FAILURES ===================================
+____________________ test_hook_none_is_backward_compatible ____________________
+
+    def test_hook_none_is_backward_compatible():
+        """Sem hook (default None): advice INTACTO, sem 'duo_avoid_shadow'."""
+        table = FakeTable(_base_state(), hero_uid='U_HERO',
+                          seat_map={'hero': 'U_HERO', 'seat3': 'U_PARTNER'})
+>       cap = _run_once(table, advice_hook=None)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_anticolisao_wiring.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test_anticolisao_wiring.py:111: in _run_once
+    on_state(table)
+assistir_suprema.py:172: in on_state
+    _, advice, plan = decide_and_plan(table, advisor, mode=eff_mode, stage=eff_stage,
+assistir_suprema.py:52: in decide_and_plan
+    advice = advise_from_suprema(table, advisor, mode=mode, stage=stage, hunt_bounty=hunt_bounty,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+table = <test_anticolisao_wiring.FakeTable object at 0x000001A3661B43E0>
+advisor = None, hunt_bounty = False, head_fraction = 0.5, starting_stack = None
+kwargs = {'mode': 'chip_ev', 'stage': 'mid'}
+
+    def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
+                            starting_stack=None, **kwargs):
+        """Decide a partir do estado vivo da Suprema, pelo MESMO roteamento do OCR/protobuf.
+        `table` é um SupremaTable alimentado. Devolve o dict do advisor, ou {status:'ABSTAIN'}.
+    
+        BOUNTY PKO AUTO (hunt_bounty): em pko/pko_icm, calcula a CABEÇA (base+acumulado, lida do stream)
+        por vilão via suprema_bounty e injeta no call-off do advisor — `state['bounties']={seat: head_bb}`
+        + `bounty_bb`=cabeça fresca. Substitui o --bounty-bb MANUAL: o alvo bountiado curto que a gente
+        cobre passa a precisar de MENOS equity (caça). Default off até validar ao vivo (LEI: não armar
+        sem green)."""
+        state, hero_or_reason = table.to_table_state()
+        if state is None:
+            return dict(status='ABSTAIN', reason=hero_or_reason, source='suprema')
+        # AUTO-ARMA A CAÇA DE BOUNTY (Eduardo 24/11): detecta PKO pelo PRÓPRIO stream e LIGA hunt_bounty +
+        # pko_icm + calibra o scale — sem precisar de flag. Antes a caça ficava PARADA no default (chip_ev,
+        # hunt off): os dados entravam mas o cérebro ignorava. Sinal de PKO = bounty_base (lido de um KO) OU
+        # algum assento com bounty_raw (o stream só manda 'bounty' em PKO). Preserva um pko/pko_icm explícito.
+        if not hunt_bounty and _table_is_pko(table):
+            hunt_bounty = True
+            if kwargs.get('mode') not in ('pko', 'pko_icm'):
+                # STAGE decide (Eduardo 24/11 — "caçar mais wide no early"): early/mid = `pko` (chip-EV +
+                # bounty, SEM aperto de ICM = caça mais larga); bolha/reta final = `pko_icm` (ICM entra).
+                _stg = str(kwargs.get('stage', 'mid')).lower()
+                kwargs['mode'] = 'pko_icm' if _stg in ('ft', 'bubble') else 'pko'
+            if starting_stack is None:
+                starting_stack = table.mtt.get('starting_stack')
+            _auto_calibrate_bounty_scale(table, head_fraction, starting_stack)
+        # PÓS-FLOP (board>=3): religa o MOTOR PÓS-FLOP (23/11). ANTES a Suprema decidia TODO pós-flop com
+        # lógica PRÉ-FLOP (advise_from_reading) -> supervalorizava underpair (ex. QQ em K-alto virava
+        # call-off premium -> perdeu ~50k, H2N #61). Espelha protobuf_state.advise_from_protobuf: board/
+        # pote/to_call EXATOS do stream -> advise_postflop + postflop_sizing.enforce. SHADOW (validated=
+        # False, heurístico) até homologar. Pré-flop segue idêntico (bounty/sitout são só pré-flop).
+        board = state.get('board') or []
+        if len(board) >= 3:
+            from postflop_advisor import advise_postflop
+            import postflop_sizing
+            # CAMPO MOLE por STAGE (Eduardo 24/11): início (early/mid/pre_itm) = play money ruim que
+            # SOBRE-blefa -> bluff-catch mais largo (paga o lixo deles). Bolha/reta final = ICM +
+            # callstation value-heavy -> conservador. Modula o over-fold sem virar spew.
+            _stage = kwargs.get('stage', 'mid')
+            _soft = _stage in ('early', 'mid', 'pre_itm')
+            _mode = kwargs.get('mode', 'chip_ev')
+    
+            # P1(b) villain_stats SHADOW: CLOSURE com advise_postflop + enforce + marcação de proveniência.
+            # O villain_stats_shadow decide se passa o stat do vilão (ARMED) ou None (SHADOW/OFF) e loga
+            # cobertura/delta. INVARIANTE: em shadow/off a decisão viva = villain_stats=None (idêntica ao legado).
+            def _advise(_vstats):
+                a = advise_postflop(state, hero_or_reason, board, street=state.get('street'),
+                                    mode=_mode, stage=_stage,
+                                    aggressor=state.get('aggressor'), pot_type=state.get('pot_type'),
+                                    villain_line=state.get('villain_line'), soft_field=_soft,
+                                    hero_size_line=state.get('hero_size_line'),
+                                    hero_raised_after_big=state.get('hero_raised_after_big', False),
+                                    villain_stats=_vstats)
+                if isinstance(a, dict):
+                    _stk = (state.get('seats', {}).get('hero') or {}).get('stack_bb')
+                    postflop_sizing.enforce(a, pot_bb=(state.get('pot') or {}).get('pot_bb'),
+                                            stack_bb=_stk, spr=a.get('spr'))
+                    a['source'] = 'suprema_postflop'
+                    a.setdefault('validated', False)        # heurístico -> shadow até homologar
+                    a.setdefault('hero_cards', hero_or_reason)
+                return a
+    
+            import villain_stats_shadow
+            try:
+                _s2i = table.seat_to_id()
+                _db = villain_stats_shadow.load_db()
+            except Exception:                               # noqa: BLE001 — ponte nunca derruba o vivo
+                _s2i, _db = {}, {}
+            advice, _ = villain_stats_shadow.apply(
+                site='suprema', table_key=state.get('hand_id') or state.get('room') or 'mesa',
+                state=state, hero=hero_or_reason, board=board,
+                seat_to_id=_s2i, db=_db, advise_fn=_advise)
+            # Anti-over-fold por PREÇO BARATO (SHADOW): pendura cheap_call_shadow quando
+            # um par folda a pot_odds baixíssimo; NÃO altera recommended. Homologar antes de armar.
+            try:
+                import postflop_cheap_defense
+                postflop_cheap_defense.attach_cheap_defense_shadow(advice)
+            except Exception:                               # noqa: BLE001 — ponte nunca derruba o vivo
+                pass
+            _capture_fase12(state, advice)                  # AUTO-CAPTURA Fase 1/2 (gated por env, só vivo)
+            return advice
+        if hunt_bounty and kwargs.get('mode') in ('pko', 'pko_icm'):
+            try:
+                import suprema_bounty
+                hs = suprema_bounty.hunt(state, head_fraction=head_fraction, starting_stack=starting_stack)
+                if hs.get('calibrated'):
+                    bts = {t['seat']: t['head_bb'] for t in hs.get('targets', []) if t.get('head_bb')}
+                    if bts:
+                        state['bounties'] = bts                       # cabeça por vilão (BB-equiv)
+                        kwargs.setdefault('bounty_bb', min(bts.values()))   # base = cabeça fresca
+            except Exception:
+                pass
+        # F (Eduardo 30/11): injeta os stats de vilão no estado PRÉ-flop p/ o exploit_preflop/call-off usarem
+        # NOSSA DB (hud_from_seats já filtra vilão com <30 mãos = ruído). SÓ quando ARMADO
+        # (NVT_VILLAIN_STATS=armed) -> shadow/off ficam IDÊNTICOS ao legado (sem hud = cai na base). O pós-flop
+        # tem a própria ponte (villain_stats_shadow). Best-effort: qualquer falha -> sem hud, nunca derruba.
+        try:
+            import villain_stats_shadow as _vss
+            if _vss.mode() == 'armed':
+                import field_live as _fl
+                _hud = _fl.hud_from_seats(table.seat_to_id(), _vss.load_db())
+                if _hud:
+                    state['hud'] = _hud
+        except Exception:
+            pass
+>       advice = advisor.advise_from_reading(state, hero_or_reason, **kwargs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'NoneType' object has no attribute 'advise_from_reading'
+
+suprema_state.py:757: AttributeError
+_____ test_partner_detected_attaches_shadow_without_changing_recommended ______
+
+    def test_partner_detected_attaches_shadow_without_changing_recommended():
+        """Com parceiro na mesa: 'duo_avoid_shadow' presente; 'recommended'/plano INALTERADOS."""
+        d = tempfile.mkdtemp(prefix='anticol_')
+        path = os.path.join(d, 'duo_partners.json')
+        my_pid, partner_pid, room = 111, 222, 'ROOM_A'
+        # A OUTRA conta já publicou que está na MESMA room (ROOM_A), com uid U_PARTNER.
+        duo_partner.publish_identity('U_PARTNER', room, pid=partner_pid, path=path)
+    
+        table = FakeTable(_base_state(), hero_uid='U_HERO',
+                          seat_map={'hero': 'U_HERO', 'seat3': 'U_PARTNER'})
+        hook = _make_prod_like_hook(room, my_pid, path)
+>       cap = _run_once(table, advice_hook=hook)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_anticolisao_wiring.py:139: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test_anticolisao_wiring.py:111: in _run_once
+    on_state(table)
+assistir_suprema.py:172: in on_state
+    _, advice, plan = decide_and_plan(table, advisor, mode=eff_mode, stage=eff_stage,
+assistir_suprema.py:52: in decide_and_plan
+    advice = advise_from_suprema(table, advisor, mode=mode, stage=stage, hunt_bounty=hunt_bounty,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+table = <test_anticolisao_wiring.FakeTable object at 0x000001A3661B64E0>
+advisor = None, hunt_bounty = False, head_fraction = 0.5, starting_stack = None
+kwargs = {'mode': 'chip_ev', 'stage': 'mid'}
+
+    def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
+                            starting_stack=None, **kwargs):
+        """Decide a partir do estado vivo da Suprema, pelo MESMO roteamento do OCR/protobuf.
+        `table` é um SupremaTable alimentado. Devolve o dict do advisor, ou {status:'ABSTAIN'}.
+    
+        BOUNTY PKO AUTO (hunt_bounty): em pko/pko_icm, calcula a CABEÇA (base+acumulado, lida do stream)
+        por vilão via suprema_bounty e injeta no call-off do advisor — `state['bounties']={seat: head_bb}`
+        + `bounty_bb`=cabeça fresca. Substitui o --bounty-bb MANUAL: o alvo bountiado curto que a gente
+        cobre passa a precisar de MENOS equity (caça). Default off até validar ao vivo (LEI: não armar
+        sem green)."""
+        state, hero_or_reason = table.to_table_state()
+        if state is None:
+            return dict(status='ABSTAIN', reason=hero_or_reason, source='suprema')
+        # AUTO-ARMA A CAÇA DE BOUNTY (Eduardo 24/11): detecta PKO pelo PRÓPRIO stream e LIGA hunt_bounty +
+        # pko_icm + calibra o scale — sem precisar de flag. Antes a caça ficava PARADA no default (chip_ev,
+        # hunt off): os dados entravam mas o cérebro ignorava. Sinal de PKO = bounty_base (lido de um KO) OU
+        # algum assento com bounty_raw (o stream só manda 'bounty' em PKO). Preserva um pko/pko_icm explícito.
+        if not hunt_bounty and _table_is_pko(table):
+            hunt_bounty = True
+            if kwargs.get('mode') not in ('pko', 'pko_icm'):
+                # STAGE decide (Eduardo 24/11 — "caçar mais wide no early"): early/mid = `pko` (chip-EV +
+                # bounty, SEM aperto de ICM = caça mais larga); bolha/reta final = `pko_icm` (ICM entra).
+                _stg = str(kwargs.get('stage', 'mid')).lower()
+                kwargs['mode'] = 'pko_icm' if _stg in ('ft', 'bubble') else 'pko'
+            if starting_stack is None:
+                starting_stack = table.mtt.get('starting_stack')
+            _auto_calibrate_bounty_scale(table, head_fraction, starting_stack)
+        # PÓS-FLOP (board>=3): religa o MOTOR PÓS-FLOP (23/11). ANTES a Suprema decidia TODO pós-flop com
+        # lógica PRÉ-FLOP (advise_from_reading) -> supervalorizava underpair (ex. QQ em K-alto virava
+        # call-off premium -> perdeu ~50k, H2N #61). Espelha protobuf_state.advise_from_protobuf: board/
+        # pote/to_call EXATOS do stream -> advise_postflop + postflop_sizing.enforce. SHADOW (validated=
+        # False, heurístico) até homologar. Pré-flop segue idêntico (bounty/sitout são só pré-flop).
+        board = state.get('board') or []
+        if len(board) >= 3:
+            from postflop_advisor import advise_postflop
+            import postflop_sizing
+            # CAMPO MOLE por STAGE (Eduardo 24/11): início (early/mid/pre_itm) = play money ruim que
+            # SOBRE-blefa -> bluff-catch mais largo (paga o lixo deles). Bolha/reta final = ICM +
+            # callstation value-heavy -> conservador. Modula o over-fold sem virar spew.
+            _stage = kwargs.get('stage', 'mid')
+            _soft = _stage in ('early', 'mid', 'pre_itm')
+            _mode = kwargs.get('mode', 'chip_ev')
+    
+            # P1(b) villain_stats SHADOW: CLOSURE com advise_postflop + enforce + marcação de proveniência.
+            # O villain_stats_shadow decide se passa o stat do vilão (ARMED) ou None (SHADOW/OFF) e loga
+            # cobertura/delta. INVARIANTE: em shadow/off a decisão viva = villain_stats=None (idêntica ao legado).
+            def _advise(_vstats):
+                a = advise_postflop(state, hero_or_reason, board, street=state.get('street'),
+                                    mode=_mode, stage=_stage,
+                                    aggressor=state.get('aggressor'), pot_type=state.get('pot_type'),
+                                    villain_line=state.get('villain_line'), soft_field=_soft,
+                                    hero_size_line=state.get('hero_size_line'),
+                                    hero_raised_after_big=state.get('hero_raised_after_big', False),
+                                    villain_stats=_vstats)
+                if isinstance(a, dict):
+                    _stk = (state.get('seats', {}).get('hero') or {}).get('stack_bb')
+                    postflop_sizing.enforce(a, pot_bb=(state.get('pot') or {}).get('pot_bb'),
+                                            stack_bb=_stk, spr=a.get('spr'))
+                    a['source'] = 'suprema_postflop'
+                    a.setdefault('validated', False)        # heurístico -> shadow até homologar
+                    a.setdefault('hero_cards', hero_or_reason)
+                return a
+    
+            import villain_stats_shadow
+            try:
+                _s2i = table.seat_to_id()
+                _db = villain_stats_shadow.load_db()
+            except Exception:                               # noqa: BLE001 — ponte nunca derruba o vivo
+                _s2i, _db = {}, {}
+            advice, _ = villain_stats_shadow.apply(
+                site='suprema', table_key=state.get('hand_id') or state.get('room') or 'mesa',
+                state=state, hero=hero_or_reason, board=board,
+                seat_to_id=_s2i, db=_db, advise_fn=_advise)
+            # Anti-over-fold por PREÇO BARATO (SHADOW): pendura cheap_call_shadow quando
+            # um par folda a pot_odds baixíssimo; NÃO altera recommended. Homologar antes de armar.
+            try:
+                import postflop_cheap_defense
+                postflop_cheap_defense.attach_cheap_defense_shadow(advice)
+            except Exception:                               # noqa: BLE001 — ponte nunca derruba o vivo
+                pass
+            _capture_fase12(state, advice)                  # AUTO-CAPTURA Fase 1/2 (gated por env, só vivo)
+            return advice
+        if hunt_bounty and kwargs.get('mode') in ('pko', 'pko_icm'):
+            try:
+                import suprema_bounty
+                hs = suprema_bounty.hunt(state, head_fraction=head_fraction, starting_stack=starting_stack)
+                if hs.get('calibrated'):
+                    bts = {t['seat']: t['head_bb'] for t in hs.get('targets', []) if t.get('head_bb')}
+                    if bts:
+                        state['bounties'] = bts                       # cabeça por vilão (BB-equiv)
+                        kwargs.setdefault('bounty_bb', min(bts.values()))   # base = cabeça fresca
+            except Exception:
+                pass
+        # F (Eduardo 30/11): injeta os stats de vilão no estado PRÉ-flop p/ o exploit_preflop/call-off usarem
+        # NOSSA DB (hud_from_seats já filtra vilão com <30 mãos = ruído). SÓ quando ARMADO
+        # (NVT_VILLAIN_STATS=armed) -> shadow/off ficam IDÊNTICOS ao legado (sem hud = cai na base). O pós-flop
+        # tem a própria ponte (villain_stats_shadow). Best-effort: qualquer falha -> sem hud, nunca derruba.
+        try:
+            import villain_stats_shadow as _vss
+            if _vss.mode() == 'armed':
+                import field_live as _fl
+                _hud = _fl.hud_from_seats(table.seat_to_id(), _vss.load_db())
+                if _hud:
+                    state['hud'] = _hud
+        except Exception:
+            pass
+>       advice = advisor.advise_from_reading(state, hero_or_reason, **kwargs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'NoneType' object has no attribute 'advise_from_reading'
+
+suprema_state.py:757: AttributeError
+__________________________ test_no_partner_no_shadow __________________________
+
+    def test_no_partner_no_shadow():
+        """Herói sozinho (nenhuma outra conta na room): hook é no-op, advice intacto."""
+        d = tempfile.mkdtemp(prefix='anticol_')
+        path = os.path.join(d, 'duo_partners.json')
+        table = FakeTable(_base_state(), hero_uid='U_HERO',
+                          seat_map={'hero': 'U_HERO', 'seat3': 'U_VILLAIN'})   # vilão, não parceiro
+        hook = _make_prod_like_hook(room='ROOM_A', pid=111, path=path)
+>       cap = _run_once(table, advice_hook=hook)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_anticolisao_wiring.py:162: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test_anticolisao_wiring.py:111: in _run_once
+    on_state(table)
+assistir_suprema.py:172: in on_state
+    _, advice, plan = decide_and_plan(table, advisor, mode=eff_mode, stage=eff_stage,
+assistir_suprema.py:52: in decide_and_plan
+    advice = advise_from_suprema(table, advisor, mode=mode, stage=stage, hunt_bounty=hunt_bounty,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+table = <test_anticolisao_wiring.FakeTable object at 0x000001A36618BDD0>
+advisor = None, hunt_bounty = False, head_fraction = 0.5, starting_stack = None
+kwargs = {'mode': 'chip_ev', 'stage': 'mid'}
+
+    def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
+                            starting_stack=None, **kwargs):
+        """Decide a partir do estado vivo da Suprema, pelo MESMO roteamento do OCR/protobuf.
+        `table` é um SupremaTable alimentado. Devolve o dict do advisor, ou {status:'ABSTAIN'}.
+    
+        BOUNTY PKO AUTO (hunt_bounty): em pko/pko_icm, calcula a CABEÇA (base+acumulado, lida do stream)
+        por vilão via suprema_bounty e injeta no call-off do advisor — `state['bounties']={seat: head_bb}`
+        + `bounty_bb`=cabeça fresca. Substitui o --bounty-bb MANUAL: o alvo bountiado curto que a gente
+        cobre passa a precisar de MENOS equity (caça). Default off até validar ao vivo (LEI: não armar
+        sem green)."""
+        state, hero_or_reason = table.to_table_state()
+        if state is None:
+            return dict(status='ABSTAIN', reason=hero_or_reason, source='suprema')
+        # AUTO-ARMA A CAÇA DE BOUNTY (Eduardo 24/11): detecta PKO pelo PRÓPRIO stream e LIGA hunt_bounty +
+        # pko_icm + calibra o scale — sem precisar de flag. Antes a caça ficava PARADA no default (chip_ev,
+        # hunt off): os dados entravam mas o cérebro ignorava. Sinal de PKO = bounty_base (lido de um KO) OU
+        # algum assento com bounty_raw (o stream só manda 'bounty' em PKO). Preserva um pko/pko_icm explícito.
+        if not hunt_bounty and _table_is_pko(table):
+            hunt_bounty = True
+            if kwargs.get('mode') not in ('pko', 'pko_icm'):
+                # STAGE decide (Eduardo 24/11 — "caçar mais wide no early"): early/mid = `pko` (chip-EV +
+                # bounty, SEM aperto de ICM = caça mais larga); bolha/reta final = `pko_icm` (ICM entra).
+                _stg = str(kwargs.get('stage', 'mid')).lower()
+                kwargs['mode'] = 'pko_icm' if _stg in ('ft', 'bubble') else 'pko'
+            if starting_stack is None:
+                starting_stack = table.mtt.get('starting_stack')
+            _auto_calibrate_bounty_scale(table, head_fraction, starting_stack)
+        # PÓS-FLOP (board>=3): religa o MOTOR PÓS-FLOP (23/11). ANTES a Suprema decidia TODO pós-flop com
+        # lógica PRÉ-FLOP (advise_from_reading) -> supervalorizava underpair (ex. QQ em K-alto virava
+        # call-off premium -> perdeu ~50k, H2N #61). Espelha protobuf_state.advise_from_protobuf: board/
+        # pote/to_call EXATOS do stream -> advise_postflop + postflop_sizing.enforce. SHADOW (validated=
+        # False, heurístico) até homologar. Pré-flop segue idêntico (bounty/sitout são só pré-flop).
+        board = state.get('board') or []
+        if len(board) >= 3:
+            from postflop_advisor import advise_postflop
+            import postflop_sizing
+            # CAMPO MOLE por STAGE (Eduardo 24/11): início (early/mid/pre_itm) = play money ruim que
+            # SOBRE-blefa -> bluff-catch mais largo (paga o lixo deles). Bolha/reta final = ICM +
+            # callstation value-heavy -> conservador. Modula o over-fold sem virar spew.
+            _stage = kwargs.get('stage', 'mid')
+            _soft = _stage in ('early', 'mid', 'pre_itm')
+            _mode = kwargs.get('mode', 'chip_ev')
+    
+            # P1(b) villain_stats SHADOW: CLOSURE com advise_postflop + enforce + marcação de proveniência.
+            # O villain_stats_shadow decide se passa o stat do vilão (ARMED) ou None (SHADOW/OFF) e loga
+            # cobertura/delta. INVARIANTE: em shadow/off a decisão viva = villain_stats=None (idêntica ao legado).
+            def _advise(_vstats):
+                a = advise_postflop(state, hero_or_reason, board, street=state.get('street'),
+                                    mode=_mode, stage=_stage,
+                                    aggressor=state.get('aggressor'), pot_type=state.get('pot_type'),
+                                    villain_line=state.get('villain_line'), soft_field=_soft,
+                                    hero_size_line=state.get('hero_size_line'),
+                                    hero_raised_after_big=state.get('hero_raised_after_big', False),
+                                    villain_stats=_vstats)
+                if isinstance(a, dict):
+                    _stk = (state.get('seats', {}).get('hero') or {}).get('stack_bb')
+                    postflop_sizing.enforce(a, pot_bb=(state.get('pot') or {}).get('pot_bb'),
+                                            stack_bb=_stk, spr=a.get('spr'))
+                    a['source'] = 'suprema_postflop'
+                    a.setdefault('validated', False)        # heurístico -> shadow até homologar
+                    a.setdefault('hero_cards', hero_or_reason)
+                return a
+    
+            import villain_stats_shadow
+            try:
+                _s2i = table.seat_to_id()
+                _db = villain_stats_shadow.load_db()
+            except Exception:                               # noqa: BLE001 — ponte nunca derruba o vivo
+                _s2i, _db = {}, {}
+            advice, _ = villain_stats_shadow.apply(
+                site='suprema', table_key=state.get('hand_id') or state.get('room') or 'mesa',
+                state=state, hero=hero_or_reason, board=board,
+                seat_to_id=_s2i, db=_db, advise_fn=_advise)
+            # Anti-over-fold por PREÇO BARATO (SHADOW): pendura cheap_call_shadow quando
+            # um par folda a pot_odds baixíssimo; NÃO altera recommended. Homologar antes de armar.
+            try:
+                import postflop_cheap_defense
+                postflop_cheap_defense.attach_cheap_defense_shadow(advice)
+            except Exception:                               # noqa: BLE001 — ponte nunca derruba o vivo
+                pass
+            _capture_fase12(state, advice)                  # AUTO-CAPTURA Fase 1/2 (gated por env, só vivo)
+            return advice
+        if hunt_bounty and kwargs.get('mode') in ('pko', 'pko_icm'):
+            try:
+                import suprema_bounty
+                hs = suprema_bounty.hunt(state, head_fraction=head_fraction, starting_stack=starting_stack)
+                if hs.get('calibrated'):
+                    bts = {t['seat']: t['head_bb'] for t in hs.get('targets', []) if t.get('head_bb')}
+                    if bts:
+                        state['bounties'] = bts                       # cabeça por vilão (BB-equiv)
+                        kwargs.setdefault('bounty_bb', min(bts.values()))   # base = cabeça fresca
+            except Exception:
+                pass
+        # F (Eduardo 30/11): injeta os stats de vilão no estado PRÉ-flop p/ o exploit_preflop/call-off usarem
+        # NOSSA DB (hud_from_seats já filtra vilão com <30 mãos = ruído). SÓ quando ARMADO
+        # (NVT_VILLAIN_STATS=armed) -> shadow/off ficam IDÊNTICOS ao legado (sem hud = cai na base). O pós-flop
+        # tem a própria ponte (villain_stats_shadow). Best-effort: qualquer falha -> sem hud, nunca derruba.
+        try:
+            import villain_stats_shadow as _vss
+            if _vss.mode() == 'armed':
+                import field_live as _fl
+                _hud = _fl.hud_from_seats(table.seat_to_id(), _vss.load_db())
+                if _hud:
+                    state['hud'] = _hud
+        except Exception:
+            pass
+>       advice = advisor.advise_from_reading(state, hero_or_reason, **kwargs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'NoneType' object has no attribute 'advise_from_reading'
+
+suprema_state.py:757: AttributeError
+______________________ test_bounty_alarga_call_do_shove _______________________
+
+    def test_bounty_alarga_call_do_shove():
+        r = _advise(True, ['Kd', '9c'])         # K9o cobre shortie bountiado -> caça (call)
+        assert r.get('recommended') == 'call'
+>       assert 'BOUNTY_ALARGA_CALL_SHOVE' in r.get('caveats', [])
+E       AssertionError: assert 'BOUNTY_ALARGA_CALL_SHOVE' in ['EXPLORATORY_NOT_FOR_EXECUTION', 'NVT_REFERENCE_SHORT_STACK_ONLY', 'ICM_PKO_NEEDS_TOURNAMENT_INPUTS', 'AGGRESSOR_INFERRED_SB', 'TABLE_2HANDED_USING_9MAX_REF']
+E        +  where ['EXPLORATORY_NOT_FOR_EXECUTION', 'NVT_REFERENCE_SHORT_STACK_ONLY', 'ICM_PKO_NEEDS_TOURNAMENT_INPUTS', 'AGGRESSOR_INFERRED_SB', 'TABLE_2HANDED_USING_9MAX_REF'] = <built-in method get of dict object at 0x000001A3547A3C40>('caveats', [])
+E        +    where <built-in method get of dict object at 0x000001A3547A3C40> = {'spot': 'vs_open_shove', 'hero_position': 'BB', 'hand': 'K9o', 'node_id': 'pko|mid|10|vs_open_shove|BB|SB|-', ...}.get
+
+test_bounty_autoarm.py:51: AssertionError
+___________________________ test_sem_pko_nao_alarga ___________________________
+
+    def test_sem_pko_nao_alarga():
+        r = _advise(False, ['Kd', '9c'])        # mesma mão sem bounty -> fold (nó chip-EV)
+>       assert r.get('recommended') == 'fold'
+E       AssertionError: assert 'call' == 'fold'
+E         
+E         - fold
+E         + call
+
+test_bounty_autoarm.py:56: AssertionError
+=========================== short test summary info ===========================
+FAILED test_anticolisao_wiring.py::test_hook_none_is_backward_compatible - At...
+FAILED test_anticolisao_wiring.py::test_partner_detected_attaches_shadow_without_changing_recommended
+FAILED test_anticolisao_wiring.py::test_no_partner_no_shadow - AttributeError...
+FAILED test_bounty_autoarm.py::test_bounty_alarga_call_do_shove - AssertionEr...
+FAILED test_bounty_autoarm.py::test_sem_pko_nao_alarga - AssertionError: asse...
+================= 5 failed, 3570 passed in 492.09s (0:08:12) ==================
