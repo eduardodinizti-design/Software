@@ -1,0 +1,15 @@
+{
+  "role": "next",
+  "fase": 2,
+  "stable_dir": "C:\\Meus Projetos\\Aplicativos\\_repo_software",
+  "stable_branch": "review/p0-fase1",
+  "stable_tag_rollback": "stable-2026-11-28-binario",
+  "next_dir": "C:\\NVT_NEXT\\Henrique-Next",
+  "next_branch": "fase2/opponent-intelligence",
+  "regra_de_ouro": "Next pode LER o Stable por copia; NUNCA escreve no Stable.",
+  "captura_real": "OFF — sem WSARecv real em X-Poker/Suprema, sem RE/bypass; leitor so com dados sinteticos ate autorizacao escrita da plataforma.",
+  "data_own": true,
+  "ranges_dir": "C:\\NVT_NEXT",
+  "logs_dir": "C:\\NVT_NEXT\\Henrique-Next\\logs\\next",
+  "created": "2026-12-05"
+}

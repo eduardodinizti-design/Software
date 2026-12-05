@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "nvt:fase2:eventos:v1",
+  "title": "NVT Fase 2 — Esquema de Eventos v1 (envelope normalizado de captura)",
+  "description": "Envelope único e agnóstico de plataforma para eventos de mesa derivados da camada de CAPTURA (Suprema/PPPoker/X-Poker). Alimenta ARMAZENAMENTO e PERFILAMENTO. NÃO conecta ao caminho de decisão (regra inegociável da Fase 2). Projeto; sujeito a diff-audit.",
+  "type": "object",
+  "required": ["schema_version", "event_id", "captured_at", "platform", "source", "event_type", "hand_ref", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "event_id": { "type": "string", "description": "UUIDv4 estável do evento (idempotência)." },
+    "captured_at": { "type": "string", "format": "date-time", "description": "Instante de captura (ISO-8601, UTC) — não é o relógio da mesa." },
+    "platform": { "type": "string", "enum": ["pppoker", "suprema", "xpoker"] },
+    "table_ref": {
+      "type": "object",
+      "description": "Identificação da mesa/sala conforme a plataforma.",
+      "properties": {
+        "room_id": { "type": ["string", "null"] },
+        "table_id": { "type": ["string", "null"] },
+        "game_mode": { "type": ["string", "null"], "enum": ["cash", "mtt", "sng", null] }
+      },
+      "additionalProperties": false
+    },
+    "hand_ref": {
+      "type": "object",
+      "required": ["hand_id", "seq"],
+      "properties": {
+        "hand_id": { "type": "string", "description": "Id da mão (por plataforma)." },
+        "seq": { "type": "integer", "minimum": 0, "description": "Ordem monotônica do evento dentro da mão." },
+        "street": { "type": ["string", "null"], "enum": ["preflop", "flop", "turn", "river", "showdown", null] }
+      },
+      "additionalProperties": false
+    },
+    "event_type": {
+      "type": "string",
+      "enum": ["hand_start", "seat_update", "hole_cards", "board", "action", "pot_update", "showdown", "hand_end"]
+    },
+    "actor": {
+      "type": ["object", "null"],
+      "description": "Quem originou o evento. player_ref é PSEUDÔNIMO (hash) — ver política de retenção. player_id_raw só existe na zona bruta de curta retenção.",
+      "properties": {
+        "seat": { "type": ["integer", "null"] },
+        "player_ref": { "type": ["string", "null"], "description": "HMAC/hash do id do jogador + sal do dispositivo. Default no armazenamento perfilável." },
+        "is_hero": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+    "payload": {
+      "type": "object",
+      "description": "Conteúdo específico do event_type (cartas, ação+size, board, stacks, pot).",
+      "additionalProperties": true
+    },
+    "source": {
+      "type": "object",
+      "required": ["module", "method"],
+      "description": "Proveniência técnica do evento (rastreabilidade e diff-audit).",
+      "properties": {
+        "module": { "type": "string", "description": "ex.: suprema_hand_builder, research/ppp_il2cpp/capturar_maos.js, xpoker_state" },
+        "method": { "type": "string", "description": "canal de captura: ssl_read | il2cpp_hook | wsarecv | ocr" },
+        "raw_ref": { "type": ["string", "null"], "description": "Ponteiro para o frame bruto na zona bruta (não o conteúdo)." },
+        "capture_build": { "type": ["string", "null"], "description": "SHA do commit/artefato da captura." }
+      },
+      "additionalProperties": false
+    },
+    "integrity": {
+      "type": "object",
+      "properties": {
+        "complete": { "type": "boolean", "description": "false quando houve abstenção/leitura ambígua (nunca adivinhar)." },
+        "notes": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    }
+  }
+}

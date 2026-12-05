@@ -1,0 +1,50 @@
+{
+  "_comment": [
+    "LAYOUT DE CLIQUE do X-Poker (Cocos 32-bit, PonyTech). READ-ONLY sobre a rede;",
+    "o clique e INPUT REAL do SO (SendInput/cursor fisico visivel) sobre estes alvos.",
+    "TODAS as coordenadas abaixo sao PLACEHOLDER e NAO foram medidas numa tela real.",
+    "Enquanto 'calibrated' for false, operar_xpoker NUNCA clica (forca DRY) mesmo armado.",
+    "Calibracao ao vivo: tirar UM screenshot da mesa X-Poker, medir o centro de cada",
+    "botao como FRACAO do CLIENT da janela (fx,fy em 0..1; fw,fh = tamanho do alvo),",
+    "preencher e so entao virar calibrated=true. Ver LISTA DE CALIBRACAO no relatorio M2."
+  ],
+  "calibrated": false,
+  "window": {
+    "process": "X-Poker.exe",
+    "orientation": "landscape",
+    "note": "X-Poker roda em Cocos (nvt-salas-engines). Fracoes relativas ao CLIENT (0,0=canto sup-esq)."
+  },
+  "buttons": {
+    "fold":    {"fx": null, "fy": null, "fw": null, "fh": null, "note": "TODO calibrar (botao Desistir/Fold)"},
+    "check":   {"fx": null, "fy": null, "fw": null, "fh": null, "note": "TODO calibrar (botao Mesa/Check)"},
+    "call":    {"fx": null, "fy": null, "fw": null, "fh": null, "note": "TODO calibrar (botao Pagar/Call)"},
+    "raise":   {"fx": null, "fy": null, "fw": null, "fh": null, "note": "TODO calibrar (abre painel de aumento)"},
+    "allin":   {"fx": null, "fy": null, "fw": null, "fh": null, "note": "TODO calibrar (botao All-in, se existir)"},
+    "confirm": {"fx": null, "fy": null, "fw": null, "fh": null, "note": "TODO calibrar (confirmar o aumento)"}
+  },
+  "raise_entry": {
+    "method": "slider",
+    "_method_options": ["slider", "preset", "type"],
+    "_note": [
+      "ADAPTER de ENTRADA do size do aumento. O metodo real (barra/preset/digitar) so",
+      "se confirma ao vivo. operar_xpoker.XPokerRaiseAdapter implementa a interface;",
+      "ate calibrar, set_raise_size devolve NOT_CALIBRATED e o aumento vira DRY.",
+      "SEMANTICA A VERIFICAR AO VIVO: se minimum/maximum_raise_amount da rede sao o",
+      "valor TOTAL (raise-to) ou o INCREMENTO (raise-by). Nao inventar: marcar e medir."
+    ],
+    "slider": {
+      "track":   {"fx": null, "fy": null, "fw": null, "fh": null, "note": "TODO trilho da barra"},
+      "min_at":  {"fx": null, "fy": null, "note": "TODO handle no minimo (raise minimo)"},
+      "max_at":  {"fx": null, "fy": null, "note": "TODO handle no topo (all-in)"}
+    },
+    "presets": [],
+    "input_box": {"fx": null, "fy": null, "fw": null, "fh": null, "note": "TODO caixa de digitar (metodo type)"}
+  },
+  "timing_floors_s": {
+    "preflop": 1.5,
+    "flop": 3.0,
+    "turn": 3.0,
+    "river": 5.0,
+    "_note": "LEI nvt-lei-think-obrigatorio-river5s / nvt-regra-timing-decisao: pos-flop nunca insta; river>=5s ate no fold."
+  }
+}
