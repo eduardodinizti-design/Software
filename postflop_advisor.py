@@ -31,6 +31,23 @@ BASE_CAVEATS = ('EXPLORATORY_NOT_FOR_EXECUTION', 'POSTFLOP_HEURISTIC_NO_SOLVER',
 _STRONG = ('set', 'trips', 'two_pair', 'overpair', 'straight', 'flush',
            'full_house', 'quads', 'straight_flush')
 _MARGINAL = ('second_pair', 'third_pair', 'low_pair', 'underpair')
+
+
+def _cheap_floor_defensible(made, draws):
+    """Mão com equidade TANGÍVEL que, a PREÇO BARATO, PAGA por pot-odds em vez de over-foldar
+    (Eduardo 04/12: "AcQc foldou pra 1bb no flop = crime"). Cobre par feito (incl. underpair),
+    board_pair_only (joga o par do board + kicker alto, ex. ás-alto) e overcards (2 cartas acima
+    do board = ~6 outs de top pair). NÃO cobre: strong/top_pair (têm lógica própria, nunca foldam
+    barato), DRAWS (seguem a conta de implied/semi-blefe própria, nunca foldam barato) nem 'air'
+    PURO (sem par/over/draw -> não flutua lixo). O gate de PREÇO fica no chamador. PURO."""
+    if made in _STRONG or made == 'top_pair':
+        return False
+    if draws and any(draws.get(k) for k in ('combo', 'flush_draw', 'nut_flush_draw',
+                                            'oesd', 'gutshot', 'backdoor_flush')):
+        return False   # tem DRAW: a conta de implied/semi-blefe própria decide (já nunca folda barato)
+    return made in _MARGINAL or made in ('board_pair_only', 'overcards')
+
+
 # Ordem de ação PÓS-FLOP (quem age por ÚLTIMO = mais em posição): SB<BB<...<CO<BTN.
 _POS_RANK = {'SB': 0, 'BB': 1, 'UTG': 2, 'UTG1': 3, 'UTG2': 4, 'UTG+1': 3, 'UTG+2': 4,
              'LJ': 5, 'MP': 5, 'MP1': 5, 'MP2': 6, 'HJ': 6, 'CO': 7, 'BTN': 8, 'BU': 8}
@@ -52,20 +69,29 @@ def _hero_in_position(positions):
 # pagar demais. Aposta grande/overbet (pot_odds>0.40) tem range polarizado — o
 # pré-flop erra demais lá, então continua abstendo mesmo com range.
 _CALL_HAIRCUT = 0.05
+# PREÇO BARATO (Eduardo 04/12): pot_odds <= 0.15 (~5,7:1 ou melhor; ex. min-bet 1bb no pote 12,5 = 7,4%
+# = 13,5:1). Abaixo disso, mão com equidade tangível PAGA (piso de pot-odds). NUNCA toca aposta
+# grande/all-in (pot_odds alto) -> o leak de underpair-all-in (-50k, H2N#61) fica intacto por construção.
+_CHEAP_POT_ODDS = 0.15
 # NÃO MATAR A MATEMÁTICA (Eduardo 24/11): x/r light com draw FORTE que toma SHOVE num CAMPO MOLE —
 # o vilão sobre-shova LIGHT (pares fracos/draws piores), então a equity REAL do draw (+overcards) vs
 # esse range largo supera a nominal -> ATOLA. Bônus de equity aplicado SÓ no campo mole + draw forte
 # + aposta grande/shove (pot_odds>=_BIG_BET); o pote capa (overbet gigante ainda folda). Campo duro
 # (value-shove) NÃO ganha bônus -> respeita a aposta. Evita "foldar com equity + comprometido".
 _SOFT_DRAW_SHOVE_BONUS = 0.10
-_BIG_BET_POT_ODDS = 0.40
-# OVERBET: aposta > ~1.2x pote (pot_odds > 0.55 = exige >55% equity). O guia (cap.14) defende
-# BARRIL NORMAL (≤ pote) com top pair/par médio, mas NÃO paga bluff-catcher vs overbet polarizada.
-# Sem leitura, flop/turn DEFENDE o barril normal e FOLDA só a overbet (e o river, que o pool sub-blefa).
-_OVERBET_POT_ODDS = 0.55
-# TETO do HERO-CALL em runout de blefe (Eduardo 24/11): mesmo no campo mole + draw morto, o herói
-# paga só até um overbet MODERADO (~1.7x pote, pot_odds<=0.63). Jam gigante acima disso = mesmo o
-# pior jogador tem mais valor que blefe lá -> folda (disciplina anti-callstation, "não é spew").
+_BIG_BET_POT_ODDS = 0.40                             # "aposta grande" = ~2x pote (entra na trilha de leitura)
+# CORREÇÃO P0.2 (04-05/12) — SÓ o _OVERBET: no ramo de BLUFFCATCH de aposta grande SEM draw morto
+# (`pot_odds <= _OVERBET`), o antigo 0,55 deixava top pair PAGAR overbet gigante (10x pote = pot_odds
+# 0,476 <= 0,55). Baixado p/ 0,44 (~3,7x pote): agora top pair FOLDA o overbet grande sem leitura.
+# Escala real p/ `pote` incluindo a aposta: pot_odds=s/(1+2s), satura em 0,50 (s→∞):
+#   pote=0,333 · 2x=0,40 · 3x=0,429 · ~3,7x=0,44 · ~5,9x=0,47 · 10x=0,476.
+# ⚠️ CORTE CALIBRÁVEL (Eduardo): campo mole ainda defende até ~3,5x pote; p/ apertar, baixar aqui.
+_OVERBET_POT_ODDS = 0.44
+# TETO do HERO-CALL em RUNOUT DE BLEFE (campo mole + flush-draw do turn MORREU): decisão do Eduardo
+# (24/11, "river bem protegido, ser herói"). NÃO é código morto -- é alcançável quando o vilão
+# OVERBETA (aposta > pote na mesa, ex.: 16 em pote 12 = pot_odds 0,571) e é o que separa "paga o
+# overbet moderado no runout" de "folda o jam gigante" (anti-callstation). test_postflop_hero_call
+# cobre. MANTIDO em 0,63 (P0.2 tentou baixar e MATOU a jogada -> revertido no P0.6).
 _HERO_CALL_MAX_POT_ODDS = 0.63
 # Equity mínima (vs range) para AUMENTAR por valor com uma mão de categoria forte.
 # Abaixo disso (mas acima das pot odds) paga; se nem as pot odds bater, folda — a
@@ -377,7 +403,8 @@ def advise_postflop(*a, **k):
 def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_ev',
                     stage='mid', aggressor=None, villain_range=None, pot_type=None,
                     narrow_range=False, villain_stats=None, villains=None,
-                    villain_line=None, soft_field=False, iters=4000, seed=0):
+                    villain_line=None, soft_field=False, hero_size_line=None,
+                    hero_raised_after_big=False, iters=4000, seed=0):
     """Conselho pós-flop para uma leitura. `hero`: 2 strings; `board`: 3-5 strings.
 
     `aggressor` (opcional): quem teve a iniciativa no pré-flop ('hero'/posição), para
@@ -542,6 +569,33 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
         # convenção muda (explicitar o estado antes de reusar). Pot odds é conta à parte.
         mdf = round(max(0.0, min(1.0, (pot - to_call) / pot)), 4) if pot else None
         info.update(pot_odds=round(pot_odds, 4), mdf=mdf)
+        # FASE 2 #4 (Eduardo 04/12, lição AsQs): tomamos RAISE depois do NOSSO size-ALTO -> o field NÃO
+        # blefa-raise size alto, continua só VALOR. Então as mãos SEM showdown que a gente estava
+        # barrilando (ar/overcards/marginal) FOLDAM — não pagam nem re-blefam um range de valor. Só VALOR
+        # forte (`strong`) e top pair (lógica própria abaixo) seguem. DRAWS NÃO são foldados na marra aqui:
+        # respeitam a conta de pot-odds/implied abaixo ([[nvt-nao-matar-matematica-draw-shove]]). HU só.
+        if (hero_raised_after_big and n_opp == 1 and not strong and made != 'top_pair'
+                and not has_strong_draw and (made in ('air', 'overcards') or marginal)):
+            info.update(recommended='fold',
+                        sizing=dict(size_bb=0.0, heuristic=False,
+                                    basis='fold: raise sobre o nosso size-alto (field value-heavy, sem '
+                                          'fold equity) -> mao sem showdown desiste'),
+                        caveats=caveats + ['FOLD_VS_RAISE_APOS_SIZE_ALTO'])
+            return info
+        # PISO DE POT-ODDS A PREÇO BARATO (Eduardo 04/12 — "AcQc foldou pra 1bb no flop em 12bb = crime;
+        # Henrique só sabe foldar, não faz conta"): a preço MUITO barato (0<pot_odds<=_CHEAP_POT_ODDS; o
+        # AcQc em 2d2s9h pagava 1bb no pote 12,5 = 7,4% = 13,5:1), QUALQUER mão com equidade tangível PAGA
+        # — a conta de pot-odds manda (skill pós-flop: "pague se a equity > pot odds"). Cobre par (incl.
+        # underpair MULTIWAY, o over-fold do 88 J-4-3), board_pair_only (ás-alto + kicker) e overcards
+        # (~6 outs). DRAWS NÃO entram (seguem a conta de implied/semi-blefe abaixo, nunca foldam barato);
+        # 'air' puro também não (não flutua lixo). NUNCA toca aposta grande/all-in (pot_odds alto) -> o
+        # leak de underpair-all-in (-50k, H2N#61) fica intacto por construção. Respeita READ: se há equity
+        # vs range e ela fica abaixo do preço, NÃO paga. Mata o over-fold sistêmico sem reabrir o call-off.
+        if (0.0 < pot_odds <= _CHEAP_POT_ODDS and _cheap_floor_defensible(made, draws)
+                and (equity is None or equity >= pot_odds)):
+            info.update(recommended='call',
+                        caveats=caveats + ['CHEAP_POT_ODDS_FLOOR_CALL'])
+            return info
         # Pool-underbluff: no pool da Evolution, linha passiva->agressiva ou overbet é
         # sub-blefada; desconta o MDF teórico (×0.75). Metadado exploratório.
         pta = villain_line == 'passive_turned_aggressive'
@@ -1009,6 +1063,21 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
     # C7 (auditoria): 'unknown' (tracking pré-flop piscou) com hero=agressor é tratado como
     # single_raised — senão TODA a agressão do PFR desliga quando a leitura pré-flop falha.
     _cbet_bb_spot = (_hia is True and n_opp == 1 and pot_type in (None, 'single_raised', 'unknown'))
+    # DEEP (Eduardo 04/12, mão AsQs BTN vs SB 100bb+): com SPR alto o barril/semi-blefe POLARIZADO
+    # sobe de size (2/3 -> e o Plano Geométrico do turn, SPR 1.5-4, infla rumo ao SHOVE de river).
+    # Fase 1 = SÓ o lado de EQUIDADE (draw forte): barrila grande p/ negar equity + montar o jam. O
+    # blefe de river CONDICIONADO ao nosso size (betei grande+pagou=range forte=blefa menos) é Fase 2.
+    _DEEP_SPR = 3.0
+    _deep_spot = isinstance(spr, (int, float)) and spr >= _DEEP_SPR
+    # FASE 2 (Eduardo 04/12, lição AsQs): o NOSSO size da rua anterior revela o range do vilão que
+    # PAGOU. betei GRANDE e ele continuou -> range médio-FORTE -> blefa MENOS no river (só nut-blocker
+    # cirúrgico). betei PEQUENO e ele continuou -> range CAPADO -> blefa MAIS (libera inclusive campo
+    # mole, esp. scare). Lê o turn (senão o flop). `hero_size_line` vem do suprema_state (HU, só a
+    # PRÓPRIA aposta do hero não re-raisada). None/'mid' = neutro (mantém o gate por campo de antes).
+    _hsl = hero_size_line or {}
+    _hsl_prev = _hsl.get('turn') or _hsl.get('flop')
+    _range_strong_from_size = (_hsl_prev == 'big')
+    _range_capped_from_size = (_hsl_prev == 'small')
     if _cbet_bb_spot and _cbet_cat == 'low_connected':
         info.update(recommended='check',
                     sizing=dict(size_bb=0.0, basis='check-range: board baixo conectado (3-8) vs BB',
@@ -1086,13 +1155,18 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
     # `not flush_possible`: river de flush vai pro bloco de BLOCKER BLUFF (abaixo), que checa o
     # bloqueador (não blefa mão que bloqueia o fold do vilão) e libera OVERBET com o nut-blocker.
     if (_cbet_bb_spot and street == 'RIVER' and made in ('air', 'overcards')
-            and not soft_field and not (profile and profile.get('passive'))
+            and (not soft_field or _range_capped_from_size)   # campo duro OU range capado (betamos small, pagou)
+            and not _range_strong_from_size                   # betamos big e pagou = range forte -> NÃO blefa aqui
+            and not (profile and profile.get('passive'))
             and not bclass.get('straight_on_board') and not bclass.get('flush_possible')
             and postflop_river.river_bluff_blocker_ok(hero, board)):
+        _why3 = ('range CAPADO (betamos small e pagou)' if _range_capped_from_size else 'campo duro')
         info.update(recommended='bet',
                     sizing=_size(pot, postflop_texture.BIG, cap,
-                                 '3o barril de river (campo duro): blefe com mao sem showdown (WWSF)'),
-                    caveats=caveats + ['RIVER_THIRD_BARREL_BLUFF_CAMPO_DURO'])
+                                 '3o barril de river (%s): blefe com mao sem showdown (WWSF)' % _why3),
+                    caveats=caveats + ['RIVER_THIRD_BARREL_BLUFF',
+                                       ('RIVER_BLUFF_RANGE_CAPADO' if _range_capped_from_size
+                                        else 'RIVER_BLUFF_CAMPO_DURO')])
         return info
     # VALOR FINO DE RIVER (guia cap.11 + Eduardo 24/11): no river NÃO há pot-control (não vem
     # carta). Mão FEITA que passou o piso de valor (river_value_ok; as que perderam valor
@@ -1221,8 +1295,12 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
             _tp_good = False
     if _cbet_bb_spot and street == 'TURN' and (_tb_scare or _tb_give_up):
         # L3 — exceções ao give-up do barril:
-        if _tb_give_up and not _tb_scare and _tp_good:
-            pass                                      # (2) top pair BOM segue p/ o valor-barril abaixo
+        # Eduardo 04/12 (Qd6d / AsQs): draw FORTE NÃO desiste do GIVE-UP (carta que PAREOU baixa, do
+        # range do HERÓI) — a equidade quer barrilar (semi-blefe nega equity + cresce pote); segue p/
+        # o semi-blefe abaixo. NÃO vale p/ SCARE (carta que completou a sequência/flush do CALLER:
+        # aí a carta ajudou o VILÃO -> o freio TURN_BARREL_CHECK_CALLER_CARD continua valendo).
+        if _tb_give_up and not _tb_scare and (_tp_good or has_strong_draw):
+            pass                                      # (2) top pair BOM / DRAW FORTE seguem abaixo
         elif (_tb_scare and not soft_field and (profile is None or not profile.get('passive'))
               and made in ('air', 'overcards') and _tb_meta.get('range_bet_flop')):
             info.update(recommended='bet',            # (3) blefe de scare REPRESENTADO, SÓ campo duro
@@ -1278,7 +1356,11 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
         frac, _plan = _bet_fraction(bclass, made, draws, hero_is_aggressor=_hia, spr=spr)
         caveats.append('SEMI_BLUFF_NEGA_EQUITY_E_CRESCE_POTE')
         sb_basis = 'semi-blefe: %s' % _plan['rationale']
-        if _cbet_bb_spot:                            # vs BB: 1/3 range
+        if _cbet_bb_spot and _deep_spot:             # vs BB DEEP + draw forte: POLARIZA grande (Eduardo 04/12)
+            frac = postflop_texture.BIG              # 2/3 -> SPR 1.5-4 vira geométrico (monta o shove de river)
+            caveats.append('SEMI_BLUFF_DEEP_POLAR_BIG')
+            sb_basis = 'semi-blefe POLARIZADO (deep): 2/3+ p/ negar equity e montar o shove de river'
+        elif _cbet_bb_spot:                          # vs BB raso: 1/3 range (mesclado)
             frac = postflop_texture.SMALL
             caveats.append('CBET_VS_BB_SIZE_1_3')
             sb_basis = 'semi-blefe: c-bet 1/3 range vs BB'
@@ -1350,25 +1432,34 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
                           and 'station' not in _rvp.get('tags', []))
         # CAMPO DURO (FT/ICM) assume fold equity mesmo SEM leitura de HUD; vilão passivo/station
         # ou campo mole -> NÃO blefa (cai no check abaixo, sem spew).
-        _hard_fold = (not soft_field and not (profile and profile.get('passive')))
+        # FASE 2 (Eduardo 04/12): range CAPADO (betamos small e pagou) assume fold equity inclusive em
+        # campo mole; passivo/station ou campo mole SEM capado -> NÃO blefa (check abaixo, sem spew).
+        _hard_fold = ((not soft_field or _range_capped_from_size) and not (profile and profile.get('passive')))
         if _read_fold or _hard_fold:
             # OVERBET/JAM (Eduardo 24/11): quando o hero segura o BLOQUEADOR DA NUTS (Á do naipe
             # do flush de 3+ no board), REPRESENTA o nut flush e bloqueia o call top -> overbet
             # polar (jam). Blefe + nuts no MESMO size gigante = range balanceada e máxima fold eq.
             _fs = next((s for s in 'cdhs' if sum(1 for c in board if c[1] == s) >= 3), None)
             _nut_blocker = bool(_fs and any(c[1] == _fs and c[0] == 'A' for c in hero))
-            if _nut_blocker and cap:
+            # FASE 2: betamos GRANDE e o vilão PAGOU = range médio-FORTE -> blefa MENOS: SÓ o nut-blocker
+            # cirúrgico (overbet/jam representando a nuts) sobrevive; sem ele, NÃO blefa (segue p/ check).
+            if _range_strong_from_size and not _nut_blocker:
+                pass                                   # range forte sem bloqueador de nuts -> check (anti-spew)
+            elif _nut_blocker and cap:
                 info.update(recommended='all_in',
                             sizing=dict(size_bb=round(cap, 1), bucket='allin', bucket_enforced=True,
                                         heuristic=False,
                                         basis='overbet/jam de blefe: bloqueador de nut flush (polar)'),
                             caveats=caveats + ['RIVER_BLUFF_OVERBET_NUT_BLOCKER'])
                 return info
-            info.update(recommended='bet',
-                        sizing=_size(pot, postflop_texture.BIG, cap,
-                                     'blefe polar de river (bottom, bloqueador ok, campo duro/folda)'),
-                        caveats=caveats + ['RIVER_BLUFF_POLAR'])
-            return info
+            else:
+                _whyp = ('range capado' if _range_capped_from_size else 'campo duro/folda')
+                info.update(recommended='bet',
+                            sizing=_size(pot, postflop_texture.BIG, cap,
+                                         'blefe polar de river (bottom, bloqueador ok, %s)' % _whyp),
+                            caveats=caveats + ['RIVER_BLUFF_POLAR']
+                            + (['RIVER_BLUFF_RANGE_CAPADO'] if _range_capped_from_size else []))
+                return info
     # EXPLOIT (HUD): passaram a vez com AR (sem showdown value) -> normalmente check;
     # mas vs vilão que FOGE de c-bet (tag folds_to_cbet), blefa com size pequeno (a fold
     # equity é alta). Só o ar — mão média tem showdown value e segue de check.

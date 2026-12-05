@@ -103,10 +103,11 @@ class AdvisorExposureTests(unittest.TestCase):
     def test_pool_underbluff_folds_big_bet_top_pair_without_hud(self):
         # Top pair enfrentando aposta grande (pot odds > 0.40), linha passivo->agressivo:
         # sem HUD o default abstém; com a linha informada, foldamos (pool underbluffa).
-        st = self._state(pot=10.0, to_call=9.0, stack=40.0)
+        st = self._state(pot=11.0, to_call=8.0, stack=40.0)   # pot_odds 0.421 (aposta grande, < overbet)
         base = advise_postflop(st, ['Ah', 'Qd'], ['Ad', '7s', '2c'], aggressor='hero')
-        # GUIA cap.14 (agressão 24/11): top pair DEFENDE o barril normal (≤ pote) no flop/turn -
-        # sem sinal, DEFENDE (call); era o over-fold passivo. Só folda com sinal (pta, abaixo).
+        # GUIA cap.14: top pair DEFENDE a aposta grande (acima de _BIG_BET, até o overbet) no
+        # flop/turn - sem sinal, DEFENDE (call); era o over-fold passivo. Só folda com sinal (pta,
+        # abaixo). (fixture corrigido P0.2 04/12: pote INCLUI a aposta; 9-em-10 era overbet 9x.)
         self.assertEqual(base['recommended'], 'call')
         pooled = advise_postflop(st, ['Ah', 'Qd'], ['Ad', '7s', '2c'], aggressor='hero',
                                  villain_line='passive_turned_aggressive')

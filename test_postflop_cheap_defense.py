@@ -13,23 +13,21 @@ def _state(pot_bb, to_call_bb, stack_bb=40.0, aggressor='hero'):
     }
 
 
-def test_replay_88_j43_reproduz_e_dispara():
-    """Caso REAL (log 03/12): 88 abriu UTG+1, flop J-4-3, pote 12,5bb, paga 1bb
-    (pot_odds 7,4%). O advisor REPRODUZ o over-fold; a sombra DISPARA; recommended INTACTO."""
+def test_replay_88_j43_agora_paga_preco_barato():
+    """Caso REAL (log 03/12): 88 abriu UTG+1, flop J-4-3, pote 12,5bb, paga 1bb (pot_odds 7,4%).
+    ANTES over-foldava (sombra); AGORA o PISO DE POT-ODDS ARMADO no advisor (Eduardo 04/12) faz CALL."""
     st = _state(12.5, 1.0)
     a = advise_postflop(st, ['8s', '8h'], ['Jh', '4d', '3c'],
                         street='FLOP', mode='chip_ev', stage='mid',
                         aggressor='hero', soft_field=True)
     assert a['made'] == 'underpair', a['made']
-    assert a['recommended'] == 'fold', a['recommended']       # reproduz o over-fold
     assert 0.0 < a['pot_odds'] <= 0.15, a['pot_odds']         # preço barato (~0,074)
-    rec_antes = a['recommended']
+    assert a['recommended'] == 'call', a['recommended']       # over-fold CORRIGIDO (armado)
+    assert 'CHEAP_POT_ODDS_FLOOR_CALL' in a['caveats']
+    # Sombra agora é NO-OP: would_defend_cheap só dispara sobre 'fold'; recommended já é 'call'.
     CD.attach_cheap_defense_shadow(a)
-    assert a.get('cheap_call_shadow', {}).get('would') == 'call'
-    assert a['cheap_call_shadow']['validated'] is False
-    assert 'CHEAP_CALL_SHADOW' in a['caveats']
-    assert a['recommended'] == rec_antes == 'fold'            # SOMBRA: não mudou nada
-    print('[OK] replay 88 J-4-3: over-fold reproduzido + sombra disparou, recommended INTACTO')
+    assert a.get('cheap_call_shadow') is None and a['recommended'] == 'call'
+    print('[OK] 88 J-4-3: over-fold CORRIGIDO -> paga 1bb por pot-odds (piso armado no advisor)')
 
 
 def test_allin_nao_dispara_leak_50k_intacto():
@@ -75,7 +73,7 @@ def test_attach_e_shadow_puro():
 
 
 if __name__ == '__main__':
-    test_replay_88_j43_reproduz_e_dispara()
+    test_replay_88_j43_agora_paga_preco_barato()
     test_allin_nao_dispara_leak_50k_intacto()
     test_unit_would_defend_cheap()
     test_attach_e_shadow_puro()

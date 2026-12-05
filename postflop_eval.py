@@ -285,8 +285,10 @@ def counterfeit_two_pair(hero, board):
     stack-off com dois pares fracos). Puro e sem efeito colateral: só RESPONDE.
 
     Ex.: hero 8x em 8-J-T-J -> JJ(board)+88(próprio); 8 < T (topo não-pareado) -> True.
-    Não dispara em: overpair+board (QQ em JJT8 -> Q>T), top-two real (AT em JJT8 -> T==T),
-    dois pares do board (hero só kicker), ou board não pareado (dois pares legítimos)."""
+    Ex.: par de bolso 55 em 8-8-4 -> 55 abaixo do par do board (8) -> True (underpair disfarçado).
+    Não dispara em: overpair+board (QQ em JJT8 -> Q>T; 99 em 884 -> 9>8), top-two real
+    (AT em JJT8 -> T==T), dois pares não-pocket (T9 em JJT), dois pares do board (hero só
+    kicker), ou board não pareado (dois pares legítimos)."""
     try:
         hc, bc = _cards(hero), _cards(board)
     except Exception:
@@ -309,7 +311,13 @@ def counterfeit_two_pair(hero, board):
     own_pair = max(own)
     non_paired = [r for r, ct in board_counts.items() if ct == 1]
     top_unpaired = max(non_paired) if non_paired else 0
-    return own_pair < top_unpaired                   # par próprio abaixo do topo -> contrafeito
+    hero_ranks = [r for r, _ in hc]
+    pocket = len(hero_ranks) == 2 and hero_ranks[0] == hero_ranks[1]
+    # Contrafeito em DOIS casos: (1) par próprio abaixo do topo não-pareado; (2) PAR DE BOLSO
+    # abaixo do par do board = underpair disfarçado de dois pares (o par do board é de todos,
+    # não ajuda; batido por qualquer carta >= bp e por overpair). Fantasma provado nos dumps:
+    # 55/884, 77/KK4, JJ/KKT, KK/AA4 — dava raise/check-raise 'por valor' (P0.1, 04/12).
+    return own_pair < top_unpaired or (pocket and own_pair < bp)
 
 
 # Range de CONTINUAÇÃO: quais mãos do vilão seguem apostando no board. Pesos de

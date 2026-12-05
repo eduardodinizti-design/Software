@@ -34,6 +34,52 @@ class Detector(unittest.TestCase):
         self.assertFalse(counterfeit_two_pair(['Ac', 'Kd'], ['8d', 'Js', 'Tc']))
 
 
+class PocketUnderpairBoardPareado(unittest.TestCase):
+    """P0.1 (04/12): PAR DE BOLSO abaixo do par do board = underpair disfarçado de dois pares
+    -> contrafeito (dava raise/check-raise 'por valor'). Overpair ao par do board e dois-pares
+    NÃO-pocket seguem legítimos (não podem virar nit)."""
+    def test_55_em_884_dispara(self):
+        self.assertTrue(counterfeit_two_pair(['5s', '5h'], ['8c', '8s', '4d']))
+
+    def test_77_em_KK4_dispara(self):
+        self.assertTrue(counterfeit_two_pair(['7s', '7h'], ['Kd', 'Kh', '4c']))
+
+    def test_JJ_em_KKT_dispara(self):
+        self.assertTrue(counterfeit_two_pair(['Jc', 'Jh'], ['Kd', 'Kh', 'Tc']))
+
+    def test_KK_em_AA4_dispara(self):
+        self.assertTrue(counterfeit_two_pair(['Ks', 'Kh'], ['Ad', 'Ah', '4c']))
+
+    def test_99_em_884_overpair_NAO_dispara(self):
+        self.assertFalse(counterfeit_two_pair(['9s', '9h'], ['8c', '8s', '4d']))
+
+    def test_AA_em_884_overpair_NAO_dispara(self):
+        self.assertFalse(counterfeit_two_pair(['As', 'Ah'], ['8c', '8s', '4d']))
+
+    def test_T9_em_JJT_naopocket_NAO_dispara(self):
+        self.assertFalse(counterfeit_two_pair(['Th', '9c'], ['Jd', 'Jh', 'Ts']))
+
+
+class AdviseFlipPocketUnderpair(unittest.TestCase):
+    """Downgrade anti-spew AO VIVO: 55/884 enfrentando aposta NUNCA raisa (cap->call barato / fold caro)."""
+    def _st(self, pot, tc):
+        return {'pot': {'pot_bb': pot}, 'to_call': {'to_call_bb': tc},
+                'seats': {'hero': {'stack_bb': 100.0}}, 'street': 'FLOP',
+                'aggressor': 'BTN', 'positions': {'hero': 'BB'}}
+
+    def test_55_884_barato_vira_call(self):
+        from postflop_advisor import advise_postflop
+        a = advise_postflop(self._st(12.0, 4.0), ['5s', '5h'], ['8c', '8s', '4d'],
+                            street='FLOP', mode='chip_ev', stage='mid', aggressor='BTN', soft_field=True)
+        self.assertEqual(a.get('recommended'), 'call')
+
+    def test_55_884_caro_vira_fold(self):
+        from postflop_advisor import advise_postflop
+        a = advise_postflop(self._st(12.0, 9.0), ['5s', '5h'], ['8c', '8s', '4d'],
+                            street='FLOP', mode='chip_ev', stage='mid', aggressor='BTN', soft_field=True)
+        self.assertEqual(a.get('recommended'), 'fold')
+
+
 class Verdict(unittest.TestCase):
     def test_turn_raise_vira_cap(self):
         v = AS.antispew_verdict(HERO, TURN, action='raise', street='TURN')

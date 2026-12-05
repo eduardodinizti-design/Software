@@ -1533,7 +1533,7 @@ class PreflopAdvisor:
             # Enfrenta open + 3bet COLD, sem nó validado. ZONA DE SHOVE = jam/fold
             # TIGHT-SAFE (QQ+/AK): se o 3bet é all-in -> CALL-off (premium paga); senão
             # 4bet-JAM; resto FOLD. Decisão conservadora de ICM, nunca abstém no short
-            # (Eduardo 19/11: cobrir o contexto). DEEP sem nó -> segue abstendo.
+            # (Eduardo 19/11: cobrir o contexto). DEEP: regra tight HAND-AWARE (abaixo).
             if isinstance(_stk, (int, float)) and _stk < SHOVE_ZONE_MAX_BB:
                 try:
                     hand = hand_key(hero_cards)
@@ -1551,7 +1551,31 @@ class PreflopAdvisor:
                               hand=hand, hero_cards=list(hero_cards), stack_bb=base.get('stack_bb'),
                               caveats=['COLD_3BET_PUSHFOLD_TIGHT_SAFE'], **flags)
             else:
-                return self._abstain(spot.get('reason', 'MULTIWAY_OR_3BET_NOT_COVERED'))
+                # P0.3 (05/12, desastre do TT): DEEP sem nó NÃO pode mais abster. O abstain caía
+                # no _never_abstain_fallback, que RECOMENDA flat p/ premium (tier), e o carve-out
+                # `_is_premium_cards` do commit_authority (suprema_state:802) EXECUTA esse flat ->
+                # TT/JJ/AQ commitavam o cold-3bet OOP sem nó (os ~100bb de TT em PKO). Regra tight
+                # HAND-AWARE (distingue AA de TT, o que o fallback por tier NÃO faz): só o NÚCLEO
+                # premium {AA,KK,QQ,AKs,AKo} continua (call-off vs shove; senão flat do 3bet);
+                # TODO o resto -- INCLUSIVE TT/JJ/AQ -- FOLDA (piso seguro, não inventa size).
+                # 4bet-por-valor do núcleo deep = lacuna a validar no pack (Fase 5, exige size).
+                # Mode-aware (apertar o núcleo em ICM/PKO) = Fase 4. NUNCA abstém (LEI cobertura).
+                try:
+                    hand = hand_key(hero_cards)
+                except Blocked as exc:
+                    return self._abstain(str(exc))
+                if hand in {'AA', 'KK', 'QQ', 'AKs', 'AKo'}:
+                    rec, flags = 'call', dict(safety_premium=True)
+                    tag = ('COLD_3BET_DEEP_CALLOFF_PREMIUM' if spot.get('allin')
+                           else 'COLD_3BET_DEEP_FLAT_NUCLEO_PREMIUM')
+                else:
+                    rec, flags = 'fold', {}
+                    tag = 'COLD_3BET_DEEP_FOLD_NAO_NUT'
+                result = dict(status='ADVICE', recommended=rec, validated=False,
+                              spot='threebet_cold', hero_position=base['hero_position'],
+                              hand=hand, hero_cards=list(hero_cards), stack_bb=base.get('stack_bb'),
+                              caveats=['COLD_3BET_DEEP_TIGHT_HAND_AWARE', 'GAP_COBERTURA_APROX',
+                                       'APONTAR_PARA_SOLVER', tag], **flags)
         else:
             return self._abstain(spot.get('reason', 'SPOT_NOT_COVERED'))
         # ÚLTIMO RECURSO — CAMADA NASH SOMBRA: o fluxo normal ABSTEVE num spot de ZONA
