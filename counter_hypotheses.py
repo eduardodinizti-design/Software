@@ -189,6 +189,16 @@ class CounterHypotheses:
                              "reason": "contexto incompatível (não misturar)"})
                 continue
             applicable += 1
+            # F-7 (BLOQUEADOR SINALIZADO — NÃO corrigido aqui): `base != cand` compara dois
+            # RÓTULOS-TEXTO fixos do _VULN_SPEC, SEMPRE distintos por construção -> `differ` só
+            # conta cenários compatíveis e a "confirmação" (measure) vira gate-IC + >=1 cenário.
+            # Um critério comportamental REAL exigiria um SINAL de fato por cenário (a linha
+            # observada do vilão e a resposta de cada estratégia), que NÃO existe: nenhum chamador
+            # popula sc["observed"] e não há schema de cenário no código; além disso o módulo é
+            # sombra (não executa estratégias — proibido tocar o caminho de decisão). Implementá-lo
+            # exige DECISÃO DE DESIGN (schema de cenário + gatilho por vulnerabilidade, ou novo
+            # estado de ciclo) — sinalizado p/ Camille/Eduardo, não inventado. Comportamento
+            # inalterado nesta entrega.
             base, cand = hyp["baseline"], hyp["counter_strategy"]
             d = base != cand
             differ += 1 if d else 0
