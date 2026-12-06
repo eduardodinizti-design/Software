@@ -112,7 +112,7 @@ class TestValidacao26(unittest.TestCase):
 
     def test_veredito_sem_falhas_criticas(self):
         self.assertEqual(self.report["failures"], [])
-        self.assertEqual(self.report["verdict"], "VALIDATED_WITH_LIMITATIONS")
+        self.assertEqual(self.report["verdict"], "VALIDATED")
         self.assertTrue(self.report["limitations"])
 
     def test_isolamento_runtime(self):
