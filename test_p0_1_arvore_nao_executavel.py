@@ -89,6 +89,15 @@ class ArvoreNaoExecutavel(unittest.TestCase):
     def test_T5_SB_vs_CO_4bet_25bb(self):
         self._assert_nao_executavel('SB_vs_CO_4bet_25bb')
 
+    # §4.4 TOP-UP (teste novo T12 -> cenários T1–T5 da spec): os 5 nós EXECUTÁVEIS,
+    # incluindo 80bb/200bb (ausentes antes). Mesma invariante forte, mão NÃO-premium (55) +
+    # to_call_bb=10 (>=2bb, isola o carve-out de small-commit). CO_vs_SB_3bet (50/80) e
+    # SB_vs_CO_4bet (50/80/200) NÃO viram REFERENCE e NÃO autorizam commit via REFERENCE.
+    def test_T12_spec_T1_a_T5_cinco_nos_incl_80_200(self):
+        for node_id in ('CO_vs_SB_3bet_50bb', 'CO_vs_SB_3bet_80bb',
+                        'SB_vs_CO_4bet_50bb', 'SB_vs_CO_4bet_80bb', 'SB_vs_CO_4bet_200bb'):
+            self._assert_nao_executavel(node_id)
+
 
 class VsQuatroBetPremiumEInvarianteForte(unittest.TestCase):
     """T6: vs_4bet_or_more. A árvore JAMAIS vira REFERENCE, nem para JJ/TT; o commit de
@@ -167,6 +176,78 @@ class PremiumPreservado(unittest.TestCase):
                             'premium %s deve commitar' % cards)
             self.assertEqual(CA.commit_authority_label(adv, to_call_bb=20.0, hero_cards=cards),
                              'SAFETY_PREMIUM', 'premium %s' % cards)
+
+
+# --- §4.4 TOP-UP (teste novo T13 -> cenários T7+T8 da spec): TETO enumerado -----------------
+def _syn_node_scn(node_id, scenario, hero, aggr, eff, to_beat, research_only=False, hand='AA'):
+    """Nó sintético por CENÁRIO (vs_3bet/vs_4bet), opcionalmente research_only."""
+    return dict(
+        id=node_id, research_only=research_only,
+        context=dict(scenario=scenario, hero_position=hero, aggressor=aggr,
+                     limpers=[], callers=[], effective_stack_bb=float(eff),
+                     to_beat=float(to_beat)),
+        hands={hand: [dict(label='call', frequency=1.0)]},
+        source=dict(model='test-model'),
+    )
+
+
+def _ctx_scn(scenario, hero, aggr, eff, to_beat, **extra):
+    return dict(scenario=scenario, hero_position=hero, aggressor=aggr,
+                limpers=[], callers=[], effective_stack_bb=float(eff),
+                to_beat=float(to_beat), **extra)
+
+
+class TetoDistanciaEnumerado(unittest.TestCase):
+    """T13 = T7 (fora do teto -> None) + T8 (dentro -> casa), casos ENUMERADOS do §4.4.
+    Book: vs_3bet 50/80 (ao vivo) + vs_3bet 200 (estudo/research_only) + vs_4bet 200 (ao vivo)."""
+
+    def _book(self):
+        return TreeBook(records=[
+            _syn_node_scn('N3b50', 'vs_3bet', 'CO', 'SB', 50, 9.0),
+            _syn_node_scn('N3b80', 'vs_3bet', 'CO', 'SB', 80, 9.0),
+            _syn_node_scn('N3b200study', 'vs_3bet', 'CO', 'SB', 200, 9.0, research_only=True),
+            _syn_node_scn('N4b200', 'vs_4bet', 'SB', 'CO', 200, 9.0),
+        ])
+
+    def test_T13_spec_T7_fora_do_teto_None(self):
+        book = self._book()
+        AA = ['As', 'Ad']
+        # 15bb ao vivo vs_3bet -> casa 50 (score 1,2040 < 1,674 do 80) -> None
+        self.assertAlmostEqual(abs(math.log(15 / 50.0)), 1.2040, places=4)
+        self.assertIsNone(book.lookup(AA, _ctx_scn('vs_3bet', 'CO', 'SB', 15, 9.0)))
+        # 500bb ao vivo vs_3bet -> casa 80 (1,8326 < 2,3026 do 50) -> None
+        self.assertAlmostEqual(abs(math.log(500 / 80.0)), 1.8326, places=4)
+        self.assertIsNone(book.lookup(AA, _ctx_scn('vs_3bet', 'CO', 'SB', 500, 9.0)))
+        # 1000bb ao vivo vs_3bet -> casa 80 (2,5257) -> None
+        self.assertAlmostEqual(abs(math.log(1000 / 80.0)), 2.5257, places=4)
+        self.assertIsNone(book.lookup(AA, _ctx_scn('vs_3bet', 'CO', 'SB', 1000, 9.0)))
+        # >600bb vs_4bet -> None (700 vs 200: ln3.5=1,2528 > ln3)
+        self.assertGreater(abs(math.log(700 / 200.0)), MAX_CONTEXT_DISTANCE)
+        self.assertIsNone(book.lookup(AA, _ctx_scn('vs_4bet', 'SB', 'CO', 700, 9.0)))
+
+    def test_T13_spec_T8_dentro_do_teto_casa(self):
+        book = self._book()
+        AA = ['As', 'Ad']
+        # 500->200 casa (ln2.5 = 0,9163 <= ln3) SÓ onde o nó 200 é alcançável:
+        self.assertAlmostEqual(abs(math.log(500 / 200.0)), 0.9163, places=4)
+        # (a) ao vivo em vs_4bet (nó 200 não é research) -> casa N4b200
+        r4 = book.lookup(AA, _ctx_scn('vs_4bet', 'SB', 'CO', 500, 9.0))
+        self.assertIsNotNone(r4)
+        self.assertEqual(r4['id'], 'N4b200')
+        # (b) NÃO ao vivo em vs_3bet: o 200 é research_only -> sobra o 80 (1,8326) -> None
+        self.assertIsNone(book.lookup(AA, _ctx_scn('vs_3bet', 'CO', 'SB', 500, 9.0)))
+        # (c) SÓ em estudo (reference_tree_study=True) o 200 de vs_3bet entra -> casa N3b200study
+        r3 = book.lookup(AA, _ctx_scn('vs_3bet', 'CO', 'SB', 500, 9.0, reference_tree_study=True))
+        self.assertIsNotNone(r3)
+        self.assertEqual(r3['id'], 'N3b200study')
+        # (d) contraprova: razão to_beat 1,5 (13,5 vs 9,0) -> 0,9163 + ln1.5 = 1,3218 > ln3 -> None
+        self.assertAlmostEqual(0.9163 + abs(math.log(1.5)), 1.3218, places=4)
+        self.assertIsNone(book.lookup(AA, _ctx_scn('vs_4bet', 'SB', 'CO', 500, 13.5)))
+        # (e) fronteira INCLUSIVA: 600 vs 200 = ln3 exato -> casa (best>MAX é ESTRITO)
+        self.assertEqual(abs(math.log(600 / 200.0)), MAX_CONTEXT_DISTANCE)
+        rb = book.lookup(AA, _ctx_scn('vs_4bet', 'SB', 'CO', 600, 9.0))
+        self.assertIsNotNone(rb)
+        self.assertEqual(rb['id'], 'N4b200')
 
 
 if __name__ == '__main__':
