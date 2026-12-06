@@ -12,3 +12,7 @@ tesserocr==2.12.0; platform_system == "Windows"
 # Injeção read-only no PPPoker (il2cpp): emissor de assentos (seat->uid+nick) e
 # captura de mãos. Obrigatório p/ o exploit do field e o salvamento de mãos.
 frida==17.26.2; platform_system == "Windows"
+# Teste: embaralha a ordem de arquivos/testes a cada corrida e registra a seed
+# (--randomly-seed=NNN). Prova determinismo de isolamento independente de ordem (ver
+# conftest.py R2 + SPEC_ISOLAMENTO_TESTES_PREFLOP_2026-12-06.md).
+pytest-randomly==5.1.0
