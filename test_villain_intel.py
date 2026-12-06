@@ -139,5 +139,115 @@ class TestPureza(unittest.TestCase):
             self.assertNotIn(m, sys.modules, f"villain_intel puxou {m} (viola a sombra)")
 
 
+# --------- modelos sintéticos p/ F-6 (gate player_type) e F-5 (limiar c-bet) ---------
+def _st_ev(shrunk, den=120, conf=0.8):
+    """Estatística ENCOLHIDA com nível EVIDENCIA (classify só ASSIGNED com EVIDENCIA)."""
+    return {"evidence": "EVIDENCIA", "shrunk": shrunk, "freq": shrunk, "den": den,
+            "confidence": conf, "ci95": [max(0.0, shrunk - 0.05), min(1.0, shrunk + 0.05)]}
+
+
+def _af(value, post_actions):
+    # o gate incide sobre a SOMA post_call + post_aggr
+    return {"value": value, "post_call": 0, "post_aggr": post_actions}
+
+
+def _model(vpip_shrunk, afv, post_actions, extra=None):
+    obs = {"vpip": _st_ev(vpip_shrunk), "af": _af(afv, post_actions)}
+    if extra:
+        obs.update(extra)
+    return {"identity": {"player": "T", "platform": "PPPoker"}, "observed_stats": obs,
+            "tags": [], "last_update": FRESH, "validity": "FRESH", "sample_size": {}}
+
+
+class TestF6PlayerTypeGate(unittest.TestCase):
+    """F-6: player_type reusa o piso _MIN_POSTFLOP_ACTIONS da dimensão aggression.
+    Abaixo do piso o AF não é evidência -> player_type vira HIPOTESE (sem EVIDENCIA);
+    acima do piso, comportamento idêntico ao atual. SOMBRA."""
+    GATE = INT._MIN_POSTFLOP_ACTIONS
+
+    @staticmethod
+    def _cls(afv, post, vpip_shrunk=0.35):
+        return INT.VillainIntel(None).classify(_model(vpip_shrunk, afv, post))
+
+    @staticmethod
+    def _pt(cls, bucket):
+        return [t for t in cls[bucket] if t.get("dimension") == "player_type"]
+
+    def test_piso_e_20_numero_existente(self):
+        # número EXISTENTE (dá nome ao 20 já usado por aggression); não é limiar novo
+        self.assertEqual(INT._MIN_POSTFLOP_ACTIONS, 20)
+
+    def test_abaixo_do_gate_vira_hipotese_sem_evidencia(self):
+        cls = self._cls(afv=0.8, post=self.GATE - 1)      # loose+passivo, mas poucas ações
+        self.assertEqual(self._pt(cls, "assigned"), [])    # nenhuma tag player_type ASSIGNED
+        hyp = self._pt(cls, "hypotheses")
+        self.assertEqual(len(hyp), 1)
+        self.assertEqual(hyp[0]["status"], "HIPOTESE")
+        self.assertEqual(hyp[0]["reason"], "poucas acoes pos-flop p/ AF")
+        # garantia dura: _mk_tag NÃO carimbou EVIDENCIA em player_type abaixo do piso
+        self.assertFalse(any(t.get("evidence") == "EVIDENCIA"
+                             for t in cls["assigned"] if t.get("dimension") == "player_type"))
+
+    def test_acima_do_gate_recreational_identico(self):
+        cls = self._cls(afv=0.8, post=self.GATE, vpip_shrunk=0.35)  # loose (>=0.30) + passivo (<1.0)
+        pt = self._pt(cls, "assigned")
+        self.assertEqual(len(pt), 1)
+        t = pt[0]
+        self.assertEqual(t["tag"], "RECREATIONAL")
+        self.assertEqual(t["status"], "ASSIGNED")
+        self.assertEqual(t["evidence"], "EVIDENCIA")
+        self.assertEqual(t["stats_used"], ["vpip", "af"])
+        self.assertEqual(self._pt(cls, "hypotheses"), [])
+
+    def test_acima_do_gate_regular(self):
+        cls = self._cls(afv=3.0, post=self.GATE, vpip_shrunk=0.20)  # não loose_passive -> REGULAR
+        pt = self._pt(cls, "assigned")
+        self.assertEqual(len(pt), 1)
+        self.assertEqual(pt[0]["tag"], "REGULAR")
+        self.assertEqual(pt[0]["evidence"], "EVIDENCIA")
+
+    def test_fronteira_do_piso(self):
+        below = self._cls(afv=0.8, post=self.GATE - 1)
+        exact = self._cls(afv=0.8, post=self.GATE)
+        self.assertEqual(self._pt(below, "assigned"), [])           # 19 -> HIPOTESE
+        self.assertTrue(self._pt(below, "hypotheses"))
+        self.assertTrue(self._pt(exact, "assigned"))                # 20 -> EVIDENCIA (piso é >=)
+        self.assertEqual(self._pt(exact, "hypotheses"), [])
+
+    def test_paridade_com_aggression(self):
+        # o MESMO _post_actions governa aggression e player_type
+        for post, assigned_expected in ((self.GATE - 1, False), (self.GATE, True)):
+            cls = self._cls(afv=0.8, post=post)
+            dims_assigned = {t["dimension"] for t in cls["assigned"]}
+            dims_hyp = {t["dimension"] for t in cls["hypotheses"]}
+            for dim in ("aggression", "player_type"):
+                if assigned_expected:
+                    self.assertIn(dim, dims_assigned)
+                    self.assertNotIn(dim, dims_hyp)
+                else:
+                    self.assertIn(dim, dims_hyp)
+                    self.assertNotIn(dim, dims_assigned)
+
+
+class TestF5CbetThreshold(unittest.TestCase):
+    """F-5 (lado 2.4): _CBET_EXCESSIVE=0.70 é o limiar de DETECÇÃO (ponto). O comentário
+    é doc; nenhum número muda. Distinto do alvo de robustez 0.65 da 2.5. SOMBRA."""
+
+    def test_cbet_excessive_inalterado(self):
+        self.assertEqual(INT._CBET_EXCESSIVE, 0.70)
+
+    @staticmethod
+    def _vuln_ids(cbet_shrunk):
+        model = {"identity": {"player": "T", "platform": "PPPoker"},
+                 "observed_stats": {"cbet": _st_ev(cbet_shrunk)}, "tags": [],
+                 "last_update": FRESH, "validity": "FRESH", "sample_size": {}}
+        opp = INT.VillainIntel(None).opportunities(model)
+        return {v["id"] for v in opp["candidate_vulnerabilities"]}
+
+    def test_deteccao_dispara_no_ponto(self):
+        self.assertIn("EXCESSIVE_CBET", self._vuln_ids(0.70))       # >= 0.70 LEVANTA a vuln
+        self.assertNotIn("EXCESSIVE_CBET", self._vuln_ids(0.69))    # abaixo, não
+
+
 if __name__ == "__main__":
     unittest.main()
