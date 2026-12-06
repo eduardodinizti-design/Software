@@ -6,6 +6,7 @@ import types
 import unittest
 from datetime import datetime, timezone
 
+import _fase2_isolation as ISO          # F-3 (ticket único de isolamento): aferição robusta à ordem
 import observer_showdowns as OBS
 import pipeline_validator as PV
 
@@ -63,9 +64,13 @@ class TestValidacao26(unittest.TestCase):
         cls.store = _store(small=True)
         cls.stale = _store(dt=STALEDT)
         cls.exploit = {"RAISER": {"category": "nit", "tags": ["station"]}}
-        cls.report = PV.PipelineValidator(now=NOW).validate(
-            store=cls.store, field=cls.field, exploit_db=cls.exploit,
-            player="RAISER", platform="PPPoker", small_player="SMALL", stale_store=cls.stale)
+        # F-3: purga a poluição externa de sys.modules SÓ na janela do validate(), p/ a checagem
+        # V7 (runtime) medir o isolamento do PRÓPRIO pipeline e não o que testes-irmãos importaram;
+        # restaura logo após capturar o report (janela mínima, não perturba outros testes).
+        with ISO.purged_decision_path():
+            cls.report = PV.PipelineValidator(now=NOW).validate(
+                store=cls.store, field=cls.field, exploit_db=cls.exploit,
+                player="RAISER", platform="PPPoker", small_player="SMALL", stale_store=cls.stale)
 
     def _check(self, cid):
         return next(c for c in self.report["checks"] if c["id"] == cid)
@@ -119,8 +124,13 @@ class TestValidacao26(unittest.TestCase):
         self.assertTrue(self.report["limitations"])          # caveats honestos seguem reportados
 
     def test_isolamento_runtime(self):
-        for m in ("preflop_advisor", "postflop_advisor", "commit_authority", "decision_contract"):
-            self.assertNotIn(m, sys.modules, f"pipeline puxou {m}")
+        # F-3: robusto à ordem. Re-importa o pipeline 2.x do zero (prova que o grafo de import DELE
+        # não traz o caminho de decisão) com o caminho de decisão purgado; assevera; restaura.
+        with ISO.purged_decision_path("observer_showdowns", "showdown_aggregator",
+                                      "villain_profile", "villain_stats_engine", "villain_intel",
+                                      "counter_hypotheses", "pipeline_validator"):
+            for m in ISO.DECISION_PATH:
+                self.assertNotIn(m, sys.modules, f"pipeline puxou {m}")
 
 
 class TestVeredito(unittest.TestCase):

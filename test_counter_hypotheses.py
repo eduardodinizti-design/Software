@@ -7,6 +7,7 @@ import types
 import unittest
 from datetime import datetime, timezone
 
+import _fase2_isolation as ISO          # F-3 (ticket único de isolamento): aferição robusta à ordem
 import counter_hypotheses as CH
 import villain_intel as INT
 import villain_stats_engine as ENG
@@ -156,8 +157,17 @@ class TestIntegracaoEIsolamento(unittest.TestCase):
         self.assertTrue(all(h["verification_criterion"] and h["gate"] for h in hs))
 
     def test_isolamento_sem_caminho_de_decisao(self):
-        for m in ("preflop_advisor", "postflop_advisor", "commit_authority", "decision_contract"):
-            self.assertNotIn(m, sys.modules, f"2.5 puxou {m} (viola a sombra)")
+        # F-3: robusto à ordem (ver _fase2_isolation). Re-importa a cadeia 2.5 do zero e a EXERCITA
+        # com o caminho de decisão purgado (p/ provocar qualquer import dele, se existisse); só
+        # então assevera. Restaura o ambiente no fim.
+        with ISO.purged_decision_path("counter_hypotheses"):
+            ch = sys.modules["counter_hypotheses"]
+            eng = ch.CounterHypotheses(now=NOW)
+            h = eng.formulate(intel_out(
+                [vuln("EXCESSIVE_CBET", "cbet", 0.80, 180, [0.73, 0.86])]))[0]
+            eng.measure(h, eng.shadow_compare(h, [{"id": "s", "context": "flop_vs_cbet"}]))
+            for m in ISO.DECISION_PATH:
+                self.assertNotIn(m, sys.modules, f"2.5 puxou {m} (viola a sombra)")
 
 
 if __name__ == "__main__":

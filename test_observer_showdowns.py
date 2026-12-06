@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 
+import _fase2_isolation as ISO          # F-3 (ticket único de isolamento): aferição robusta à ordem
 import observer_showdowns as OBS
 
 
@@ -95,9 +96,9 @@ class TestObservaSemHero(unittest.TestCase):
     def test_sombra_pura_sem_caminho_de_decisao(self):
         # o módulo é sombra: não traz o advisor/commit_authority para o processo
         self.assertTrue(self.ob.shadow)
-        for m in ("preflop_advisor", "postflop_advisor", "commit_authority"):
-            self.assertNotIn(m, sys.modules,
-                             f"observer_showdowns puxou {m} (viola a sombra)")
+        # F-3: robusto à ordem (ver _fase2_isolation) — re-importa 2.1 do zero e assevera isolamento.
+        ISO.assert_shadow_isolated(self, "observer_showdowns",
+                                   modules=("preflop_advisor", "postflop_advisor", "commit_authority"))
 
 
 class TestF9LoadRobustez(unittest.TestCase):

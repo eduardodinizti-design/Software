@@ -6,6 +6,7 @@ import types
 import unittest
 from datetime import datetime, timezone
 
+import _fase2_isolation as ISO          # F-3 (ticket único de isolamento): aferição robusta à ordem
 import villain_stats_engine as ENG
 
 NOW = datetime(2026, 12, 5, tzinfo=timezone.utc)
@@ -157,8 +158,8 @@ class TestF9F11(unittest.TestCase):
 
 class TestPureza(unittest.TestCase):
     def test_sem_advisor_commit(self):
-        for m in ("preflop_advisor", "postflop_advisor", "commit_authority", "decision_contract"):
-            self.assertNotIn(m, sys.modules, f"stats_engine puxou {m} (viola a sombra)")
+        # F-3: robusto à ordem (ver _fase2_isolation) — re-importa 2.3 do zero e assevera isolamento.
+        ISO.assert_shadow_isolated(self, "villain_stats_engine")
 
 
 if __name__ == "__main__":
