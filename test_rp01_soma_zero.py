@@ -173,6 +173,72 @@ def test_R2_mao_in_range_segue_advice_sem_conversao():
 
 
 # ===========================================================================
+# R5 — regressão PPPoker (caminho de conselho FORA da Suprema) inalterado pela política.
+# ===========================================================================
+# PADRÃO USADO (declarado): injeção de advisor no estilo dos testes PPPoker existentes
+# (test_pppoker_agente.FakeAdvisor), porém com um ADAPTADOR que delega ao PreflopAdvisor REAL
+# (patchado) — o consumidor de produção `decide_entry` (pppoker_replay -> advise_from_protobuf
+# -> advisor.advise_from_reading) fica 100% no laço, com o conselho vindo do cérebro real e o
+# hero DECODIFICADO pelo próprio consumidor. Verifica (§9.1 R5): (1) um conselho VÁLIDO via o
+# caminho PPPoker permanece o que era; (2) um caso soma-0 FORA da Suprema é roteado pela MESMA
+# política (conversão -> mecanismo preexistente), SEM fold direto produzido pela regra nova.
+class _RealBrainPPP:
+    def __init__(self, adv, table, kw):
+        self._adv, self._table, self._kw = adv, table, kw
+
+    def advise_from_reading(self, state, hero, **kw):
+        # usa o hero DECODIFICADO pelo consumidor PPPoker + a mesa-alvo real
+        return self._adv.advise_from_reading(self._table, hero, **self._kw)
+
+
+def _ppp_card(rank, suit):
+    return suit * 256 + rank
+
+
+def _ppp_entry(hero_cards, tocall=550):
+    """Entry protobuf (3-handed, hero=BTN seat2, vez do hero), no shape da suíte PPPoker."""
+    return {'ts': 0, 'room': 'T',
+            'table': {'dealer': 2, 'sbseat': 0, 'bbseat': 1, 'sb': 50, 'minraise': 100,
+                      'maxraise': 1000000, 'board': [], 'stage': 0, 'tocall': tocall, 'pot': 1050,
+                      'heroseat': 2, 'actseat': 2, 'heroturn': True},
+            'players': [
+                {'seat': 0, 'uid': 1, 'name': 'sb', 'stack': 4000, 'sit': 0, 'bet': 50, 'act': 0, 'hascard': 1, 'cards': []},
+                {'seat': 1, 'uid': 2, 'name': 'bb', 'stack': 4000, 'sit': 0, 'bet': 100, 'act': 0, 'hascard': 1, 'cards': []},
+                {'seat': 2, 'uid': 3, 'name': 'hero', 'stack': 4000, 'sit': 0, 'bet': 0, 'act': 0, 'hascard': 1, 'cards': hero_cards}]}
+
+
+@_need_packs
+def test_R5_pppoker_caminho_fora_suprema_inalterado_e_somazero_roteado():
+    from pppoker_replay import decide_entry       # lazy: só R5 depende das deps da PPPoker
+    adv = _adv_real()
+    table_R1 = _vs3bet_table('UTG', 40, 'UTG+2')
+    brain = _RealBrainPPP(adv, table_R1, dict(mode='pko', stage='mid'))
+
+    # (1) CONSELHO VÁLIDO via PPPoker permanece o que era: AA in-range -> ADVICE/call,
+    # idêntico ao que o cérebro dá direto (patch é no-op p/ não-soma-0).
+    AA_ppp = [_ppp_card(14, 4), _ppp_card(14, 3)]
+    d_ok = decide_entry('m', _ppp_entry(AA_ppp), brain)
+    assert d_ok['status'] == 'ADVICE' and d_ok['recommended'] == 'call'
+    direto = adv.advise_from_reading(table_R1, ['Ah', 'As'], mode='pko', stage='mid')
+    assert d_ok['recommended'] == direto['recommended']      # inalterado
+
+    # (2) CASO SOMA-0 fora da Suprema roteado pela MESMA política: Q7s soma-0 -> o consumidor
+    # PPPoker recebe ADVICE (não-omissão: status != OUT_OF_RANGE -> o agente NÃO cai no "não age").
+    Q7s_ppp = [_ppp_card(12, 4), _ppp_card(7, 4)]
+    d_zs = decide_entry('m', _ppp_entry(Q7s_ppp), brain)
+    assert d_zs['status'] == 'ADVICE'                        # roteado, nunca OUT_OF_RANGE/omissão
+
+    # SEM FOLD DIRETO PRODUZIDO PELA REGRA NOVA (R-A no contexto PPPoker): a conversão só
+    # relabela (ABSTAIN/ZERO_SUM, sem 'recommended'); quem decide é o mecanismo preexistente
+    # (fallback -> caveat GAP_APROX_ZERO_SUM). O fold de Q7s, se houver, vem do fallback.
+    core = adv._advise_from_reading_core(table_R1, ['Qs', '7s'], mode='pko', stage='mid')
+    assert core['status'] == 'ABSTAIN' and core['reason'] == 'ZERO_SUM_IN_EXISTING_NODE'
+    assert 'recommended' not in core                         # a regra nova NÃO folda direto
+    full = adv.advise_from_reading(table_R1, ['Qs', '7s'], mode='pko', stage='mid')
+    assert any('GAP_APROX_ZERO_SUM_IN_EXISTING_NODE' in c for c in (full.get('caveats') or []))
+
+
+# ===========================================================================
 # R3 — outros reasons de ABSTAIN mantêm o tratamento original (NO_VALIDATED inalterado)
 # ===========================================================================
 def test_R3_no_validated_node_tratamento_original_inalterado():
