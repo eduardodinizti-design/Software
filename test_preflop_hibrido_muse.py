@@ -9,7 +9,8 @@ ESTADO:
   * Item 2 (CAVEAT) — APROVADO e implementado. O fold de proteção registra
     FALLBACK_PREMIUM_PROTECT_FOLD + PROTECT_FOLD_SPOT_<spot resolvido em 3 camadas>.
   * Item 3-A (COBERTURA 21-25bb) — APROVADO e implementado. Núcleo mantém flat; resto folda;
-    só 20<stack<=25; validated/execution_allowed=False; sem sizing próprio; 20bb exato intacto.
+    20<=stack<=25 (piso inclusivo pelo 5B, 2026-12-06); validated/execution_allowed=False; sem
+    sizing próprio; 20bb exato AGORA NA banda (superseção 5B — ver test_e2e_fronteira_20bb_exato_na_banda_5b).
   * Item 3-B — NÃO autorizado (núcleo não vira jam em 21-25bb).
 
 Testes: unit PACK-FREE (instância crua) + e2e com advise_from_reading no FORMATO REAL dos
@@ -199,10 +200,17 @@ def test_e2e_vs3bet_deep_nucleo_mantem_e_autorizado(hand):
 
 
 @_e2e
-def test_e2e_fronteira_20bb_exato_inalterado():
-    # 20bb EXATO: 3-A NÃO dispara (só 20<stack<=25). Comportamento preservado.
+def test_e2e_fronteira_20bb_exato_na_banda_5b():
+    # SUPERSEDIDO PELO 5B (candidato A, aprovado pelo Eduardo 2026-12-06): em 20,0bb exato a
+    # commit-band DISPARA quando o call-off abstém (comparador <= inclusivo no piso). ANTES este
+    # teste pinava a fronteira antiga (banda só em 20<stack<=25; 20,0 NÃO disparava). O pin
+    # canônico determinístico do 20,0 passou a ser test_passo5b_20bb.py.
     r = _adv().advise_from_reading(_vs3bet(20.0), CARDS['TT'], mode='pko_icm', stage='bubble')
-    assert 'COLD_3BET_COMMIT_BAND_21_25' not in (r.get('caveats') or [])
+    assert 'COLD_3BET_COMMIT_BAND_21_25' in (r.get('caveats') or [])   # banda dispara em 20,0 (5B)
+    assert r.get('recommended') == 'fold'                              # TT não-núcleo folda pela banda
+    # guarda do OUTRO lado da fronteira: 19,9 (abaixo do piso) NÃO dispara a banda
+    r199 = _adv().advise_from_reading(_vs3bet(19.9), CARDS['TT'], mode='pko_icm', stage='bubble')
+    assert 'COLD_3BET_COMMIT_BAND_21_25' not in (r199.get('caveats') or [])
 
 
 @_e2e
