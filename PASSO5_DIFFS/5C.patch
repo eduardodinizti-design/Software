@@ -1,0 +1,113 @@
+diff --git a/preflop_advisor.py b/preflop_advisor.py
+index 07e245e..67cf19a 100644
+--- a/preflop_advisor.py
++++ b/preflop_advisor.py
+@@ -183,6 +183,29 @@ def _log_gap(flag):
+         pass
+ 
+ 
++_PROV_SEEN = set()
++
++
++def _log_provenance(entry):
++    """R-P0-3/R-P0-5 (proveniência): APPEND em logs/proveniencia_ranges.jsonl de uma
++    lacuna/colisão de proveniência de range. Dedup em memória por (key, reason). Campos:
++    key, sha256_winner, sha256_loser, spot, mode, stack, hero, vs, reason. Passivo; nunca
++    quebra o cérebro (espelha _log_gap). AC3-1: formato final do registro de proveniência."""
++    try:
++        k = (str(entry.get('key')), entry.get('reason'))
++        if k in _PROV_SEEN:
++            return
++        _PROV_SEEN.add(k)
++        import json as _j
++        import os as _os
++        d = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'logs')
++        _os.makedirs(d, exist_ok=True)
++        with open(_os.path.join(d, 'proveniencia_ranges.jsonl'), 'a', encoding='utf-8') as fh:
++            fh.write(_j.dumps(entry, ensure_ascii=False) + '\n')
++    except Exception:                                # noqa: BLE001
++        pass
++
++
+ # Catalog stack-distribution profiles by position (UTG..BB), from the engine's
+ # nearestSpread. "iguais" = even; "curtos_ini"/"curtos_fim" = the short stacks sit
+ # in the early / late positions. A real table is classified to the nearest one.
+@@ -430,11 +453,17 @@ class PreflopAdvisor:
+                               ','.join(sorted(str(n.get('id')) for n in pool)))
+             chosen = pool[0]
+             self._index[key] = chosen
++            _ctx = chosen.get('context') or {}
+             self.collisions.append(dict(
+                 key=key, count=len(group), chosen=chosen.get('id'),
+                 dropped=[n.get('id') for n in group if n is not chosen],
+                 resolved_by=('validated_over_reference'
+-                             if validated and len(validated) < len(group) else 'first_kept')))
++                             if validated and len(validated) < len(group) else 'first_kept'),
++                # R-P0-3: proveniência da colisão (sha256 vencedora/perdedora + contexto).
++                sha256_winner=chosen.get('source_sha256'),
++                sha256_loser=[n.get('source_sha256') for n in group if n is not chosen],
++                spot=chosen.get('spot'), mode=_ctx.get('mode'), stack=_ctx.get('stack'),
++                hero=chosen.get('hero'), vs=chosen.get('vs')))
+         self._shove_cache = {}
+         self._equity_cache = {}          # (node_id, cartas, iters, seed) -> equity bruta
+ 
+@@ -460,6 +489,32 @@ class PreflopAdvisor:
+                     index_keys=len(self._index), collisions=list(self.collisions),
+                     strict=self.strict)
+ 
++    def log_provenance(self, *, known_gaps=()):
++        """R-P0-3/R-P0-5: despeja no log de proveniência (a) cada colisão de merge já
++        resolvida (sha256 vencedora/perdedora + contexto), e (b) as lacunas CONHECIDAS da
++        matriz passadas em `known_gaps` (ex.: vs_3bet@20bb nos modos pko/pko_icm, que não
++        têm nó). Só REGISTRA (passivo); não muda índice nem decisão. `known_gaps` = iterável
++        de dicts {mode, stack, spot, hero?, vs?, reason?}. Devolve o nº de entradas logadas."""
++        n = 0
++        for c in self.collisions:
++            _log_provenance(dict(
++                key=c.get('key'), reason='MERGE_COLLISION_SHADOWED',
++                sha256_winner=c.get('sha256_winner'), sha256_loser=c.get('sha256_loser'),
++                spot=c.get('spot'), mode=c.get('mode'), stack=c.get('stack'),
++                hero=c.get('hero'), vs=c.get('vs'),
++                chosen=c.get('chosen'), dropped=c.get('dropped')))
++            n += 1
++        for g in (known_gaps or ()):
++            _log_provenance(dict(
++                key=(g.get('mode'), g.get('spot'), g.get('stack'),
++                     g.get('hero'), tuple(g.get('vs') or ())),
++                reason=g.get('reason', 'KNOWN_MATRIX_GAP_NO_NODE'),
++                sha256_winner=None, sha256_loser=None,
++                spot=g.get('spot'), mode=g.get('mode'), stack=g.get('stack'),
++                hero=g.get('hero'), vs=g.get('vs'), source='known_matrix_gap'))
++            n += 1
++        return n
++
+     @classmethod
+     def from_file(cls, path, *, strict=True):
+         raw = Path(path).read_bytes()
+@@ -486,6 +541,12 @@ class PreflopAdvisor:
+             raw = Path(path).read_bytes()
+             pack = json.loads(raw.decode('utf-8'))
+             sources.append(cls._source_entry(path, raw, pack))
++            # R-P0-3 (proveniência): marca cada nó com o sha256 da sua fonte, p/ que uma
++            # colisão de merge (B02) registre sha256 vencedora/perdedora. Campo inerte ao
++            # lookup (_key_of/range_from_node leem campos específicos), não muda estratégia.
++            _sha = hashlib.sha256(raw).hexdigest()
++            for _n in (pack.get('nodes') or []):
++                _n.setdefault('source_sha256', _sha)
+             if merged is None:
+                 merged = dict(pack)
+             elif pack.get('hands') != merged['hands']:
+@@ -750,6 +811,13 @@ class PreflopAdvisor:
+         if node is None:
+             reason = 'SHOVE_ZONE_PUSHFOLD_ONLY_NO_BORROW' if blocked_borrow \
+                 else 'NO_VALIDATED_NODE_FOR_CONTEXT'
++            # R-P0-5 (proveniência SOB DEMANDA): lookup vivo sem nó autoritário -> registra a
++            # lacuna (sha256 nula: não há fonte). Passivo, dedup; NÃO altera o retorno/ação.
++            _log_provenance(dict(
++                key=(mode, table_format, stage, players, bucket, spot, hero_position,
++                     tuple(vs), spread),
++                reason=reason, spot=spot, mode=mode, stack=bucket, hero=hero_position,
++                vs=list(vs), sha256_winner=None, sha256_loser=None, source='live_lookup'))
+             return self._abstain(reason,
+                                  context=dict(mode=mode, stage=stage, stack=bucket, spot=spot,
+                                               hero=hero_position, players=players))

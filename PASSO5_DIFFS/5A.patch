@@ -1,0 +1,67 @@
+diff --git a/preflop_advisor.py b/preflop_advisor.py
+index 07e245e..1896339 100644
+--- a/preflop_advisor.py
++++ b/preflop_advisor.py
+@@ -310,7 +310,13 @@ def infer_live_spot(table_state):
+                     allin=_opener_is_shove(table_state, opener, top),
+                     reason='MULTIWAY_OR_3BET_NOT_COVERED')
+     if scen == 'vs_4bet_or_more':
+-        return dict(spot='abstain', opener=None, reason='MULTIWAY_OR_4BET_NOT_COVERED')
++        # S-P1-3 (D-C12): hero abriu e levou 4bet+ (cold 4bet ou multi-reraise). Sem nó -> o
++        # advise_from_reading decide pelo ESPELHO tight-safe do threebet_cold (núcleo jam/call,
++        # resto fold), em vez de abster. opener = agressor do TOPO (o 4bettor, via
++        # classify_scenario.aggressor); allin = o 4bettor shovou (call-off do núcleo).
++        return dict(spot='vs_4bet_or_more', opener=opener,
++                    allin=_opener_is_shove(table_state, opener, top),
++                    reason='MULTIWAY_OR_4BET_NOT_COVERED')
+     # pending: hero abriu sem reraise, ou sequência ambígua -> abstém (motivo legado).
+     reason = 'HERO_OPENED_NO_RERAISE' if c.get('reason') == 'HERO_RAISED_NO_RERAISE' \
+         else (c.get('reason') or 'NOT_COVERED')
+@@ -1685,6 +1691,47 @@ class PreflopAdvisor:
+                               hand=hand, hero_cards=list(hero_cards), stack_bb=base.get('stack_bb'),
+                               caveats=['COLD_3BET_DEEP_TIGHT_HAND_AWARE', 'GAP_COBERTURA_APROX',
+                                        'APONTAR_PARA_SOLVER', tag], **flags)
++        elif spot['spot'] == 'vs_4bet_or_more':
++            # S-P1-3 (D-C12): ESPELHO do threebet_cold para o pote 4bet+ (cold 4bet ou
++            # multi-reraise), que antes só tinha o fallback genérico. MESMA lógica tight-safe
++            # hand-aware (só os RÓTULOS mudam): curto = jam/fold do núcleo {AA,KK,QQ,AKs,AKo}
++            # (call-off se o 4bet é all-in; senão 5bet-jam); resto FOLD. Deep = só o núcleo
++            # continua (call-off vs shove; senão flat do 4bet); todo o resto -- inclusive
++            # TT/JJ/AQ -- FOLDA. Sem range/size novo (não há nó vs_4bet em nenhum pack; o
++            # threebet_cold também é nodeless). Mode-aware/5bet-por-valor = Fase 4 (AC1-3/AC1-4).
++            if isinstance(_stk, (int, float)) and _stk < SHOVE_ZONE_MAX_BB:
++                try:
++                    hand = hand_key(hero_cards)
++                except Blocked as exc:
++                    return self._abstain(str(exc))
++                _jam = hand in {'AA', 'KK', 'QQ', 'AKs', 'AKo'}
++                if _jam and spot.get('allin'):
++                    rec, flags = 'call', dict(safety_premium=True)      # call-off vs 4bet all-in
++                elif _jam:
++                    rec, flags = 'all_in', dict(safety_premium_shove=True)  # 5bet-jam (espelho AC1-2(i))
++                else:
++                    rec, flags = 'fold', {}
++                result = dict(status='ADVICE', recommended=rec, validated=False,
++                              spot='vs_4bet_or_more', hero_position=base['hero_position'],
++                              hand=hand, hero_cards=list(hero_cards), stack_bb=base.get('stack_bb'),
++                              caveats=['FOURBET_PUSHFOLD_TIGHT_SAFE'], **flags)
++            else:
++                try:
++                    hand = hand_key(hero_cards)
++                except Blocked as exc:
++                    return self._abstain(str(exc))
++                if hand in {'AA', 'KK', 'QQ', 'AKs', 'AKo'}:
++                    rec, flags = 'call', dict(safety_premium=True)
++                    tag = ('FOURBET_DEEP_CALLOFF_PREMIUM' if spot.get('allin')
++                           else 'FOURBET_DEEP_FLAT_NUCLEO_PREMIUM')
++                else:
++                    rec, flags = 'fold', {}
++                    tag = 'FOURBET_DEEP_FOLD_NAO_NUT'
++                result = dict(status='ADVICE', recommended=rec, validated=False,
++                              spot='vs_4bet_or_more', hero_position=base['hero_position'],
++                              hand=hand, hero_cards=list(hero_cards), stack_bb=base.get('stack_bb'),
++                              caveats=['FOURBET_DEEP_TIGHT_HAND_AWARE', 'GAP_COBERTURA_APROX',
++                                       'APONTAR_PARA_SOLVER', tag], **flags)
+         else:
+             return self._abstain(spot.get('reason', 'SPOT_NOT_COVERED'))
+         # ÚLTIMO RECURSO — CAMADA NASH SOMBRA: o fluxo normal ABSTEVE num spot de ZONA
