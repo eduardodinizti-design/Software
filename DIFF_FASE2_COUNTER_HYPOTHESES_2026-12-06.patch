@@ -1,0 +1,35 @@
+diff --git a/counter_hypotheses.py b/counter_hypotheses.py
+index c3e091d..5070eb5 100644
+--- a/counter_hypotheses.py
++++ b/counter_hypotheses.py
+@@ -28,6 +28,11 @@ EXPIRE_DAYS = 90
+ 
+ # Especificação por vulnerabilidade: stat governante, direção do exploit, alvo acionável,
+ # linha-base × candidata (rótulos — NÃO executados), critério objetivo e gate.
++# F-5 (NÃO alterar os números aqui; alinhá-los é F-4/decisão do Eduardo): `target` é o alvo de
++# ROBUSTEZ — o LIMITE PESSIMISTA do IC95 do stat deve cruzá-lo (ver _gate), papel DISTINTO do
++# limiar de DETECÇÃO de villain_intel (_CBET_EXCESSIVE=0.70 p/ EXCESSIVE_CBET, ponto-estimativa
++# que levanta a vuln). Ex.: EXCESSIVE_CBET detecta em 0.70 (ponto) e exige robustez em 0.65 (IC
++# inferior) — dois papéis, não o mesmo número.
+ _VULN_SPEC = {
+     "EXCESSIVE_CBET": dict(stat="cbet", direction="high", target=0.65, context="flop_vs_cbet",
+         baseline="desistir/call passivo vs c-bet", candidate="flutuar/check-raise vs c-bet",
+@@ -184,6 +189,18 @@ class CounterHypotheses:
+                              "reason": "contexto incompatível (não misturar)"})
+                 continue
+             applicable += 1
++            # F-7 (DESENHO DECIDIDO — NÃO implementado aqui; ver SPEC_FASE2_CORRECAO_
++            # COUNTER_HYPOTHESES_2026-12-06.md): `base != cand` compara dois RÓTULOS-TEXTO fixos
++            # do _VULN_SPEC, SEMPRE distintos por construção -> `differ` só conta cenários
++            # compatíveis e a "confirmação" (measure) vira gate-IC + >=1 cenário (critério vazio).
++            # Decidido (Camille): divergência = comparar a AÇÃO RECOMENDADA baseline×candidata nos
++            # MESMOS cenários, cena a cena (+ banda de sizing se houver), agregada em TAXA de
++            # divergência, com as portas estatísticas (IC95 Wilson + gates) como PRÉ-CONDIÇÃO;
++            # confirmar = pré-condição E taxa>0. O rótulo-texto NUNCA é o critério. PARA na
++            # implementação: exige schema de cena com a linha observada do vilão + gatilho por
++            # vulnerabilidade + fonte de dados (sc["observed"] nunca é populado; o módulo é sombra,
++            # não executa estratégias) -> DECISÃO DE DESIGN p/ Camille/Eduardo, não inventada aqui.
++            # Comportamento inalterado nesta entrega.
+             base, cand = hyp["baseline"], hyp["counter_strategy"]
+             d = base != cand
+             differ += 1 if d else 0
