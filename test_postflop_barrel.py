@@ -3,7 +3,8 @@ OVERCARD (muda o board, favorece o agressor), ar/overcards BARRILA como blefe NO
 (FT/ICM, fold equity); no CAMPO MOLE (station) DESISTE (sem spew). Draw forte segue o
 semi-blefe; valor forte já apostou. Não barrila vs vilão passivo."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 from postflop_advisor import advise_postflop
 
 BOARD = ['9h', '6d', '2c', 'Ks']   # turn Ks = overcard ao flop 9-6-2

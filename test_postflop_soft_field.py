@@ -3,7 +3,8 @@ bluff-catch defende mais largo (paga o lixo deles); no FT/bolha (callstation val
 fica conservador. Gated por `soft_field` (default False = conservador -> testes antigos intactos).
 GUARDA anti-spew: MULTIWAY, OVERBET e RIVER-aposta-grande FOLDAM mesmo no campo mole (leak de 50k)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 from postflop_advisor import advise_postflop
 
 

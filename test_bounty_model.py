@@ -2,7 +2,8 @@
 Bounty = moeda-prêmio; base_bb (cabeça fresca) = stack_inicial·hf/(1-hf)/bb (correto p/ PKO)."""
 import json
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 import bounty_model as BM
 import bounty_reader as BR
 

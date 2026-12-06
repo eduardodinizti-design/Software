@@ -3,7 +3,8 @@ a lógica PRÉ-FLOP. Regressão da mão real de QQ (H2N #61) que supervalorizava
 (a) QQ em K-alto vs all-in -> FOLD (não call-off); (b) QQ no flop pode apostar -> CHECK (não c-beta);
 (c) pré-flop (board vazio) segue no advise_from_reading; (d) pós-flop vem SHADOW (validated=False)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 from suprema_state import advise_from_suprema
 
 

@@ -1,5 +1,5 @@
 import os, sys, json
-BOT = r"C:\Meus Projetos\Aplicativos\_repo_software"
+BOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")  # raiz Next (isolamento)
 TRK = r"C:\Users\tacao\NvtVoz\nvttracker"
 sys.path.insert(0, BOT); sys.path.insert(0, TRK)
 try: sys.stdout.reconfigure(encoding="utf-8", errors="replace")

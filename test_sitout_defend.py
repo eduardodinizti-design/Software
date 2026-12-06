@@ -2,7 +2,8 @@
 opener rouba -> abre mais largo) -> o hero RE-STEALA mais largo (fold->3bet SÓ se o GTO já 3beta a
 mão em freq mista). Bounded: não inventa resteal de lixo; sem blind sit-out ou fora do spot, nada muda."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 import sitout_steal as S
 
 _MIX_3BET = [{'action': 'three_bet', 'frequency': 0.3}, {'action': 'fold', 'frequency': 0.7}]

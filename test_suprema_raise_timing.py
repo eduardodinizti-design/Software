@@ -4,7 +4,8 @@ bet (Aumentar -> tamanho -> Confirmar) tem que ESPERAR o painel de size RENDERIZ
 size errado / all-in acidental. Agora o 1º gap usa panel_delay (>=0.5s); os demais, step_delay.
 Fold/call/check = 1 clique, sem espera nenhuma."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 import suprema_click as C
 import suprema_act as A
 

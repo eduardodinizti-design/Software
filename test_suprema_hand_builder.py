@@ -2,7 +2,8 @@
 potes laterais, gerando chip_imbalance em all-in multiway desigual (bug ao vivo 23/11, mão #111:
 pote principal 249000 + side pot 43000, builder só via 249000 -> saldo -43000). _pot_total soma TODOS."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 from suprema_hand_builder import _pot_total
 
 

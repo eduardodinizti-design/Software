@@ -1,7 +1,8 @@
 """Alargar o OPEN pra caçar bounty (bounty_open): bounded (só promove mão que o GTO abre misto),
 só em spot de open, só com alvo curto bountiado coberto."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 import bounty_open as BO
 
 

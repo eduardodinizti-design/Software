@@ -2,7 +2,8 @@
 Quando não há botão all-in, o jam deve sair pelo TOPO do slider; se o slider não foi lido mas há
 botão de aumentar, jamma pelo STACK do hero; só cai p/ call se não houver como aumentar (jamais folda)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 from suprema_state import SupremaTable
 import suprema_act as A
 

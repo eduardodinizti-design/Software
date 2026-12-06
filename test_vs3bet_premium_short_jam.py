@@ -10,7 +10,7 @@ import os
 import sys
 import pytest
 
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 import auditar_cobertura_preflop as aud
 from preflop_advisor import PreflopAdvisor
 

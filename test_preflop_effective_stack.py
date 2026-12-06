@@ -3,7 +3,8 @@ o efetivo (excedente volta) -> vs um BB de ~6bb a linha é OPEN-SHOVE (range de 
 efetivo), NÃO min-raise. Deep vs deep = raise normal. Hero curto = lógica de shove-zone por stack
 do hero (sem duplicar)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 from assistir_suprema import load_advisor
 
 _ADV = load_advisor()

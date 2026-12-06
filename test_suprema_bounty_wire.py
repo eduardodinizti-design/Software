@@ -1,7 +1,8 @@
 """Fiação do bounty no conselho: advise_from_suprema com hunt_bounty injeta state['bounties']
 (cabeça=base+acumulado por vilão) + bounty_bb no advise_from_reading, só em pko/pko_icm."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 from suprema_state import advise_from_suprema
 
 

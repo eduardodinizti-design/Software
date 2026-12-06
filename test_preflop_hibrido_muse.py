@@ -20,7 +20,7 @@ import sys
 
 import pytest
 
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 from preflop_advisor import PreflopAdvisor
 
 VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'

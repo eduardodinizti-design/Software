@@ -3,7 +3,8 @@ hunt_bounty + modo pko + calibra o scale sozinho (sem flag). Resultado: contra o
 shortie BOUNTIADO que o hero COBRE, o DROP EQUITY do bounty ALARGA o call (caça). Fora de PKO, nada
 muda. Antes a caça ficava PARADA no default (chip_ev, hunt off)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 import suprema_bounty
 from suprema_state import SupremaTable, advise_from_suprema, _table_is_pko
 from assistir_suprema import load_advisor

@@ -6,7 +6,7 @@ import glob
 import os
 import shutil
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 from PIL import Image
 import pytest
 
