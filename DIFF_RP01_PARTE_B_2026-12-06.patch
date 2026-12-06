@@ -13,20 +13,23 @@
          recommended = max(mix, key=lambda m: m['frequency'])['action'] if mix else None
          # ICM push/fold do jam Nash sombra (Eduardo 20/11, opção A): o nó Nash vizinho que a
          # sombra reusa VARIA por fase (ruído do bucket) -> comparar EV do nó daria aperto
-@@ -1084,6 +1090,12 @@
-                 fb = None
-             if isinstance(fb, dict):
-                 return fb
-+        # R-P0-1 — PONTO 2 (§5): OUT_OF_RANGE que CHEGA à saída do wrapper (demais spots, não
-+        # roteados pelo Ponto 1) vira ABSTAIN(ZERO_SUM_IN_EXISTING_NODE) explícito — a omissão
-+        # silenciosa (time-fold) deixa de existir. node_id preservado + origem registrada. NÃO
-+        # aciona o fallback (OUT_OF_RANGE nunca entra no dispatch acima); fallback INALTERADO.
+@@ -1076,6 +1082,15 @@
+         posterior com solver. Só ABSTÉM em falha de PERCEPÇÃO (leitura)."""
+         table_state = self._derive_to_call(table_state)   # deriva to_call dos bets se OCR não leu
+         r = self._advise_from_reading_core(table_state, hero_cards, **kwargs)
++        # R-P0-1 — PONTO 2 (§5, R-D1): OUT_OF_RANGE remanescente (demais spots, não roteados pelo
++        # Ponto 1) vira ABSTAIN(ZERO_SUM_IN_EXISTING_NODE) ANTES do teste do fallback -> atravessa o
++        # dispatch EXISTENTE (ZERO_SUM ∉ _PERCEPTION_ABSTAINS) e o fallback decide pela teoria mais
++        # próxima (R8: AA soma-0 nunca vira time-fold/omissão). node_id preservado + origem registrada.
++        # Resultados do Ponto 1 (já ABSTAIN) não são tocados (chaveia em status=='OUT_OF_RANGE'; sem
++        # dupla conversão). Regra do wrapper e _PERCEPTION_ABSTAINS INALTERADAS; fallback None/falha
++        # devolve o ABSTAIN(ZERO_SUM…) convertido — explícito, nunca o OUT_OF_RANGE silencioso.
 +        if isinstance(r, dict) and r.get('status') == 'OUT_OF_RANGE':
-+            return self._out_of_range_to_abstain(r, r.get('spot'))
-         return r
- 
-     @staticmethod
-@@ -1426,10 +1438,19 @@
++            r = self._out_of_range_to_abstain(r, r.get('spot'))
+         if (isinstance(r, dict) and r.get('status') == 'ABSTAIN'
+                 and r.get('reason') not in self._PERCEPTION_ABSTAINS):
+             try:
+@@ -1426,10 +1441,19 @@
              # continuação é 4bet-JAM/call-off. Inclusivo no limite (20bb EXATO caía na
              # fresta: `< 20` é falso) e cobre 20-25 (o nó validado vs_3bet só existe a
              # 25bb; em pko/icm sem esse nó o Henrique ABSTINHA = morria). Lei de cobertura.
@@ -47,7 +50,7 @@
                      and (spot['spot'] == 'vs_open_shove'
                           or (spot['spot'] == 'vs_3bet' and (spot.get('allin') or _vs3b_short)))):
                  shove_spot, villain_vs = (('3bet_shove', (positions['hero'],))
-@@ -1962,3 +1983,18 @@
+@@ -1962,3 +1986,18 @@
      @staticmethod
      def _abstain(reason, **extra):
          return dict(status='ABSTAIN', reason=reason, exploratory=True, execution_allowed=False, **extra)
