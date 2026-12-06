@@ -168,6 +168,7 @@ class SupremaTable:
         # pós-flop (destrava c-bet-range/barril/ataque-scare, que são gated em aggressor='hero').
         self.preflop_aggressor_seat = None
         self._pf_max_bet = 0.0
+        self._pf_raise_count = 0           # E-P0-2: nº de raises pré-flop OBSERVADOS (deriva 'three_bet')
         self._street_bet = {}             # zera o rastro de ação pós-flop por rua
         # BLINDS REAIS do stream (role 82=SB, 93=BB no gamestart): ancoram o cross-check de posição
         # p/ o assign_positions não deslocar (bug 24/11: assento vazio -> BB mal-rotulado -> o post
@@ -317,6 +318,10 @@ class SupremaTable:
                     if _bbv and _cr > _bbv + 1e-9 and _cr > getattr(self, '_pf_max_bet', 0.0) + 1e-9:
                         self._pf_max_bet = _cr
                         self.preflop_aggressor_seat = seat
+                        # E-P0-2: cada novo TOPO de aposta pré-flop (> BB e > topo anterior) = +1 raise
+                        # OBSERVADO. Blind não conta (exige > BB); re-leitura do mesmo raise não conta
+                        # 2x (exige > topo); all-in curto que não excede o topo não é raise novo (AC-3).
+                        self._pf_raise_count = getattr(self, '_pf_raise_count', 0) + 1
                 else:
                     # PÓS-FLOP (Eduardo 24/11): rastreia a aposta da RUA p/ derivar villain_line
                     # (probe/delayed/bet-check-bet). chips_round reseta por rua, então max==0 no fim
@@ -506,7 +511,15 @@ class SupremaTable:
         # _hia=None -> TODO o motor de c-bet-range/barril/ataque-scare ficava morto -> passivão.
         _pfa = getattr(self, 'preflop_aggressor_seat', None)
         aggressor = ('hero' if _pfa == self.hero_seat else pos_by_seat.get(_pfa)) if _pfa is not None else None
-        pot_type = 'multiway' if len(in_hand) > 2 else None
+        # E-P0-2: pote 3bet ALCANÇÁVEL. Precedência: multiway vence (o ramo 3bet é HU-only);
+        # senão HU com >=2 raises pré-flop OBSERVADOS (cobre 4bet, AC-2) = 'three_bet'; senão None
+        # (single-raised, limpado, E o não-observado: raise_count 0/1 -> None, preserva o atual).
+        if len(in_hand) > 2:
+            pot_type = 'multiway'
+        elif len(in_hand) == 2 and getattr(self, '_pf_raise_count', 0) >= 2:
+            pot_type = 'three_bet'
+        else:
+            pot_type = None
         # VILLAIN_LINE (Eduardo 24/11): deriva a LINHA pós-flop p/ LIGAR probe/delayed/bet-check-bet
         # (antes ficavam MORTAS ao vivo: villain_line=None). Base = CHECK-CHECK por rua (max
         # chips_round==0, confiável pois reseta por rua) + quem foi o PFR. Conservador: só seta no

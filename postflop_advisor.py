@@ -504,6 +504,13 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
         info['scare_card'] = scare['kinds']
         caveats.append('SCARE_CARD_' + '_'.join(scare['kinds']).upper())
 
+    # AC-5 (E-P0-2): o ramo 3bet só roda com SPR LEGÍVEL. Sem spr (hero_stack/pot incompletos) a
+    # leitura não sustenta o commit-por-SPR do ramo (AF-1) -> rebaixa 'three_bet' p/ None AQUI, de
+    # modo que a mão siga o fluxo normal de hoje BYTE-IDÊNTICO (mesmos gates `pot_type in (None,...)`
+    # a jusante). NOTA/DESVIO: um gate `and spr is not None` só no :509 NÃO bastaria — 'three_bet'
+    # vazaria pelos gates `pot_type in (None,'single_raised','unknown')` e NÃO seria byte-idêntico.
+    if pot_type == 'three_bet' and spr is None:
+        pot_type = None
     # Tipos de pote fora da cobertura: ABSTÉM com rótulo ANTES de qualquer Monte
     # Carlo (abstenção conhecida não paga o custo da equity, a cada frame/mesa).
     if pot_type == 'three_bet':      # HU 3bet pot (multiway é pego como 'multiway')

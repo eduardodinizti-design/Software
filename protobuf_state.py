@@ -41,7 +41,7 @@ class _InitiativeTracker:
         self._t = {}          # table_key -> {agg_uid, max_bet_bb, sig, board_len}
 
     def _reset(self, sig, board_len):
-        return {'agg_uid': None, 'max_bet_bb': 0.0, 'sig': sig, 'board_len': board_len}
+        return {'agg_uid': None, 'max_bet_bb': 0.0, 'raise_count': 0, 'sig': sig, 'board_len': board_len}
 
     def observe(self, table_key, *, bb, hero_uid, hero_sig, dealer, board_len, players):
         """Alimenta um frame e devolve o UID do agressor pré-flop conhecido (ou None).
@@ -68,7 +68,14 @@ class _InitiativeTracker:
                 if bet_bb > 1.0 + 1e-9 and bet_bb > st['max_bet_bb'] + 1e-9:
                     st['max_bet_bb'] = bet_bb
                     st['agg_uid'] = p.get('uid')
+                    st['raise_count'] += 1        # E-P0-2: novo topo (act==7, >BB, >topo) = +1 raise (AC-3)
         return st['agg_uid']
+
+    def preflop_raises(self, table_key=None):
+        """E-P0-2: nº de raises pré-flop OBSERVADOS cross-frame nesta mão (0 se mão desconhecida)."""
+        key = table_key if table_key is not None else 'mesa'
+        st = self._t.get(key)
+        return st['raise_count'] if st else 0
 
     def reset(self, table_key=None):
         if table_key is None:
@@ -248,7 +255,15 @@ def build_table_state(entry, table_key=None):
     # HU -> None (single_raised/unknown tratados pelo advisor). villain_line (probe/delayed/bet-check-bet)
     # exige rastreio cross-frame de check-check por rua (o _street_bet stateful da Suprema), que o
     # caminho protobuf STATELESS não tem -> None explícito (lacuna relatada, não chuta).
-    pot_type = 'multiway' if len(players) > 2 else None
+    # E-P0-2: pote 3bet ALCANÇÁVEL no vivo cross-frame. Precedência: multiway vence (ramo HU-only);
+    # senão HU com >=2 raises pré-flop OBSERVADOS (cobre 4bet, AC-2) = 'three_bet'; senão None
+    # (1 snapshot/offline não observa -> raise_count 0/1 -> None, preserva o atual).
+    if len(players) > 2:
+        pot_type = 'multiway'
+    elif len(players) == 2 and _INITIATIVE.preflop_raises(table_key) >= 2:
+        pot_type = 'three_bet'
+    else:
+        pot_type = None
     villain_line = None
     state = dict(positions=positions, seats=seats, bets=bets, phase='mid',
                  source='protobuf', scope=('POSTFLOP_PROTOBUF' if n >= 3 else 'PREFLOP_PROTOBUF'),
