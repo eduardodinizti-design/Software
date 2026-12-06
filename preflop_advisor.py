@@ -1493,7 +1493,7 @@ class PreflopAdvisor:
                 if (isinstance(co, dict) and co.get('status') == 'ABSTAIN'
                         and spot['spot'] == 'vs_3bet'
                         and isinstance(_stk, (int, float))
-                        and SHOVE_ZONE_MAX_BB < _stk <= VS3BET_JAM_MAX_BB):
+                        and SHOVE_ZONE_MAX_BB <= _stk <= VS3BET_JAM_MAX_BB):
                     return self._commit_band_vs3bet_cover(hero_cards, _stk, positions['hero'])
                 if isinstance(co, dict):
                     if bcav:
