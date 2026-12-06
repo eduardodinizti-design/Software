@@ -416,6 +416,14 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
     estimativa, não valor fechado) vs esse range, em vez da regra do 2-e-4
     / tiers. É o range PRÉ-FLOP (não estreitado pós-flop) -> deságio + caveats; aposta
     grande segue abstendo. Sem range, cai no comportamento da Fase 1.
+
+    POLÍTICA SEM RANGE (D-C8, Passo 4 / E-P0-3): os ramos de equidade abaixo são
+    decisórios SOMENTE quando `villain_range` é fornecido (operador OCR, que deriva o
+    range dos packs validados; e laboratório). Sob Suprema e PPPoker/protobuf o range
+    nunca é passado -> `equity` é sempre None e a decisão vem dos DEFAULTS endurecidos
+    (documentados na spec do Passo 4), não da camada quantitativa. A proveniência é
+    marcada no caveat `DECISION_NO_RANGE_DEFAULT_POLICY` (emitido uma vez, abaixo).
+    Nenhum default muda.
     """
     if not board or len(board) < 3:
         return _abstain('NO_BOARD')
@@ -556,6 +564,13 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
             caveats += ['EQUITY_VS_VILLAIN_PREFLOP_RANGE', 'RANGE_NOT_NARROWED_POSTFLOP',
                         'CALL_HAIRCUT_%dPCT' % round(_CALL_HAIRCUT * 100)]
         info['equity'] = round(equity, 4)
+    else:
+        # POLÍTICA SEM RANGE (D-C8, Passo 4): decisão por DEFAULT, não pela camada
+        # quantitativa. Suprema/protobuf sempre chegam aqui (equity=None). Marca a
+        # proveniência UMA vez; propaga via `caveats` a todo return subsequente (todos
+        # fazem `caveats + [...]`), aparecendo exatamente uma vez por decisão e nunca no
+        # caminho COM range (que não entra neste else). Nenhum default muda.
+        caveats.append('DECISION_NO_RANGE_DEFAULT_POLICY')
 
     # ---- Enfrentando uma aposta -------------------------------------------------
     if to_call > 0:
