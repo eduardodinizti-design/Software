@@ -1,0 +1,198 @@
+diff --git a/grade_runner.py b/grade_runner.py
+index 885ed6b..27b1166 100644
+--- a/grade_runner.py
++++ b/grade_runner.py
+@@ -72,7 +72,8 @@ def _target_label(alvo):
+ # --------------------------------------------------------------------------- #
+ # NÚCLEO PURO — decide e (só se ARMADO) delega o registro.                       #
+ # --------------------------------------------------------------------------- #
+-def run_tick(store, date, now, *, armed, registrar=None, log=None, mark=None, save=True):
++def run_tick(store, date, now, *, armed, registrar=None, log=None, mark=None, save=True,
++             grind_stop=None):
+     """Processa UM tick da grade (PURO: `now`/`date`/`registrar` injetados).
+ 
+     Pega o alvo de `store.next_due(date, now)` (active+auto_join e PROXIMO/INICIANDO;
+@@ -84,6 +85,9 @@ def run_tick(store, date, now, *, armed, registrar=None, log=None, mark=None, sa
+                                   grava (`store.save()`) para o cockpit refletir e para a
+                                   DEDUP persistir entre ticks.
+ 
++    `grind_stop` (N4, opt-in): quando truthy (reason de GrindPlanner.should_stop), é o GATE
++    PRÉ-REGISTRO — ARMADO vira DRY e NÃO registra (loga o motivo). None = sem freio (inalterado).
++
+     `mark` (injetável p/ teste) substitui `store.mark`. Devolve um dict de resultado
+     ({'action': 'NONE'|'DRY'|'ARMED', ...}). NUNCA levanta por erro do registrar (um erro
+     vira FALHA, nunca derruba a sessão)."""
+@@ -99,6 +103,12 @@ def run_tick(store, date, now, *, armed, registrar=None, log=None, mark=None, sa
+         log('[GRADE][DRY] faria REGISTRO: %s' % label)
+         return {'action': 'DRY', 'target': alvo}
+ 
++    if grind_stop:
++        # GATE PRÉ-REGISTRO (N4): orçamento/stop-loss atingido -> NÃO registra (vira DRY).
++        log('[GRADE][GRIND-STOP] registro suprimido (%s): %s' % (grind_stop, label))
++        return {'action': 'DRY', 'target': alvo, 'grind_stop': grind_stop,
++                'reason': 'grind-stop: %s' % grind_stop}
++
+     # ---- ARMADO: dispara o registro real (gated pelo registrar) --------------
+     if registrar is None:
+         # Armado mas sem executor ligado: NÃO clica, NÃO queima o torneio. Loga como DRY
+@@ -143,7 +153,7 @@ def _default_count_tables():
+ 
+ 
+ def run_timechip_tick(store, date, now, *, armed, registrar=None, tables_active=0,
+-                      max_tables=MAX_TABLES, log=None, save=True):
++                      max_tables=MAX_TABLES, log=None, save=True, grind_stop=None):
+     """UM tick da via TIME CHIP (PURO; `now`/`tables_active`/`registrar` injetados). Uma ação ARMADA
+     por tick, com PRIORIDADE a ENTRAR (torneio já inscrito cuja hora chegou e há VAGA de tela) antes
+     de REGISTRAR (antecipado). DRY = só loga. Mesmo contrato defensivo do run_tick (nunca levanta).
+@@ -182,9 +192,16 @@ def run_timechip_tick(store, date, now, *, armed, registrar=None, tables_active=
+     if alvo is not None:
+         return _dispatch(alvo, 'enter', 'ENTRAR', ('ENTERED', 'EM_EXECUCAO', EM_EXECUCAO),
+                          store.mark_entered, EM_EXECUCAO)
+-    # 2) REGISTRAR antecipado (janela [início-lead .. início)).
++    # 2) REGISTRAR antecipado (janela [início-lead .. início)). GATE PRÉ-REGISTRO (N4): se o
++    # grind mandou PARAR, NÃO registra NOVO (vira DRY). O ENTRAR acima NÃO é afetado — é a
++    # execução de um torneio JÁ inscrito (não compromete dinheiro novo).
+     alvo = store.next_register_due(date, now)
+     if alvo is not None:
++        if grind_stop:
++            label = _target_label(alvo)
++            log('[GRADE][GRIND-STOP] registro antecipado suprimido (%s): %s' % (grind_stop, label))
++            return {'action': 'DRY', 'phase': 'register', 'target': alvo,
++                    'grind_stop': grind_stop, 'reason': 'grind-stop: %s' % grind_stop}
+         return _dispatch(alvo, 'register', 'REGISTRO ANTECIPADO', ('REGISTERED', 'REGISTRADO', REGISTRADO),
+                          store.mark_registered, REGISTRADO)
+     return {'action': 'NONE', 'target': None}
+@@ -218,8 +235,37 @@ def _gate_open(bot_control):
+         return False
+ 
+ 
++def _grind_should_stop(planner, ledger, log):
++    """FREIO EXTRA pré-registro (N4): devolve a `reason` de GrindPlanner.should_stop (ou None).
++
++    OPT-IN: sem `planner` injetado -> None (DORMANT; nada muda). `spent_bb` vem de
++    RegistrationLedger.committed() (confirmado+pendente) — na MESMA unidade que o
++    `daily_budget_bb` do planner (responsabilidade do chamador; NÃO convertemos moeda aqui,
++    nada é inventado). `pnl_bb` fica 0.0: o feed de PnL do dia AINDA NÃO existe cabeado, então
++    o STOP-LOSS é PENDÊNCIA EXPLÍCITA e nunca dispara por este caminho (honesto: não finge um
++    freio armado). Em ERRO (committed()/should_stop) FALHA FECHADO -> PARA por precaução,
++    mesma filosofia do _gate_open (na dúvida, NÃO registra)."""
++    if planner is None:
++        return None
++    try:
++        spent_bb = 0.0
++        if ledger is not None:
++            confirmed, pending, _ = ledger.committed()
++            spent_bb = float(confirmed) + float(pending)
++        stop, reason = planner.should_stop(spent_bb=spent_bb, pnl_bb=0.0)
++    except Exception as e:
++        log('[GRADE][GRIND-GATE] erro ao avaliar (%s) -> PARAR por precaução (DRY).' % e)
++        return 'GRIND_GATE_ERRO'
++    if stop:
++        log('[GRADE][GRIND-GATE] PARAR registro: %s (spent_bb=%s; pnl_bb pendente).'
++            % (reason, spent_bb))
++        return reason
++    return None
++
++
+ def tick_from_path(store_path, date, now, *, armed, registrar=None, bot_control=None,
+-                   count_tables=None, max_tables=MAX_TABLES, log=None):
++                   count_tables=None, max_tables=MAX_TABLES, log=None,
++                   planner=None, ledger=None):
+     """Carrega a grade do disco, respeita a JANELA e o GATE (pausa/RUNNING) e roda UM tick.
+     Recarregar do disco a cada tick faz a DEDUP persistir (o mark gravado no tick anterior já
+     exclui o torneio). Fora da janela -> nada. PURO quanto a relógio (recebe `date`/`now`); o I/O
+@@ -227,7 +273,12 @@ def tick_from_path(store_path, date, now, *, armed, registrar=None, bot_control=
+ 
+     Ordem: a via TIME CHIP (ENTRAR o já inscrito cuja hora chegou / REGISTRAR antecipado) corre
+     PRIMEIRO; se ela tratou algo, é a ação do tick. Senão, a via NORMAL (run_tick: registrar+entrar
+-    no início de torneios NÃO time-chip). Gate EXTRA: mesmo ARMADO, pausa/não-RUNNING -> DRY."""
++    no início de torneios NÃO time-chip). Gate EXTRA: mesmo ARMADO, pausa/não-RUNNING -> DRY.
++
++    GATE PRÉ-REGISTRO (N4, opt-in): com `planner` (GrindPlanner) + `ledger` (RegistrationLedger)
++    injetados, consulta should_stop como FREIO EXTRA — orçamento/stop-loss -> o registro das DUAS
++    vias vira DRY (não registra). Só é avaliado quando eff_armed (execution_allowed já venceu; se
++    barrou, NEM chega aqui). Sem `planner` -> DORMANT (comportamento inalterado)."""
+     log = log or (lambda *a, **k: None)
+     store = GradeStore.load(store_path)
+     if not _within_window(store, date, now):
+@@ -235,17 +286,20 @@ def tick_from_path(store_path, date, now, *, armed, registrar=None, bot_control=
+     eff_armed = bool(armed) and _gate_open(bot_control)
+     if armed and not eff_armed:
+         log('[GRADE] ARMADO porém gate FECHADO (pausa/não-RUNNING) -> tick em DRY.')
++    grind_stop = _grind_should_stop(planner, ledger, log) if eff_armed else None
+     counter = count_tables if count_tables is not None else _default_count_tables
+     try:
+         tables = int(counter())
+     except Exception:
+         tables = 0
+     tc = run_timechip_tick(store, date, now, armed=eff_armed, registrar=registrar,
+-                           tables_active=tables, max_tables=max_tables, log=log)
++                           tables_active=tables, max_tables=max_tables, log=log,
++                           grind_stop=grind_stop)
+     if tc.get('action') != 'NONE':
+         tc['via'] = 'time_chip'
+         return tc
+-    res = run_tick(store, date, now, armed=eff_armed, registrar=registrar, log=log)
++    res = run_tick(store, date, now, armed=eff_armed, registrar=registrar, log=log,
++                   grind_stop=grind_stop)
+     res['via'] = 'normal'
+     return res
+ 
+@@ -264,11 +318,14 @@ def _now_hhmm():
+ def watch_grade(store_path=DEFAULT_PATH, *, armed=False, registrar=None, bot_control=None,
+                 count_tables=None, max_tables=MAX_TABLES,
+                 date_fn=_today_str, now_fn=_now_hhmm, interval=20.0, stop=None,
+-                log=None, sleep=None):
++                log=None, sleep=None, planner=None, ledger=None):
+     """LOOP (feito p/ rodar numa thread): a cada `interval`s roda `tick_from_path` até o
+     `stop` (threading.Event) ser setado. DRY por default. Respeita janela + pausa/armed.
+     Best-effort: um erro num tick vira log, nunca mata o loop. `sleep`/`now_fn`/`date_fn`
+-    injetáveis para teste. Dedup do log em DRY (só loga quando o alvo muda)."""
++    injetáveis para teste. Dedup do log em DRY (só loga quando o alvo muda).
++
++    `planner`/`ledger` (N4, opt-in): repassados a `tick_from_path` como FREIO EXTRA pré-registro
++    (DORMANT sem `planner`)."""
+     log = log or print
+     stop = stop or threading.Event()
+     sleep_fn = sleep if sleep is not None else stop.wait
+@@ -278,7 +335,7 @@ def watch_grade(store_path=DEFAULT_PATH, *, armed=False, registrar=None, bot_con
+         res = tick_from_path(store_path, date_fn(), now_fn(), armed=armed,
+                              registrar=registrar, bot_control=bot_control,
+                              count_tables=count_tables, max_tables=max_tables,
+-                             log=_dry_dedup_log)
++                             log=_dry_dedup_log, planner=planner, ledger=ledger)
+         return res
+ 
+     def _dry_dedup_log(msg):
+diff --git a/grind_planner.py b/grind_planner.py
+index c33bae0..3ad4f2e 100644
+--- a/grind_planner.py
++++ b/grind_planner.py
+@@ -40,7 +40,12 @@ class GrindPlanner:
+ 
+     def should_stop(self, *, spent_bb=0.0, pnl_bb=0.0):
+         """Para de registrar novos torneios? (orçamento diário estourado OU stop-loss).
+-        Devolve (stop: bool, reason|None). pnl_bb negativo = perda acumulada."""
++        Devolve (stop: bool, reason|None). pnl_bb negativo = perda acumulada.
++
++        N4: usado como FREIO EXTRA pré-registro pelo grade_runner (opt-in, via `planner`).
++        O ramo stop-loss só dispara com um `pnl_bb` real; enquanto o feed de PnL do dia não
++        existir, o chamador passa pnl_bb=0.0 e o stop-loss fica PENDENTE (nunca finge um
++        freio armado). `spent_bb` e `daily_budget_bb` devem estar na MESMA unidade."""
+         if self.daily_budget_bb is not None and spent_bb >= self.daily_budget_bb:
+             return True, 'ORCAMENTO_DIARIO_ATINGIDO'
+         if self.stop_loss_bb is not None and pnl_bb <= -abs(self.stop_loss_bb):
+@@ -58,7 +63,12 @@ class GrindPlanner:
+ 
+     def due_to_register(self, now_min, grade, *, active=0, registered_ids=(),
+                         registered_today=0, spent_bb=0.0, pnl_bb=0.0):
+-        """Torneios a registrar AGORA, em ordem de início. grade: lista de dicts
++        """DEPRECATED (N4): superado por `grade_store.next_due` no caminho vivo do runner;
++        mantido apenas para compatibilidade dos testes — NÃO use em produção nova. (A seleção
++        do alvo mora no `grade_store`; o freio de parada vem de `should_stop`, que segue vivo,
++        e `hhmm_to_min` continua sendo reusado por grade_store/grade_do_dia/grade_runner.)
++
++        Torneios a registrar AGORA, em ordem de início. grade: lista de dicts
+         {id, start_min|start, buyin_bb, reg_opens_min?}. Respeita: janela de registro
+         aberta (sem late-reg), não já registrado, max_simultaneous (active+escolhidos),
+         max_per_day e orçamento diário/stop-loss. NÃO escolhe substituto (piloto)."""
