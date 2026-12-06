@@ -81,6 +81,15 @@ class PipelineValidator:
     def validate(self, *, store, field, exploit_db, player, platform,
                  small_player=None, stale_store=None):
         now = self.now
+        # Robustez (F-9): jogador ausente do store não pode levantar KeyError/AttributeError no
+        # meio do pipeline (store["players"][player] em V1; book.profile(...).to_dict() devolve
+        # None p/ ausente). Curto-circuita com veredito limpo (V1 é HIGH -> NOT_VALIDATED).
+        players_store = store.get("players", {}) if isinstance(store, dict) else {}
+        if player not in players_store:
+            self._add("V1_integridade",
+                      "Integridade entre módulos (jogador ausente do store)", False,
+                      {"erro": f"jogador '{player}' ausente do store"})
+            return self._report(["jogador ausente do store: pipeline não aplicável"])
         out = run_pipeline(store, field, exploit_db, player, platform, now=now)
         model, interp, hyps = out["model"], out["intel"], out["hypotheses"]
         book = VP.VillainProfileBook.from_store(store, now=now)
@@ -234,9 +243,16 @@ class PipelineValidator:
         failures = [{"check": c["id"], "name": c["name"], "severity": _SEV.get(c["id"], "LOW"),
                      "detail": c["detail"]} for c in self.checks if c["status"] == "FAIL"]
         sev = {f["severity"] for f in failures}
+        # F-10: o veredito vem das CHECAGENS — FAIL (por severidade) + checagens com status
+        # LIMITATION — e NÃO da lista `limitations` informativa. Essa lista é SEMPRE não-vazia
+        # (caveats estruturais honestos: segmentações indisponíveis, sizing proxy, etc.), então o
+        # critério antigo (`failures or limitations`) tornava VALIDATED inalcançável por
+        # construção. Os caveats continuam reportados em `limitations`, mas não rebaixam o
+        # veredito sozinhos: VALIDATED é alcançável quando nenhuma checagem FALHA nem é LIMITATION.
+        limitation_checks = [c for c in self.checks if c["status"] == "LIMITATION"]
         if sev & {"CRITICAL", "HIGH"}:
             verdict = "NOT_VALIDATED"
-        elif failures or limitations:
+        elif failures or limitation_checks:
             verdict = "VALIDATED_WITH_LIMITATIONS"
         else:
             verdict = "VALIDATED"

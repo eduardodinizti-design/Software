@@ -111,13 +111,53 @@ class TestValidacao26(unittest.TestCase):
         self.assertTrue(c["detail"]["observer_none"])
 
     def test_veredito_sem_falhas_criticas(self):
+        # F-10: sem falhas e sem checagens LIMITATION -> VALIDATED é ALCANÇÁVEL (antes era
+        # inalcançável por construção, pois a lista `limitations` informativa é sempre não-vazia).
+        # Os caveats estruturais honestos continuam reportados no campo `limitations`.
         self.assertEqual(self.report["failures"], [])
-        self.assertEqual(self.report["verdict"], "VALIDATED_WITH_LIMITATIONS")
-        self.assertTrue(self.report["limitations"])
+        self.assertEqual(self.report["verdict"], "VALIDATED")
+        self.assertTrue(self.report["limitations"])          # caveats honestos seguem reportados
 
     def test_isolamento_runtime(self):
         for m in ("preflop_advisor", "postflop_advisor", "commit_authority", "decision_contract"):
             self.assertNotIn(m, sys.modules, f"pipeline puxou {m}")
+
+
+class TestVeredito(unittest.TestCase):
+    """F-10: os 3 vereditos são alcançáveis (via _report). F-9: jogador ausente do store não
+    levanta KeyError — curto-circuita com veredito limpo."""
+
+    def _v(self):
+        return PV.PipelineValidator(now=NOW)
+
+    def test_validated_alcancavel_apesar_dos_caveats(self):
+        v = self._v()
+        v._add("V6_reprodutibilidade", "repro", True, {})
+        rep = v._report(["caveat estrutural honesto (sempre presente)"])
+        self.assertEqual(rep["verdict"], "VALIDATED")        # caveats informativos não rebaixam
+        self.assertTrue(rep["limitations"])                  # ... mas seguem reportados
+
+    def test_with_limitations_por_checagem_limitation(self):
+        v = self._v()
+        v._add("V5_conflito_ausente_stale", "lim", True, {}, limitation=True)
+        self.assertEqual(v._report(["caveat"])["verdict"], "VALIDATED_WITH_LIMITATIONS")
+
+    def test_with_limitations_por_falha_media(self):
+        v = self._v()
+        v._add("V5_conflito_ausente_stale", "falha media", False, {})   # MEDIUM
+        self.assertEqual(v._report([])["verdict"], "VALIDATED_WITH_LIMITATIONS")
+
+    def test_not_validated_por_falha_critica(self):
+        v = self._v()
+        v._add("V4_gates", "falha critica", False, {})                  # CRITICAL
+        self.assertEqual(v._report([])["verdict"], "NOT_VALIDATED")
+
+    def test_jogador_ausente_do_store_nao_quebra(self):
+        rep = self._v().validate(store={"players": {}}, field=_field(), exploit_db={},
+                                 player="FANTASMA", platform="PPPoker")
+        self.assertEqual(rep["verdict"], "NOT_VALIDATED")    # V1 HIGH, sem KeyError
+        self.assertTrue(any(c["id"] == "V1_integridade" and c["status"] == "FAIL"
+                            for c in rep["checks"]))
 
 
 if __name__ == "__main__":
