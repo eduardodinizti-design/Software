@@ -7,6 +7,9 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Next, nunca Stable (isolamento)
 import auditar_cobertura_preflop as aud
 from preflop_advisor import PreflopAdvisor, infer_live_spot, _opener_is_shove
+import preflop_advisor as _pa_iso  # R3 isolamento
+assert '_repo_software' not in os.path.abspath(_pa_iso.__file__).replace(os.sep, '/'), \
+    f"ISOLAMENTO: sombra do Stable carregada em preflop_advisor: {_pa_iso.__file__}"
 
 VAL = r'C:\Meus Projetos\Aplicativos\nvt-ranges-validados.json'
 DEEP = r'C:\Meus Projetos\Aplicativos\nvt-ranges-deep.json'

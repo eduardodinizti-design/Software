@@ -1,3 +1,4 @@
+import os
 """Port do Clone 0.5: árvores de EV pré-flop como fonte de ESTUDO no PreflopAdvisor.
 
 Invariante central: uma resposta de árvore NUNCA é auto-executável (validated=False,
@@ -9,6 +10,9 @@ import unittest
 
 import decision_contract
 from preflop_advisor import PreflopAdvisor
+import preflop_advisor as _pa_iso  # R3 isolamento
+assert '_repo_software' not in os.path.abspath(_pa_iso.__file__).replace(os.sep, '/'), \
+    f"ISOLAMENTO: sombra do Stable carregada em preflop_advisor: {_pa_iso.__file__}"
 from preflop_tree_book import TreeBook
 from test_preflop_advisor import pack_with_node
 
