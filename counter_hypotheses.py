@@ -28,6 +28,11 @@ EXPIRE_DAYS = 90
 
 # Especificação por vulnerabilidade: stat governante, direção do exploit, alvo acionável,
 # linha-base × candidata (rótulos — NÃO executados), critério objetivo e gate.
+# F-5 (NÃO alterar os números aqui; alinhá-los é F-4/decisão do Eduardo): `target` é o alvo de
+# ROBUSTEZ — o LIMITE PESSIMISTA do IC95 do stat deve cruzá-lo (ver _gate), papel DISTINTO do
+# limiar de DETECÇÃO de villain_intel (_CBET_EXCESSIVE=0.70 p/ EXCESSIVE_CBET, ponto-estimativa
+# que levanta a vuln). Ex.: EXCESSIVE_CBET detecta em 0.70 (ponto) e exige robustez em 0.65 (IC
+# inferior) — dois papéis, não o mesmo número.
 _VULN_SPEC = {
     "EXCESSIVE_CBET": dict(stat="cbet", direction="high", target=0.65, context="flop_vs_cbet",
         baseline="desistir/call passivo vs c-bet", candidate="flutuar/check-raise vs c-bet",
