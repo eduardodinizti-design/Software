@@ -8,6 +8,13 @@ sem range** como política explícita. Não introduzir range estimado sem valida
 ao vivo.
 **Fluxo:** spec → revisão Camille → autorização Eduardo → diff → implementação.
 
+> **[ATUALIZAÇÃO 06/12 — RESOLVIDO pelo Eduardo]** O PARAR abaixo foi reportado e o Eduardo decidiu:
+> (1) reescopo APROVADO — Passo 4 cobre só Suprema/protobuf; o OCR sai e vira item próprio; (2) packs
+> validados CONTAM como range confiável → no OCR os branches de equidade NÃO são lab-only; a D-C8 vale só
+> onde `equity` é `None` (Suprema/protobuf); (3) armado/exploratório do OCR fica em aberto (afeta só a
+> prioridade do item OCR). O desenho completo no escopo novo está em
+> **`SPEC_EP03_PASSO4_PARTE_B_ESCOPO_NOVO_2026-12-06.md`**. Os fatos abaixo (§1–§3) seguem válidos.
+
 > # ⛔ PARAR E REPORTAR — a premissa da auditoria é FALSA num caminho vivo
 >
 > A ordem manda **parar e reportar se algum gate hoje decidir COM equidade no vivo por um caminho não
