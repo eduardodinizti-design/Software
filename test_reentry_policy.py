@@ -190,6 +190,30 @@ def test_rebuy_max_zero_sempre_manual():
     assert dec.do is False and "MANUAL" in dec.reason        # 0 auto -> toda recompra é manual
 
 
+# ---------------- O-2 N1: default rebuy_pko_only alinhado ao valor efetivo do agente ----------------
+def test_default_rebuy_pko_only_true():
+    """N1: o DEFAULT do núcleo isolado nasce True (= valor que suprema_agente SEMPRE passa:
+    --rebuy-pko-only default True). Elimina a armadilha default-vs-efetivo p/ quem instancia
+    ReentryConfig() sem argumentos."""
+    assert ReentryConfig().rebuy_pko_only is True
+
+
+def test_default_pko_only_barra_freezeout_sem_config_explicita():
+    """Com o novo default, ReentryConfig() (sem passar rebuy_pko_only) já barra recompra em
+    formato != pko QUANDO o formato é conhecido — comportamento que antes exigia passar True."""
+    d = _mk()                                                # default: rebuy_pko_only=True
+    dec = d.update({"rebuy": {"present": True}, "hero": {"busted": True},
+                    "mtt": {"format": "freezeout"}})
+    assert dec.do is False and "pko" in dec.reason.lower()
+
+
+def test_default_pko_only_formato_none_nao_barra():
+    """Fail-open preservado: formato None (desconhecido) NÃO barra mesmo com o novo default True."""
+    d = _mk()
+    dec = d.update({"rebuy": {"present": True}, "hero": {"busted": True}})   # sem format
+    assert dec.do is True
+
+
 if __name__ == "__main__":
     import sys
     g = dict(globals())

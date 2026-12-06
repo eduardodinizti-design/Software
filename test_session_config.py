@@ -131,6 +131,26 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(st.committed_cost(), 5)   # still 5, not 10
 
 
+class ConfigFieldTests(unittest.TestCase):
+    """O-2 N2: SessionConfig.rebuy_trigger_bb era parâmetro MORTO (zero leitores) e foi removido.
+    O gatilho de stack de recompra de verdade vive no núcleo (ReentryConfig.rebuy_trigger_bb)."""
+
+    def test_rebuy_trigger_bb_removed_from_fields(self):
+        self.assertNotIn('rebuy_trigger_bb', SessionConfig.__dataclass_fields__)
+        self.assertFalse(hasattr(SessionConfig(), 'rebuy_trigger_bb'))
+
+    def test_rebuy_pko_only_preserved(self):
+        # O campo IRMÃO (usado por evaluate_card) permanece, default True.
+        self.assertIn('rebuy_pko_only', SessionConfig.__dataclass_fields__)
+        self.assertTrue(SessionConfig().rebuy_pko_only)
+
+    def test_from_dict_ignores_legacy_rebuy_trigger_bb(self):
+        # Tolerância a config legada: um dict antigo com a chave removida NÃO levanta e é ignorado.
+        cfg = SessionConfig.from_dict({'currency': 'FICHA', 'rebuy_trigger_bb': 99})
+        self.assertEqual(cfg.currency, 'FICHA')
+        self.assertFalse(hasattr(cfg, 'rebuy_trigger_bb'))
+
+
 class SelectTests(unittest.TestCase):
     def test_split_eligible_blocked(self):
         cards = [_card('MINI FREEZE', 5, 'freezeout'),
