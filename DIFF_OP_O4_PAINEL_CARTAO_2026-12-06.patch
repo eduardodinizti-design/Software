@@ -1,0 +1,166 @@
+diff --git a/painel_cockpit.html b/painel_cockpit.html
+index 5392aca..1c5944a 100644
+--- a/painel_cockpit.html
++++ b/painel_cockpit.html
+@@ -377,7 +377,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
+       ["⏭️","Próximo torneio",a.next_tournament||"—"],["🪟","Mesas ativas",a.mesas_ativas!=null?a.mesas_ativas:"—"],
+       ["🔎","Torneios detectados",a.torneios_detectados!=null?a.torneios_detectados:"—"],
+       ["🃏","Mãos capturadas",a.maos_capturadas!=null?Number(a.maos_capturadas).toLocaleString("pt-BR"):"—"],
+-      ["⚡","Última ação",a.ultima_acao||"—"],["💚","Saúde",a.saude!=null?a.saude+"%":"—"]];
++      ["⚡","Última ação",a.ultima_acao||"—"]];
+     $("#agent").innerHTML=`<div class="ch"><div class="t">🟢 Agente <small>(Ao Vivo)</small></div></div>
+       <div class="st ${on?"":"off"}"><div class="play">▶</div><div><b>${on?"OPERANDO":"PARADO"}</b>
+       <small>${on?"Automação ativa e estável":"Agente desligado"}</small></div></div>
+@@ -560,7 +560,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
+       ["⏭️","Próximo torneio",a.next_tournament||"—"],["🪟","Mesas ativas",a.mesas_ativas!=null?a.mesas_ativas:"—"],
+       ["🔎","Torneios detectados",a.torneios_detectados!=null?a.torneios_detectados:"—"],
+       ["🃏","Mãos capturadas",a.maos_capturadas!=null?Number(a.maos_capturadas).toLocaleString("pt-BR"):"—"],
+-      ["⚡","Última ação",a.ultima_acao||"—"],["📸","Última captura",a.ultima_captura||"—"],["💚","Saúde",a.saude!=null?a.saude+"%":"—"]];
++      ["⚡","Última ação",a.ultima_acao||"—"],["📸","Última captura",a.ultima_captura||"—"]];
+     $("#ctl-status").innerHTML=`<div class="st ${paused||!on?"off":""}"><div class="play">${paused?"⏸":"▶"}</div>
+       <div><b>${label}</b><small>${paused?"Em pausa — observa e decide, mas NÃO clica":(on?"Automação ativa e estável":"Agente desligado")}</small></div></div>
+       ${rows.map(([ic,k,v])=>`<div class="arow"><span class="k">${ic} ${k}</span><span class="v">${v}</span></div>`).join("")}`;
+diff --git a/painel_cockpit.py b/painel_cockpit.py
+index 1d33435..46eea52 100644
+--- a/painel_cockpit.py
++++ b/painel_cockpit.py
+@@ -53,6 +53,13 @@ _PAUSE_FLAG = os.path.join(_HERE, "logs", "agent_pause.flag")
+ # o Frida de cada conta). O cockpit cria no Parar. Ver iniciar_suprema_duo (--stop-file).
+ _DUO_STOP = os.path.join(_HERE, "logs", "suprema_duo_stop.flag")
+ _EDITS = os.path.join(_HERE, "logs", "metrics", "result_edits.json")
++# ÚLTIMA AÇÃO (cartão do agente): log JSONL append-only de CADA decisão do hero, escrito pelo
++# suprema_agente (shadow_mode.ShadowMonitor, armado por padrão; kill-switch NVT_SHADOW). A última
++# linha carrega `bot_action`+`ts` — é a ÚNICA fonte real de "última ação" (não há inventado).
++_SHADOW_DEC = os.path.join(_HERE, "logs", "shadow", "decisoes.jsonl")
++# PROCEDÊNCIA DA SUPREMA: cada conta do duo grava o SEU `estado_suprema_<pid>.json` neste mesmo
++# `logs/`. A FRESCOR desses arquivos é a fonte real de "Suprema está operando" (platform).
++_SUPREMA_GLOB = os.path.join(_HERE, "logs", "estado_suprema*.json")
+ # GALERIA: prints de premiação salvos no bust (suprema_galeria). No DUO vão p/ <liveroot>/premios.
+ _LIVEROOT = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "NvtTracker", "live")
+ _GALERIA_DIRS = (os.path.join(_LIVEROOT, "premios"),
+@@ -385,12 +392,17 @@ def _tables_active():
+ 
+ 
+ def _agent():
+-    """Status AO VIVO best-effort: lê os arquivos de estado. Inclui o CONTROLE AO VIVO (item 3):
+-    `paused` (flag do cockpit presente), `ultima_captura`, `conexao` (estado fresco?) e `health` —
+-    uma lista de checagens best-effort pelos arquivos de estado. Campo sem base -> ok:None (NÃO inventa)."""
++    """Status AO VIVO best-effort, 100% de FONTES REAIS (nada inventado). Cada campo mapeia uma fonte:
++      - platform: procedência dos estados FRESCOS (estado_mesa.json=PPPoker; estado_suprema_*=Suprema).
++      - current_tournament: `room` das mesas frescas do estado_mesa.json (PPPoker).
++      - next_tournament: grade_store.next_due (torneio auto_join PROXIMO/INICIANDO do dia).
++      - ultima_acao: última linha de logs/shadow/decisoes.jsonl (bot_action+ts).
++      - paused (flag do cockpit), ultima_captura (mtime do estado), conexao (estado fresco?), e `health`
++        (componentes reais: Captura/Leitura/Conexão). Campo SEM fonte -> None ("—" no front) / ok:None.
++    NÃO há `saude` numérica: o 100 fixo foi eliminado (ver nota em health)."""
+     ag = dict(status="OFFLINE", platform=None, current_tournament=None, next_tournament=None,
+               mesas_ativas=None, torneios_detectados=None, maos_capturadas=None,
+-              ultima_acao=None, saude=None, paused=False, ultima_captura=None,
++              ultima_acao=None, paused=False, ultima_captura=None,
+               conexao=None, health=[])
+     try:
+         ag["paused"] = os.path.exists(_PAUSE_FLAG)
+@@ -406,6 +418,7 @@ def _agent():
+     estado_exists = False
+     estado_fresh = False
+     cards_ok = None
++    rooms = []                               # nomes de torneio/sala das mesas FRESCAS (PPPoker)
+     try:
+         estado_exists = os.path.exists(_ESTADO)
+         if estado_exists:
+@@ -417,29 +430,88 @@ def _agent():
+             except Exception:
+                 pass
+             if estado_fresh:
+-                ag["saude"] = 100
+                 with open(_ESTADO, encoding="utf-8") as fh:
+                     est = json.load(fh)
+                 if isinstance(est, dict):
+-                    ag["torneios_detectados"] = len(est)
+-                    for tbl in est.values():
+-                        if isinstance(tbl, dict) and tbl.get("hero_cards_mt"):
++                    # Pula metachaves (ex. "_hero_turn") — só entries de mesa contam (ppp_guards).
++                    tables = [v for k, v in est.items()
++                              if not str(k).startswith("_") and isinstance(v, dict)]
++                    ag["torneios_detectados"] = len(tables)
++                    for tbl in tables:
++                        if tbl.get("hero_cards_mt"):
+                             cards_ok = True   # alguma mesa com cartas do Henrique lidas
+-                            break
++                        rm = tbl.get("room")
++                        if rm and str(rm) not in rooms:
++                            rooms.append(str(rm))
+     except Exception:
+         pass
+     ag["conexao"] = estado_fresh if estado_exists else None
++    # PLATAFORMA ATUAL: fonte real = PROCEDÊNCIA dos arquivos de estado FRESCOS (nunca uma constante).
++    # PPPoker = estado_mesa.json fresco; Suprema = algum estado_suprema_<pid>.json fresco. Campo vazio
++    # (None -> "—" no front) quando nenhum estado está fresco.
++    plats = ["PPPoker"] if estado_fresh else []
++    try:
++        import glob as _glob
++        for p in _glob.glob(_SUPREMA_GLOB):
++            try:
++                if (time.time() - os.path.getmtime(p)) < 90:
++                    plats.append("Suprema")
++                    break
++            except Exception:
++                pass
++    except Exception:
++        pass
++    if plats:
++        ag["platform"] = " + ".join(dict.fromkeys(plats))
++    # TORNEIO ATUAL: fonte real = `room` das mesas frescas do estado_mesa.json (PPPoker). 1 nome ou
++    # "nome (+N)" p/ multi-mesa. (A Suprema usa arquivos por conta; nome de torneio dela = follow-up.)
++    if rooms:
++        ag["current_tournament"] = rooms[0] if len(rooms) == 1 else "%s (+%d)" % (rooms[0], len(rooms) - 1)
++    # PRÓXIMO TORNEIO: fonte real = grade_store.next_due (torneio auto_join com estado PROXIMO/INICIANDO).
++    # Tolerante: módulo/erro ausente -> None ("—"). Mesma grade que o cockpit já computa em /api/grade.
++    try:
++        store = _grade_store()
++        if store is not None and hasattr(store, "next_due"):
++            _now = datetime.now()
++            nd = store.next_due(_now.strftime("%Y-%m-%d"), _now)
++            if isinstance(nd, dict) and nd.get("name"):
++                ag["next_tournament"] = ("%s · %s" % (nd["name"], nd["time"])) if nd.get("time") else str(nd["name"])
++    except Exception:
++        pass
++    # ÚLTIMA AÇÃO: fonte real = última linha de logs/shadow/decisoes.jsonl (bot_action + ts). Sem o
++    # arquivo (agente nunca registrou) -> None ("—"). Nunca inventado.
++    try:
++        last = None
++        with open(_SHADOW_DEC, encoding="utf-8") as fh:
++            for line in fh:
++                line = line.strip()
++                if line:
++                    last = line
++        if last:
++            rec = json.loads(last)
++            act = rec.get("bot_action")
++            if act:
++                hhmm = ""
++                try:
++                    hhmm = datetime.fromisoformat(str(rec.get("ts")).replace("Z", "+00:00")).astimezone().strftime("%H:%M:%S")
++                except Exception:
++                    pass
++                ag["ultima_acao"] = ("%s · %s" % (act, hhmm)) if hhmm else str(act)
++    except Exception:
++        pass
+     try:
+         if os.path.exists(_PPP_HANDS):
+             with open(_PPP_HANDS, encoding="utf-8") as fh:
+                 ag["maos_capturadas"] = sum(1 for _ in fh)
+     except Exception:
+         pass
+-    # SAÚDE: best-effort pelos arquivos de estado. ok=True/False só quando há base; senão None ("—" no front).
++    # SAÚDE: SEM número inventado. O antigo `saude=100` fixo foi ELIMINADO (não há fonte p/ um 0-100;
++    # qualquer peso/limiar seria inventado). O cartão mostra os COMPONENTES reais abaixo (health):
++    # ok=True/False só quando há base real; senão None ("—" no front). O indicador "Execução de ações"
++    # foi REMOVIDO porque não há sinal real de clique (o shadow log é de DECISÃO, DRY; pausa é à parte).
+     ag["health"] = [
+         {"label": "Captura de mesa", "ok": (estado_fresh if estado_exists else None)},
+         {"label": "Leitura de cartas", "ok": cards_ok},
+-        {"label": "Execução de ações", "ok": None},
+         {"label": "Conexão", "ok": (estado_fresh if estado_exists else None)},
+     ]
+     return ag
