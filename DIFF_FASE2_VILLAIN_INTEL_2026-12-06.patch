@@ -1,0 +1,54 @@
+diff --git a/villain_intel.py b/villain_intel.py
+index 7940256..b3c09b9 100644
+--- a/villain_intel.py
++++ b/villain_intel.py
+@@ -27,9 +27,17 @@ _VALIDITY_FACTOR = {"FRESH": 1.0, "UNKNOWN": 0.7, "STALE": 0.4}
+ # Limiares de classificação (sobre a freq ENCOLHIDA; só ASSIGNED com EVIDENCIA).
+ _LOOSE, _TIGHT = 0.30, 0.18
+ _STATION_FOLDCBET, _OVERFOLD_FOLDCBET, _OVERFOLD_FOLD3BET = 0.35, 0.55, 0.70
++# F-5 (papel deste número — NÃO alterar aqui; alinhá-lo com o alvo de counter_hypotheses é F-4,
++# decisão do Eduardo): _CBET_EXCESSIVE=0.70 é o limiar de DETECÇÃO — a c-bet ENCOLHIDA
++# (ponto-estimativa) precisa atingir 0.70 p/ este módulo sequer LEVANTAR a vulnerabilidade
++# EXCESSIVE_CBET (ver opportunities()). É papel DISTINTO do alvo de ROBUSTEZ de
++# counter_hypotheses (_VULN_SPEC["EXCESSIVE_CBET"]["target"]=0.65), que exige o LIMITE PESSIMISTA
++# do IC95 >= 0.65 p/ liberar o teste de sombra. Detecção (ponto, 0.70) e robustez (IC inferior,
++# 0.65) medem coisas diferentes e podem legitimamente divergir — não são o mesmo número.
+ _CBET_EXCESSIVE = 0.70
+ _STEAL_HIGH = 0.45
+ _AF_AGG, _AF_PASS = 2.5, 1.0
++_MIN_POSTFLOP_ACTIONS = 20   # piso de ações pós-flop (post_call+post_aggr) p/ o AF ser EVIDENCIA
+ 
+ GOVERNANCE = ("As portas estatisticas da spec continuam governando qualquer influencia "
+               "experimental em sombra; tags/classificacoes isoladas NAO autorizam ajuste.")
+@@ -116,7 +124,8 @@ class VillainIntel:
+             add(False, "LOOSE/TIGHT", "range_width", ["vpip"], "geral")
+         # aggression
+         afv = af.get("value")
+-        if isinstance(afv, (int, float)) and af.get("post_call", 0) + af.get("post_aggr", 0) >= 20:
++        _post_actions = af.get("post_call", 0) + af.get("post_aggr", 0)
++        if isinstance(afv, (int, float)) and _post_actions >= _MIN_POSTFLOP_ACTIONS:
+             if afv >= _AF_AGG:
+                 add(True, "AGGRESSIVE", "aggression", ["af"], "pos-flop", extra=min(1.0, afv / 4))
+             elif afv < _AF_PASS:
+@@ -126,11 +135,19 @@ class VillainIntel:
+         else:
+             hypotheses.append({"tag": "AGGRESSIVE/PASSIVE/BALANCED", "dimension": "aggression",
+                                "status": "HIPOTESE", "reason": "poucas acoes pos-flop"})
+-        # player_type (loose-passivo ~ recreacional; tight/balanced ~ regular)
+-        if self._ev(vpip) and isinstance(afv, (int, float)):
++        # player_type (loose-passivo ~ recreacional; tight/balanced ~ regular).
++        # F-6: a classificação depende do AF (afv); aplica o MESMO piso de ações pós-flop da
++        # dimensão aggression (reusa _MIN_POSTFLOP_ACTIONS — número existente, não novo). Sem o
++        # piso o AF não é evidência; como _mk_tag carimba EVIDENCIA incondicionalmente, assinar
++        # player_type sem o piso estamparia EVIDENCIA indevida -> aqui vira HIPOTESE, igual a
++        # aggression.
++        if self._ev(vpip) and isinstance(afv, (int, float)) and _post_actions >= _MIN_POSTFLOP_ACTIONS:
+             loose_passive = vpip["shrunk"] >= _LOOSE and afv < _AF_PASS
+             add(True, "RECREATIONAL" if loose_passive else "REGULAR", "player_type",
+                 ["vpip", "af"], "geral")
++        elif self._ev(vpip) and isinstance(afv, (int, float)):
++            hypotheses.append({"tag": "RECREATIONAL/REGULAR", "dimension": "player_type",
++                               "status": "HIPOTESE", "reason": "poucas acoes pos-flop p/ AF"})
+         # exploit: station / overfolder
+         if self._ev(foldcbet):
+             if foldcbet["shrunk"] <= _STATION_FOLDCBET:
