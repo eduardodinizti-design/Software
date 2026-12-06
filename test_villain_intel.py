@@ -133,6 +133,34 @@ class TestIntel(unittest.TestCase):
         self.assertIn("showdown != range completo", self.ag["notes"])
 
 
+class TestF6PlayerTypeGate(unittest.TestCase):
+    """F-6: player_type (RECREATIONAL/REGULAR) depende do AF e deve exigir o MESMO piso de ações
+    pós-flop (_MIN_POSTFLOP_ACTIONS) que a dimensão aggression. Sem o piso, o AF não é evidência:
+    player_type vira HIPOTESE em vez de ser ASSIGNED com EVIDENCIA (que _mk_tag carimba sempre)."""
+
+    def _intel_for(self, post_aggr, post_call):
+        f = types.SimpleNamespace(players={"P": mk_p(
+            hands=400, vpip=200, pfr=40, faced_raise=120, cbet_opp=120, cbet_made=70,
+            foldcbet_opp=120, foldcbet_made=55, post_aggr=post_aggr, post_call=post_call)})
+        e = ENG.VillainStatsEngine(field=f, showdown_store={"players": {}}, exploit_db={}, now=NOW)
+        return INT.VillainIntel(e)
+
+    def test_poucas_acoes_posflop_vira_hipotese(self):
+        out = self._intel_for(post_aggr=5, post_call=5).interpret("P", "PPPoker")   # 10 < 20
+        assigned_dims = {t["dimension"] for t in out["classification"]}
+        self.assertNotIn("player_type", assigned_dims)   # F-6: não carimba EVIDENCIA sem o piso
+        self.assertNotIn("aggression", assigned_dims)    # mesmo piso
+        hyp_dims = {h["dimension"] for h in out["classification_hypotheses"]}
+        self.assertIn("player_type", hyp_dims)
+        self.assertIn("aggression", hyp_dims)
+
+    def test_acoes_posflop_suficientes_fica_assigned(self):
+        out = self._intel_for(post_aggr=15, post_call=15).interpret("P", "PPPoker")  # 30 >= 20
+        assigned_dims = {t["dimension"] for t in out["classification"]}
+        self.assertIn("player_type", assigned_dims)      # com o piso -> ASSIGNED
+        self.assertIn("aggression", assigned_dims)
+
+
 class TestPureza(unittest.TestCase):
     def test_sem_advisor_commit(self):
         for m in ("preflop_advisor", "postflop_advisor", "commit_authority", "decision_contract"):
