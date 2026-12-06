@@ -23,7 +23,10 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-STATUS = ("INSUFFICIENT_DATA", "CANDIDATE", "READY_FOR_SHADOW_TEST", "CONFIRMED", "REJECTED", "EXPIRED")
+STATUS = ("INSUFFICIENT_DATA", "CANDIDATE", "READY_FOR_SHADOW_TEST", "CONFIRMED", "REJECTED", "EXPIRED",
+          # F-7 (decisão Camille): CONFIRMED_PARTIAL segue o ciclo do CONFIRMED; UNCONFIRMED_NO_SHADOW_
+          # SCENES segue o do não-confirmado (expira); UNVERIFIABLE_IN_SHADOW NUNCA expira (ver expire()).
+          "CONFIRMED_PARTIAL", "UNCONFIRMED_NO_SHADOW_SCENES", "UNVERIFIABLE_IN_SHADOW")
 EXPIRE_DAYS = 90
 
 # Especificação por vulnerabilidade: stat governante, direção do exploit, alvo acionável,
@@ -169,8 +172,9 @@ class CounterHypotheses:
         rel = ">=" if spec["direction"] == "high" else "<="
         bound = "inferior" if spec["direction"] == "high" else "superior"
         return (f"CONFIRMA se o limite {bound} do IC95 de {spec['stat']} {rel} {spec['target']} "
-                f"(edge robusto) E a candidata difere da linha-base em cenário(s) de contexto "
-                f"'{spec['context']}'. REJEITA caso contrário.")
+                f"(pré-condição: edge robusto) E a taxa de divergência OBSERVADA > 0 "
+                f"(cenas de showdown do contexto '{spec['context']}' com o gatilho presente). "
+                f"Taxa 0 REJEITA; fold sem showdown é UNVERIFIABLE_IN_SHADOW (taxa indefinida).")
 
     def _gate(self, hyp, spec):
         opp, ci, width = hyp["opportunities"], hyp["ci95"], hyp["ci_width"]
@@ -297,7 +301,9 @@ class HypothesisBook:
     def expire(self):
         """Hipóteses antigas perdem validade (recência). Preserva no histórico."""
         for h in self.items.values():
-            if h["status"] in ("REJECTED", "EXPIRED"):
+            # UNVERIFIABLE_IN_SHADOW NUNCA expira (decisão Camille): é limitação estrutural
+            # (fold não vai a showdown), não perda de recência — e nunca pode ser omitida.
+            if h["status"] in ("REJECTED", "EXPIRED", "UNVERIFIABLE_IN_SHADOW"):
                 continue
             age = _age_days(h["recency"].get("last_observation"), self.now)
             if age is not None and age > EXPIRE_DAYS:
