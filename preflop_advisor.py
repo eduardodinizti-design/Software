@@ -782,6 +782,12 @@ class PreflopAdvisor:
                 mix.append(dict(action=act, frequency=freq))
             values = (node.get('ev') or {}).get(act)
             ev[act] = values[i] if values is not None and len(values) == 169 else None
+        # R-P0-1 (§5) — GUARDA FAIL-CLOSED da borda latente: a mão está FORA de outOfRange
+        # mas TODAS as freqs do nó são 0 (nó truncado) -> mix vazio. Antes seguia p/ o return
+        # ADVICE com mix=[]/recommended=None (ADVICE vazio = agir sem range). Fecha com o MESMO
+        # contrato do soma-0: OUT_OF_RANGE (roteado como os demais). advise() nunca dá ADVICE mix=[].
+        if not mix:
+            return dict(base, status='OUT_OF_RANGE')
         recommended = max(mix, key=lambda m: m['frequency'])['action'] if mix else None
         # ICM push/fold do jam Nash sombra (Eduardo 20/11, opção A): o nó Nash vizinho que a
         # sombra reusa VARIA por fase (ruído do bucket) -> comparar EV do nó daria aperto
@@ -1076,6 +1082,15 @@ class PreflopAdvisor:
         posterior com solver. Só ABSTÉM em falha de PERCEPÇÃO (leitura)."""
         table_state = self._derive_to_call(table_state)   # deriva to_call dos bets se OCR não leu
         r = self._advise_from_reading_core(table_state, hero_cards, **kwargs)
+        # R-P0-1 — PONTO 2 (§5, R-D1): OUT_OF_RANGE remanescente (demais spots, não roteados pelo
+        # Ponto 1) vira ABSTAIN(ZERO_SUM_IN_EXISTING_NODE) ANTES do teste do fallback -> atravessa o
+        # dispatch EXISTENTE (ZERO_SUM ∉ _PERCEPTION_ABSTAINS) e o fallback decide pela teoria mais
+        # próxima (R8: AA soma-0 nunca vira time-fold/omissão). node_id preservado + origem registrada.
+        # Resultados do Ponto 1 (já ABSTAIN) não são tocados (chaveia em status=='OUT_OF_RANGE'; sem
+        # dupla conversão). Regra do wrapper e _PERCEPTION_ABSTAINS INALTERADAS; fallback None/falha
+        # devolve o ABSTAIN(ZERO_SUM…) convertido — explícito, nunca o OUT_OF_RANGE silencioso.
+        if isinstance(r, dict) and r.get('status') == 'OUT_OF_RANGE':
+            r = self._out_of_range_to_abstain(r, r.get('spot'))
         if (isinstance(r, dict) and r.get('status') == 'ABSTAIN'
                 and r.get('reason') not in self._PERCEPTION_ABSTAINS):
             try:
@@ -1426,10 +1441,19 @@ class PreflopAdvisor:
             # continuação é 4bet-JAM/call-off. Inclusivo no limite (20bb EXATO caía na
             # fresta: `< 20` é falso) e cobre 20-25 (o nó validado vs_3bet só existe a
             # 25bb; em pko/icm sem esse nó o Henrique ABSTINHA = morria). Lei de cobertura.
+            # R-P0-1 — PONTO 1 (§5): um nó TRUNCADO (soma-0) -> advise() devolve OUT_OF_RANGE (o
+            # nó EXISTE, então nem o fallback nem o call-off disparavam = omissão/time-fold). Em
+            # vs_3bet/vs_open_shove converte OUT_OF_RANGE -> ABSTAIN(ZERO_SUM_IN_EXISTING_NODE) A
+            # MONTANTE do portao do call-off, que (estendido) roteia pela equity. node_id preservado
+            # + origem registrada. advise() INALTERADO (contrato segue OUT_OF_RANGE).
+            if (isinstance(result, dict) and result.get('status') == 'OUT_OF_RANGE'
+                    and spot['spot'] in ('vs_3bet', 'vs_open_shove')):
+                result = self._out_of_range_to_abstain(result, spot['spot'])
             _vs3b_short = (spot['spot'] == 'vs_3bet'
                            and isinstance(_stk, (int, float)) and _stk <= VS3BET_JAM_MAX_BB)
             if (isinstance(result, dict) and result.get('status') == 'ABSTAIN'
-                    and result.get('reason') == 'NO_VALIDATED_NODE_FOR_CONTEXT'
+                    and result.get('reason') in ('NO_VALIDATED_NODE_FOR_CONTEXT',
+                                                 'ZERO_SUM_IN_EXISTING_NODE')  # R-P0-1 §5 (iv)
                     and (spot['spot'] == 'vs_open_shove'
                          or (spot['spot'] == 'vs_3bet' and (spot.get('allin') or _vs3b_short)))):
                 shove_spot, villain_vs = (('3bet_shove', (positions['hero'],))
@@ -1962,3 +1986,18 @@ class PreflopAdvisor:
     @staticmethod
     def _abstain(reason, **extra):
         return dict(status='ABSTAIN', reason=reason, exploratory=True, execution_allowed=False, **extra)
+
+    @staticmethod
+    def _out_of_range_to_abstain(result, spot):
+        """R-P0-1 (§5): converte um resultado OUT_OF_RANGE (nó EXISTENTE, mãos soma-0) em
+        ABSTAIN com reason ZERO_SUM_IN_EXISTING_NODE (o nome é EXISTING: o advisor serve
+        buckets validated=False/UNVALIDATED REFERENCE). PRESERVA node_id e REGISTRA a origem
+        da conversão (`converted_from` + `context.zero_sum_converted`) p/ traceability. R-A/R-B:
+        só ROTEIA/rotula — nunca inventa recommended nem sizing. advise() segue devolvendo
+        OUT_OF_RANGE (contrato intacto); a conversão vive só na camada advise_from_reading."""
+        out = dict(result, status='ABSTAIN', reason='ZERO_SUM_IN_EXISTING_NODE',
+                   converted_from='OUT_OF_RANGE')
+        out['context'] = dict(out.get('context') or {},
+                              spot=spot or result.get('spot'),
+                              node_id=result.get('node_id'), zero_sum_converted=True)
+        return out
