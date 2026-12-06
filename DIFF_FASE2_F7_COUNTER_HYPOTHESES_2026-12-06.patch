@@ -1,0 +1,145 @@
+diff --git a/counter_hypotheses.py b/counter_hypotheses.py
+index 6f17c8a..14889df 100644
+--- a/counter_hypotheses.py
++++ b/counter_hypotheses.py
+@@ -62,6 +62,33 @@ _VULN_SPEC = {
+ }
+ 
+ 
++# F-7 (D-F7-3/5): gatilho da divergência COMPORTAMENTAL como PREDICADO sobre a taxonomia JÁ
++# existente do agregador (string de observer_showdowns.line_of em `observations`; `position`
++# só onde a vuln é definida por posição). NENHUM limiar numérico novo — confirmar = pré-condição
++# estatística (status READY_FOR_SHADOW_TEST, que já embute IC pessimista + gates) E taxa>0.
++# `kind`:  MEASURABLE   -> cena e gatilho expressos na linha observada; confirma integralmente.
++#          PARTIAL      -> só o sub-predicado mensurável existe; veredito rotulado PARCIAL +
++#                          limitação declarada; cobertura reportada.
++#          UNVERIFIABLE -> fold não vai a showdown (ausente em by_line) -> UNVERIFIABLE_IN_SHADOW;
++#                          taxa INDEFINIDA (!= 0); nunca CONFIRMED, nunca refutada, nunca omitida.
++# `applies_when` = cena aplicável (situação do contexto); `trigger` = linha explorada presente.
++# Predicados = subcadeias na linha (E lógico); `positions` restringe por `observations.position`.
++_SHADOW_TRIGGER = {
++    "EXCESSIVE_CBET": dict(kind="MEASURABLE",
++        applies_when=("preflop:raises", "flop:"), trigger=("flop:bets",), positions=None),
++    "CALLS_TOO_MUCH": dict(kind="PARTIAL",
++        applies_when=("flop:",), trigger=("flop:calls",), positions=None,
++        limitation="agressor=PFR não derivável da linha do vilão; mede 'pagou aposta no flop', não 'vs c-bet'"),
++    "WIDE_STEAL": dict(kind="PARTIAL",
++        applies_when=(), trigger=("preflop:raises",), positions=("CO", "BTN", "SB"),
++        limitation="só steals que foram a showdown; a FREQUÊNCIA de steal (a maioria vence no pré) é inmensurável"),
++    "OVERFOLD_VS_CBET": dict(kind="UNVERIFIABLE",
++        reason="fold vs c-bet encerra a mão antes do showdown; ausente em by_line"),
++    "OVERFOLD_VS_3BET": dict(kind="UNVERIFIABLE",
++        reason="fold vs 3-bet é pré-flop sem showdown; ausente em by_line"),
++}
++
++
+ def _parse_ts(iso):
+     if not isinstance(iso, str):
+         return None
+@@ -178,41 +205,77 @@ class CounterHypotheses:
+                                "ts": self.now.isoformat()})
+ 
+     # ---------- TESTE EM SOMBRA ----------
+-    def shadow_compare(self, hyp, scenarios) -> dict:
+-        """Compara LINHA-BASE × CANDIDATA nos MESMOS cenários compatíveis. Registra o que
+-        cada uma FARIA (rótulos). NÃO calcula EV. Ignora cenário de contexto incompatível."""
+-        rows, applicable, differ = [], 0, 0
+-        for sc in scenarios or []:
+-            compatible = sc.get("context") == hyp["context"]
+-            if not compatible:
+-                rows.append({"scenario": sc.get("id"), "applicable": False,
+-                             "reason": "contexto incompatível (não misturar)"})
++    def shadow_compare(self, hyp, observed) -> dict:
++        """F-7: divergência COMPORTAMENTAL sobre cenas OBSERVADAS (sombra, offline). Cena = linha
++        observada do vilão na taxonomia do agregador (`observed["observations"]`: cada amostra tem
++        `line` e `position`). A candidata só DIVERGE da linha-base quando o gatilho (a linha
++        explorada) está presente na cena; onde ausente, coincidem. taxa = cenas_com_gatilho /
++        cenas_aplicáveis. NÃO executa estratégia, NÃO calcula EV, NÃO toca o caminho de decisão;
++        o rótulo-texto do _VULN_SPEC NÃO é o critério."""
++        trig = _SHADOW_TRIGGER.get(hyp["vulnerability"])
++        if trig is None:
++            return {"hypothesis_id": hyp["id"], "kind": "UNSPECIFIED", "applicable": 0,
++                    "triggered": 0, "rate": None, "scenes": [],
++                    "reason": "sem gatilho de sombra definido p/ a vulnerabilidade"}
++        if trig["kind"] == "UNVERIFIABLE":
++            return {"hypothesis_id": hyp["id"], "kind": "UNVERIFIABLE", "applicable": 0,
++                    "triggered": 0, "rate": None, "scenes": [], "reason": trig["reason"]}
++        obs = (observed or {}).get("observations") or []
++        positions = trig.get("positions")
++        scenes, applicable, triggered = [], 0, 0
++        for o in obs:
++            line = o.get("line") or ""
++            if positions is not None and o.get("position") not in positions:
++                continue
++            if not all(p in line for p in trig["applies_when"]):
+                 continue
+             applicable += 1
+-            base, cand = hyp["baseline"], hyp["counter_strategy"]
+-            d = base != cand
+-            differ += 1 if d else 0
+-            rows.append({"scenario": sc.get("id"), "applicable": True,
+-                         "baseline_would": base, "candidate_would": cand, "differs": d,
+-                         "observed_in_scenario": sc.get("observed"),   # fato do cenário (se houver)
+-                         "estimate": None, "hypothesis": hyp["expected_result"]})
+-        return {"hypothesis_id": hyp["id"], "scenarios": rows,
+-                "applicable": applicable, "differ": differ,
+-                "separation": {"observed": "campo observed_in_scenario (fato do cenário)",
+-                               "estimate": "ausente (sem modelo de EV)",
+-                               "hypothesis": "campo hypothesis (a afirmar/testar)"}}
++            hit = all(p in line for p in trig["trigger"])
++            triggered += 1 if hit else 0
++            scenes.append({"line": line, "position": o.get("position"),
++                           "triggered": hit, "hand_id": o.get("hand_id")})
++        rate = (triggered / applicable) if applicable else None
++        out = {"hypothesis_id": hyp["id"], "kind": trig["kind"], "applicable": applicable,
++               "triggered": triggered, "rate": rate, "scenes": scenes,
++               "criterion": "taxa_divergencia>0 (sem limiar numerico); rotulo-texto NAO e criterio"}
++        if trig["kind"] == "PARTIAL":
++            out["partial"] = True
++            out["limitation"] = trig["limitation"]
++            out["coverage"] = {"measured_scenes": applicable,
++                               "note": "confirmacao so sobre o sub-predicado mensuravel"}
++        return out
+ 
+     def measure(self, hyp, comparison) -> dict:
+-        """MEDE: CONFIRMA/REJEITA pelo critério objetivo. Sem claim de EV."""
+-        if hyp["status"] == "READY_FOR_SHADOW_TEST" and comparison["applicable"] >= 1 \
+-                and comparison["differ"] >= 1:
+-            self._set_status(hyp, "CONFIRMED",
+-                             [f"edge robusto (IC) + candidata difere em {comparison['differ']} cenário(s)"])
+-        elif comparison["applicable"] == 0:
+-            self._set_status(hyp, "REJECTED", ["nenhum cenário de contexto compatível"])
+-        else:
++        """F-7: CONFIRMA/REJEITA pela divergência OBSERVADA. Confirmar = pré-condição estatística
++        (status READY_FOR_SHADOW_TEST) E taxa > 0. INMENSURÁVEL (fold) -> UNVERIFIABLE_IN_SHADOW
++        (nunca CONFIRMED, nunca refutada). PARCIAL -> veredito rotulado. Sem claim de EV."""
++        kind = comparison.get("kind")
++        rate = comparison.get("rate")
++        if kind == "UNVERIFIABLE":
++            self._set_status(hyp, "UNVERIFIABLE_IN_SHADOW",
++                             ["sem cena de divergência observável em showdown (taxa indefinida, != 0): "
++                              + comparison.get("reason", "")])
++            return hyp
++        if hyp["status"] != "READY_FOR_SHADOW_TEST":
+             self._set_status(hyp, "REJECTED",
+                              ["gate não liberou (" + ("; ".join(hyp["status_reasons"]) or "robustez") + ")"])
++            return hyp
++        if rate is None:
++            self._set_status(hyp, "UNCONFIRMED_NO_SHADOW_SCENES",
++                             ["pré-condição OK, mas nenhuma cena aplicável observada "
++                              "(taxa indefinida; aguarda observação — não refuta)"])
++            return hyp
++        if rate > 0:
++            partial = kind == "PARTIAL"
++            reasons = [f"pré-condição estatística (IC) OK + taxa de divergência {round(rate, 3)} > 0 "
++                       f"em {comparison['triggered']}/{comparison['applicable']} cena(s) observada(s)"]
++            if partial:
++                reasons.append("PARCIAL: " + comparison.get("limitation", ""))
++            self._set_status(hyp, "CONFIRMED_PARTIAL" if partial else "CONFIRMED", reasons)
++            return hyp
++        self._set_status(hyp, "REJECTED",
++                         [f"divergência nula (taxa 0 em {comparison['applicable']} cena(s) observada(s)): "
++                          "candidata não difere da linha-base na realidade observada"])
+         return hyp
+ 
+ 
