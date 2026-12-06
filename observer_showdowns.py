@@ -163,14 +163,26 @@ class ShowdownObserver:
         self.load()
 
     def load(self) -> None:
+        # Robustez (F-9): arquivo ausente, JSON corrompido OU JSON de TIPO ERRADO (válido mas
+        # não-dict, ex.: lista/str/número) NÃO podem derrubar a construção. Sem o guard de tipo,
+        # um JSON `[...]`/`"x"` passa o json.load e quebra em data.get (AttributeError).
         try:
             with open(self.store_path, encoding="utf-8") as fh:
                 data = json.load(fh)
-            self.players = data.get("players", {})
-            self.hands_observed = int(data.get("hands_observed", 0))
-            self.hands_observed_without_hero = int(data.get("hands_observed_without_hero", 0))
-        except (FileNotFoundError, ValueError):
+        except (FileNotFoundError, ValueError, OSError):
             self.players = {}
+            return
+        if not isinstance(data, dict):
+            self.players = {}
+            return
+        players = data.get("players", {})
+        self.players = players if isinstance(players, dict) else {}
+        try:
+            self.hands_observed = int(data.get("hands_observed", 0) or 0)
+            self.hands_observed_without_hero = int(data.get("hands_observed_without_hero", 0) or 0)
+        except (TypeError, ValueError):
+            self.hands_observed = 0
+            self.hands_observed_without_hero = 0
 
     def save(self) -> None:
         os.makedirs(os.path.dirname(self.store_path), exist_ok=True)

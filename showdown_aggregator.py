@@ -108,8 +108,15 @@ class ShowdownAggregator:
     # ---------- carga ----------
     @classmethod
     def from_file(cls, path: str) -> "ShowdownAggregator":
-        with open(path, encoding="utf-8") as fh:
-            return cls(json.load(fh))
+        # Robustez (F-9): arquivo ausente, JSON corrompido ou de TIPO ERRADO (não-dict) devolvem
+        # um agregador de store VAZIO em vez de levantar. aggregate() já tolera store sem/!dict
+        # "players"; aqui blindamos a carga do arquivo.
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (FileNotFoundError, ValueError, OSError):
+            return cls({"players": {}})
+        return cls(data if isinstance(data, dict) else {"players": {}})
 
     # ---------- agregação ----------
     def aggregate(self) -> dict[tuple, dict]:

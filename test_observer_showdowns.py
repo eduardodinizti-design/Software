@@ -100,6 +100,40 @@ class TestObservaSemHero(unittest.TestCase):
                              f"observer_showdowns puxou {m} (viola a sombra)")
 
 
+class TestF9LoadRobustez(unittest.TestCase):
+    """F-9: load() tolera JSON de TIPO ERRADO (válido mas não-dict), corrompido e 'players'
+    não-dict, sem levantar (antes: json.load passava e data.get quebrava com AttributeError)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.path = os.path.join(self.tmp, "sd.json")
+
+    def _write(self, text):
+        with open(self.path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def test_json_lista_nao_quebra(self):
+        self._write("[1, 2, 3]")                 # JSON válido, mas não-dict
+        ob = OBS.ShowdownObserver(store_path=self.path, autosave=False)
+        self.assertEqual(ob.players, {})
+
+    def test_json_string_nao_quebra(self):
+        self._write('"apenas uma string"')
+        ob = OBS.ShowdownObserver(store_path=self.path, autosave=False)
+        self.assertEqual(ob.players, {})
+
+    def test_json_corrompido_nao_quebra(self):
+        self._write("{ nao json valido ")
+        ob = OBS.ShowdownObserver(store_path=self.path, autosave=False)
+        self.assertEqual(ob.players, {})
+
+    def test_players_nao_dict_e_contadores_invalidos(self):
+        self._write('{"players": [1, 2], "hands_observed": "x"}')
+        ob = OBS.ShowdownObserver(store_path=self.path, autosave=False)
+        self.assertEqual(ob.players, {})         # players não-dict -> vazio
+        self.assertEqual(ob.hands_observed, 0)   # contador inválido -> 0 (não quebra)
+
+
 class TestEndToEndComAcumuladorReal(unittest.TestCase):
     """Prova ponta-a-ponta com o HandAccumulator REAL: mão SEM o herói (nunca
     chamamos mark_hero/hero_seat), 2 vilões no showdown. O observador registra via

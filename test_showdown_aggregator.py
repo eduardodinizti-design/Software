@@ -117,6 +117,33 @@ class TestPersistenciaConsistencia(unittest.TestCase):
             self.assertNotIn(m, sys.modules, f"aggregator puxou {m} (viola a sombra)")
 
 
+class TestF9FromFileRobustez(unittest.TestCase):
+    """F-9: from_file tolera arquivo ausente, JSON corrompido e JSON de tipo errado (não-dict),
+    devolvendo um agregador de store VAZIO em vez de levantar."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def _path(self, name, text=None):
+        p = os.path.join(self.tmp, name)
+        if text is not None:
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        return p
+
+    def test_arquivo_ausente(self):
+        ag = AGG.ShowdownAggregator.from_file(self._path("nao_existe.json"))
+        self.assertEqual(ag.players(), [])
+
+    def test_json_corrompido(self):
+        ag = AGG.ShowdownAggregator.from_file(self._path("bad.json", "{ nao valido "))
+        self.assertEqual(ag.players(), [])
+
+    def test_json_tipo_errado_nao_dict(self):
+        ag = AGG.ShowdownAggregator.from_file(self._path("lista.json", "[1, 2, 3]"))
+        self.assertEqual(ag.players(), [])   # antes: store=list -> aggregate() quebraria
+
+
 class TestEndToEndObserver(unittest.TestCase):
     """2.1 -> 2.1.1: observer gera o store (mão SEM o herói) e o agregador responde."""
 
