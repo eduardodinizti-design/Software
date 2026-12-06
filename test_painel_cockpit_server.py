@@ -311,12 +311,13 @@ class AgentControlCase(unittest.TestCase):
         ag = pc._agent()
         self.assertIn("health", ag)
         labels = [h["label"] for h in ag["health"]]
-        self.assertEqual(labels, ["Captura de mesa", "Leitura de cartas",
-                                  "Execução de ações", "Conexão"])
+        # O-4 (G-B1/G-B2): "Execução de ações" REMOVIDO (sem sinal real de clique); só componentes reais.
+        self.assertEqual(labels, ["Captura de mesa", "Leitura de cartas", "Conexão"])
         for h in ag["health"]:
             self.assertIn(h["ok"], (True, False, None))   # bool best-effort ou None (sem base)
         self.assertIn("conexao", ag)
         self.assertIn("ultima_captura", ag)
+        self.assertNotIn("saude", ag)                     # número inventado (100 fixo) eliminado
 
 
 if __name__ == "__main__":
