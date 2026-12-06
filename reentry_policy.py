@@ -13,10 +13,10 @@ POLÍTICA (configurável — `ReentryConfig`), com DEFAULT SENSATO alinhado à p
 
 >>> O QUE O EDUARDO DEVE CALIBRAR (sinalizado no código e no log da decisão):
       * `rebuy_trigger_bb` (default 40): gatilho de stack p/ recompra — POLÍTICA §4 (trigger_bb=40).
-      * `rebuy_pko_only`  (default False): POLÍTICA §4 recomenda recompra SÓ em PKO. Deixei False
-        p/ NÃO mudar o comportamento atual da Suprema ("recompra simples"); vire True se quiser a
-        regra da POLÍTICA. Precisa do `format` no estado (ainda não exposto pelo stream -> vem None,
-        e com None a guarda NÃO barra).
+      * `rebuy_pko_only`  (default True): POLÍTICA §4 — recompra automática SÓ em PKO/bounty.
+        Default alinhado ao valor EFETIVO que o agente SEMPRE passa (suprema_agente
+        `--rebuy-pko-only`, default True; desligue com `--no-rebuy-pko-only`). Precisa do
+        `format` no estado (ainda não exposto pelo stream -> vem None, e com None a guarda NÃO barra).
       * `addon_max_cost` (default None aqui; a Suprema/PPPoker aplicam o teto no CLIQUE via
         suprema_addon/addon_runner): barra variante cara (Duplo/Triplo) na hora de clicar.
       * `min_gap_s` (default 30): janela anti-flicker — não re-decide a MESMA oferta nesse intervalo.
@@ -50,7 +50,7 @@ class ReentryConfig:
     # REBUY:
     rebuy_enabled: bool = True
     rebuy_trigger_bb: float = 40.0               # CALIBRAR: recompra só com stack <= isto (POLITICA §4)
-    rebuy_pko_only: bool = False                 # CALIBRAR: POLITICA §4 => True (recompra só em PKO)
+    rebuy_pko_only: bool = True                  # POLITICA §4: recompra só em PKO (= valor efetivo do agente)
     rebuy_block_phases: tuple = _LATE_PHASES_DEFAULT   # fases tardias -> não recompra ("se der tempo")
     max_rebuys_auto: int = 1                      # LEI Eduardo 26/11: no MÁXIMO 1 rebuy AUTOMÁTICO por
                                                   # torneio. Além disso, recompra adicional SÓ MANUAL (o

@@ -32,7 +32,6 @@ class SessionConfig:
     registration_cutoff: Optional[str] = None     # 'HH:MM' local; não registrar depois
     grade_preset: tuple = ()                      # nomes autorizados; vazio = sem pré-grade
     rebuy_pko_only: bool = True
-    rebuy_trigger_bb: int = 40
 
     @classmethod
     def from_dict(cls, d):
