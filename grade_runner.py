@@ -504,6 +504,22 @@ def make_grade_resolver(store_path, *, platform=None, name=None, tournament_id=N
     return resolve_id
 
 
+def finalize_on_bust_gated(finalize, control, *, column=None, tile=None):
+    """Composição GATE+FINALIZE do suprema_agente._on_bust, EXTRAÍDA p/ ser testável offline
+    (sem Frida/janela). Chama `finalize(column, tile)` (ex.: o callback de make_bust_finalizer)
+    SOMENTE atrás do gate de execução — `control.execution_allowed()`; `control` None = sem gate
+    (finaliza). É o MESMO gate do clique SAIR: em DRY/pausado NÃO muta a grade. Best-effort:
+    QUALQUER exceção — na avaliação do gate OU no finalizador — é ENGOLIDA (nunca derruba o vigia
+    de bust nem impede o SAIR), exatamente como o bloco inline que substitui. Devolve o retorno de
+    `finalize` quando ele é chamado; senão None (retorno descartado pelo chamador — sem efeito)."""
+    try:
+        if control is None or control.execution_allowed():
+            return finalize(column=column, tile=tile)
+    except Exception:
+        pass
+    return None
+
+
 # --------------------------------------------------------------------------- #
 # REGISTRAR REAL — compõe a maquinária existente, gated e HONESTO.              #
 # --------------------------------------------------------------------------- #
