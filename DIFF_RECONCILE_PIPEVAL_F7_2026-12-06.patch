@@ -1,0 +1,35 @@
+diff --git a/pipeline_validator.py b/pipeline_validator.py
+index 39e887f..e9a9b23 100644
+--- a/pipeline_validator.py
++++ b/pipeline_validator.py
+@@ -147,8 +147,12 @@ class PipelineValidator:
+         h_insuf = eng.formulate(vn("EXCESSIVE_CBET", "cbet", 0.9, 20, [0.6, 0.99]))[0]
+         h_robusto = eng.formulate(vn("EXCESSIVE_CBET", "cbet", 0.8, 180, [0.73, 0.86]))[0]
+         h_fraco = eng.formulate(vn("EXCESSIVE_CBET", "cbet", 0.66, 80, [0.58, 0.74]))[0]
+-        eng.measure(h_robusto, eng.shadow_compare(h_robusto, [{"id": "s", "context": h_robusto["context"]}]))
+-        eng.measure(h_fraco, eng.shadow_compare(h_fraco, [{"id": "s", "context": h_fraco["context"]}]))
++        # F-7: shadow_compare agora recebe `observed` = agregado por-vilão (dict com `observations`,
++        # cada uma com `line`/`position`), NÃO mais uma lista de cenários. Cena que DISPARA o gatilho
++        # de EXCESSIVE_CBET (PFR que apostou o flop) -> divergência observada > 0 -> CONFIRMED.
++        _cbet_obs = {"observations": [{"line": "preflop:raises->60 | flop:bets 100", "position": "BTN"}]}
++        eng.measure(h_robusto, eng.shadow_compare(h_robusto, _cbet_obs))
++        eng.measure(h_fraco, eng.shadow_compare(h_fraco, _cbet_obs))
+         gate_ok = (h_insuf["status"] == "INSUFFICIENT_DATA" and h_robusto["status"] == "CONFIRMED"
+                    and h_fraco["status"] == "REJECTED")
+         self._add("V4_gates", "Gates estatísticos + critério de confirmação/rejeição", gate_ok,
+@@ -165,9 +169,13 @@ class PipelineValidator:
+         incompat_ok = True
+         if h_robusto["status"] == "CONFIRMED":
+             probe = eng.formulate(vn("EXCESSIVE_CBET", "cbet", 0.8, 180, [0.73, 0.86]))[0]
+-            cmp = eng.shadow_compare(probe, [{"id": "x", "context": "turn_vs_cbet"}])
++            # F-7: cena de contexto incompatível (ação só de turn, sem c-bet de flop do PFR) NÃO casa
++            # o gatilho de EXCESSIVE_CBET -> fica FORA do denominador (applicable==0). Com a pré-condição
++            # OK e taxa indefinida, o veredito é UNCONFIRMED_NO_SHADOW_SCENES (não-committal, decisão
++            # ratificada da Camille) — nunca CONFIRMED. [PONTO PARA CAMILLE: ver SPEC §4.]
++            cmp = eng.shadow_compare(probe, {"observations": [{"line": "turn:bets 50", "position": "BB"}]})
+             eng.measure(probe, cmp)
+-            incompat_ok = cmp["applicable"] == 0 and probe["status"] == "REJECTED"
++            incompat_ok = cmp["applicable"] == 0 and probe["status"] == "UNCONFIRMED_NO_SHADOW_SCENES"
+         self._add("V5_conflito_ausente_stale", "Conflitantes/ausentes/desatualizados/contextos incompatíveis",
+                   conflict_ok and stale_ok and incompat_ok,
+                   {"conflito": conflict_ok, "stale": stale_ok, "contexto_incompativel": incompat_ok})
