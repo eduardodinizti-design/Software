@@ -25,6 +25,9 @@
 ; Raiz do repo (pasta-mae de install\) e saida do freeze:
 #define RepoRoot AddBackslash(SourcePath) + ".."
 #define DistDir  RepoRoot + "\dist\Henrique"
+; STAGING dos ranges: build_installer.ps1 copia os 3 packs vivos p/ esta pasta ANTES de compilar.
+; O .iss os EMBARCA daqui (sem `external`), para que cheguem a um PC limpo. (dist\ e' gitignored.)
+#define StageRanges RepoRoot + "\dist\staging_ranges"
 
 [Setup]
 AppId={{B3F2A7C1-NVT-HENRIQUE-SUPREMA-0001}
@@ -72,15 +75,19 @@ Source: "{#DistDir}\_internal\*"; DestDir: "{app}\_internal"; Flags: ignoreversi
 ; Qualquer arquivo solto na raiz do dist (ex. .bat de atalho), sem sobrescrever o exe:
 Source: "{#DistDir}\*"; DestDir: "{app}"; Excludes: "Henrique.exe,_internal\*"; Flags: ignoreversion skipifsourcedoesntexist
 
-; ---- RANGES: em {app} (p/ app_paths.find_data) ---------------------------------------
-Source: "{#FixedDataDir}\nvt-ranges-validados.json"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#FixedDataDir}\nvt-ranges-deep.json";      DestDir: "{app}"; Flags: ignoreversion
-Source: "{#FixedDataDir}\nvt-ranges-eduardo.json";   DestDir: "{app}"; Flags: ignoreversion
+; ---- RANGES: EMBARCADOS no setup (lidos do STAGING no build) -------------------------
+; Os 3 packs vivos sao EMBUTIDOS no setup.exe (SEM `external`), entao chegam a um PC LIMPO.
+; build_installer.ps1 popula {#StageRanges} a partir dos packs vivos antes de compilar o .iss;
+; se o staging faltar, o ISCC FALHA no build (erro alto), nunca instala vazio em silencio.
+; Destino 1 = {app} (p/ app_paths.find_data dos modulos PPPoker):
+Source: "{#StageRanges}\nvt-ranges-validados.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageRanges}\nvt-ranges-deep.json";      DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageRanges}\nvt-ranges-eduardo.json";   DestDir: "{app}"; Flags: ignoreversion
 
-; ---- RANGES: no caminho FIXO que assistir_suprema.py carrega (OBRIGATORIO) ------------
-Source: "{#FixedDataDir}\nvt-ranges-validados.json"; DestDir: "{#FixedDataDir}"; Tasks: fixedranges; Flags: ignoreversion external skipifsourcedoesntexist
-Source: "{#FixedDataDir}\nvt-ranges-deep.json";      DestDir: "{#FixedDataDir}"; Tasks: fixedranges; Flags: ignoreversion external skipifsourcedoesntexist
-Source: "{#FixedDataDir}\nvt-ranges-eduardo.json";   DestDir: "{#FixedDataDir}"; Tasks: fixedranges; Flags: ignoreversion external skipifsourcedoesntexist
+; Destino 2 = caminho FIXO que assistir_suprema.load_advisor() carrega HARDCODED (OBRIGATORIO):
+Source: "{#StageRanges}\nvt-ranges-validados.json"; DestDir: "{#FixedDataDir}"; Tasks: fixedranges; Flags: ignoreversion
+Source: "{#StageRanges}\nvt-ranges-deep.json";      DestDir: "{#FixedDataDir}"; Tasks: fixedranges; Flags: ignoreversion
+Source: "{#StageRanges}\nvt-ranges-eduardo.json";   DestDir: "{#FixedDataDir}"; Tasks: fixedranges; Flags: ignoreversion
 
 ; ---- ARTE no caminho FIXO que iniciar_suprema.py espera (LOGO_PNG / ICON_ICO) ---------
 Source: "{#FixedDataDir}\Logótipo NVT Poker Team transparente.png"; DestDir: "{#FixedDataDir}"; Flags: ignoreversion external skipifsourcedoesntexist

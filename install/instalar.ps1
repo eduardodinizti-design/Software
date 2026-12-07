@@ -1,10 +1,10 @@
-# instalar.ps1 — INSTALADOR do Henrique no notebook. Roda a partir da pasta que contem `Henrique\`
+# instalar.ps1 - INSTALADOR do Henrique no notebook. Roda a partir da pasta que contem `Henrique\`
 # (a saida do build, ou a pasta descompactada do pacote).
 #   powershell -ExecutionPolicy Bypass -File instalar.ps1
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 
-# 1) localizar a pasta do app (Henrique\Henrique.exe) — aceita este dir, .\Henrique, .\dist\Henrique
+# 1) localizar a pasta do app (Henrique\Henrique.exe) - aceita este dir, .\Henrique, .\dist\Henrique
 $cands = @("$here\Henrique", "$here\dist\Henrique", $here) | Where-Object { Test-Path "$_\Henrique.exe" }
 if (-not $cands) { Write-Host "Nao achei Henrique.exe. Rode o build primeiro (install\build.ps1)." -ForegroundColor Red; exit 1 }
 $appSrc = $cands[0]
@@ -18,15 +18,35 @@ Copy-Item -Recurse -Force "$appSrc\*" $dest
 $exe = Join-Path $dest 'Henrique.exe'
 Write-Host ">>> Instalado em: $dest"
 
-# 3) RANGES no caminho FIXO que o codigo espera (C:\Meus Projetos\Aplicativos) — caveat de portabilidade
+# 3) RANGES - os 3 packs (validados + deep + EDUARDO) precisam chegar a DOIS destinos:
+#    (a) C:\Meus Projetos\Aplicativos  -> caminho FIXO que assistir_suprema.load_advisor() le hardcoded;
+#    (b) o proprio $dest               -> p/ o app_paths.find_data dos modulos PPPoker.
+#    O .spec NAO embute ranges; entao procuramos os packs no STAGING do build (dist\staging_ranges),
+#    ao lado do pacote, ou no caminho fixo (build na mesma maquina). Os 3 sao OBRIGATORIOS - EDUARDO
+#    (autoridade) incluido (antes era omitido). NOTA: isto resolve so o CAMINHO; o CONTEUDO dos packs
+#    (AA-fold) segue pendente de conserto de dado (decisao do Eduardo).
 $aplic = 'C:\Meus Projetos\Aplicativos'
 New-Item -ItemType Directory -Force -Path $aplic | Out-Null
-$rsrc = Join-Path $dest '_internal\ranges'          # PyInstaller 6 poe datas em _internal\
-if (-not (Test-Path $rsrc)) { $rsrc = Join-Path $dest 'ranges' }
-foreach ($fn in @('nvt-ranges-validados.json', 'nvt-ranges-deep.json')) {
-    $s = Join-Path $rsrc $fn
-    if (Test-Path $s) { Copy-Item -Force $s (Join-Path $aplic $fn); Write-Host ">>> range copiada: $fn" }
-    elseif (-not (Test-Path (Join-Path $aplic $fn))) { Write-Host "AVISO: range $fn ausente no pacote E em $aplic — o Henrique nao decide sem ela." -ForegroundColor Yellow }
+# pastas-candidatas onde os packs podem estar, em ordem de preferencia:
+$srcDirs = @(
+    (Join-Path $here '..\dist\staging_ranges'),   # staging do build_installer.ps1
+    (Join-Path $here 'staging_ranges'),
+    (Join-Path $here 'ranges'),
+    $here,
+    (Join-Path $dest '_internal\ranges'),
+    (Join-Path $dest 'ranges'),
+    $aplic                                         # ja presente (build na mesma maquina)
+) | Where-Object { Test-Path $_ }
+foreach ($fn in @('nvt-ranges-validados.json', 'nvt-ranges-deep.json', 'nvt-ranges-eduardo.json')) {
+    $s = $srcDirs | ForEach-Object { Join-Path $_ $fn } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($s) {
+        Copy-Item -Force $s (Join-Path $aplic $fn)   # destino (a): caminho fixo
+        Copy-Item -Force $s (Join-Path $dest $fn)    # destino (b): app_paths.find_data
+        Write-Host ">>> range copiada (fixo + app): $fn"
+    }
+    elseif (-not (Test-Path (Join-Path $aplic $fn))) {
+        Write-Host "AVISO: range $fn ausente no pacote E em $aplic - o Henrique nao decide sem ela." -ForegroundColor Yellow
+    }
 }
 
 # 4) atalho "NVT Henrique" no Desktop
@@ -36,7 +56,7 @@ $lnk.TargetPath = $exe
 $lnk.WorkingDirectory = $dest
 $ico = Join-Path $dest '_internal\assets\nvt.ico'
 if (Test-Path $ico) { $lnk.IconLocation = $ico }
-$lnk.Description = 'NVT Henrique — agente da Suprema'
+$lnk.Description = 'NVT Henrique - agente da Suprema'
 $lnk.Save()
 Write-Host ">>> Atalho 'NVT Henrique' criado no Desktop."
 
