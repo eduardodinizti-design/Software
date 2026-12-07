@@ -75,6 +75,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Sobe EMITTER + AGENTE do PPPoker (entrada do launcher).")
     ap.add_argument("--armar", action="store_true", help="o agente CLICA de verdade (senão DRY).")
     ap.add_argument("--sizing", action="store_true", help="(com --armar) também clica RAISE/BET.")
+    ap.add_argument("--no-addon", action="store_true",
+                    help="DESLIGA o vigia de ADD-ON de torneio (LIGADO por padrão no launcher). "
+                         "Também desligável por env NVT_PPP_NO_ADDON=1. O AGENTE mantém o gating: "
+                         "o vigia só AGE com --armar (--addon + armado + execution_allowed).")
     ap.add_argument("--emitter-wait", type=float, default=4.0, help="s p/ o emitter anexar antes do agente.")
     args = ap.parse_args(argv)
 
@@ -99,6 +103,12 @@ def main(argv=None):
             cmd.append("--armar")
         if args.sizing:
             cmd.append("--sizing")
+        # ADD-ON de torneio: LIGADO por padrão no caminho do launcher (rotina da casa) -> repassa
+        # --addon ao agente. O AGENTE mantém o gating: o vigia (addon_runner) só sobe com --armar
+        # (execute is not None) e os cliques seguem gated por execution_allowed. Desligável por
+        # --no-addon ou env NVT_PPP_NO_ADDON=1. [[G-C8]] [[nvt-rotina-addon-torneio]]
+        if not (args.no_addon or os.environ.get("NVT_PPP_NO_ADDON") == "1"):
+            cmd.append("--addon")
         agent = subprocess.Popen(cmd, cwd=REPO, env=env, creationflags=NEW_GROUP)
         procs.append(agent)
         while agent.poll() is None:                       # vive enquanto o agente viver
