@@ -1,0 +1,36 @@
+diff --git a/showdown_aggregator.py b/showdown_aggregator.py
+index d974c0f..7fb9d56 100644
+--- a/showdown_aggregator.py
++++ b/showdown_aggregator.py
+@@ -123,8 +123,12 @@ class ShowdownAggregator:
+         """Constrói, por (jogador, plataforma): fatos crus (observations) + visões
+         segmentadas por linha, posição e sizing. Determinístico."""
+         agg: dict[tuple, dict] = {}
+-        for player, rec in sorted((self.store.get("players") or {}).items()):
+-            for s in rec.get("samples") or []:
++        players = self.store.get("players")
++        for player, rec in sorted((players if isinstance(players, dict) else {}).items()):
++            samples = rec.get("samples") if isinstance(rec, dict) else None
++            for s in (samples if isinstance(samples, list) else []):
++                if not isinstance(s, dict):
++                    continue  # robustez: store corrompido não derruba a agregação (2.6)
+                 platform = s.get("room") or "desconhecida"
+                 key = (str(player), str(platform))
+                 a = agg.setdefault(key, {
+@@ -135,12 +139,13 @@ class ShowdownAggregator:
+                 a["observations"].append({
+                     "hand_id": s.get("hand_id"), "cards": s.get("cards"), "label": label,
+                     "line": s.get("line"), "position": s.get("position"),
+-                    "board": s.get("board"), "actions": s.get("actions"),
++                    "board": s.get("board"), "actions": s.get("actions"), "ts": s.get("ts"),
+                 })
+                 a["_by_line"].setdefault(s.get("line") or "NA", []).append(s)
+                 a["_by_position"].setdefault(s.get("position") or "NA", []).append(s)
+-                for act in s.get("actions") or []:
+-                    if act.get("action") in ("bets", "raises", "all-in"):
++                acts = s.get("actions")
++                for act in (acts if isinstance(acts, list) else []):
++                    if isinstance(act, dict) and act.get("action") in ("bets", "raises", "all-in"):
+                         b = "allin" if act.get("action") == "all-in" else size_bucket(act.get("amount"), s.get("bb"))
+                         skey = f"{act.get('street')}:{act.get('action')}:{b}"
+                         a["_by_sizing"].setdefault(skey, []).append(s)
