@@ -35,7 +35,38 @@ SUPREMA_SAMPLE = os.path.join(base_dir(), 'logs', 'metrics', 'torneios_suprema.S
 
 
 # ----------------------------- dados ------------------------------------------
-def load_grade():
+# GRADE UNIFICADA (O-5): a fonte de verdade da grade é o MESMO store do cockpit
+# (grade_store -> logs/grade.json). Esta aba PROJETA/edita o recorte de HOJE daquele
+# store nos 4 campos simples (nome/início/buy-in/insc. abre), PRESERVANDO os campos
+# ricos (plataforma, time_chip, status, template_id) dos torneios existentes — casa por
+# `id`. O antigo grade_do_dia.json (lista chata) passa a ser uma PROJEÇÃO DERIVADA
+# (compat) p/ quem casa buy-in por NOME (operar_mesa/suprema_results), até migrarem.
+def _today():
+    return datetime.now().strftime('%Y-%m-%d')
+
+
+def _grade_store():
+    """Store unificado (grade_store.GradeStore.load() SEM path = DEFAULT_PATH
+    'logs/grade.json', IDÊNTICO ao cockpit/runner). Tolerante: módulo/erro ausente ->
+    None (a aba cai no legado chato)."""
+    try:
+        import grade_store as _gs
+    except Exception:
+        return None
+    Store = getattr(_gs, 'GradeStore', None)
+    if Store is None:
+        return None
+    try:
+        return Store.load()
+    except Exception:
+        try:
+            return Store()
+        except Exception:
+            return None
+
+
+def _legacy_rows():
+    """Lê o grade_do_dia.json LEGADO (lista chata), tolerante. [] se ausente/ilegível."""
     for p in (GRADE_FILE, find_data('grade_do_dia.json')):
         try:
             with open(p, encoding='utf-8') as f:
@@ -47,10 +78,82 @@ def load_grade():
     return []
 
 
-def save_grade(rows):
+def _row_from_tour(t):
+    """Projeta um torneio do store nos 4 campos da aba (+ `id` p/ preservar o rico)."""
+    return {'id': t.get('id'), 'name': t.get('name', ''), 'start': t.get('time', ''),
+            'buyin_bb': t.get('buyin', ''), 'reg_opens': t.get('reg_time', '')}
+
+
+def load_grade():
+    """Linhas simples da grade de HOJE, do store unificado. Store vazio + legado presente
+    -> IMPORTA o legado p/ o store (migração única; date=hoje; start->time, buyin_bb->buyin,
+    reg_opens->reg_time) e devolve o resultado. Sem store disponível -> cai no legado chato."""
+    store = _grade_store()
+    if store is None:
+        return [{'name': r.get('name', ''), 'start': r.get('start', ''),
+                 'buyin_bb': r.get('buyin_bb', ''), 'reg_opens': r.get('reg_opens', '')}
+                for r in _legacy_rows() if isinstance(r, dict)]
+    today = _today()
+    tours = store.list(today)
+    if not tours:
+        legacy = [r for r in _legacy_rows() if isinstance(r, dict)]
+        if legacy:
+            for r in legacy:
+                store.add({'name': r.get('name', ''), 'time': r.get('start', ''),
+                           'buyin': r.get('buyin_bb'), 'reg_time': r.get('reg_opens', ''),
+                           'date': today})
+            try:
+                store.save()
+            except Exception:
+                pass
+            tours = store.list(today)
+    return [_row_from_tour(t) for t in tours]
+
+
+def _write_legacy_projection(rows):
+    """Regrava o grade_do_dia.json DERIVADO (compat name->buyin de operar_mesa/
+    suprema_results). Projeção dos 4 campos; NÃO é a fonte de verdade."""
+    proj = []
+    for r in rows:
+        row = {'name': r.get('name', ''), 'start': r.get('start', '')}
+        try:
+            row['buyin_bb'] = float(r.get('buyin_bb'))
+        except Exception:
+            row['buyin_bb'] = 0
+        if str(r.get('reg_opens') or '').strip():
+            row['reg_opens'] = r.get('reg_opens')
+        proj.append(row)
     os.makedirs(os.path.dirname(GRADE_FILE) or '.', exist_ok=True)
     with open(GRADE_FILE, 'w', encoding='utf-8') as f:
-        json.dump(rows, f, ensure_ascii=False, indent=2)
+        json.dump(proj, f, ensure_ascii=False, indent=2)
+
+
+def save_grade(rows):
+    """Persiste as linhas (cada uma pode trazer `id` de um torneio existente) no store
+    unificado, recorte de HOJE: UPDATE dos 4 campos quando há `id` conhecido (preserva
+    plataforma/time_chip/status/template_id), ADD quando novo, REMOVE os de hoje ausentes.
+    Depois regrava a PROJEÇÃO legada (compat). Sem store -> grava só o legado chato."""
+    store = _grade_store()
+    if store is None:
+        _write_legacy_projection(rows)
+        return
+    today = _today()
+    kept = set()
+    existing = {t.get('id') for t in store.list(today)}
+    for r in rows:
+        fields = {'name': r.get('name', ''), 'time': r.get('start', ''),
+                  'buyin': r.get('buyin_bb'), 'reg_time': r.get('reg_opens', '')}
+        rid = r.get('id')
+        if rid and rid in existing:
+            store.update(rid, fields)
+            kept.add(rid)
+        else:
+            fields['date'] = today
+            kept.add(store.add(fields))
+    for tid in existing - kept:
+        store.remove(tid)
+    store.save()
+    _write_legacy_projection([_row_from_tour(t) for t in store.list(today)])
 
 
 def load_metrics():
@@ -512,9 +615,18 @@ class Painel:
         ttk.Button(bar, text='Remover selecionado', command=self._grade_del).pack(side='left')
         ttk.Button(bar, text='💾 Salvar grade', style='Accent.TButton', command=self._grade_save).pack(side='right')
         self.grade_status = ttk.Label(bar, text='', foreground=ACCENT); self.grade_status.pack(side='right', padx=8)
+        self._grade_fill()
+
+    def _grade_fill(self):
+        """(Re)carrega a árvore do store unificado (recorte de HOJE). Usa iid = `id` do
+        torneio p/ o save CASAR e preservar os campos ricos (plataforma/time_chip/status);
+        linhas novas (digitadas na aba) entram com iid automático e viram ADD no save."""
+        for i in self.gtree.get_children():
+            self.gtree.delete(i)
         for r in load_grade():
-            self.gtree.insert('', 'end', values=(r.get('name', ''), r.get('start', ''),
-                              r.get('buyin_bb', ''), r.get('reg_opens', '')))
+            self.gtree.insert('', 'end', iid=(r.get('id') or None),
+                              values=(r.get('name', ''), r.get('start', ''),
+                                      r.get('buyin_bb', ''), r.get('reg_opens', '')))
 
     def _grade_add(self):
         name = self.e_name.get().strip()
@@ -533,7 +645,9 @@ class Painel:
         rows = []
         for i in self.gtree.get_children():
             name, start, buyin, reg = self.gtree.item(i, 'values')
-            row = {'name': name, 'start': start}
+            # `i` é o iid da linha: para torneios já no store ele É o `id` (save casa e
+            # preserva os campos ricos); para linhas novas é um iid automático (vira ADD).
+            row = {'id': i, 'name': name, 'start': start}
             try:
                 row['buyin_bb'] = float(buyin)
             except Exception:
@@ -543,6 +657,7 @@ class Painel:
             rows.append(row)
         try:
             save_grade(rows)
+            self._grade_fill()   # recarrega com os ids canônicos (evita re-ADD no 2º save)
             self.grade_status.config(text='Grade salva (%d torneios).' % len(rows))
         except Exception as e:
             messagebox.showerror('Erro', 'Não salvou: %s' % e)
