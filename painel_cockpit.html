@@ -158,6 +158,16 @@
   .galitem .cap{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:11.5px;color:var(--muted)}
   .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:60;cursor:zoom-out}
   .lightbox.on{display:flex}.lightbox img{max-width:94vw;max-height:94vh;border-radius:8px}
+  /* PRONTIDAO (cartao P-4) */
+  .ready .rverdict{font-size:11.5px;font-weight:800;letter-spacing:.5px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+  .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .rsig{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--muted2);border-radius:10px;padding:10px 12px;min-width:0}
+  .rsig .rl{display:flex;align-items:center;gap:8px;font-weight:700}
+  .rsig .rdot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+  .rsig .rbadge{margin-left:auto;font-size:11px;font-weight:800;white-space:nowrap}
+  .rsig .rd{color:var(--fg);font-size:12px;margin-top:5px}
+  .rsig .rsrc{color:var(--muted2);font-size:10.5px;margin-top:4px}
+  @media(max-width:1400px){.rgrid{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:1400px){.kpis{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:1fr 1fr}.gsum{grid-template-columns:repeat(3,1fr)}.form{grid-template-columns:repeat(2,1fr)}.cstats{grid-template-columns:repeat(3,1fr)}.mform{grid-template-columns:1fr}}
 </style>
 </head>
@@ -197,6 +207,7 @@
 
     <!-- ===== VISÃO GERAL ===== -->
     <section class="screen on" id="s-visao">
+      <div class="card ready" id="readiness" style="margin-bottom:14px"></div>
       <div class="kpis" id="kpis"></div>
       <div class="grid">
         <div class="card"><div class="ch"><div class="t">Evolução do Lucro <small>(acumulado)</small></div><div class="r pos" id="evo-tot">—</div></div><div id="evo"></div></div>
@@ -352,7 +363,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
     if(SERVER){ try{ D=await api("/api/data"); }catch(e){} }
     $("#upd").textContent=D.generated_at||"—"; $("#scope").textContent=D.scope||"Suprema e PPPoker";
     const np=D.n_pendentes||0, nb=$("#nav-pend"); if(nb){nb.style.display=np?"":"none"; nb.textContent=np;}
-    renderAgent(); renderPeriod(PERIOD);
+    renderAgent(); renderReadiness(); renderPeriod(PERIOD);
   }
   /* ---------- AGENTE ---------- */
   function agentState(a){
@@ -383,6 +394,20 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
       <small>${on?"Automação ativa e estável":"Agente desligado"}</small></div></div>
       ${rows.map(([ic,k,v])=>`<div class="arow"><span class="k">${ic} ${k}</span><span class="v">${v}</span></div>`).join("")}
       <div class="acts"><button class="btn pause" data-act="pause">⏸ Pausar</button><button class="btn stop" data-act="stop">⏹ Parar</button></div>`;
+  }
+  /* ---------- PRONTIDAO (cartao P-4) ---------- */
+  const RSTATE={ok:["var(--green)","🟢","OK"],warn:["var(--orange)","🟡","Ressalva"],
+    bad:["var(--red)","🔴","Falha"],unknown:["var(--muted2)","⚪","Desconhecido"]};
+  function renderReadiness(){
+    const box=$("#readiness"); if(!box)return;
+    const r=D.readiness||{}, sigs=r.signals||[], v=r.verdict||{state:"unknown",label:"NAO CONFIRMADO"};
+    if(!sigs.length){box.innerHTML=`<div class="ch"><div class="t">✅ Prontidão para operar</div></div><div class="empty">Sem telemetria de prontidão.</div>`;return;}
+    const vs=RSTATE[v.state]||RSTATE.unknown;
+    box.innerHTML=`<div class="ch"><div class="t">✅ Prontidão para operar <small>— verde só com prova; vazio = desconhecido, nunca "ok"</small></div>
+      <span class="rverdict" style="color:${vs[0]};border-color:${vs[0]};background:${vs[0]}1f">${vs[1]} ${v.label||""}</span></div>
+      <div class="rgrid">${sigs.map(s=>{const st=RSTATE[s.state]||RSTATE.unknown;
+        return `<div class="rsig" style="border-left-color:${st[0]}"><div class="rl"><span class="rdot" style="background:${st[0]}"></span><b>${s.label}</b><span class="rbadge" style="color:${st[0]}">${st[1]} ${st[2]}</span></div>
+          <div class="rd">${s.detail||"—"}</div><div class="rsrc">fonte: ${s.source||"—"}</div></div>`;}).join("")}</div>`;
   }
   /* ---------- KPIs + painéis ---------- */
   function renderPeriod(p){
