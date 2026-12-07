@@ -1099,6 +1099,25 @@ def main():
             _bust_recorded = set()
             _FT_SEATS = 9           # mesa final da Suprema (9-max); abaixo disso = resultado importante
 
+            # FINALIZADOR DA GRADE (G-C3, Eduardo 06/12): ao bustar, casa a identidade que o bust
+            # JÁ produz (sala='Suprema' / torneio=nome|tour_id / dia) com um item da Grade do Dia
+            # e marca FINALIZADO — no MESMO grade.json do runner/launcher (logs/grade.json, relativo
+            # a este arquivo). resolve_id é FAIL-SAFE (club_grid): ambiguidade / sem match -> NÃO
+            # finaliza, só loga. A finalização em si fica ATRÁS DO MESMO GATE do clique SAIR
+            # (execution_allowed(), abaixo) — em DRY/pausado grava o resultado mas NÃO muta a grade.
+            import grade_runner as _GR
+
+            def _grade_log(m):
+                print("[AG] %s" % m, flush=True)
+
+            _grade_path = os.path.join(_HERE, "logs", "grade.json")
+            _grade_finalize = _GR.make_bust_finalizer(
+                _grade_path, log=_grade_log,
+                resolve_id=_GR.make_grade_resolver(
+                    _grade_path, platform="Suprema", name=args.tournament,
+                    tournament_id=tour_id, date=datetime.now().strftime("%Y-%m-%d"),
+                    log=_grade_log))
+
             def _state_for_column(col):
                 try:
                     live = order.live_rooms()
@@ -1134,6 +1153,14 @@ def main():
                     buyin=_buyin, get_state=(lambda c=column: _state_for_column(c)),
                     recorded=_bust_recorded, account=_account)
                 row = rec(column=column, tile=tile)
+                # FINALIZA A GRADE atrás do MESMO GATE do clique SAIR (execution_allowed()): em
+                # DRY/pausado o resultado foi gravado (o bust aconteceu), mas a grade NÃO é mutada
+                # — não burla o gate. Best-effort: nunca derruba o vigia nem impede o SAIR.
+                try:
+                    if control is None or control.execution_allowed():
+                        _grade_finalize(column=column, tile=tile)
+                except Exception:
+                    pass
                 # GALERIA DE PRÊMIOS (Eduardo 29/11, gate 03/12): print da CLASSIFICAÇÃO numa pasta durável
                 # (<base>/premios/), só quando o resultado é importante. Best-effort, nunca quebra o registro.
                 try:

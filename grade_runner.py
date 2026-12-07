@@ -354,6 +354,100 @@ def make_bust_finalizer(store_path, *, resolve_id=None, log=None):
 
 
 # --------------------------------------------------------------------------- #
+# RESOLVE_ID — casa a IDENTIDADE que o bust JÁ produz com um item da grade.      #
+# --------------------------------------------------------------------------- #
+# O bust JÁ produz uma identidade: a MESMA linha de *_results (sala/torneio/dia) que o
+# recorder grava. `make_grade_resolver` devolve um resolve_id(**_) compatível com
+# make_bust_finalizer que, a partir dessa identidade FIXA (fechada na fábrica = o torneio
+# que ESTE agente opera), acha o `id` INTERNO do item da grade a finalizar. NÃO usa
+# column/tile (índice de tela / imagem não dizem QUAL torneio é). Fail-safe no espírito do
+# club_grid.match_club: >1 candidato equivalente = AMBÍGUO -> None (NÃO finaliza, só loga);
+# nenhum -> None. NUNCA chuta entre torneios parecidos.
+def _gnorm(s):
+    """Forma canônica p/ comparar nome/plataforma: só alfanumérico, minúsculo. '' se vazio.
+    Mesma convenção do suprema_results._norm (precedente de casamento por nome na grade)."""
+    return ''.join(ch for ch in str(s or '').lower() if ch.isalnum())
+
+
+def match_grade_row(rows, *, platform=None, name=None, tournament_id=None, date=None):
+    """PURA/testável: acha o item da grade cuja identidade (sala/torneio/dia) casa com a do
+    bust. Devolve dict(id, ambiguous, reason) à la club_grid.match_club — NUNCA chuta entre
+    torneios parecidos.
+
+    Escopo (sala+dia): só são candidatos os itens do mesmo `date` (dia) e da mesma `platform`
+    (sala) — a comparação de plataforma só EXCLUI quando AMBOS os lados têm o campo e diferem.
+    Torneio: `tournament_id` EXATO (quando não-vazio dos dois lados) tem prioridade; senão o
+    NOME normalizado — igual e, por fim, substring (MESMO critério do suprema_results.
+    buyin_from_grade, que já casa a grade por nome). Em cada etapa: exatamente 1 -> casa;
+    >1 equivalentes -> ambiguous=True, id=None; a próxima etapa só roda se a anterior deu 0."""
+    pf, nn, tid = _gnorm(platform), _gnorm(name), _gnorm(tournament_id)
+    cand = []
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        if date and r.get('date') and str(r.get('date')) != str(date):
+            continue
+        rpf = _gnorm(r.get('platform'))
+        if pf and rpf and rpf != pf:
+            continue
+        cand.append(r)
+    if not cand:
+        return dict(id=None, ambiguous=False, reason='SEM_CANDIDATOS')
+    if tid:
+        byid = [r for r in cand if _gnorm(r.get('tournament_id')) == tid]
+        if len(byid) == 1:
+            return dict(id=byid[0].get('id'), ambiguous=False, reason='TOURNAMENT_ID')
+        if len(byid) > 1:
+            return dict(id=None, ambiguous=True, reason='TOURNAMENT_ID_AMBIGUO')
+    if nn:
+        exact = [r for r in cand if _gnorm(r.get('name')) == nn]
+        if len(exact) == 1:
+            return dict(id=exact[0].get('id'), ambiguous=False, reason='NOME_EXATO')
+        if len(exact) > 1:
+            return dict(id=None, ambiguous=True, reason='NOME_AMBIGUO')
+        sub = [r for r in cand
+               if _gnorm(r.get('name')) and (nn in _gnorm(r.get('name'))
+                                             or _gnorm(r.get('name')) in nn)]
+        if len(sub) == 1:
+            return dict(id=sub[0].get('id'), ambiguous=False, reason='NOME_SUBSTRING')
+        if len(sub) > 1:
+            return dict(id=None, ambiguous=True, reason='NOME_SUBSTRING_AMBIGUO')
+    return dict(id=None, ambiguous=False, reason='NAO_ENCONTRADO')
+
+
+def make_grade_resolver(store_path, *, platform=None, name=None, tournament_id=None,
+                        date=None, log=None):
+    """Fábrica do `resolve_id` p/ make_bust_finalizer. Lê a grade do disco A CADA bust (pega o
+    estado corrente — mesma `store_path`/grade.json do runner) e casa a IDENTIDADE FIXA deste
+    agente (sala/torneio/dia) com um item, via match_grade_row (fail-safe club_grid). Devolve
+    o `id` INTERNO da grade, ou None (ambíguo / sem match -> só LOGA, NÃO finaliza). Ignora
+    column/tile de propósito: a identidade não vem da tela, vem do torneio que o agente opera."""
+    log = log or (lambda *a, **k: None)
+
+    def resolve_id(column=None, tile=None, **_):
+        try:
+            store = GradeStore.load(store_path)
+            rows = store.list(date) if date else store.list()
+        except Exception as e:
+            log('[GRADE] resolver: falha ao ler a grade (%s) -> NÃO finalizo.' % e)
+            return None
+        m = match_grade_row(rows, platform=platform, name=name,
+                            tournament_id=tournament_id, date=date)
+        ident = 'sala=%s torneio=%s/%s dia=%s' % (platform, name, tournament_id, date)
+        if m.get('ambiguous'):
+            log('[GRADE] bust AMBÍGUO na grade (%s; %s) -> NÃO finalizo (fail-safe).'
+                % (m.get('reason'), ident))
+            return None
+        if not m.get('id'):
+            log('[GRADE] bust SEM item casável na grade (%s; %s) -> não finalizo.'
+                % (m.get('reason'), ident))
+            return None
+        return m['id']
+
+    return resolve_id
+
+
+# --------------------------------------------------------------------------- #
 # REGISTRAR REAL — compõe a maquinária existente, gated e HONESTO.              #
 # --------------------------------------------------------------------------- #
 class PlatformRegistrar:
