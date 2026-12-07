@@ -22,9 +22,10 @@ Write-Host ">>> Instalado em: $dest"
 #    (a) C:\Meus Projetos\Aplicativos  -> caminho FIXO que assistir_suprema.load_advisor() le hardcoded;
 #    (b) o proprio $dest               -> p/ o app_paths.find_data dos modulos PPPoker.
 #    O .spec NAO embute ranges; entao procuramos os packs no STAGING do build (dist\staging_ranges),
-#    ao lado do pacote, ou no caminho fixo (build na mesma maquina). Os 3 sao OBRIGATORIOS - EDUARDO
-#    (autoridade) incluido (antes era omitido). NOTA: isto resolve so o CAMINHO; o CONTEUDO dos packs
-#    (AA-fold) segue pendente de conserto de dado (decisao do Eduardo).
+#    ao lado do pacote (ranges\), ou no caminho fixo (build na mesma maquina). Os 3 sao OBRIGATORIOS -
+#    EDUARDO (autoridade) incluido (antes era omitido). CONTEUDO: os packs ja estao CONSERTADOS
+#    (quarentena do AA-fold, branch next/p0-dado-packs-vivos, 99 nos) - garanta que as ranges copiadas
+#    sejam as pos-quarentena (validados ~59MB; o backup pre-quarentena tem ~48,5MB).
 $aplic = 'C:\Meus Projetos\Aplicativos'
 New-Item -ItemType Directory -Force -Path $aplic | Out-Null
 # pastas-candidatas onde os packs podem estar, em ordem de preferencia:
