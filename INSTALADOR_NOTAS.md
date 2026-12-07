@@ -5,13 +5,13 @@ da Suprema no notebook do Eduardo (segunda) para seguir os testes práticos.
 **Regras honradas:** nada armado por padrão (modo observação/DRY), zero credenciais embutidas,
 Stable intocado, sem merge na main.
 
-> **STATUS (revisão adversarial, 2026-12-07):** a **mecânica** do instalador foi corrigida — os 3
-> packs agora são **EMBARCADOS** no setup (staging no build, sem `external`) e chegam a um **PC
-> limpo** (defeito anterior: `external` apontando p/ o próprio caminho fixo → skip silencioso).
-> **MAS o instalador segue REPROVADO para ARMAR:** o **conteúdo** dos packs vivos ainda recomenda
-> **FOLD de AA/KK/QQ** em vários nós (`validated=True`) — conserto de **dado** PENDENTE (decisão do
-> Eduardo). Ver **§9**. O **setup.exe final NÃO foi gerado** nesta rodada (Inno ausente, §6; e o dado
-> não está ratificado). **Não afirmar prontidão.**
+> **STATUS (revisão adversarial, 2026-12-07):** (1) **mecânica** corrigida — os 3 packs são
+> **EMBARCADOS** no setup (staging no build, sem `external`) e chegam a um **PC limpo** (defeito
+> anterior: `external` → skip silencioso). (2) **conteúdo** (AA-fold) **CONSERTADO** — quarentena dos
+> packs vivos (99 nós, branch `next/p0-dado-packs-vivos`, Camille APROVA); a build embarca os packs já
+> consertados. Ver **§9**. **Falta só:** instalar o **Inno Setup** e gerar o `setup.exe` (§6; PyInstaller
+> já presente, app congelado passou no smoke) → smoke do setup → teste no notebook. **Ainda não gerado**
+> o `.exe`; não afirmar prontidão até o smoke do setup gerado passar.
 
 ---
 
@@ -20,7 +20,7 @@ Stable intocado, sem merge na main.
 | O quê | Como entra |
 |---|---|
 | **Código `be2f252` congelado** (PyInstaller onedir) | `dist\Henrique\Henrique.exe` + `dist\Henrique\_internal\` — dispensa Python e dispensa instalar Frida/OpenCV/Pillow/tesserocr (vão dentro do `.exe`). |
-| **Ranges**: `nvt-ranges-validados.json` (48,5 MB), `nvt-ranges-deep.json` (3,6 MB), `nvt-ranges-eduardo.json` (206 KB, AUTORIDADE) | **EMBARCADOS** no setup (staging `dist\staging_ranges` populado pelo `build_installer.ps1`, **sem `external`**). O instalador grava nos **dois** lugares: `C:\Meus Projetos\Aplicativos\` (caminho FIXO que o código carrega) **e** `{app}\` (para o `app_paths.find_data`). *Conteúdo* dos packs pendente (AA-fold, §9).* |
+| **Ranges**: `nvt-ranges-validados.json` (48,5 MB), `nvt-ranges-deep.json` (3,6 MB), `nvt-ranges-eduardo.json` (206 KB, AUTORIDADE) | **EMBARCADOS** no setup (staging `dist\staging_ranges` populado pelo `build_installer.ps1`, **sem `external`**). O instalador grava nos **dois** lugares: `C:\Meus Projetos\Aplicativos\` (caminho FIXO que o código carrega) **e** `{app}\` (para o `app_paths.find_data`). *Conteúdo* dos packs CONSERTADO (AA-fold quarentenado, §9).* |
 | **Arte**: `nvt.ico`, `Logótipo NVT Poker Team transparente.png` | Em `{app}\assets` + nos caminhos fixos que o Wizard espera. |
 | **Scripts Frida (il2cpp)** `research\ppp_il2cpp\*.js` | Embutidos no `_internal` (caminho PPPoker). Suprema usa hook **inline** (`suprema_net._AGENT`), não precisa de `.js` solto. |
 | **Atalhos** | Menu Iniciar + Área de Trabalho: **"NVT Henrique — Painel"** (`Henrique.exe painel`) e **"NVT Henrique — Agente (Suprema)"** (`Henrique.exe suprema`). |
@@ -201,26 +201,27 @@ completo, auditoria, notas e smoke test.
   pode "morrer"** — a rota por visão `_raise_by_vision` **não existe** nesta build (correção é
   fase do notebook). Validar ARMADO em **1 mesa** antes de multi-mesa.
 
-- **AA-fold nos packs VIVOS — DEFEITO DE DADO PENDENTE (instalador REPROVADO p/ armar até corrigir):**
-  - **O que o P0-dado realmente consertou:** o commit do P0-dado (`47798db` nesta branch; `286ac54`
-    na branch `next/p0-dado-freqev`) quarentenou
-    o pack **HRC** `strategy_data/preflop_hrc/...`. Esse artefato **NENHUM código de produção
-    carrega** — confirmado por `grep` de consumidores não-teste: só `sync_ranges.py` (ferramenta de
-    ingestão/produção) o referencia; `assistir_suprema.load_advisor()` e o resto do runtime NÃO.
-    Ou seja: **o conserto do P0-dado NÃO alcança o produto** embarcado neste instalador. A afirmação
-    anterior "quarentenou 339 nós (AA/KK não foldam mais)" era **FALSA para o artefato embarcado**.
-  - **O que os packs VIVOS carregados pelo cérebro realmente recomendam** (os que
-    `assistir_suprema.load_advisor()` lê do caminho fixo: `nvt-ranges-validados.json` +
-    `nvt-ranges-eduardo.json` + `nvt-ranges-deep.json`) — **reproduzido**:
-    - **FOLD de AA/KK** em `pko_icm` **vs_3bet @ 100bb** (fases *early*/*mid*), `validated=True`.
-    - **FOLD de AA/KK/QQ** em `chip_ev` **SB open @ 60–100bb** (modo **PADRÃO**), `validated=True`.
-  - **Ressalva (verificação à parte):** na chamada direta de `advise()` essas recomendações vêm com
-    `execution_allowed=False`. Se o bot **CLICA fold ao vivo** depende do **gate de execução** — não
-    confirmado aqui; a ser verificado na sessão/em teste próprio antes de qualquer armação.
-  - **Status:** o **conserto do dado nos packs vivos é PENDENTE** (decisão do Eduardo). O instalador
-    entrega o **caminho** correto (os packs CHEGAM aos dois destinos, ver §3.1), mas o **CONTEÚDO**
-    está REPROVADO quanto ao AA-fold. **Não armar** com base nesta build enquanto o dado não for
-    corrigido/ratificado.
+- **AA-fold nos packs VIVOS — CONSERTADO (quarentena dos packs vivos, Camille APROVA 07/12):**
+  - **O que estava errado:** o P0-dado original quarentenou o pack **HRC**
+    `strategy_data/preflop_hrc/...`, que **NENHUM código de produção carrega** (só `sync_ranges.py` o
+    produz). Os packs que o cérebro realmente lê — `nvt-ranges-{eduardo,validados,deep}.json` do
+    caminho fixo — recomendavam **FOLD de AA/KK/QQ** (`validated=True`, **executável**: o contrato dá
+    `SAFETY_NONCOMMIT`/`execution_allowed=True` a qualquer fold, e a recomendação ERA fold) em
+    `pko_icm` vs_3bet@100 e em `open_raise` first-in (SB, incl. modo PADRÃO chip_ev e icm/pko_icm 15-100bb).
+    Severidade confirmada no código: armado, o Henrique **clicaria fold de AA abrindo**.
+  - **Conserto (branch `next/p0-dado-packs-vivos`):** quarentena conservadora via `outOfRange` nos
+    packs vivos — **99 (node,hand)** (AA 60/KK 24/QQ 15; open_raise 30 + vs_3bet 69). Critério = freq
+    contradiz a própria EV (nonfold_ev>0.05); `open_raise` first-in em qualquer stack (ICM não
+    justifica foldar premium abrindo), facing só deep @100. **Nenhuma freq inventada** (diff estrutural
+    = só `outOfRange` cresceu). Backup em `_ranges_backup_2026-12-07_preQ\`. Reproduzível por
+    `tools/quarentena_packs_vivos_2026_12_07.py --apply` (idempotente).
+  - **Verificado:** AA/KK/QQ no SB open = **raise/non-fold**; AA vs_3bet@100 = OUT_OF_RANGE→call;
+    controles intactos (72o fold; ICM facing-shove legítimo preservado); 26 testes; Camille APROVA.
+  - **Propagação ao instalador:** a build faz staging dos packs vivos (`build_installer.ps1`) → o
+    setup embarca os packs **já consertados**. **Instalador DESBLOQUEADO no mérito do dado.**
+  - **Resíduo (decisão do Eduardo / Fase 7, NÃO bloqueia):** 147 nós `pko_icm`@100 FACING onde a EV
+    NÃO contradiz (solve consistente — não quarentenado p/ não inventar); causa-raiz na origem
+    (ingestão HRC + transcrição Reg-Life do SB) a corrigir para aposentar a quarentena.
 
 - **nvttracker ausente no notebook:** sem o pacote `NvtVoz\nvttracker`, não há ingestão no banco
   nem HUD nem re-validação de saldo — o agente **ainda decide, clica (se armado) e salva** as mãos.
