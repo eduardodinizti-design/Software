@@ -1,0 +1,1158 @@
+{
+  "eps": 0.02,
+  "pendencies": [
+    "preflop_trees/*.json (12 árvores CFR com ev_bb por mão): fonte de EV adicional; requer consulta via scenario=/tree_book no advise — não cabeada neste runner v1.",
+    "postflop_solver/as7d2c_pr12_flop_turn.json.gz: turn per-combo; casar turn ao vivo exige histórico pós-flop (não há EV: grading=freq).",
+    "postflop_solver/turn_pack_24boards.json.gz: 24 boards flop+turn; mesma restrição de histórico; sem EV.",
+    "postflop_solver/sb40_srp_shadow.json.gz: família SB SRP; formato distinto (flops não-dict) — adaptador próprio pendente."
+  ],
+  "preflop": {
+    "source": "strategy_data\\preflop_hrc\\nvt-preflop-hrc-20261114.json",
+    "eps": 0.02,
+    "nodes_scored": 3047,
+    "by_spot": [
+      {
+        "spot": "open_raise",
+        "unit": "bb",
+        "decisions": 8619,
+        "combos": 67626,
+        "mean_loss_per_decision": 0.0829,
+        "mean_loss_combo_weighted": 0.0659,
+        "optimal_action_rate": 0.9238,
+        "matched_decisions": 8619,
+        "matched_pct": 100.0,
+        "matched_mean_loss_combo_weighted": 0.0659,
+        "matched_optimal_action_rate": 0.9238,
+        "modes": {
+          "chip_ev": 8619
+        }
+      },
+      {
+        "spot": "vs_3bet",
+        "unit": "bb",
+        "decisions": 30420,
+        "combos": 238680,
+        "mean_loss_per_decision": 0.0597,
+        "mean_loss_combo_weighted": 0.0463,
+        "optimal_action_rate": 0.9877,
+        "matched_decisions": 30420,
+        "matched_pct": 100.0,
+        "matched_mean_loss_combo_weighted": 0.0463,
+        "matched_optimal_action_rate": 0.9877,
+        "modes": {
+          "chip_ev": 30420
+        }
+      },
+      {
+        "spot": "open_raise",
+        "unit": "pct",
+        "decisions": 37856,
+        "combos": 297024,
+        "mean_loss_per_decision": 0.0126,
+        "mean_loss_combo_weighted": 0.0105,
+        "optimal_action_rate": 0.9357,
+        "matched_decisions": 32448,
+        "matched_pct": 85.71,
+        "matched_mean_loss_combo_weighted": 0.0091,
+        "matched_optimal_action_rate": 0.9387,
+        "modes": {
+          "icm": 24336,
+          "pko_icm": 13520
+        }
+      },
+      {
+        "spot": "vs_3bet",
+        "unit": "pct",
+        "decisions": 167310,
+        "combos": 1312740,
+        "mean_loss_per_decision": 0.0044,
+        "mean_loss_combo_weighted": 0.0033,
+        "optimal_action_rate": 0.9849,
+        "matched_decisions": 143988,
+        "matched_pct": 86.06,
+        "matched_mean_loss_combo_weighted": 0.0023,
+        "matched_optimal_action_rate": 0.9948,
+        "modes": {
+          "icm": 107484,
+          "pko_icm": 59826
+        }
+      },
+      {
+        "spot": "vs_iso",
+        "unit": "pct",
+        "decisions": 4732,
+        "combos": 37128,
+        "mean_loss_per_decision": 0.0023,
+        "mean_loss_combo_weighted": 0.0021,
+        "optimal_action_rate": 0.9779,
+        "matched_decisions": 4056,
+        "matched_pct": 85.71,
+        "matched_mean_loss_combo_weighted": 0.0001,
+        "matched_optimal_action_rate": 1.0,
+        "modes": {
+          "icm": 3042,
+          "pko_icm": 1690
+        }
+      },
+      {
+        "spot": "sb_first_in",
+        "unit": "pct",
+        "decisions": 4732,
+        "combos": 37128,
+        "mean_loss_per_decision": 0.0016,
+        "mean_loss_combo_weighted": 0.0017,
+        "optimal_action_rate": 0.975,
+        "matched_decisions": 4056,
+        "matched_pct": 85.71,
+        "matched_mean_loss_combo_weighted": 0.0001,
+        "matched_optimal_action_rate": 1.0,
+        "modes": {
+          "icm": 3042,
+          "pko_icm": 1690
+        }
+      },
+      {
+        "spot": "vs_limp_jam",
+        "unit": "pct",
+        "decisions": 2873,
+        "combos": 22542,
+        "mean_loss_per_decision": 0.0016,
+        "mean_loss_combo_weighted": 0.0012,
+        "optimal_action_rate": 0.9947,
+        "matched_decisions": 2704,
+        "matched_pct": 94.12,
+        "matched_mean_loss_combo_weighted": 0.0003,
+        "matched_optimal_action_rate": 0.9966,
+        "modes": {
+          "pko_icm": 1352,
+          "icm": 1521
+        }
+      },
+      {
+        "spot": "vs_open",
+        "unit": "pct",
+        "decisions": 170322,
+        "combos": 1336362,
+        "mean_loss_per_decision": 0.0012,
+        "mean_loss_combo_weighted": 0.001,
+        "optimal_action_rate": 0.9895,
+        "matched_decisions": 146016,
+        "matched_pct": 85.73,
+        "matched_mean_loss_combo_weighted": 0.0001,
+        "matched_optimal_action_rate": 0.9997,
+        "modes": {
+          "icm": 109482,
+          "pko_icm": 60840
+        }
+      },
+      {
+        "spot": "vs_limp",
+        "unit": "pct",
+        "decisions": 4732,
+        "combos": 37128,
+        "mean_loss_per_decision": 0.0008,
+        "mean_loss_combo_weighted": 0.0008,
+        "optimal_action_rate": 0.9931,
+        "matched_decisions": 4056,
+        "matched_pct": 85.71,
+        "matched_mean_loss_combo_weighted": 0.0001,
+        "matched_optimal_action_rate": 1.0,
+        "modes": {
+          "icm": 3042,
+          "pko_icm": 1690
+        }
+      },
+      {
+        "spot": "vs_limp",
+        "unit": "bb",
+        "decisions": 1521,
+        "combos": 11934,
+        "mean_loss_per_decision": 0.0004,
+        "mean_loss_combo_weighted": 0.0004,
+        "optimal_action_rate": 0.999,
+        "matched_decisions": 1521,
+        "matched_pct": 100.0,
+        "matched_mean_loss_combo_weighted": 0.0004,
+        "matched_optimal_action_rate": 0.999,
+        "modes": {
+          "chip_ev": 1521
+        }
+      },
+      {
+        "spot": "vs_iso",
+        "unit": "bb",
+        "decisions": 1352,
+        "combos": 10608,
+        "mean_loss_per_decision": 0.0005,
+        "mean_loss_combo_weighted": 0.0004,
+        "optimal_action_rate": 0.9955,
+        "matched_decisions": 1352,
+        "matched_pct": 100.0,
+        "matched_mean_loss_combo_weighted": 0.0004,
+        "matched_optimal_action_rate": 0.9955,
+        "modes": {
+          "chip_ev": 1352
+        }
+      },
+      {
+        "spot": "sb_first_in",
+        "unit": "bb",
+        "decisions": 1521,
+        "combos": 11934,
+        "mean_loss_per_decision": 0.0002,
+        "mean_loss_combo_weighted": 0.0002,
+        "optimal_action_rate": 0.999,
+        "matched_decisions": 1521,
+        "matched_pct": 100.0,
+        "matched_mean_loss_combo_weighted": 0.0002,
+        "matched_optimal_action_rate": 0.999,
+        "modes": {
+          "chip_ev": 1521
+        }
+      },
+      {
+        "spot": "vs_open",
+        "unit": "bb",
+        "decisions": 36504,
+        "combos": 286416,
+        "mean_loss_per_decision": 0.0003,
+        "mean_loss_combo_weighted": 0.0002,
+        "optimal_action_rate": 0.9984,
+        "matched_decisions": 36504,
+        "matched_pct": 100.0,
+        "matched_mean_loss_combo_weighted": 0.0002,
+        "matched_optimal_action_rate": 0.9984,
+        "modes": {
+          "chip_ev": 36504
+        }
+      },
+      {
+        "spot": "vs_limp_jam",
+        "unit": "bb",
+        "decisions": 845,
+        "combos": 6630,
+        "mean_loss_per_decision": 0.0001,
+        "mean_loss_combo_weighted": 0.0001,
+        "optimal_action_rate": 0.9994,
+        "matched_decisions": 845,
+        "matched_pct": 100.0,
+        "matched_mean_loss_combo_weighted": 0.0001,
+        "matched_optimal_action_rate": 0.9994,
+        "modes": {
+          "chip_ev": 845
+        }
+      }
+    ],
+    "worst_by_unit": {
+      "pct": [
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "SB",
+          "vs": [
+            "BB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.7281,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:SB:BB:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:SB:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "HJ",
+          "vs": [
+            "SB"
+          ],
+          "stage": "mid",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.6052,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkomid_100:vs_3bet:HJ:SB:_",
+          "brain_node_id": "hrc_pkomid_100:vs_3bet:HJ:SB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG+1",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.4617,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:UTG+1:BTN:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:UTG+1:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG+2",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.4394,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:UTG+2:BTN:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:UTG+2:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG+1",
+          "vs": [
+            "SB"
+          ],
+          "stage": "mid",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.4217,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkomid_100:vs_3bet:UTG+1:SB:_",
+          "brain_node_id": "hrc_pkomid_100:vs_3bet:UTG+1:SB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "HJ",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.3874,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:HJ:BTN:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:HJ:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "SB",
+          "vs": [
+            "BB"
+          ],
+          "stage": "mid",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.3864,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkomid_100:vs_3bet:SB:BB:_",
+          "brain_node_id": "hrc_pkomid_100:vs_3bet:SB:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "CO",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.3678,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:CO:BTN:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:CO:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "HJ",
+          "vs": [
+            "CO"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.3618,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:HJ:CO:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:HJ:CO:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "CO",
+          "vs": [
+            "BB"
+          ],
+          "stage": "mid",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.3517,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkomid_100:vs_3bet:CO:BB:_",
+          "brain_node_id": "hrc_pkomid_100:vs_3bet:CO:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG",
+          "vs": [
+            "SB"
+          ],
+          "stage": "mid",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.3471,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkomid_100:vs_3bet:UTG:SB:_",
+          "brain_node_id": "hrc_pkomid_100:vs_3bet:UTG:SB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "LJ",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.3392,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:LJ:BTN:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:LJ:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "LJ",
+          "vs": [
+            "CO"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.2999,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:LJ:CO:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:LJ:CO:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG+2",
+          "vs": [
+            "CO"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.287,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:UTG+2:CO:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:UTG+2:CO:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG",
+          "vs": [
+            "BB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.2812,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:UTG:BB:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:UTG:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG+1",
+          "vs": [
+            "CO"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.2695,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:UTG+1:CO:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:UTG+1:CO:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.2549,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:UTG:BTN:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:UTG:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "HJ",
+          "vs": [
+            "BB"
+          ],
+          "stage": "mid",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.2431,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkomid_100:vs_3bet:HJ:BB:_",
+          "brain_node_id": "hrc_pkomid_100:vs_3bet:HJ:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "LJ",
+          "vs": [
+            "BB"
+          ],
+          "stage": "mid",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.2196,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkomid_100:vs_3bet:LJ:BB:_",
+          "brain_node_id": "hrc_pkomid_100:vs_3bet:LJ:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "LJ",
+          "vs": [
+            "HJ"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.1803,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:LJ:HJ:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:LJ:HJ:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG",
+          "vs": [
+            "CO"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.1638,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:UTG:CO:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:UTG:CO:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG+2",
+          "vs": [
+            "HJ"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.1568,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkoearly_100:vs_3bet:UTG+2:HJ:_",
+          "brain_node_id": "hrc_pkoearly_100:vs_3bet:UTG+2:HJ:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG+2",
+          "vs": [
+            "BB"
+          ],
+          "stage": "mid",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.0931,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkomid_100:vs_3bet:UTG+2:BB:_",
+          "brain_node_id": "hrc_pkomid_100:vs_3bet:UTG+2:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "LJ",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "mid",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 4.0564,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkomid_100:vs_3bet:LJ:BTN:_",
+          "brain_node_id": "hrc_pkomid_100:vs_3bet:LJ:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "pko_icm",
+          "stack": 100,
+          "hero": "UTG+1",
+          "vs": [
+            "BB"
+          ],
+          "stage": "mid",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 4.018,
+          "unit": "pct",
+          "node_match": true,
+          "node_id": "hrc_pkomid_100:vs_3bet:UTG+1:BB:_",
+          "brain_node_id": "hrc_pkomid_100:vs_3bet:UTG+1:BB:_"
+        }
+      ],
+      "bb": [
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "HJ",
+          "vs": [
+            "SB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 37.9184,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:HJ:SB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:HJ:SB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "LJ",
+          "vs": [
+            "SB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 37.6089,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:LJ:SB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:LJ:SB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "SB",
+          "vs": [
+            "BB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 37.0752,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:SB:BB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:SB:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "CO",
+          "vs": [
+            "BB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 36.9936,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:CO:BB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:CO:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG+2",
+          "vs": [
+            "SB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 36.9671,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG+2:SB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG+2:SB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG+1",
+          "vs": [
+            "SB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 36.5292,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG+1:SB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG+1:SB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "HJ",
+          "vs": [
+            "BB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 36.202,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:HJ:BB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:HJ:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "LJ",
+          "vs": [
+            "BB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 35.9611,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:LJ:BB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:LJ:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG",
+          "vs": [
+            "SB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 35.8824,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG:SB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG:SB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG+2",
+          "vs": [
+            "BB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 35.4533,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG+2:BB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG+2:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG+1",
+          "vs": [
+            "BB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 34.9806,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG+1:BB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG+1:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG",
+          "vs": [
+            "BB"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 34.3651,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG:BB:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG:BB:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "CO",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 33.8805,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:CO:BTN:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:CO:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG+2",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 33.6518,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG+2:BTN:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG+2:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "LJ",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 33.4825,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:LJ:BTN:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:LJ:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "LJ",
+          "vs": [
+            "HJ"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 33.4543,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:LJ:HJ:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:LJ:HJ:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG+2",
+          "vs": [
+            "CO"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 33.4487,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG+2:CO:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG+2:CO:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG+1",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 33.3474,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG+1:BTN:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG+1:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "HJ",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 32.8908,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:HJ:BTN:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:HJ:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG+1",
+          "vs": [
+            "CO"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 32.8886,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG+1:CO:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG+1:CO:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "LJ",
+          "vs": [
+            "CO"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 32.883,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:LJ:CO:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:LJ:CO:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG",
+          "vs": [
+            "BTN"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 32.7744,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG:BTN:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG:BTN:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "HJ",
+          "vs": [
+            "CO"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "call",
+          "loss": 32.4877,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:HJ:CO:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:HJ:CO:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG+2",
+          "vs": [
+            "HJ"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 32.3295,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG+2:HJ:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG+2:HJ:_"
+        },
+        {
+          "spot": "vs_3bet",
+          "mode": "chip_ev",
+          "stack": 100,
+          "hero": "UTG+1",
+          "vs": [
+            "HJ"
+          ],
+          "stage": "early",
+          "hand": "AA",
+          "brain": "fold",
+          "optimal": "all_in",
+          "loss": 31.9719,
+          "unit": "bb",
+          "node_match": true,
+          "node_id": "hrc_chip_100:vs_3bet:UTG+1:HJ:_",
+          "brain_node_id": "hrc_chip_100:vs_3bet:UTG+1:HJ:_"
+        }
+      ]
+    },
+    "non_scored": {
+      "REC_NOT_IN_NODE": 30,
+      "ABSTAIN": 41574
+    },
+    "truncated_no_mass": 0
+  }
+}
