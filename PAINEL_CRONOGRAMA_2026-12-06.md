@@ -106,33 +106,36 @@ Legenda: ✅ aceito/verificado · 🟢 entregue+verificado (aguarda aceite/revis
 
 ## 4. Onda 22:17 — Fase 1 / Fase 2 / Operação / Instalador
 
-### 4.1 Fase 1 (Passos 6–7 em papel + ferramenta)
+### 4.1 Fase 1 (Passos 6–7 em papel + ferramenta) — ✅ COMPLETA
 | Item | Branch | SHA | Estado |
 |---|---|---|---|
-| F1-A spec Fase 7 (11 decisões D-F7-1…11) | `next/fase7-spec-decisoes` | (em curso) | 🔄 relançada com a fonte `RESUMO_DECISOES_FASE7` fornecida pelo Eduardo (4 preenchidas 4/5/8/9, 6 slots, D-F7-11 NÃO autorizada) |
+| F1-A spec Fase 7 (11 decisões D-F7-1…11) | `next/fase7-spec-decisoes` | `aed0b32` | ✅ docs-only (4 preenchidas 4/5/8/9, 6 slots, D-F7-11 NÃO autorizada); fonte `RESUMO_DECISOES_FASE7` fornecida pelo Eduardo |
 | F1-B rascunho Passo 2 Parte A (A-1…A-5) | `next/rp01-partea-rascunho` | `e6792c1` | ✅ docs-only — ❓ aguarda ratificação das 5 escolhas |
-| F1-C benchmark v1 (ferramenta nova) | `next/benchmark-v1-impl` | `37403d9`+`1df5319` | ✅ ferramenta+testes (O-6 14, 3 seeds) + relatório real; **ACHADO: cérebro foldaria AA em vs_3bet@100bb = dado de range corrompido na fonte HRC (freq fold=1.0 vs ev call=+32bb), não bug do advisor** → re-ingestão |
+| F1-C benchmark v1 (ferramenta nova) | `next/benchmark-v1-impl` | `37403d9`+`1df5319` | ✅ ferramenta+testes (O-6 14, 3 seeds); **ACHADO que virou P0-dado: AA foldado em vs_3bet@100bb = dado HRC corrompido (freq×EV)** |
 
-### 4.2 Fase 2 (reconciliação → Trilha B)
+### 4.2 Fase 2 (reconciliação → Trilha B) — ✅ FECHADA
 | Item | Branch | SHA | Estado |
 |---|---|---|---|
-| R-1 observer reconciliado (F-9⊕11-chaves⊕D-CORPUS-1) | `next/fase2-observer-reconcile-diff` | `e0b17f8` | 🟢 spec+diff byte-exato (F-9 6 + pipeline VALIDATED 66) → 🔄 revisão Camille combinada |
-| R-2 diagnóstico 4 falhas residuais | `next/fase2-residuais-diagnostico` | `a9073f6` | ✅ 1 causa mecânica (aggregator), sem decisão do Eduardo |
-| R-2 spec+diff união do aggregator | `next/fase2-aggregator-union-diff` | `2d25c2c` | 🟢 byte-exato (pipeline 11 + F-9 16; pipeline_validator não muda) → 🔄 revisão Camille combinada |
-| F2-C inventário do dado de sombra | `next/fase2-inventario-sombra` | `467ac28` | ✅ **0 showdowns reais** (só 1 fixture + exploit_db Fase 1) → 1ª validação depende de 🧍 captura viva |
-| F2-D clusters F-4+F-8 (10 clusters) + F2-E runbook 3/8 | `next/fase2-decisoes-runbook` | `2cd67a4` | ✅ docs-only → ❓ decisões por cluster |
-| F2-B harness e2e fixtures sintéticas | — | — | ⏸️ segurado até R-1/R-2 pousarem (mira a linhagem reconciliada) |
-| F2-2 Trilha B (add-only sobre `6abf882`) | — | — | ⏸️ após F2-1 verde (reconciliação Camille-APROVA → impls) |
+| R-1/R-2/R-3 reconciliação (observer+aggregator+pipeval↔F-7) | 3 diffs byte-exatos | `e0b17f8`/`2d25c2c`/`df8b9d4` | ✅ Camille APROVA (combinada); impls pousados |
+| **TIP INTEGRADO FINAL = Operação+N4+Fase 2** | **`next/integrada-fase2-0612`** | **`a7f98c2`** | ✅ add-only puro sobre `6abf882` (7 módulos+7 testes); **91/91** 3 seeds (ressalva Camille dos guards F-6/F-9/F-11 fechada); produção byte-idêntica ao `6abf882` aprovado |
+| F2-C inventário do dado de sombra | `next/fase2-inventario-sombra` | `467ac28` | ✅ **0 showdowns reais** → 1ª validação depende de 🧍 captura viva |
+| F2-D clusters F-4+F-8 + F2-E runbook 3/8 | `next/fase2-decisoes-runbook` | `2cd67a4` | ✅ docs-only → ❓ decisões por cluster |
+| F2-B harness e2e fixtures sintéticas | — | — | ⏸️ opcional pós-homologação (dado sintético; captura viva é 🧍) |
 
-### 4.3 Operação (P-1…P-6)
+### 4.3 Operação (P-1…P-6) — ✅ entregues; impls aceitos
 | Item | Branch | SHA | Estado |
 |---|---|---|---|
-| P-1 convergência PPPoker (emenda equidade) | `next/op-p1-convergencia` | `41de5b1` | ✅ spec docs-only (GE + Frida D1 = decisão) |
-| P-2 hardening CWD | `next/op-p2-cwd-hardening` | `e81482c` | 🟢 spec+diff (14 arq. + 4 adiados bloqueados por classificador, no SPEC §4.2) → 🔄 Camille |
-| P-3 testes do gate real do O-3 | `next/op-p3-gate-tests` | `fd35dfa` | 🟢 extração estrutural + testes (48 O-6; comportamento inalterado) → 🔄 Camille (toca produção) |
-| P-4 cartão de prontidão no cockpit | `next/op-p4-prontidao-card` | `43ceb46` | 🟢 spec+diff (6 sinais honestos; verde nunca afirmado sem prova) → 🔄 Camille |
-| P-5 auditoria+spec torneio Suprema | `next/op-p5-suprema-audit` | `c166772` | ✅ S-1…S-9; **P0-1: raise/all-in "morrem" sob tiling** (`_raise_by_vision` NÃO existe em 5c43d7a) |
-| P-6 escopo XPoker vivo | `next/op-p6-xpoker-escopo` | `78b6d24` | ✅ rota protobuf/SSL (peças offline prontas); G0 Frida D1 = decisão; G1–G5 = etapa viva |
+| P-1 convergência PPPoker | `next/op-p1-convergencia` | `41de5b1` | ✅ spec docs-only (GE + Frida D1 = decisão) |
+| P-2 hardening CWD (impl) | `next/op-p2-cwd-impl` | `ba92d6c` | ✅ Camille APROVA + impl byte-exato (14 arq., O-6 205, 3 seeds); 4 pontos §4.2 pendentes (D-5) |
+| P-3 gate real do O-3 (impl) | `next/op-p3-gate-tests` | `fd35dfa` | ✅ Camille ACEITA (extração fiel; comportamento inalterado) |
+| P-4 cartão de prontidão (impl) | `next/op-p4-prontidao-impl` | `0f3133b` | ✅ Camille APROVA + impl byte-exato (O-6 32, 3 seeds) |
+| P-5 auditoria+spec torneio Suprema | `next/op-p5-suprema-audit` | `c166772` | ✅ S-1…S-9; **P0-1: raise/all-in "morrem" sob tiling** (vai nas notas do instalador) |
+| P-6 escopo XPoker vivo | `next/op-p6-xpoker-escopo` | `78b6d24` | ✅ rota protobuf/SSL; G0 Frida D1 = decisão; G1–G5 = etapa viva |
 
-### 4.4 Instalador do NVT Henrique (BLOCO FINAL — gated)
-⏸️ **Último passo da noite**, após todos os blocos acima. Build a partir do tip integrado MAIS NOVO (hoje `6abf882` Trilha A; se a Trilha B fechar, entra e o relatório diz). Requisitos: wizard Inno Setup PT + PyInstaller/runtime (escolher 1, justificar) + **portabilidade de caminhos absolutos (risco nº1: mapear TODA referência absoluta — P-2 CWD ataca parte disso)** + smoke test da build + versão data+SHA + `INSTALADOR_NOTAS.md` + modo observação (nada armado, sem credenciais).
+### 4.4 P0-dado (freq×EV) — conserto do AA-fold (autorizado pelo Eduardo; gate do instalador)
+| Item | Branch | SHA | Estado |
+|---|---|---|---|
+| Auditoria + quarentena conservadora | `next/p0-dado-freqev` | `286ac54`(dado)+`5cc8c16`(doc) | 🔄 Camille verificando. Quarentena via `outOfRange` (nenhuma freq inventada); **339 células/125 nós** inequívocos; **460 FLAG → ❓ decisão/Fase 7**; benchmark: AA/KK fold ELIMINADOS, pior perda 37,9→2,0bb; preflop 123 passed. Causa-raiz (ingestão HRC) → Fase 7 |
+
+### 4.5 Instalador do NVT Henrique (BLOCO FINAL — gated no P0-dado)
+⏸️ Após Camille do P0-dado → **consolidação final** = `a7f98c2` (Operação+N4+Fase 2) **+ P-2 + P-3 + P-4 + P0-dado** (arquivos disjuntos, cherry-pick limpo) → tip do instalador. Build: wizard Inno Setup PT + **PyInstaller (congelado, justificado nas notas)** + portabilidade de caminhos absolutos (risco nº1; P-2 ataca os relativos-ao-CWD) + smoke test + versão data+SHA + `INSTALADOR_NOTAS.md` (**incl. lacuna do tiling/raise P0-1** + AA-fold residual FLAG) + modo observação (nada armado, sem credenciais).
