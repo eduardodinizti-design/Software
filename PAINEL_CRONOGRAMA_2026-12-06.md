@@ -101,3 +101,38 @@ Legenda: ✅ aceito/verificado · 🟢 entregue+verificado (aguarda aceite/revis
 
 ## 3. Caminho crítico (resumo)
 **Tip integrado completo** depende de: verificação Camille de `6abf882` (✅ APROVA — Operação+N4 consolidado e verificado) → sub-projeto 2.1 (observer reconciliado ⊕ D-CORPUS-1 → 4 patches residuais → Trilha B → add-only). As etapas vivas (2.3) e as decisões (2.4) correm em paralelo e não bloqueiam a consolidação, exceto onde a decisão muda o código (F-4/F-8/G-A4).
+
+---
+
+## 4. Onda 22:17 — Fase 1 / Fase 2 / Operação / Instalador
+
+### 4.1 Fase 1 (Passos 6–7 em papel + ferramenta)
+| Item | Branch | SHA | Estado |
+|---|---|---|---|
+| F1-A spec Fase 7 (11 decisões D-F7-1…11) | `next/fase7-spec-decisoes` | (em curso) | 🔄 relançada com a fonte `RESUMO_DECISOES_FASE7` fornecida pelo Eduardo (4 preenchidas 4/5/8/9, 6 slots, D-F7-11 NÃO autorizada) |
+| F1-B rascunho Passo 2 Parte A (A-1…A-5) | `next/rp01-partea-rascunho` | `e6792c1` | ✅ docs-only — ❓ aguarda ratificação das 5 escolhas |
+| F1-C benchmark v1 (ferramenta nova) | `next/benchmark-v1-impl` | `37403d9`+`1df5319` | ✅ ferramenta+testes (O-6 14, 3 seeds) + relatório real; **ACHADO: cérebro foldaria AA em vs_3bet@100bb = dado de range corrompido na fonte HRC (freq fold=1.0 vs ev call=+32bb), não bug do advisor** → re-ingestão |
+
+### 4.2 Fase 2 (reconciliação → Trilha B)
+| Item | Branch | SHA | Estado |
+|---|---|---|---|
+| R-1 observer reconciliado (F-9⊕11-chaves⊕D-CORPUS-1) | `next/fase2-observer-reconcile-diff` | `e0b17f8` | 🟢 spec+diff byte-exato (F-9 6 + pipeline VALIDATED 66) → 🔄 revisão Camille combinada |
+| R-2 diagnóstico 4 falhas residuais | `next/fase2-residuais-diagnostico` | `a9073f6` | ✅ 1 causa mecânica (aggregator), sem decisão do Eduardo |
+| R-2 spec+diff união do aggregator | `next/fase2-aggregator-union-diff` | `2d25c2c` | 🟢 byte-exato (pipeline 11 + F-9 16; pipeline_validator não muda) → 🔄 revisão Camille combinada |
+| F2-C inventário do dado de sombra | `next/fase2-inventario-sombra` | `467ac28` | ✅ **0 showdowns reais** (só 1 fixture + exploit_db Fase 1) → 1ª validação depende de 🧍 captura viva |
+| F2-D clusters F-4+F-8 (10 clusters) + F2-E runbook 3/8 | `next/fase2-decisoes-runbook` | `2cd67a4` | ✅ docs-only → ❓ decisões por cluster |
+| F2-B harness e2e fixtures sintéticas | — | — | ⏸️ segurado até R-1/R-2 pousarem (mira a linhagem reconciliada) |
+| F2-2 Trilha B (add-only sobre `6abf882`) | — | — | ⏸️ após F2-1 verde (reconciliação Camille-APROVA → impls) |
+
+### 4.3 Operação (P-1…P-6)
+| Item | Branch | SHA | Estado |
+|---|---|---|---|
+| P-1 convergência PPPoker (emenda equidade) | `next/op-p1-convergencia` | `41de5b1` | ✅ spec docs-only (GE + Frida D1 = decisão) |
+| P-2 hardening CWD | `next/op-p2-cwd-hardening` | `e81482c` | 🟢 spec+diff (14 arq. + 4 adiados bloqueados por classificador, no SPEC §4.2) → 🔄 Camille |
+| P-3 testes do gate real do O-3 | `next/op-p3-gate-tests` | `fd35dfa` | 🟢 extração estrutural + testes (48 O-6; comportamento inalterado) → 🔄 Camille (toca produção) |
+| P-4 cartão de prontidão no cockpit | `next/op-p4-prontidao-card` | `43ceb46` | 🟢 spec+diff (6 sinais honestos; verde nunca afirmado sem prova) → 🔄 Camille |
+| P-5 auditoria+spec torneio Suprema | `next/op-p5-suprema-audit` | `c166772` | ✅ S-1…S-9; **P0-1: raise/all-in "morrem" sob tiling** (`_raise_by_vision` NÃO existe em 5c43d7a) |
+| P-6 escopo XPoker vivo | `next/op-p6-xpoker-escopo` | `78b6d24` | ✅ rota protobuf/SSL (peças offline prontas); G0 Frida D1 = decisão; G1–G5 = etapa viva |
+
+### 4.4 Instalador do NVT Henrique (BLOCO FINAL — gated)
+⏸️ **Último passo da noite**, após todos os blocos acima. Build a partir do tip integrado MAIS NOVO (hoje `6abf882` Trilha A; se a Trilha B fechar, entra e o relatório diz). Requisitos: wizard Inno Setup PT + PyInstaller/runtime (escolher 1, justificar) + **portabilidade de caminhos absolutos (risco nº1: mapear TODA referência absoluta — P-2 CWD ataca parte disso)** + smoke test da build + versão data+SHA + `INSTALADOR_NOTAS.md` + modo observação (nada armado, sem credenciais).
