@@ -257,7 +257,8 @@ class LauncherCore:
         t = self._runner_thread
         return t is not None and getattr(t, "is_alive", lambda: False)()
 
-    def start_runner(self, *, armed=False, bot_control=None, registrar=None):
+    def start_runner(self, *, armed=False, bot_control=None, registrar=None,
+                     planner=None, ledger=None):
         """Sobe o RUNNER DA GRADE numa thread (in-process; não precisa de HWND em DRY).
         DRY por DEFAULT: observa a grade e só LOGA "faria REGISTRO". Clique real de
         inscrição só com armed=True E um `registrar` real ligado (ver start_runner_armed_grade).
@@ -276,11 +277,26 @@ class LauncherCore:
             if registrar is None:
                 registrar = _gr.default_registrar(bot_control=bot_control, log=self._log)
                 self._grade_armed = False
+            import inspect as _inspect
+            _wk = dict(store_path=self._grade_path, armed=bool(armed),
+                       registrar=registrar, bot_control=bot_control,
+                       interval=20.0, stop=self._runner_stop, log=self._log)
+            # FREIO N4 (OP N4 armação): só repassa planner/ledger se o gate N4 JÁ existir no
+            # watch_grade (DIFF_OP_N4_GRIND_GATE). Sem ele -> ignora (runner inalterado), então
+            # este patch é SEGURO de aplicar ANTES do gate (degrada p/ o comportamento atual).
+            try:
+                _wg = _inspect.signature(_gr.watch_grade).parameters
+            except (TypeError, ValueError):
+                _wg = {}
+            if planner is not None and 'planner' in _wg:
+                _wk['planner'] = planner
+                if ledger is not None and 'ledger' in _wg:
+                    _wk['ledger'] = ledger
+            elif planner is not None:
+                self._log("[HENRIQUE] freio N4 ignorado: watch_grade sem suporte a planner "
+                          "(aplique o DIFF_OP_N4_GRIND_GATE antes de armar o freio).")
             self._runner_thread = _th.Thread(
-                target=_gr.watch_grade, name="grade-runner", daemon=True,
-                kwargs=dict(store_path=self._grade_path, armed=bool(armed),
-                            registrar=registrar, bot_control=bot_control,
-                            interval=20.0, stop=self._runner_stop, log=self._log))
+                target=_gr.watch_grade, name="grade-runner", daemon=True, kwargs=_wk)
             self._runner_thread.start()
             self._log("[HENRIQUE] runner da grade no ar (%s)."
                       % ("ARMADO (REGISTRA)" if (armed and self._grade_armed)
@@ -333,6 +349,30 @@ class LauncherCore:
         return _gr.PlatformRegistrar(bot_control=bot_control,
                                      entries={"PPPoker": entry, "Suprema": sup_entry}, log=self._log)
 
+    def _build_grind_feed(self):
+        """Monta o FREIO N4 (OP N4 armação): (GrindPlanner com feed VIVO de PnL, RegistrationLedger).
+        PnL do dia vem de session_summary (lucro realizado; fronteira = data LOCAL, a MESMA do
+        grade_runner). Orçamento = NVT_DAILY_BUDGET; stop-loss = NVT_STOP_LOSS (ENV do operador;
+        em branco -> aquele ramo DESLIGADO; nunca inventamos limiar/ taxa). Best-effort: qualquer
+        falha -> (None, None) e o runner segue SEM freio (inalterado).
+
+        PENDÊNCIAS (ver SPEC_OP_N4_ARMACAO §4): (1) o registrar roda em SUBPROCESSO com ledger
+        ':memory:', então committed() aqui NÃO reflete o gasto real -> a metade ORÇAMENTO fica
+        DORMANT até o registrar passar --db; o freio REAL deste wiring é o STOP-LOSS por PnL.
+        (2) PnL agregado mistura moeda se houver PPPoker em ppcoin sem a taxa do Eduardo -> honesto
+        só por sala de moeda única."""
+        try:
+            import grind_feed as _gf
+            metrics_log = os.path.join(LOGS, "metrics", "torneios_suprema.jsonl")
+            planner = _gf.build_live_planner(metrics_log=metrics_log)
+            ledger = _gf.build_ledger(os.path.join(LOGS, "metrics", "registration_ledger.db"))
+            self._log("[HENRIQUE] freio N4 wired (orçamento=%s, stop-loss=%s; PnL via "
+                      "session_summary)." % (planner.daily_budget_bb, planner.stop_loss_bb))
+            return planner, ledger
+        except Exception as e:
+            self._log("[HENRIQUE] freio N4 NÃO wired (%s) -> runner sem freio extra (inalterado)." % e)
+            return None, None
+
     def start_runner_armed_grade(self):
         """ARMA o RUNNER DA GRADE — passo EXPLÍCITO do Eduardo (play money), SEPARADO do
         Armar das plataformas. Sobe um BotControl RUNNING que respeita a PAUSA do cockpit
@@ -350,7 +390,9 @@ class LauncherCore:
             self._grade_armed = True
             self._log("[HENRIQUE] GRADE ARMADA (registro REAL PPPoker sob gate/pausa). "
                       "Financeiro por env NVT_BANKROLL_BI/NVT_DAILY_BUDGET/NVT_MAX_ENTRY.")
-            return self.start_runner(armed=True, bot_control=bc, registrar=registrar)
+            planner, ledger = self._build_grind_feed()
+            return self.start_runner(armed=True, bot_control=bc, registrar=registrar,
+                                     planner=planner, ledger=ledger)
         except Exception as e:
             self._grade_armed = False
             self._log("[HENRIQUE] NÃO consegui armar a grade (%s) -> caio p/ DRY seguro." % e)
