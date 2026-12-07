@@ -1,0 +1,211 @@
+diff --git a/grind_feed.py b/grind_feed.py
+new file mode 100644
+index 0000000..2e5c37c
+--- /dev/null
++++ b/grind_feed.py
+@@ -0,0 +1,118 @@
++"""Alimentação VIVA do freio N4 (OP N4 — ARMAÇÃO). Fontes REAIS do dia + fábrica do planner.
++
++Este módulo é a metade que FALTAVA para o freio do N4 (`GrindPlanner.should_stop`) EXISTIR na
++produção. Ele NÃO toca no gate (`grade_runner._grind_should_stop`) nem no `grind_planner`: o
++gate do N4 continua chamando `planner.should_stop(spent_bb=committed, pnl_bb=0.0)` exatamente
++como no DIFF_OP_N4_GRIND_GATE. A ARMAÇÃO entra por um `GrindPlanner` ESPECIALIZADO
++(`LivePnlGrindPlanner`) cujo `should_stop` IGNORA o `pnl_bb=0.0` que o gate passa (feed ainda
++não cabeado lá) e usa um FEED VIVO de PnL do dia. Assim o STOP-LOSS passa a ARMAR sem alterar
++uma linha do gate.
++
++FONTES (reais, já existentes — nada inventado):
++  - PnL do dia  : `session_summary.summarize_today(load_rows(log)).profit` — lucro LÍQUIDO
++                  realizado do dia (negativo = perda), em R$ play-money (ver schema de
++                  `session_summary.py`). Fronteira de dia = data LOCAL (`datetime.now`), a MESMA
++                  que `grade_runner._today_str` usa (`time.strftime('%Y-%m-%d')`).
++  - Orçamento   : env `NVT_DAILY_BUDGET` (o MESMO já consumido no ponto de clique pelo
++                  params_provider -> registrar_armado). Unidade = CUSTO de inscrição (play-money).
++  - Stop-loss   : env `NVT_STOP_LOSS` (magnitude POSITIVA da perda diária tolerada; em branco ->
++                  None -> ramo stop-loss DESLIGADO). Mesmo padrão de leitura do NVT_DAILY_BUDGET.
++
++PENDÊNCIAS declaradas (ver SPEC_OP_N4_ARMACAO_2026-12-06.md §4):
++  1. MOEDA: o jsonl de resultados é compartilhado (Suprema em R$, PPPoker em ppcoin OU em R$ se
++     a taxa `ppcoin_to_rs` do Eduardo foi aplicada na gravação). O agregado (room=None) MISTURA
++     moeda se houver PPPoker em ppcoin sem a taxa. Por isso `room` é parametrizável: escolha uma
++     sala de MOEDA ÚNICA para um PnL honesto. NÃO inventamos taxa de conversão.
++  2. LEDGER/ORÇAMENTO: o registrar roda em SUBPROCESSO com `--db ':memory:'` (default do
++     `registrar_armado`), então `committed()` de um ledger construído aqui NÃO reflete o gasto
++     real até o registrar passar `--db <mesmo arquivo>` (follow-up). Logo a metade ORÇAMENTO do
++     `should_stop` fica DORMANT; o freio REAL deste wiring é o STOP-LOSS por PnL.
++
++Puro/testável: todas as fontes são injetáveis (load_rows/summarize_today/pnl_fn).
++"""
++from __future__ import annotations
++
++import os
++
++from grind_planner import GrindPlanner
++
++
++def _envf(name):
++    """Env numérica não-negativa, ou None quando ausente/ilegível (ausência NUNCA vira zero)."""
++    v = os.environ.get(name)
++    if v in (None, ""):
++        return None
++    try:
++        f = float(v)
++    except (TypeError, ValueError):
++        return None
++    return f if f >= 0 else None
++
++
++def daily_pnl_bb(*, path=None, today=None, room=None, load_rows=None, summarize_today=None):
++    """PnL REALIZADO do dia (lucro líquido; negativo = perda), na unidade da fonte
++    (session_summary = R$ play-money). Fronteira de dia = data LOCAL (a MESMA do grade_runner).
++
++    BEST-EFFORT: qualquer erro/ausência -> 0.0. "Sem dado" NÃO é perda: nunca dispara o stop-loss
++    por engano e nunca levanta (não vira GRIND_GATE_ERRO no gate). `room` filtra por sala de moeda
++    única; None = agregado (ver PENDÊNCIA de moeda no cabeçalho)."""
++    try:
++        import session_summary as _ss
++        _load = load_rows or _ss.load_rows
++        _sum = summarize_today or _ss.summarize_today
++        rows = _load(path) if path is not None else _load()
++        summ = _sum(rows, today=today, room=room)
++        pnl = getattr(summ, 'profit', 0.0)
++        return float(pnl) if isinstance(pnl, (int, float)) and not isinstance(pnl, bool) else 0.0
++    except Exception:
++        return 0.0
++
++
++class LivePnlGrindPlanner(GrindPlanner):
++    """GrindPlanner cujo `should_stop` IGNORA o `pnl_bb` recebido do gate (hoje fixo 0.0) e usa um
++    FEED VIVO de PnL do dia. É o que ARMA o STOP-LOSS sem tocar no gate do N4. `pnl_fn()` (callable
++    sem argumentos) devolve o PnL do dia; injetável p/ teste. O ramo ORÇAMENTO herda inalterado de
++    GrindPlanner (compara `spent_bb` do gate vs `daily_budget_bb`)."""
++
++    def __init__(self, *, pnl_fn, **kw):
++        super().__init__(**kw)
++        self._pnl_fn = pnl_fn
++
++    def should_stop(self, *, spent_bb=0.0, pnl_bb=0.0):
++        try:
++            live = float(self._pnl_fn())
++        except Exception:
++            live = 0.0
++        return super().should_stop(spent_bb=spent_bb, pnl_bb=live)
++
++
++def build_live_planner(*, metrics_log=None, room=None, today=None,
++                       daily_budget_bb=None, stop_loss_bb=None,
++                       reg_lead_min=60, max_simultaneous=4, pnl_fn=None):
++    """Monta o `LivePnlGrindPlanner` de produção. `daily_budget_bb` default = `NVT_DAILY_BUDGET`;
++    `stop_loss_bb` default = `NVT_STOP_LOSS` (ambos ENV do operador; em branco -> None -> aquele
++    ramo fica DESLIGADO; NUNCA inventamos limiar). O feed de PnL default lê `session_summary`
++    (sala `room`, log `metrics_log`); injetável via `pnl_fn`."""
++    budget = daily_budget_bb if daily_budget_bb is not None else _envf('NVT_DAILY_BUDGET')
++    sloss = stop_loss_bb if stop_loss_bb is not None else _envf('NVT_STOP_LOSS')
++    if pnl_fn is None:
++        def pnl_fn():
++            return daily_pnl_bb(path=metrics_log, today=today, room=room)
++    return LivePnlGrindPlanner(pnl_fn=pnl_fn, daily_budget_bb=budget, stop_loss_bb=sloss,
++                               reg_lead_min=reg_lead_min, max_simultaneous=max_simultaneous)
++
++
++def build_ledger(db_path):
++    """RegistrationLedger PERSISTENTE em `db_path` (arquivo). PENDÊNCIA (ver cabeçalho/§4): o
++    registrar de produção roda em SUBPROCESSO com `--db ':memory:'`, então `committed()` daqui
++    ainda NÃO reflete o gasto real até o registrar passar `--db <db_path>` (follow-up). Mantido
++    para o mecanismo ficar wired e a metade ORÇAMENTO entrar como 2ª-rede quando o `--db` for
++    cabeado. Em erro devolve None (best-effort; o runner segue com freio só de stop-loss)."""
++    try:
++        from registration_ledger import RegistrationLedger
++        d = os.path.dirname(db_path)
++        if d and not os.path.isdir(d):
++            os.makedirs(d, exist_ok=True)
++        return RegistrationLedger(db_path)
++    except Exception:
++        return None
+diff --git a/iniciar_henrique.py b/iniciar_henrique.py
+index 7162299..ecdddbc 100644
+--- a/iniciar_henrique.py
++++ b/iniciar_henrique.py
+@@ -257,7 +257,8 @@ class LauncherCore:
+         t = self._runner_thread
+         return t is not None and getattr(t, "is_alive", lambda: False)()
+ 
+-    def start_runner(self, *, armed=False, bot_control=None, registrar=None):
++    def start_runner(self, *, armed=False, bot_control=None, registrar=None,
++                     planner=None, ledger=None):
+         """Sobe o RUNNER DA GRADE numa thread (in-process; não precisa de HWND em DRY).
+         DRY por DEFAULT: observa a grade e só LOGA "faria REGISTRO". Clique real de
+         inscrição só com armed=True E um `registrar` real ligado (ver start_runner_armed_grade).
+@@ -276,11 +277,26 @@ class LauncherCore:
+             if registrar is None:
+                 registrar = _gr.default_registrar(bot_control=bot_control, log=self._log)
+                 self._grade_armed = False
++            import inspect as _inspect
++            _wk = dict(store_path=self._grade_path, armed=bool(armed),
++                       registrar=registrar, bot_control=bot_control,
++                       interval=20.0, stop=self._runner_stop, log=self._log)
++            # FREIO N4 (OP N4 armação): só repassa planner/ledger se o gate N4 JÁ existir no
++            # watch_grade (DIFF_OP_N4_GRIND_GATE). Sem ele -> ignora (runner inalterado), então
++            # este patch é SEGURO de aplicar ANTES do gate (degrada p/ o comportamento atual).
++            try:
++                _wg = _inspect.signature(_gr.watch_grade).parameters
++            except (TypeError, ValueError):
++                _wg = {}
++            if planner is not None and 'planner' in _wg:
++                _wk['planner'] = planner
++                if ledger is not None and 'ledger' in _wg:
++                    _wk['ledger'] = ledger
++            elif planner is not None:
++                self._log("[HENRIQUE] freio N4 ignorado: watch_grade sem suporte a planner "
++                          "(aplique o DIFF_OP_N4_GRIND_GATE antes de armar o freio).")
+             self._runner_thread = _th.Thread(
+-                target=_gr.watch_grade, name="grade-runner", daemon=True,
+-                kwargs=dict(store_path=self._grade_path, armed=bool(armed),
+-                            registrar=registrar, bot_control=bot_control,
+-                            interval=20.0, stop=self._runner_stop, log=self._log))
++                target=_gr.watch_grade, name="grade-runner", daemon=True, kwargs=_wk)
+             self._runner_thread.start()
+             self._log("[HENRIQUE] runner da grade no ar (%s)."
+                       % ("ARMADO (REGISTRA)" if (armed and self._grade_armed)
+@@ -333,6 +349,30 @@ class LauncherCore:
+         return _gr.PlatformRegistrar(bot_control=bot_control,
+                                      entries={"PPPoker": entry, "Suprema": sup_entry}, log=self._log)
+ 
++    def _build_grind_feed(self):
++        """Monta o FREIO N4 (OP N4 armação): (GrindPlanner com feed VIVO de PnL, RegistrationLedger).
++        PnL do dia vem de session_summary (lucro realizado; fronteira = data LOCAL, a MESMA do
++        grade_runner). Orçamento = NVT_DAILY_BUDGET; stop-loss = NVT_STOP_LOSS (ENV do operador;
++        em branco -> aquele ramo DESLIGADO; nunca inventamos limiar/ taxa). Best-effort: qualquer
++        falha -> (None, None) e o runner segue SEM freio (inalterado).
++
++        PENDÊNCIAS (ver SPEC_OP_N4_ARMACAO §4): (1) o registrar roda em SUBPROCESSO com ledger
++        ':memory:', então committed() aqui NÃO reflete o gasto real -> a metade ORÇAMENTO fica
++        DORMANT até o registrar passar --db; o freio REAL deste wiring é o STOP-LOSS por PnL.
++        (2) PnL agregado mistura moeda se houver PPPoker em ppcoin sem a taxa do Eduardo -> honesto
++        só por sala de moeda única."""
++        try:
++            import grind_feed as _gf
++            metrics_log = os.path.join(LOGS, "metrics", "torneios_suprema.jsonl")
++            planner = _gf.build_live_planner(metrics_log=metrics_log)
++            ledger = _gf.build_ledger(os.path.join(LOGS, "metrics", "registration_ledger.db"))
++            self._log("[HENRIQUE] freio N4 wired (orçamento=%s, stop-loss=%s; PnL via "
++                      "session_summary)." % (planner.daily_budget_bb, planner.stop_loss_bb))
++            return planner, ledger
++        except Exception as e:
++            self._log("[HENRIQUE] freio N4 NÃO wired (%s) -> runner sem freio extra (inalterado)." % e)
++            return None, None
++
+     def start_runner_armed_grade(self):
+         """ARMA o RUNNER DA GRADE — passo EXPLÍCITO do Eduardo (play money), SEPARADO do
+         Armar das plataformas. Sobe um BotControl RUNNING que respeita a PAUSA do cockpit
+@@ -350,7 +390,9 @@ class LauncherCore:
+             self._grade_armed = True
+             self._log("[HENRIQUE] GRADE ARMADA (registro REAL PPPoker sob gate/pausa). "
+                       "Financeiro por env NVT_BANKROLL_BI/NVT_DAILY_BUDGET/NVT_MAX_ENTRY.")
+-            return self.start_runner(armed=True, bot_control=bc, registrar=registrar)
++            planner, ledger = self._build_grind_feed()
++            return self.start_runner(armed=True, bot_control=bc, registrar=registrar,
++                                     planner=planner, ledger=ledger)
+         except Exception as e:
+             self._grade_armed = False
+             self._log("[HENRIQUE] NÃO consegui armar a grade (%s) -> caio p/ DRY seguro." % e)
