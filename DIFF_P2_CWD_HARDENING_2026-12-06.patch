@@ -1,0 +1,303 @@
+diff --git a/app_paths.py b/app_paths.py
+index c9fce24..2e000ac 100644
+--- a/app_paths.py
++++ b/app_paths.py
+@@ -48,3 +48,29 @@ def data_dir(name, *, create=True):
+         except Exception:
+             pass
+     return p
++
++
++def app_home():
++    """RAIZ DETERMINÍSTICA dos dados graváveis do app (logs/, grade, estado). Ordem:
++      1) env NVT_HOME, se setado e não vazio (override explícito do operador);
++      2) base_dir() — pasta do .exe quando empacotado (frozen), senão a do repo.
++    NUNCA é o CWD: é exatamente o acoplamento frágil que o endurecimento P-2 remove
++    (um processo iniciado de outra pasta lia/gravava `logs/...` no lugar errado, em
++    silêncio). [DECISÃO DO EDUARDO: nome do env (NVT_HOME) e se a raiz canônica é a
++    pasta do app ou um diretório de dados do usuário, p.ex. %LOCALAPPDATA%\\NvtTracker.]"""
++    env = (os.environ.get('NVT_HOME') or '').strip()
++    if env:
++        try:
++            return os.path.abspath(env)
++        except Exception:
++            pass
++    return base_dir()
++
++
++def anchor(path):
++    """Ancora um caminho RELATIVO em app_home(); caminho ABSOLUTO (ou vazio) volta
++    INTACTO. Compat: chamadas que já passam um caminho próprio/absoluto (p.ex. os
++    testes, ou um --arg do operador) NÃO mudam de comportamento. Idempotente."""
++    if not path or os.path.isabs(path):
++        return path
++    return os.path.join(app_home(), path)
+diff --git a/duo_partner.py b/duo_partner.py
+index bef877c..d6467ac 100644
+--- a/duo_partner.py
++++ b/duo_partner.py
+@@ -38,7 +38,16 @@ __all__ = [
+     "stale_prune",
+ ]
+ 
+-_DEFAULT_PATH = "logs/duo_partners.json"
++try:                                     # P-2: ancora o default numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
++# ANCORADO (P-2): o registro do DUO é COMPARTILHADO entre as duas contas; relativo ao CWD,
++# se os agentes rodassem de pastas diferentes cada um via um registro -> nunca se
++# reconheciam como parceiros. anchor() garante o MESMO arquivo (base_dir/NVT_HOME) p/ ambos.
++_DEFAULT_PATH = _anchor("logs/duo_partners.json")
+ 
+ 
+ def _norm(uid):
+diff --git a/grade_store.py b/grade_store.py
+index 1dc1bbc..843cf6c 100644
+--- a/grade_store.py
++++ b/grade_store.py
+@@ -61,7 +61,17 @@ DEFAULT_REG_LEAD_MIN = 15    # registra o time-chip 15min ANTES do início (lead
+ DEFAULT_ENTRY_DELAY_MIN = 5  # sem horário de entrada definido -> entra 5min APÓS o início (regra do Eduardo)
+ MAX_TABLES = 4               # teto de telas simultâneas; cheio -> aguarda cair uma p/ entrar no inscrito
+ 
+-DEFAULT_PATH = 'logs/grade.json'
++try:                                     # P-2: ancora o default numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
++# ANCORADO (P-2): antes era 'logs/grade.json' relativo ao CWD — o launcher
++# (iniciar_henrique) grava em REPO/logs/grade.json, mas um GradeStore.load() sem path
++# (ex.: cockpit rodando de outra pasta) lia OUTRO arquivo -> grade do painel e do runner
++# DIVERGIAM em silêncio. anchor() casa os dois na mesma raiz (base_dir/NVT_HOME).
++DEFAULT_PATH = _anchor('logs/grade.json')
+ 
+ # --- MODELOS reutilizáveis: recorrência (Eduardo 03/12) ---------------------------
+ # Um MODELO guarda a estrutura fixa de um torneio (nome/buy-in/horário/…); a cada dia vira uma
+diff --git a/hand_recorder.py b/hand_recorder.py
+index 3a46641..2fd5580 100644
+--- a/hand_recorder.py
++++ b/hand_recorder.py
+@@ -22,7 +22,15 @@ import json
+ import os
+ from datetime import datetime, timezone
+ 
+-DEFAULT_LOG = os.path.join('logs', 'maos', 'maos.jsonl')
++try:                                     # P-2: ancora o default numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
++# ANCORADO (P-2): antes relativo ao CWD -> o banco de mãos ia p/ a pasta errada quando o
++# processo rodava de outro diretório. Agora casa com a raiz do app (base_dir/NVT_HOME).
++DEFAULT_LOG = _anchor(os.path.join('logs', 'maos', 'maos.jsonl'))
+ 
+ _STREETS = ('preflop', 'flop', 'turn', 'river')
+ _COMMIT_ACTIONS = ('bet', 'raise', 'call', 'all_in')
+diff --git a/iniciar_pppoker.py b/iniciar_pppoker.py
+index b65360f..2689c41 100644
+--- a/iniciar_pppoker.py
++++ b/iniciar_pppoker.py
+@@ -17,7 +17,7 @@ import subprocess
+ REPO = os.path.dirname(os.path.abspath(__file__))
+ EMITTER = os.path.join(REPO, "research", "ppp_il2cpp", "emitir_seats.py")
+ AGENT = os.path.join(REPO, "pppoker_agente.py")
+-LIVE = os.path.join("logs", "estado_mesa.json")
++LIVE = os.path.join(REPO, "logs", "estado_mesa.json")   # P-2: ancorado em REPO (não no CWD)
+ NEW_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+ 
+ 
+diff --git a/player_tags.py b/player_tags.py
+index 0abbb9d..2e1683e 100644
+--- a/player_tags.py
++++ b/player_tags.py
+@@ -20,7 +20,15 @@ import json
+ import os
+ import time
+ 
+-DEFAULT_PATH = os.path.join('logs', 'player_tags.json')
++try:                                     # P-2: ancora o default numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
++# ANCORADO (P-2): antes relativo ao CWD -> as tags manuais (autoridade do Eduardo) iam p/
++# a pasta errada quando o processo rodava de outro diretório. Casa com base_dir/NVT_HOME.
++DEFAULT_PATH = _anchor(os.path.join('logs', 'player_tags.json'))
+ 
+ 
+ def _norm_uid(uid):
+diff --git a/ppp_dump.py b/ppp_dump.py
+index e7c4aea..1854b92 100644
+--- a/ppp_dump.py
++++ b/ppp_dump.py
+@@ -19,7 +19,14 @@ import json
+ import os
+ import time
+ 
+-DUMPS = os.path.join('logs', 'ppp_dumps')
++try:                                     # P-2: ancora o default numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
++# ANCORADO (P-2): antes relativo ao CWD. Casa com a raiz do app (base_dir/NVT_HOME).
++DUMPS = _anchor(os.path.join('logs', 'ppp_dumps'))
+ 
+ 
+ def set_dpi_aware():
+diff --git a/ppp_h2n.py b/ppp_h2n.py
+index a7426a1..b54e4cd 100644
+--- a/ppp_h2n.py
++++ b/ppp_h2n.py
+@@ -42,7 +42,15 @@ except Exception:                                # pragma: no cover
+     _DurableRecorder = None
+     _load_hands = None
+ 
+-DEFAULT_DIR = os.path.join("logs", "pppoker_hands")
++try:                                     # P-2: ancora o default numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
++# ANCORADO (P-2): antes relativo ao CWD. Casa com a raiz do app (base_dir/NVT_HOME) e com
++# o diretório que o cockpit lê (painel_cockpit._PPP_HANDS = _HERE/logs/pppoker_hands/...).
++DEFAULT_DIR = _anchor(os.path.join("logs", "pppoker_hands"))
+ DEFAULT_FILE = "pppoker_hands.jsonl"
+ _META_PREFIX = "_"
+ 
+diff --git a/result_edits.py b/result_edits.py
+index 2287c2a..2bbe006 100644
+--- a/result_edits.py
++++ b/result_edits.py
+@@ -19,7 +19,15 @@ import os
+ import tempfile
+ from datetime import datetime, timezone
+ 
+-DEFAULT_PATH = os.path.join('logs', 'metrics', 'result_edits.json')
++try:                                     # P-2: ancora o default numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
++# ANCORADO (P-2): antes relativo ao CWD -> as edições/confirmações do gestor (prêmio/buy-in
++# digitados no painel) iam p/ um arquivo que o agregador podia não achar. Casa com base_dir/NVT_HOME.
++DEFAULT_PATH = _anchor(os.path.join('logs', 'metrics', 'result_edits.json'))
+ 
+ # Campos que o gestor pode confirmar/sobrescrever pelo painel. Derivados (invested/profit/itm) NÃO
+ # entram aqui: são recalculados pelo agregador a partir destes. `account`/`name`/`mode`/`result`
+diff --git a/session_summary.py b/session_summary.py
+index 95d7841..f9c5ec3 100644
+--- a/session_summary.py
++++ b/session_summary.py
+@@ -43,8 +43,16 @@ from collections import Counter, OrderedDict
+ from dataclasses import dataclass, field as _dc_field
+ from datetime import datetime, timezone
+ 
++try:                                     # P-2: ancora o default numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
+ SCHEMA = 1
+-DEFAULT_LOG = os.path.join('logs', 'metrics', 'torneios_suprema.jsonl')
++# ANCORADO (P-2): antes relativo ao CWD. Casa com a raiz do app (base_dir/NVT_HOME) e com
++# o arquivo REAL que o painel/cockpit consomem via este mesmo contrato.
++DEFAULT_LOG = _anchor(os.path.join('logs', 'metrics', 'torneios_suprema.jsonl'))
+ 
+ 
+ # ───────────────────────────── carga ─────────────────────────────
+diff --git a/shadow_mode.py b/shadow_mode.py
+index 6c043b8..a569ec5 100644
+--- a/shadow_mode.py
++++ b/shadow_mode.py
+@@ -34,7 +34,15 @@ import re
+ from collections import deque
+ from datetime import datetime, timezone
+ 
+-DEFAULT_LOG = os.path.join('logs', 'shadow', 'decisoes.jsonl')
++try:                                     # P-2: ancora o default numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
++# ANCORADO (P-2): antes relativo ao CWD -> agentes iniciados de outra pasta gravavam o
++# shadow no lugar errado, em silêncio. Agora casa com a raiz do app (base_dir/NVT_HOME).
++DEFAULT_LOG = _anchor(os.path.join('logs', 'shadow', 'decisoes.jsonl'))
+ 
+ _COMMIT = ('call', 'raise', 'bet', 'all_in')
+ _NONCOMMIT = ('fold', 'check')
+diff --git a/suprema_results.py b/suprema_results.py
+index e74f94b..cf012ec 100644
+--- a/suprema_results.py
++++ b/suprema_results.py
+@@ -32,8 +32,15 @@ from datetime import datetime, timezone
+ 
+ import session_summary as S
+ 
++try:                                     # P-2: ancora os defaults numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
+ DEFAULT_LOG = S.DEFAULT_LOG
+-_SESSION_STATE = os.path.join('logs', 'metrics', '.suprema_session.json')
++# ANCORADO (P-2): antes relativo ao CWD. Casa com a raiz do app (base_dir/NVT_HOME).
++_SESSION_STATE = _anchor(os.path.join('logs', 'metrics', '.suprema_session.json'))
+ 
+ # Caminhos do Tesseract (mesmos de suprema_bust) — usados só no estágio de OCR de parse_classificacao.
+ _TESS = (r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+diff --git a/tournament_metrics.py b/tournament_metrics.py
+index 293296b..4f1f685 100644
+--- a/tournament_metrics.py
++++ b/tournament_metrics.py
+@@ -45,7 +45,15 @@ import os
+ import re
+ from datetime import datetime, timezone
+ 
+-DEFAULT_LOG = os.path.join('logs', 'metrics', 'torneios.jsonl')
++try:                                     # P-2: ancora o default numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
++# ANCORADO (P-2): antes relativo ao CWD. Agora casa com a raiz do app (base_dir/NVT_HOME)
++# e com o mesmo arquivo que o painel lê (painel.METRICS_FILE = base_dir/logs/metrics/...).
++DEFAULT_LOG = _anchor(os.path.join('logs', 'metrics', 'torneios.jsonl'))
+ _RANK = re.compile(r'(\d{1,6})\s*/\s*(\d{1,6})')
+ 
+ 
+diff --git a/villain_stats_shadow.py b/villain_stats_shadow.py
+index 96fa81b..59ee519 100644
+--- a/villain_stats_shadow.py
++++ b/villain_stats_shadow.py
+@@ -24,8 +24,16 @@ import json
+ import os
+ import time
+ 
++try:                                     # P-2: ancora o default numa RAIZ determinística
++    from app_paths import anchor as _anchor
++except Exception:                        # fallback: comportamento legado (relativo ao CWD)
++    def _anchor(p):
++        return p
++
+ _MODES = ('off', 'shadow', 'armed')
+-_DEFAULT_LOG = os.path.join('logs', 'shadow', 'villain_stats_shadow.jsonl')
++# ANCORADO (P-2): base relativa ao CWD -> casa com a raiz do app. O override
++# NVT_VILLAIN_STATS_LOG (em _log_path) continua vencendo quando setado.
++_DEFAULT_LOG = _anchor(os.path.join('logs', 'shadow', 'villain_stats_shadow.jsonl'))
+ 
+ 
+ def mode():
