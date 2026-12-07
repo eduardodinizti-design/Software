@@ -1,0 +1,65 @@
+================================================================================
+  NVT HENRIQUE — PRIMEIROS PASSOS (notebook)
+================================================================================
+
+O que foi instalado
+--------------------
+  - NVT Henrique (agente da Suprema), ja CONGELADO: NAO precisa de Python nem de
+    instalar Frida/OpenCV — tudo vai dentro do app.
+  - Ranges do Henrique (validados + deep + Eduardo), colocados onde o codigo espera.
+  - Dois atalhos: "NVT Henrique — Painel" e "NVT Henrique — Agente (Suprema)".
+
+NADA e' armado por padrao
+-------------------------
+  O Henrique sobe em MODO OBSERVACAO (DRY): ele LE a mesa, MOSTRA o plano e SALVA
+  as maos, mas NAO clica. So passa a jogar sozinho quando VOCE marcar "Armar" no
+  Wizard (e reabrir). A protecao de stop-loss (NVT_STOP_LOSS) tambem nao vem ligada
+  — e' numero seu, voce define na hora de armar.
+
+Antes de abrir
+--------------
+  1) Instale e faca LOGIN na Suprema Poker.
+  2) Deixe a(s) mesa(s) tiladas numa UNICA janela (1 a 4 colunas). FECHE o Lobby.
+  3) (Opcional, recomendado) Instale o Tesseract-OCR — o anti-sit-out usa ele p/
+     clicar "Estou de volta" sozinho:  https://github.com/UB-Mannheim/tesseract/wiki
+     (instale na pasta padrao C:\Program Files\Tesseract-OCR).
+
+Como usar
+---------
+  1) Abra o atalho "NVT Henrique — Painel" p/ ver grade, desempenho e controle.
+  2) Abra "NVT Henrique — Agente (Suprema)" com a Suprema numa mesa: sobe o Wizard
+     (logo NVT). Por padrao DRY. Para JOGAR sozinho: marque "Armar — JOGAR sozinho"
+     e REABRA (o estado de armar e' lido no inicio).
+  3) Badge no topo da tela: ● ARMADO (verde) / ● PAUSADO (amarelo) / ● DESABILITADO.
+  4) Atalhos globais: Ctrl+Alt+R arma · Ctrl+Alt+P pausa · Ctrl+Alt+D desliga limpo.
+
+Parar / sair
+------------
+  Ctrl+Alt+D (desanexa o Frida limpo) ou feche o Wizard (botao Parar).
+  NUNCA mate o processo "no tapa" — pode deixar um hook pendurado no cliente.
+
+CHECKLIST DA SESSAO VIVA (o que validar nesta fase de testes)
+-------------------------------------------------------------
+  [ ] O Painel abre e mostra as abas (Grade / Desempenho / Controle).
+  [ ] O Agente sobe em DRY, o badge aparece e ele IMPRIME o plano por mao.
+  [ ] As maos estao sendo salvas (ver o .log da sessao).
+  [ ] So depois de validar o DRY: armar em sessao CURTA e conferir os cliques.
+  [ ] Multi-mesa (2/3/4 colunas) — VER LIMITACAO CONHECIDA abaixo.
+
+Me mandar o log (p/ avaliar a sessao)
+-------------------------------------
+  Os logs ficam em:  %LOCALAPPDATA%\NVT\Henrique\logs\  (ou _internal\logs\)
+    - suprema_*.log         (o que ele decidiu/clicou/salvou)
+    - suprema_raw\*.jsonl   (stream cru — o MAIS importante p/ reproduzir bug offline)
+  Mande os DOIS.
+
+LIMITACOES CONHECIDAS desta build (honestas)
+--------------------------------------------
+  * MULTI-MESA ARMADO (P0-1 tiling): sob varias mesas tiladas, o raise/all-in pode
+    "morrer" na Suprema (a rota por visao _raise_by_vision ainda nao existe nesta
+    build). Valide ARMADO em 1 mesa primeiro; multi-mesa armado e' fase do notebook.
+  * Ranges AA/KK (P0-dado): a build ja NAO folda AA/KK (339 nos quarentenados), mas
+    esses 339 roteiam por um fallback exploratorio ainda NAO validado, e 460 celulas
+    seguem marcadas (FLAG) p/ decisao futura. Trate decisoes raras de topo com atencao.
+  * Tesseract e' externo (nao vai no .exe) — sem ele, o anti-sit-out nao funciona.
+================================================================================

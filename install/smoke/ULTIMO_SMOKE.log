@@ -1,0 +1,27 @@
+﻿================ SMOKE TEST - NVT Henrique (build congelada) ================
+Data        : 2026-12-07 02:01:11
+Dist        : C:\NVT_NEXT\wt-instbuild\dist\Henrique
+Henrique.exe: 13.45 MB
+Dist total  : 509.6 MB
+Sandbox     : C:\Users\tacao\AppData\Local\Temp\nvt_smoke_20261207_020111
+>>> Copiando a build para a pasta limpa...
+Ranges fixo : OK (validados+deep+eduardo em C:\Meus Projetos\Aplicativos)
+
+---- T1 Painel : Henrique.exe painel ----
+PASS: processo VIVO apos 8s (janela aberta; boot+imports OK, sem crash).
+
+---- T2 Agente/Launcher (observacao) : Henrique.exe suprema ----
+PASS: processo VIVO apos 8s (janela aberta; boot+imports OK, sem crash).
+
+---- T3 Cerebro+ranges OFFLINE: assistir_suprema --selftest (fonte; CWD=sandbox) ----
+exit=0
+[SUPREMA] pos=BTN hero=['Jh', '8h'] board=[] to_call=1.0bb | CEREBRO=raise(ADVICE) -> PLANO=raise 1000.0 [2X] | legal=['all_in', 'call', 'fold', 'raise']
+[selftest] OK — AA no BTN com prompt ativo gerou plano: raise
+
+
+================ RESUMO ================
+T1 Painel (congelado)             : VERDE
+T2 Launcher observacao (congelado): VERDE
+T3 Cerebro+ranges offline (fonte) : VERDE
+VEREDITO BUILD CONGELADA          : VERDE (boot+observacao OK)
+
