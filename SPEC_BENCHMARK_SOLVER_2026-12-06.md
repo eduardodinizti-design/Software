@@ -32,8 +32,13 @@ Há dois regimes de dado solvido no repositório, e eles **não têm a mesma mé
 
 Consequência: **a métrica de EV-loss pedida no Item 9 é computável HOJE só no pré-flop.**
 No pós-flop, ou se aceita a métrica de concordância de ação (já parcialmente implementada),
-ou é preciso **re-exportar os dumps do TexasSolver COM EV** (ver §4 e §5). Isto é uma
-[DECISÃO] de escopo, não uma limitação a esconder.
+ou é preciso **re-exportar os dumps do TexasSolver COM EV** (ver §4 e §5).
+
+> **DECIDIDO (Eduardo, 2026-12-06 21:21) — D4.** A **v1 do benchmark** usa:
+> **EV-loss onde é computável (PRÉ-FLOP)** e **concordância de ação no PÓS-FLOP**. O
+> re-export dos dumps do TexasSolver COM EV (Camada C) fica como **mini-projeto futuro
+> SEPARADO, FORA da v1**. Esta decisão fecha o único [DECISÃO] de escopo da métrica; as
+> demais ([DECISÃO] D1/D2/D3/D5) seguem em aberto.
 
 ---
 
@@ -92,15 +97,18 @@ benchmark é representativo do que o Henrique joga de verdade?".
 
 ### 1.3 Proposta de conjunto de spots do benchmark
 
-Três camadas, em ordem de prontidão:
+Três camadas, em ordem de prontidão. **A v1 do benchmark = Camada A + Camada B (D4)**; a
+Camada C fica fora da v1.
 
-- **Camada A — Pré-flop EV (PRONTA HOJE).** Todos os 3.047 nós HRC + 12 árvores CFR. Decisão =
-  (nó × classe de mão com peso de range > 0). Para o relatório, agregar por spot/modo/stack.
-- **Camada B — Pós-flop concordância (PRONTA HOJE, estende a homologação existente).** C-bet de
-  flop per-combo dos packs SRP (25/40/100, sb40) + nós de turn (pr12, turn_pack). Censo dos
-  ~150 mil combos.
-- **Camada C — Pós-flop EV (BLOQUEADA por re-export, ver §4/§5).** Mesmos boards, mas com EV por
-  ação re-exportado do TexasSolver, para trocar concordância por EV-loss.
+- **Camada A (v1) — Pré-flop EV (PRONTA HOJE).** Todos os 3.047 nós HRC + 12 árvores CFR.
+  Decisão = (nó × classe de mão com peso de range > 0). Para o relatório, agregar por
+  spot/modo/stack.
+- **Camada B (v1) — Pós-flop concordância (PRONTA HOJE, estende a homologação existente).**
+  C-bet de flop per-combo dos packs SRP (25/40/100, sb40) + nós de turn (pr12, turn_pack).
+  Censo dos ~150 mil combos. **É a métrica pós-flop oficial da v1** (D4).
+- **Camada C (FORA da v1 — mini-projeto futuro separado) — Pós-flop EV.** Mesmos boards, mas
+  com EV por ação re-exportado do TexasSolver, para trocar concordância por EV-loss. Bloqueada
+  por re-export (ver §4/§5); só avança sob ordem específica à parte.
 
 **Nº de spots propostos:** **~3.050 nós pré-flop com EV** (Camada A, significância por EV, imediata)
 + **~150 mil decisões pós-flop per-combo** (Camada B, censo de concordância, imediata). Camada C
@@ -112,11 +120,12 @@ cobertura ([DECISÃO] do tamanho — ver §3).
 
 ## 2. Métrica
 
-Duas métricas, uma por regime de dado. Ambas comparam **a recomendação do cérebro** (via o
+Duas métricas, uma por regime de dado (D4, decidido): **EV-loss no pré-flop** (onde há EV) e
+**concordância de ação no pós-flop** (§2.2). Ambas comparam **a recomendação do cérebro** (via o
 MESMO entrypoint usado ao vivo: `PreflopAdvisor.advise(...)` → `recommended/mix/ev/ev_unit`;
 `advise_postflop(...)` → `recommended`) contra a estratégia do solver no nó idêntico.
 
-### 2.1 Métrica primária onde há EV (pré-flop; pós-flop após re-export)
+### 2.1 Métrica de EV-loss onde há EV — PRÉ-FLOP na v1 (pós-flop só após re-export, fora da v1)
 
 **Unidade: EV-loss por decisão, em bb** (em ICM, em pontos de equidade `pct` — não misturar
 unidades no agregado).
@@ -140,10 +149,11 @@ Agregados a reportar:
 - **Cauda de leaks**: top-N decisões por `ev_loss`, agrupadas por categoria (spot, tier de mão,
   bucket de stack) — é o entregável acionável (onde corrigir a REGRA, não a mão).
 
-### 2.2 Métrica onde NÃO há EV (pós-flop, estado atual) — concordância de ação
+### 2.2 Métrica do PÓS-FLOP na v1 — concordância de ação (DECIDIDA, D4)
 
-É a métrica que `postflop_homologation.py`/`homologate_srp.py` já computam; formalizá-la como a
-métrica oficial da Camada B:
+Por decisão do Eduardo (D4, 21:21), **esta é a métrica oficial do pós-flop na v1** — não um
+substituto provisório. É a métrica que `postflop_homologation.py`/`homologate_srp.py` já
+computam; formalizá-la como a métrica oficial da Camada B:
 
 - **Concordância check-vs-aposta** = fração de combos em que o lado grosso (coarse) do cérebro
   (`bet` se `recommended ∈ {bet,raise,all_in}`, senão `check`) bate com o do solver
@@ -157,7 +167,8 @@ métrica oficial da Camada B:
 
 **Limite honesto da 2.2:** concordância de ação **não é** EV-loss. Dois erros de concordância
 podem custar EV muito diferente. Por isso a 2.2 é um **piso de qualidade** (detecta leak
-estrutural de linha), e a meta é migrar o pós-flop para a 2.1 via Camada C.
+estrutural de linha). Na v1 isto é aceito como a métrica pós-flop (D4). Migrar o pós-flop para
+a 2.1 (EV-loss) via Camada C é **trabalho futuro SEPARADO, fora da v1** (ver §4/§5).
 
 ### 2.3 Granularidade e justiça do casamento
 
@@ -212,7 +223,8 @@ TexasSolver discounted-CFR). Logo **não há novo fornecedor a integrar** — a 
 `strategy_data/preflop_trees/*` (com `action_values.ev_bb`). Nenhuma ferramenta externa é
 necessária para o pré-flop; o EV já está nos arquivos.
 
-**O que PRECISA para habilitar a Camada C (pós-flop com EV):**
+**O que PRECISA para habilitar a Camada C (pós-flop com EV) — FORA da v1 (D4), listado só
+para quando o mini-projeto separado for autorizado:**
 1. **Re-exportar os estudos TexasSolver preservando EV por ação.** Hoje o conversor
    (`import_texas_srp.py`) e as destilações jogam o EV fora (`ev_available=false`). É preciso um
    ramo de export que grave `ev[]` por ação ao lado de `freq[]`, no mesmo schema — **mudança de
@@ -258,12 +270,16 @@ Zero custo de solver (nada é re-resolvido).
 
 ## 6. Sequência recomendada (não executar — para a ordem do Eduardo)
 
-1. **Camada A** — benchmark de EV-loss pré-flop sobre HRC + árvores CFR (dado pronto; é o que dá
-   o número de EV-loss pedido, hoje).
-2. **Camada B** — formalizar a concordância pós-flop existente como métrica oficial, estendendo a
-   todos os packs SRP (hoje a homologação cobre btn_vs_bb_25/40 e turn).
-3. **Validação de cobertura** com spots vivos de `hand_recorder` (qual fração casa num nó solvido).
-4. **Camada C** — só se o Eduardo autorizar o re-export com EV (mudança de código + compute).
+**Escopo da v1 (D4): passos 1–3. O passo 4 fica FORA da v1.**
+
+1. **Camada A (v1)** — benchmark de EV-loss pré-flop sobre HRC + árvores CFR (dado pronto; é o
+   que dá o número de EV-loss pedido, hoje).
+2. **Camada B (v1)** — formalizar a concordância pós-flop existente como métrica oficial,
+   estendendo a todos os packs SRP (hoje a homologação cobre btn_vs_bb_25/40 e turn).
+3. **Validação de cobertura (v1)** com spots vivos de `hand_recorder` (qual fração casa num nó
+   solvido).
+4. **Camada C (FORA da v1 — mini-projeto futuro separado)** — re-export com EV; só avança sob
+   ordem específica à parte (mudança de código + compute ~1 dia-máquina).
 
 ---
 
@@ -275,11 +291,18 @@ Zero custo de solver (nada é re-resolvido).
 `strategy_data/preflop_hrc/`, `strategy_data/preflop_trees/` (contagens de nós/combos conferidas
 em `5c43d7a`).
 
-## 8. Decisões em aberto (marcadas [DECISÃO])
+## 8. Decisões
+
+**Decidida:**
+
+- **D4 — DECIDIDO (Eduardo, 2026-12-06 21:21).** A v1 usa **EV-loss onde computável (pré-flop)
+  + concordância de ação no pós-flop**. A Camada C (re-export pós-flop COM EV, ~1 dia-máquina +
+  mudança de código) é **mini-projeto futuro SEPARADO, FORA da v1** (§0.1, §1.3, §2.2, §4, §5, §6).
+
+**Ainda em aberto (marcadas [DECISÃO]):**
 
 - **D1** — Tamanho de amostra para significância: sem base empírica; Camadas A/B são censo,
   spots vivos ≥ 2.000 mãos/plataforma é regra de bolso (§3).
 - **D2** — Valor de `ε` da taxa de ação-ótima (proposto 0,02 bb, coerente com `target_gap`) (§2.1).
 - **D3** — Se o benchmark v1 inclui métrica de **size** (não só check-vs-aposta) no pós-flop (§2.3).
-- **D4** — Se autoriza a Camada C (re-export com EV): custo de ~1 dia-máquina + mudança de código (§4/§5).
 - **D5** — Em ICM, EV-loss em `pct` de equidade é reportado separado do chip-EV em bb (não somar) (§2.1).
