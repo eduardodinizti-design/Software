@@ -132,10 +132,14 @@ Legenda: ✅ aceito/verificado · 🟢 entregue+verificado (aguarda aceite/revis
 | P-5 auditoria+spec torneio Suprema | `next/op-p5-suprema-audit` | `c166772` | ✅ S-1…S-9; **P0-1: raise/all-in "morrem" sob tiling** (vai nas notas do instalador) |
 | P-6 escopo XPoker vivo | `next/op-p6-xpoker-escopo` | `78b6d24` | ✅ rota protobuf/SSL; G0 Frida D1 = decisão; G1–G5 = etapa viva |
 
-### 4.4 P0-dado (freq×EV) — conserto do AA-fold (autorizado pelo Eduardo; gate do instalador)
+### 4.4 P0-dado (freq×EV) — conserto do AA-fold
 | Item | Branch | SHA | Estado |
 |---|---|---|---|
-| Auditoria + quarentena conservadora | `next/p0-dado-freqev` | `286ac54`(dado)+`5cc8c16`(doc) | 🔄 Camille verificando. Quarentena via `outOfRange` (nenhuma freq inventada); **339 células/125 nós** inequívocos; **460 FLAG → ❓ decisão/Fase 7**; benchmark: AA/KK fold ELIMINADOS, pior perda 37,9→2,0bb; preflop 123 passed. Causa-raiz (ingestão HRC) → Fase 7 |
+| P0-dado original (pack HRC) | `next/p0-dado-freqev` | `286ac54`+`5cc8c16` | ⚠️ **mirou o pack ERRADO**: HRC `strategy_data/preflop_hrc/...` que **produção NÃO carrega** (pego pela revisão do instalador). Mecânica correta, mas não alcança o produto |
+| **CONSERTO REAL — packs VIVOS** | `next/p0-dado-packs-vivos` | `9b486df` | ✅ **Camille APROVA**. Quarentena `outOfRange` nos packs que o cérebro carrega (`nvt-ranges-{eduardo,validados,deep}`); **99 (node,hand)** AA60/KK24/QQ15 (open_raise 30+vs_3bet 69); critério freq×EV, open-first-in qualquer stack; **nenhuma freq inventada** (diff só outOfRange), backup feito, 26 testes. Severidade ALTA confirmada (armado foldaria AA abrindo a 30/40bb). **147 FACING@100 FLAG + causa-raiz = Fase 7.** LEI: validar no artefato que RODA |
 
-### 4.5 Instalador do NVT Henrique (BLOCO FINAL — gated no P0-dado)
-⏸️ Após Camille do P0-dado → **consolidação final** = `a7f98c2` (Operação+N4+Fase 2) **+ P-2 + P-3 + P-4 + P0-dado** (arquivos disjuntos, cherry-pick limpo) → tip do instalador. Build: wizard Inno Setup PT + **PyInstaller (congelado, justificado nas notas)** + portabilidade de caminhos absolutos (risco nº1; P-2 ataca os relativos-ao-CWD) + smoke test + versão data+SHA + `INSTALADOR_NOTAS.md` (**incl. lacuna do tiling/raise P0-1** + AA-fold residual FLAG) + modo observação (nada armado, sem credenciais).
+### 4.5 Instalador do NVT Henrique (BLOCO FINAL)
+| Item | Branch | SHA | Estado |
+|---|---|---|---|
+| Consolidação (base) | `next/instalador-base-0612` | `be2f252` | ✅ `a7f98c2`+P-2+P-3+P-4+P0-dado, 8 cherry-picks sem conflito, O-6 195+308 passed |
+| Instalador (wizard+freeze+notas) | `next/instalador-0612` | `12ff646` | 🟡 Inno Setup PT + PyInstaller congelado + ranges EMBARCADOS (já consertados) + auditoria de caminhos + smoke do app congelado VERDE + `INSTALADOR_NOTAS` honesto. **Desbloqueado no mérito do dado.** 🧍 **Falta (Eduardo/notebook): instalar Inno Setup → gerar `setup.exe` → smoke do setup → teste no notebook.** Lacuna tiling P0-1 nas notas |
