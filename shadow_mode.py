@@ -34,7 +34,15 @@ import re
 from collections import deque
 from datetime import datetime, timezone
 
-DEFAULT_LOG = os.path.join('logs', 'shadow', 'decisoes.jsonl')
+try:                                     # P-2: ancora o default numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
+# ANCORADO (P-2): antes relativo ao CWD -> agentes iniciados de outra pasta gravavam o
+# shadow no lugar errado, em silêncio. Agora casa com a raiz do app (base_dir/NVT_HOME).
+DEFAULT_LOG = _anchor(os.path.join('logs', 'shadow', 'decisoes.jsonl'))
 
 _COMMIT = ('call', 'raise', 'bet', 'all_in')
 _NONCOMMIT = ('fold', 'check')

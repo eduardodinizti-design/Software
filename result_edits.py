@@ -19,7 +19,15 @@ import os
 import tempfile
 from datetime import datetime, timezone
 
-DEFAULT_PATH = os.path.join('logs', 'metrics', 'result_edits.json')
+try:                                     # P-2: ancora o default numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
+# ANCORADO (P-2): antes relativo ao CWD -> as edições/confirmações do gestor (prêmio/buy-in
+# digitados no painel) iam p/ um arquivo que o agregador podia não achar. Casa com base_dir/NVT_HOME.
+DEFAULT_PATH = _anchor(os.path.join('logs', 'metrics', 'result_edits.json'))
 
 # Campos que o gestor pode confirmar/sobrescrever pelo painel. Derivados (invested/profit/itm) NÃO
 # entram aqui: são recalculados pelo agregador a partir destes. `account`/`name`/`mode`/`result`

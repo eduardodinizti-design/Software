@@ -45,7 +45,15 @@ import os
 import re
 from datetime import datetime, timezone
 
-DEFAULT_LOG = os.path.join('logs', 'metrics', 'torneios.jsonl')
+try:                                     # P-2: ancora o default numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
+# ANCORADO (P-2): antes relativo ao CWD. Agora casa com a raiz do app (base_dir/NVT_HOME)
+# e com o mesmo arquivo que o painel lê (painel.METRICS_FILE = base_dir/logs/metrics/...).
+DEFAULT_LOG = _anchor(os.path.join('logs', 'metrics', 'torneios.jsonl'))
 _RANK = re.compile(r'(\d{1,6})\s*/\s*(\d{1,6})')
 
 

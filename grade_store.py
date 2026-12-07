@@ -61,7 +61,17 @@ DEFAULT_REG_LEAD_MIN = 15    # registra o time-chip 15min ANTES do início (lead
 DEFAULT_ENTRY_DELAY_MIN = 5  # sem horário de entrada definido -> entra 5min APÓS o início (regra do Eduardo)
 MAX_TABLES = 4               # teto de telas simultâneas; cheio -> aguarda cair uma p/ entrar no inscrito
 
-DEFAULT_PATH = 'logs/grade.json'
+try:                                     # P-2: ancora o default numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
+# ANCORADO (P-2): antes era 'logs/grade.json' relativo ao CWD — o launcher
+# (iniciar_henrique) grava em REPO/logs/grade.json, mas um GradeStore.load() sem path
+# (ex.: cockpit rodando de outra pasta) lia OUTRO arquivo -> grade do painel e do runner
+# DIVERGIAM em silêncio. anchor() casa os dois na mesma raiz (base_dir/NVT_HOME).
+DEFAULT_PATH = _anchor('logs/grade.json')
 
 # --- MODELOS reutilizáveis: recorrência (Eduardo 03/12) ---------------------------
 # Um MODELO guarda a estrutura fixa de um torneio (nome/buy-in/horário/…); a cada dia vira uma

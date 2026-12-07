@@ -48,3 +48,29 @@ def data_dir(name, *, create=True):
         except Exception:
             pass
     return p
+
+
+def app_home():
+    """RAIZ DETERMINÍSTICA dos dados graváveis do app (logs/, grade, estado). Ordem:
+      1) env NVT_HOME, se setado e não vazio (override explícito do operador);
+      2) base_dir() — pasta do .exe quando empacotado (frozen), senão a do repo.
+    NUNCA é o CWD: é exatamente o acoplamento frágil que o endurecimento P-2 remove
+    (um processo iniciado de outra pasta lia/gravava `logs/...` no lugar errado, em
+    silêncio). [DECISÃO DO EDUARDO: nome do env (NVT_HOME) e se a raiz canônica é a
+    pasta do app ou um diretório de dados do usuário, p.ex. %LOCALAPPDATA%\\NvtTracker.]"""
+    env = (os.environ.get('NVT_HOME') or '').strip()
+    if env:
+        try:
+            return os.path.abspath(env)
+        except Exception:
+            pass
+    return base_dir()
+
+
+def anchor(path):
+    """Ancora um caminho RELATIVO em app_home(); caminho ABSOLUTO (ou vazio) volta
+    INTACTO. Compat: chamadas que já passam um caminho próprio/absoluto (p.ex. os
+    testes, ou um --arg do operador) NÃO mudam de comportamento. Idempotente."""
+    if not path or os.path.isabs(path):
+        return path
+    return os.path.join(app_home(), path)

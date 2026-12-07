@@ -17,7 +17,7 @@ import subprocess
 REPO = os.path.dirname(os.path.abspath(__file__))
 EMITTER = os.path.join(REPO, "research", "ppp_il2cpp", "emitir_seats.py")
 AGENT = os.path.join(REPO, "pppoker_agente.py")
-LIVE = os.path.join("logs", "estado_mesa.json")
+LIVE = os.path.join(REPO, "logs", "estado_mesa.json")   # P-2: ancorado em REPO (não no CWD)
 NEW_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
 
 

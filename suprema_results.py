@@ -32,8 +32,15 @@ from datetime import datetime, timezone
 
 import session_summary as S
 
+try:                                     # P-2: ancora os defaults numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
 DEFAULT_LOG = S.DEFAULT_LOG
-_SESSION_STATE = os.path.join('logs', 'metrics', '.suprema_session.json')
+# ANCORADO (P-2): antes relativo ao CWD. Casa com a raiz do app (base_dir/NVT_HOME).
+_SESSION_STATE = _anchor(os.path.join('logs', 'metrics', '.suprema_session.json'))
 
 # Caminhos do Tesseract (mesmos de suprema_bust) — usados só no estágio de OCR de parse_classificacao.
 _TESS = (r"C:\Program Files\Tesseract-OCR\tesseract.exe",
