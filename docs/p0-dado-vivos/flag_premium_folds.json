@@ -2116,15 +2116,6 @@
 },
 {
 "pack": "validados",
-"node": "hrc_bubble_curtos_ini_icm:open_raise:SB:_:curtos_ini",
-"hand": "QQ",
-"spot": "open_raise",
-"mode": "icm",
-"stack": 15,
-"nonfold_ev": 0.147
-},
-{
-"pack": "validados",
 "node": "hrc_bubble_curtos_ini_icm:vs_open:UTG+1:UTG:curtos_ini",
 "hand": "QQ",
 "spot": "vs_open",
@@ -2725,15 +2716,6 @@
 "mode": "pko_icm",
 "stack": 15,
 "nonfold_ev": 0.002
-},
-{
-"pack": "validados",
-"node": "hrc_bubble_curtos_ini_pko:open_raise:SB:_:curtos_ini",
-"hand": "QQ",
-"spot": "open_raise",
-"mode": "pko_icm",
-"stack": 15,
-"nonfold_ev": 0.171
 },
 {
 "pack": "validados",
@@ -4204,15 +4186,6 @@
 },
 {
 "pack": "validados",
-"node": "hrc_ft_curtos_fim_pko:open_raise:SB:_:curtos_fim",
-"hand": "KK",
-"spot": "open_raise",
-"mode": "pko_icm",
-"stack": 35,
-"nonfold_ev": 0.851
-},
-{
-"pack": "validados",
 "node": "hrc_ft_curtos_fim_pko:vs_open:UTG+1:UTG:curtos_fim",
 "hand": "QQ",
 "spot": "vs_open",
@@ -4870,15 +4843,6 @@
 },
 {
 "pack": "validados",
-"node": "hrc_ft_curtos_ini_icm:open_raise:SB:_:curtos_ini",
-"hand": "QQ",
-"spot": "open_raise",
-"mode": "icm",
-"stack": 15,
-"nonfold_ev": 0.132
-},
-{
-"pack": "validados",
 "node": "hrc_ft_curtos_ini_icm:vs_open:UTG+1:UTG:curtos_ini",
 "hand": "QQ",
 "spot": "vs_open",
@@ -5497,15 +5461,6 @@
 "mode": "pko_icm",
 "stack": 15,
 "nonfold_ev": -0.007
-},
-{
-"pack": "validados",
-"node": "hrc_ft_curtos_ini_pko:open_raise:SB:_:curtos_ini",
-"hand": "QQ",
-"spot": "open_raise",
-"mode": "pko_icm",
-"stack": 15,
-"nonfold_ev": 0.144
 },
 {
 "pack": "validados",
@@ -7012,15 +6967,6 @@
 },
 {
 "pack": "validados",
-"node": "hrc_pkoearly_25:open_raise:SB:_:_",
-"hand": "KK",
-"spot": "open_raise",
-"mode": "pko_icm",
-"stack": 25,
-"nonfold_ev": 1.797
-},
-{
-"pack": "validados",
 "node": "hrc_pkoearly_25:vs_open:UTG+1:UTG:_",
 "hand": "QQ",
 "spot": "vs_open",
@@ -8269,15 +8215,6 @@
 "mode": "pko_icm",
 "stack": 25,
 "nonfold_ev": -0.018
-},
-{
-"pack": "validados",
-"node": "hrc_pkomid_25:open_raise:SB:_:_",
-"hand": "KK",
-"spot": "open_raise",
-"mode": "pko_icm",
-"stack": 25,
-"nonfold_ev": 1.601
 },
 {
 "pack": "validados",
@@ -10144,15 +10081,6 @@
 },
 {
 "pack": "validados",
-"node": "hrc_preitm_curtos_ini_icm:open_raise:SB:_:curtos_ini",
-"hand": "QQ",
-"spot": "open_raise",
-"mode": "icm",
-"stack": 15,
-"nonfold_ev": 0.159
-},
-{
-"pack": "validados",
 "node": "hrc_preitm_curtos_ini_icm:vs_open:UTG+1:UTG:curtos_ini",
 "hand": "QQ",
 "spot": "vs_open",
@@ -10783,15 +10711,6 @@
 },
 {
 "pack": "validados",
-"node": "hrc_preitm_curtos_ini_pko:open_raise:SB:_:curtos_ini",
-"hand": "QQ",
-"spot": "open_raise",
-"mode": "pko_icm",
-"stack": 15,
-"nonfold_ev": 0.177
-},
-{
-"pack": "validados",
 "node": "hrc_preitm_curtos_ini_pko:vs_open:UTG+1:UTG:curtos_ini",
 "hand": "QQ",
 "spot": "vs_open",
@@ -11419,15 +11338,6 @@
 "mode": "icm",
 "stack": 25,
 "nonfold_ev": -0.002
-},
-{
-"pack": "validados",
-"node": "hrc_preitm_iguais_icm:open_raise:SB:_:iguais",
-"hand": "QQ",
-"spot": "open_raise",
-"mode": "icm",
-"stack": 25,
-"nonfold_ev": 0.184
 },
 {
 "pack": "validados",
@@ -12736,24 +12646,6 @@
 },
 {
 "pack": "validados",
-"node": "hrc_preitm_iguais_icm_30:open_raise:SB:_:iguais",
-"hand": "AA",
-"spot": "open_raise",
-"mode": "icm",
-"stack": 30,
-"nonfold_ev": 0.893
-},
-{
-"pack": "validados",
-"node": "hrc_preitm_iguais_icm_30:open_raise:SB:_:iguais",
-"hand": "QQ",
-"spot": "open_raise",
-"mode": "icm",
-"stack": 30,
-"nonfold_ev": 0.163
-},
-{
-"pack": "validados",
 "node": "hrc_preitm_iguais_icm_30:vs_open:UTG+1:UTG:iguais",
 "hand": "QQ",
 "spot": "vs_open",
@@ -13393,33 +13285,6 @@
 },
 {
 "pack": "validados",
-"node": "hrc_preitm_iguais_icm_40:open_raise:SB:_:iguais",
-"hand": "AA",
-"spot": "open_raise",
-"mode": "icm",
-"stack": 40,
-"nonfold_ev": 0.691
-},
-{
-"pack": "validados",
-"node": "hrc_preitm_iguais_icm_40:open_raise:SB:_:iguais",
-"hand": "KK",
-"spot": "open_raise",
-"mode": "icm",
-"stack": 40,
-"nonfold_ev": 0.337
-},
-{
-"pack": "validados",
-"node": "hrc_preitm_iguais_icm_40:open_raise:SB:_:iguais",
-"hand": "QQ",
-"spot": "open_raise",
-"mode": "icm",
-"stack": 40,
-"nonfold_ev": 0.124
-},
-{
-"pack": "validados",
 "node": "hrc_preitm_iguais_icm_40:vs_open:UTG+1:UTG:iguais",
 "hand": "QQ",
 "spot": "vs_open",
@@ -14047,15 +13912,6 @@
 "mode": "pko_icm",
 "stack": 25,
 "nonfold_ev": -0.002
-},
-{
-"pack": "validados",
-"node": "hrc_preitm_iguais_pko:open_raise:SB:_:iguais",
-"hand": "QQ",
-"spot": "open_raise",
-"mode": "pko_icm",
-"stack": 25,
-"nonfold_ev": 0.187
 },
 {
 "pack": "validados",

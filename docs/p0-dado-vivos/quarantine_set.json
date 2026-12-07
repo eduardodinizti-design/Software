@@ -1,6 +1,51 @@
 [
 {
 "pack": "validados",
+"node": "hrc_bubble_curtos_ini_icm:open_raise:SB:_:curtos_ini",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "icm",
+"stack": 15
+},
+{
+"pack": "validados",
+"node": "hrc_bubble_curtos_ini_pko:open_raise:SB:_:curtos_ini",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 15
+},
+{
+"pack": "validados",
+"node": "hrc_ft_curtos_fim_pko:open_raise:SB:_:curtos_fim",
+"hand": "KK",
+"idx": 14,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 35
+},
+{
+"pack": "validados",
+"node": "hrc_ft_curtos_ini_icm:open_raise:SB:_:curtos_ini",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "icm",
+"stack": 15
+},
+{
+"pack": "validados",
+"node": "hrc_ft_curtos_ini_pko:open_raise:SB:_:curtos_ini",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 15
+},
+{
+"pack": "validados",
 "node": "hrc_pkoearly_100:open_raise:SB:_:_",
 "hand": "AA",
 "idx": 0,
@@ -286,6 +331,15 @@
 "spot": "vs_3bet",
 "mode": "pko_icm",
 "stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_25:open_raise:SB:_:_",
+"hand": "KK",
+"idx": 14,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 25
 },
 {
 "pack": "validados",
@@ -664,6 +718,96 @@
 "spot": "vs_3bet",
 "mode": "pko_icm",
 "stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_25:open_raise:SB:_:_",
+"hand": "KK",
+"idx": 14,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 25
+},
+{
+"pack": "validados",
+"node": "hrc_preitm_curtos_ini_icm:open_raise:SB:_:curtos_ini",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "icm",
+"stack": 15
+},
+{
+"pack": "validados",
+"node": "hrc_preitm_curtos_ini_pko:open_raise:SB:_:curtos_ini",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 15
+},
+{
+"pack": "validados",
+"node": "hrc_preitm_iguais_icm:open_raise:SB:_:iguais",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "icm",
+"stack": 25
+},
+{
+"pack": "validados",
+"node": "hrc_preitm_iguais_icm_30:open_raise:SB:_:iguais",
+"hand": "AA",
+"idx": 0,
+"spot": "open_raise",
+"mode": "icm",
+"stack": 30
+},
+{
+"pack": "validados",
+"node": "hrc_preitm_iguais_icm_30:open_raise:SB:_:iguais",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "icm",
+"stack": 30
+},
+{
+"pack": "validados",
+"node": "hrc_preitm_iguais_icm_40:open_raise:SB:_:iguais",
+"hand": "AA",
+"idx": 0,
+"spot": "open_raise",
+"mode": "icm",
+"stack": 40
+},
+{
+"pack": "validados",
+"node": "hrc_preitm_iguais_icm_40:open_raise:SB:_:iguais",
+"hand": "KK",
+"idx": 14,
+"spot": "open_raise",
+"mode": "icm",
+"stack": 40
+},
+{
+"pack": "validados",
+"node": "hrc_preitm_iguais_icm_40:open_raise:SB:_:iguais",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "icm",
+"stack": 40
+},
+{
+"pack": "validados",
+"node": "hrc_preitm_iguais_pko:open_raise:SB:_:iguais",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 25
 },
 {
 "pack": "eduardo",

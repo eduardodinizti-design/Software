@@ -16,13 +16,17 @@ SAFETY_NONCOMMIT) em:
     corrompida; padrão não-monotônico raise@12 / fold@60-100).
 
 CRITÉRIO (conservador, espelha o P0-dado — SÓ o inequívoco):
-  - validados: hand in {AA,KK,QQ}; context.stack == 100; rec(freq)==fold;
-               max(EV das ações não-fold) > 0.05  (freq CONTRADIZ a própria EV).
+  - validados: hand in {AA,KK,QQ}; rec(freq)==fold; max(EV não-fold) > 0.05
+               (freq CONTRADIZ a própria EV). Gate de stack: `open_raise` (first-in)
+               em QUALQUER stack (ICM não justifica foldar premium ABRINDO); demais
+               spots (facing) só deep @100 (curto facing-shove = FLAG, pode ser ICM).
   - eduardo:   hand in {AA,KK,QQ}; spot == 'open_raise'; rec(freq)==fold
                (sem EV no pack transcrito; foldar premium como open first-in é
                categoricamente errado — autorizado pelo Eduardo 07/12).
-NÃO toca: curtos-ICM (fold de premium a shove sob risk premium = legítimo); nós @100
-onde a EV NÃO contradiz (solve internamente consistente = decisão Eduardo/Fase 7, FLAG).
+NÃO toca: facing-shove curto-ICM (fold de premium a shove sob risk premium = legítimo);
+nós FACING @100 onde a EV NÃO contradiz (solve consistente = decisão Eduardo/Fase 7, FLAG).
+Extensão 07/12 (2ª ordem): `open_raise` deixou de ter gate @100 (ressalva da Camille:
+16 opens first-in premium, incl. AA 30/40bb, escapavam pelo gate).
 
 Backup obrigatório ANTES: C:\\Meus Projetos\\Aplicativos\\_ranges_backup_2026-12-07_preQ\\
 Uso:  python quarentena_packs_vivos_2026_12_07.py --apply   (sem --apply = dry-run)
@@ -53,10 +57,15 @@ def _targets(node, hands, mode):
         if not mix or max(mix, key=mix.get) != 'fold':
             continue
         if mode == 'validados':
-            if ctx['stack'] != 100 or not ev:
+            if not ev:
                 continue
             nf = [ev[a][i] for a in acts if a != 'fold' and ev.get(a) and len(ev[a]) == 169]
             if not (nf and max(nf) > EPS):
+                continue
+            # ICM pode justificar foldar premium SÓ facing-shove; ABRIR (open_raise)
+            # first-in nunca justifica -> quarentena em qualquer stack. Demais spots
+            # (facing): restrito ao deep @100 (curto facing-shove = FLAG, pode ser ICM).
+            if node['spot'] != 'open_raise' and ctx['stack'] != 100:
                 continue
         elif mode == 'eduardo':
             if node['spot'] != 'open_raise':
