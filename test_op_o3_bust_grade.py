@@ -11,16 +11,18 @@ Cobre a SPEC_OP_O3_BUST_GRADE_2026-12-06.md §5 (casos 1..10):
     6  escopo por DIA/SALA (outro date/platform é excluído dos candidatos)
     7  grade ausente/corrompida -> None (não levanta)
 
-  Plugagem + GATE (replica fiel do suprema_agente._on_bust, que não é importável
-  offline — exige Frida/janela). `_on_bust_like` reproduz EXATAMENTE a composição e o
-  gate do patch aprovado:
-      row = recorder(column, tile)                      # grava SEMPRE (o bust aconteceu)
-      if control is None or control.execution_allowed():# MESMO gate do clique SAIR
-          finalize(column, tile)                        # muta a grade só ARMADO
-      (try/except best-effort: finalizador nunca derruba o vigia)
+  Plugagem + GATE — exercita a função de PRODUÇÃO REAL grade_runner.finalize_on_bust_gated
+  (OP P-3: a composição gate+finalize do suprema_agente._on_bust foi extraída p/ lá, pois o
+  _on_bust em si não é importável offline — Frida/janela). `_on_bust_like` grava o resultado e
+  DELEGA ao gate real (não é mais uma réplica da lógica):
     8  ARMADO (execution_allowed=True)  -> grava E finaliza (grade FINALIZADO)
     9  DRY/pausado (execution_allowed=False) -> grava mas NÃO muta a grade
     10 finalizador que levanta -> engolido; row volta; grade intacta
+
+  GATE REAL direto (finalize_on_bust_gated, casos extra P-3):
+    11 control=None -> sem gate, finaliza
+    12 control.execution_allowed() LEVANTA -> engolido, NÃO finaliza (não derruba o vigia)
+    13 gate aberto + retorno do finalize é PROPAGADO (contrato de retorno)
 
 Tudo injetado (store em tempfile, control stub) — sem janela, sem OCR, sem clique.
 """
@@ -64,15 +66,13 @@ class _Control:
 
 
 def _on_bust_like(column, tile, *, control, recorder, finalize):
-    """Replica FIEL do suprema_agente._on_bust (gate + best-effort). Grava o resultado
-    SEMPRE; finaliza a grade só atrás do MESMO gate do clique SAIR; exceção do finalizador
-    é engolida (nunca derruba o vigia)."""
+    """Reproduz o suprema_agente._on_bust SEM replicar o gate: grava o resultado (recorder) e
+    delega a composição gate+finalize à função de PRODUÇÃO REAL grade_runner.finalize_on_bust_gated
+    (OP P-3). Assim os casos 8..10 exercitam o gate REAL (não mais uma cópia). O único trecho não
+    coberto por import direto — a chamada `_GR.finalize_on_bust_gated(_grade_finalize, control, ...)`
+    dentro do _on_bust não-importável — é o mesmo one-liner testado aqui."""
     row = recorder(column=column, tile=tile)
-    try:
-        if control is None or control.execution_allowed():
-            finalize(column=column, tile=tile)
-    except Exception:
-        pass
+    R.finalize_on_bust_gated(finalize, control, column=column, tile=tile)
     return row
 
 
@@ -247,6 +247,52 @@ class GateTests(unittest.TestCase):
             self.assertEqual(GradeStore.load(path).get(tid)['status'], PROGRAMADO)   # grade intacta
         finally:
             os.remove(path)
+
+
+# ───────────────────────── 11..13: GATE REAL direto (finalize_on_bust_gated) ─────────────────────────
+class GateRealFnTests(unittest.TestCase):
+    """Exercita a função de PRODUÇÃO grade_runner.finalize_on_bust_gated DIRETO (import real),
+    cobrindo os ramos que a réplica antiga não alcançava (control None / gate que levanta /
+    propagação do retorno)."""
+
+    def test_11_control_none_sem_gate_finaliza(self):
+        path = _tmp_path()
+        try:
+            tid = _save(path, [dict(name='MINI', platform='Suprema', date=DATE, time='20:00',
+                                    status=EM_EXECUCAO)])[0]
+            finalize = R.make_bust_finalizer(path, resolve_id=_resolver(path, name='MINI'))
+            out = R.finalize_on_bust_gated(finalize, None, column=0, tile=None)
+            self.assertEqual(out, tid)                      # sem gate -> finalizou e devolveu o id
+            self.assertEqual(GradeStore.load(path).get(tid)['status'], FINALIZADO)
+        finally:
+            os.remove(path)
+
+    def test_12_gate_que_levanta_nao_finaliza(self):
+        class _Boom:
+            def execution_allowed(self):
+                raise RuntimeError('gate caiu')
+
+        path = _tmp_path()
+        try:
+            tid = _save(path, [dict(name='MINI', platform='Suprema', date=DATE, time='20:00',
+                                    status=EM_EXECUCAO)])[0]
+            called = []
+
+            def finalize(column=None, tile=None):
+                called.append(True)
+                return 'X'
+
+            out = R.finalize_on_bust_gated(finalize, _Boom(), column=0, tile=None)
+            self.assertIsNone(out)                          # exceção do gate ENGOLIDA
+            self.assertEqual(called, [])                    # finalize NÃO foi chamado (gate fechado na dúvida)
+            self.assertEqual(GradeStore.load(path).get(tid)['status'], EM_EXECUCAO)  # grade intacta
+        finally:
+            os.remove(path)
+
+    def test_13_gate_aberto_propaga_retorno(self):
+        out = R.finalize_on_bust_gated(lambda column=None, tile=None: 'OK',
+                                       _Control(True), column=1, tile=None)
+        self.assertEqual(out, 'OK')
 
 
 if __name__ == '__main__':
