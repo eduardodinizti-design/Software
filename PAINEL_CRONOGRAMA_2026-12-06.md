@@ -48,7 +48,7 @@ Legenda: ✅ aceito/verificado · 🟢 entregue+verificado (aguarda aceite/revis
 | Item | Branch | SHA | Estado |
 |---|---|---|---|
 | Plano de consolidação | `next/consolidacao-plano` | `64dde4c` | 🟢 entregue |
-| Trilha A (Operação+N4) = TIP INTEGRADO | `next/integrada-0612` | `6abf882` | 🔄 **verificação final da Camille EM CURSO** (122 passed, ∩66 limpo) |
+| Trilha A (Operação+N4) = TIP INTEGRADO | `next/integrada-0612` | `6abf882` | ✅ **APROVA (Camille)** — byte-checks OK, Passos 1–5 intactos, ∩66=∅, O-6 156 passed×2 seeds; `grade_runner.py` integrado=`4dc6af9` (O-3 + gate N4) |
 | Trilha B (Fase 2 interna) | — | — | ⏸️ ADIADA → sub-projeto de reconciliação (ver §2.1) |
 
 ### 1.6 Specs/análises (onda da noite) — docs entregues
@@ -100,4 +100,4 @@ Legenda: ✅ aceito/verificado · 🟢 entregue+verificado (aguarda aceite/revis
 ---
 
 ## 3. Caminho crítico (resumo)
-**Tip integrado completo** depende de: verificação Camille de `6abf882` (em curso) → sub-projeto 2.1 (observer reconciliado ⊕ D-CORPUS-1 → 4 patches residuais → Trilha B → add-only). As etapas vivas (2.3) e as decisões (2.4) correm em paralelo e não bloqueiam a consolidação, exceto onde a decisão muda o código (F-4/F-8/G-A4).
+**Tip integrado completo** depende de: verificação Camille de `6abf882` (✅ APROVA — Operação+N4 consolidado e verificado) → sub-projeto 2.1 (observer reconciliado ⊕ D-CORPUS-1 → 4 patches residuais → Trilha B → add-only). As etapas vivas (2.3) e as decisões (2.4) correm em paralelo e não bloqueiam a consolidação, exceto onde a decisão muda o código (F-4/F-8/G-A4).
