@@ -377,7 +377,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
       ["⏭️","Próximo torneio",a.next_tournament||"—"],["🪟","Mesas ativas",a.mesas_ativas!=null?a.mesas_ativas:"—"],
       ["🔎","Torneios detectados",a.torneios_detectados!=null?a.torneios_detectados:"—"],
       ["🃏","Mãos capturadas",a.maos_capturadas!=null?Number(a.maos_capturadas).toLocaleString("pt-BR"):"—"],
-      ["⚡","Última ação",a.ultima_acao||"—"],["💚","Saúde",a.saude!=null?a.saude+"%":"—"]];
+      ["⚡","Última ação",a.ultima_acao||"—"]];
     $("#agent").innerHTML=`<div class="ch"><div class="t">🟢 Agente <small>(Ao Vivo)</small></div></div>
       <div class="st ${on?"":"off"}"><div class="play">▶</div><div><b>${on?"OPERANDO":"PARADO"}</b>
       <small>${on?"Automação ativa e estável":"Agente desligado"}</small></div></div>
@@ -560,7 +560,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
       ["⏭️","Próximo torneio",a.next_tournament||"—"],["🪟","Mesas ativas",a.mesas_ativas!=null?a.mesas_ativas:"—"],
       ["🔎","Torneios detectados",a.torneios_detectados!=null?a.torneios_detectados:"—"],
       ["🃏","Mãos capturadas",a.maos_capturadas!=null?Number(a.maos_capturadas).toLocaleString("pt-BR"):"—"],
-      ["⚡","Última ação",a.ultima_acao||"—"],["📸","Última captura",a.ultima_captura||"—"],["💚","Saúde",a.saude!=null?a.saude+"%":"—"]];
+      ["⚡","Última ação",a.ultima_acao||"—"],["📸","Última captura",a.ultima_captura||"—"]];
     $("#ctl-status").innerHTML=`<div class="st ${paused||!on?"off":""}"><div class="play">${paused?"⏸":"▶"}</div>
       <div><b>${label}</b><small>${paused?"Em pausa — observa e decide, mas NÃO clica":(on?"Automação ativa e estável":"Agente desligado")}</small></div></div>
       ${rows.map(([ic,k,v])=>`<div class="arow"><span class="k">${ic} ${k}</span><span class="v">${v}</span></div>`).join("")}`;
