@@ -1155,12 +1155,10 @@ def main():
                 row = rec(column=column, tile=tile)
                 # FINALIZA A GRADE atrás do MESMO GATE do clique SAIR (execution_allowed()): em
                 # DRY/pausado o resultado foi gravado (o bust aconteceu), mas a grade NÃO é mutada
-                # — não burla o gate. Best-effort: nunca derruba o vigia nem impede o SAIR.
-                try:
-                    if control is None or control.execution_allowed():
-                        _grade_finalize(column=column, tile=tile)
-                except Exception:
-                    pass
+                # — não burla o gate. Best-effort: nunca derruba o vigia nem impede o SAIR. A
+                # composição gate+finalize vive em grade_runner.finalize_on_bust_gated (MESMA
+                # lógica, MESMO gate), extraída p/ ser testável offline sem Frida/janela.
+                _GR.finalize_on_bust_gated(_grade_finalize, control, column=column, tile=tile)
                 # GALERIA DE PRÊMIOS (Eduardo 29/11, gate 03/12): print da CLASSIFICAÇÃO numa pasta durável
                 # (<base>/premios/), só quando o resultado é importante. Best-effort, nunca quebra o registro.
                 try:
