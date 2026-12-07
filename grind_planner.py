@@ -40,7 +40,12 @@ class GrindPlanner:
 
     def should_stop(self, *, spent_bb=0.0, pnl_bb=0.0):
         """Para de registrar novos torneios? (orçamento diário estourado OU stop-loss).
-        Devolve (stop: bool, reason|None). pnl_bb negativo = perda acumulada."""
+        Devolve (stop: bool, reason|None). pnl_bb negativo = perda acumulada.
+
+        N4: usado como FREIO EXTRA pré-registro pelo grade_runner (opt-in, via `planner`).
+        O ramo stop-loss só dispara com um `pnl_bb` real; enquanto o feed de PnL do dia não
+        existir, o chamador passa pnl_bb=0.0 e o stop-loss fica PENDENTE (nunca finge um
+        freio armado). `spent_bb` e `daily_budget_bb` devem estar na MESMA unidade."""
         if self.daily_budget_bb is not None and spent_bb >= self.daily_budget_bb:
             return True, 'ORCAMENTO_DIARIO_ATINGIDO'
         if self.stop_loss_bb is not None and pnl_bb <= -abs(self.stop_loss_bb):
@@ -58,7 +63,12 @@ class GrindPlanner:
 
     def due_to_register(self, now_min, grade, *, active=0, registered_ids=(),
                         registered_today=0, spent_bb=0.0, pnl_bb=0.0):
-        """Torneios a registrar AGORA, em ordem de início. grade: lista de dicts
+        """DEPRECATED (N4): superado por `grade_store.next_due` no caminho vivo do runner;
+        mantido apenas para compatibilidade dos testes — NÃO use em produção nova. (A seleção
+        do alvo mora no `grade_store`; o freio de parada vem de `should_stop`, que segue vivo,
+        e `hhmm_to_min` continua sendo reusado por grade_store/grade_do_dia/grade_runner.)
+
+        Torneios a registrar AGORA, em ordem de início. grade: lista de dicts
         {id, start_min|start, buyin_bb, reg_opens_min?}. Respeita: janela de registro
         aberta (sem late-reg), não já registrado, max_simultaneous (active+escolhidos),
         max_per_day e orçamento diário/stop-loss. NÃO escolhe substituto (piloto)."""
