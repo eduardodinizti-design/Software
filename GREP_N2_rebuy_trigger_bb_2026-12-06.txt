@@ -1,0 +1,28 @@
+PROVA DE GREP — N2: SessionConfig.rebuy_trigger_bb (parametro morto)
+Worktree: C:/NVT_NEXT/wt-op-o2  @ 5c43d7ab1645f1efda1e64f26705d1401b7e158b
+Data: 2026-12-06
+
+=== (1) git grep -n 'rebuy_trigger_bb' (SO arquivos RASTREADOS; exclui build_tmp se nao rastreado) ===
+reentry_policy.py:11:    A recompra só dispara com stack baixo/bust (<= `rebuy_trigger_bb`), oferta DISPONÍVEL (o modal
+reentry_policy.py:15:      * `rebuy_trigger_bb` (default 40): gatilho de stack p/ recompra — POLÍTICA §4 (trigger_bb=40).
+reentry_policy.py:52:    rebuy_trigger_bb: float = 40.0               # CALIBRAR: recompra só com stack <= isto (POLITICA §4)
+reentry_policy.py:154:        if stack is not None and not busted and stack > cfg.rebuy_trigger_bb:
+reentry_policy.py:156:                           % (stack, cfg.rebuy_trigger_bb))
+session_config.py:35:    rebuy_trigger_bb: int = 40
+suprema_agente.py:537:    ap.add_argument("--rebuy-trigger-bb", dest="rebuy_trigger_bb", type=float, default=40.0,
+suprema_agente.py:976:                rebuy_trigger_bb=args.rebuy_trigger_bb,
+suprema_agente.py:988:                     args.rebuy_trigger_bb, " (PKO only)" if args.rebuy_pko_only else ""), flush=True)
+test_reentry_policy.py:66:    d = _mk(cfg=ReentryConfig(rebuy_trigger_bb=40))
+test_reentry_policy.py:72:    d = _mk(cfg=ReentryConfig(rebuy_trigger_bb=40))
+
+=== (2) git grep -n '\.rebuy_trigger_bb' (ACESSO A ATRIBUTO em qualquer instancia) ===
+reentry_policy.py:154:        if stack is not None and not busted and stack > cfg.rebuy_trigger_bb:
+reentry_policy.py:156:                           % (stack, cfg.rebuy_trigger_bb))
+suprema_agente.py:976:                rebuy_trigger_bb=args.rebuy_trigger_bb,
+suprema_agente.py:988:                     args.rebuy_trigger_bb, " (PKO only)" if args.rebuy_pko_only else ""), flush=True)
+
+=== (3) rastreado? build_tmp/ esta sob controle de versao? ===
+build_tmp/NVTBot/Analysis-00.toc
+build_tmp/NVTBot/COLLECT-00.toc
+build_tmp/NVTBot/EXE-00.toc
+build_tmp rastreados (contagem): 11
