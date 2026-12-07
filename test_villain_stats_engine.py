@@ -125,6 +125,36 @@ class TestMotor(unittest.TestCase):
             self.assertIn(k, self.m)
 
 
+class TestF9F11(unittest.TestCase):
+    def setUp(self):
+        self.e = _engine()
+
+    def test_f9_af_sem_atributos_posflop_nao_quebra(self):
+        # p SEM os atributos post_aggr/post_call: antes model() acessava p.post_aggr/p.post_call
+        # diretos (AttributeError); agora via _raw (getattr defensivo) -> af.value None, sem crash.
+        class BareP:
+            hands = 80; vpip = 20; pfr = 15; faced_raise = 30; threebet = 3
+            cbet_opp = 40; cbet_made = 25; foldcbet_opp = 30; foldcbet_made = 12
+            steal_opp = 20; steal_att = 6; fold3bet_opp = 10; fold3bet_made = 5
+            limp_made = 2; limp_reraise_opp = 1; limp_reraise_made = 0
+            # SEM post_aggr / post_call / post_check
+        f = types.SimpleNamespace(players={"BARE": BareP()})
+        e = ENG.VillainStatsEngine(field=f, showdown_store={"players": {}}, exploit_db={}, now=NOW)
+        m = e.model("BARE", "PPPoker")                       # não deve levantar AttributeError
+        af = m["observed_stats"]["af"]
+        self.assertIsNone(af["value"])                       # sem ações pós-flop -> None
+        self.assertEqual((af["post_aggr"], af["post_call"]), (0, 0))
+
+    def test_f11_players_retorna_so_showdowns(self):
+        # F-11: players() devolve as chaves (jogador, plataforma) COM showdown (do book), NÃO uma
+        # união com o field. _store() tem showdowns de P1 e P3; P2/BAD estão só no field.
+        keys = self.e.players()
+        self.assertIn(("P1", "PPPoker"), keys)
+        self.assertIn(("P3", "PPPoker"), keys)
+        self.assertNotIn(("P2", "PPPoker"), keys)            # field-only não entra (comportamento real)
+        self.assertTrue(all(isinstance(k, tuple) and len(k) == 2 for k in keys))
+
+
 class TestPureza(unittest.TestCase):
     def test_sem_advisor_commit(self):
         for m in ("preflop_advisor", "postflop_advisor", "commit_authority", "decision_contract"):
