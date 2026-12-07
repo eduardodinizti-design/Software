@@ -1,0 +1,43 @@
+diff --git a/suprema_agente.py b/suprema_agente.py
+index 14524b3..b6f33ee 100644
+--- a/suprema_agente.py
++++ b/suprema_agente.py
+@@ -944,6 +944,7 @@ def main():
+         def _reentry_state_fn():
+             try:
+                 best = None
++                cand_mtt = None                # t.mtt da MESA do MENOR stack (candidata à reentrada)
+                 start_ss = None                # stack inicial (fichas) do torneio
+                 cur_bb = None                  # bb atual (fichas)
+                 for room in order.live_rooms():
+@@ -957,12 +958,29 @@ def main():
+                     chips = (p or {}).get("chips") if isinstance(p, dict) else None
+                     if chips is not None and bb and bb > 0:
+                         sbb = float(chips) / float(bb)
+-                        best = sbb if best is None else min(best, sbb)
++                        if best is None or sbb < best:     # MESA do menor stack = a do spot que dispara a reentrada
++                            best = sbb
++                            cand_mtt = getattr(t, "mtt", {}) or {}   # fase (N3) sai DESTA mesa (condição Camille)
+                     ss = (getattr(t, "mtt", {}) or {}).get("starting_stack")
+                     if ss and bb and bb > 0:
+                         start_ss, cur_bb = float(ss), float(bb)
+                 out = {"stack_bb": best, "tournament_id": tour_id,
+                        "format": "pko" if _tour_is_pko else "freezeout"}   # gate rebuy_pko_only
++                # FASE (N3 — Camille): deriva da MESMA mesa do menor stack via mtt_rank (vocabulário
++                # IDÊNTICO a reentry_policy.rebuy_block_phases). FAIL-OPEN TOTAL: só define 'phase'
++                # quando vivos (players_left) E pagos (places_paid) existem; sem campo -> sem fase ->
++                # None -> o gate de fase NÃO barra (nunca bloqueia recompra por ausência de dado).
++                # NUNCA usa suprema_icm_stage (vocab diverge = proxy).
++                if cand_mtt:
++                    pl = cand_mtt.get("players_left")
++                    pp = cand_mtt.get("places_paid")
++                    if pl is not None and pp is not None:
++                        try:
++                            import mtt_rank
++                            out["phase"] = mtt_rank.MttRankInfo.from_fields(
++                                alive_player_num=pl, itm_player_num=pp).phase
++                        except Exception:
++                            pass                        # fail-open: fase indisponível -> não define (None)
+                 if start_ss and cur_bb:        # LEI Eduardo: bb com que o hero VOLTARIA se recomprar
+                     out["rebuy_stack_bb"] = start_ss / cur_bb       # (gate dos 50bb)
+                 return out
