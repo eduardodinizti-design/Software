@@ -43,8 +43,16 @@ from collections import Counter, OrderedDict
 from dataclasses import dataclass, field as _dc_field
 from datetime import datetime, timezone
 
+try:                                     # P-2: ancora o default numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
 SCHEMA = 1
-DEFAULT_LOG = os.path.join('logs', 'metrics', 'torneios_suprema.jsonl')
+# ANCORADO (P-2): antes relativo ao CWD. Casa com a raiz do app (base_dir/NVT_HOME) e com
+# o arquivo REAL que o painel/cockpit consomem via este mesmo contrato.
+DEFAULT_LOG = _anchor(os.path.join('logs', 'metrics', 'torneios_suprema.jsonl'))
 
 
 # ───────────────────────────── carga ─────────────────────────────

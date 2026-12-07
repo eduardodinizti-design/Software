@@ -42,7 +42,15 @@ except Exception:                                # pragma: no cover
     _DurableRecorder = None
     _load_hands = None
 
-DEFAULT_DIR = os.path.join("logs", "pppoker_hands")
+try:                                     # P-2: ancora o default numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
+# ANCORADO (P-2): antes relativo ao CWD. Casa com a raiz do app (base_dir/NVT_HOME) e com
+# o diretório que o cockpit lê (painel_cockpit._PPP_HANDS = _HERE/logs/pppoker_hands/...).
+DEFAULT_DIR = _anchor(os.path.join("logs", "pppoker_hands"))
 DEFAULT_FILE = "pppoker_hands.jsonl"
 _META_PREFIX = "_"
 

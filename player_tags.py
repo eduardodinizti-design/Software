@@ -20,7 +20,15 @@ import json
 import os
 import time
 
-DEFAULT_PATH = os.path.join('logs', 'player_tags.json')
+try:                                     # P-2: ancora o default numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
+# ANCORADO (P-2): antes relativo ao CWD -> as tags manuais (autoridade do Eduardo) iam p/
+# a pasta errada quando o processo rodava de outro diretório. Casa com base_dir/NVT_HOME.
+DEFAULT_PATH = _anchor(os.path.join('logs', 'player_tags.json'))
 
 
 def _norm_uid(uid):

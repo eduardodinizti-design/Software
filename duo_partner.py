@@ -38,7 +38,16 @@ __all__ = [
     "stale_prune",
 ]
 
-_DEFAULT_PATH = "logs/duo_partners.json"
+try:                                     # P-2: ancora o default numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
+# ANCORADO (P-2): o registro do DUO é COMPARTILHADO entre as duas contas; relativo ao CWD,
+# se os agentes rodassem de pastas diferentes cada um via um registro -> nunca se
+# reconheciam como parceiros. anchor() garante o MESMO arquivo (base_dir/NVT_HOME) p/ ambos.
+_DEFAULT_PATH = _anchor("logs/duo_partners.json")
 
 
 def _norm(uid):

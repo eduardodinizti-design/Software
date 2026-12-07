@@ -19,7 +19,14 @@ import json
 import os
 import time
 
-DUMPS = os.path.join('logs', 'ppp_dumps')
+try:                                     # P-2: ancora o default numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
+# ANCORADO (P-2): antes relativo ao CWD. Casa com a raiz do app (base_dir/NVT_HOME).
+DUMPS = _anchor(os.path.join('logs', 'ppp_dumps'))
 
 
 def set_dpi_aware():

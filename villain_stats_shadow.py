@@ -24,8 +24,16 @@ import json
 import os
 import time
 
+try:                                     # P-2: ancora o default numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
 _MODES = ('off', 'shadow', 'armed')
-_DEFAULT_LOG = os.path.join('logs', 'shadow', 'villain_stats_shadow.jsonl')
+# ANCORADO (P-2): base relativa ao CWD -> casa com a raiz do app. O override
+# NVT_VILLAIN_STATS_LOG (em _log_path) continua vencendo quando setado.
+_DEFAULT_LOG = _anchor(os.path.join('logs', 'shadow', 'villain_stats_shadow.jsonl'))
 
 
 def mode():

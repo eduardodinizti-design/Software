@@ -22,7 +22,15 @@ import json
 import os
 from datetime import datetime, timezone
 
-DEFAULT_LOG = os.path.join('logs', 'maos', 'maos.jsonl')
+try:                                     # P-2: ancora o default numa RAIZ determinística
+    from app_paths import anchor as _anchor
+except Exception:                        # fallback: comportamento legado (relativo ao CWD)
+    def _anchor(p):
+        return p
+
+# ANCORADO (P-2): antes relativo ao CWD -> o banco de mãos ia p/ a pasta errada quando o
+# processo rodava de outro diretório. Agora casa com a raiz do app (base_dir/NVT_HOME).
+DEFAULT_LOG = _anchor(os.path.join('logs', 'maos', 'maos.jsonl'))
 
 _STREETS = ('preflop', 'flop', 'turn', 'river')
 _COMMIT_ACTIONS = ('bet', 'raise', 'call', 'all_in')
