@@ -1,0 +1,749 @@
+[
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:open_raise:SB:_:_",
+"hand": "AA",
+"idx": 0,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:open_raise:SB:_:_",
+"hand": "KK",
+"idx": 14,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG:UTG+1:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG:UTG+2:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG:LJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG:HJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG:CO:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG:CO:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG:BB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG+1:UTG+2:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG+1:LJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG+1:HJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG+1:CO:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG+1:CO:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG+1:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG+2:LJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG+2:HJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG+2:CO:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG+2:CO:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:UTG+2:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:LJ:HJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:LJ:CO:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:LJ:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:LJ:BTN:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:HJ:CO:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:HJ:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:HJ:BTN:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:CO:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:CO:BB:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:BTN:BB:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkoearly_100:vs_3bet:SB:BB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:open_raise:SB:_:_",
+"hand": "AA",
+"idx": 0,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:open_raise:SB:_:_",
+"hand": "KK",
+"idx": 14,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:open_raise:SB:_:_",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG:UTG+1:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG:UTG+2:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG:LJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG:HJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG:CO:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG:SB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG:BB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+1:UTG+2:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+1:LJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+1:HJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+1:CO:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+1:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+1:SB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+1:BB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+2:LJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+2:HJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+2:CO:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+2:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:UTG+2:BB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:LJ:HJ:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:LJ:CO:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:LJ:CO:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:LJ:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:LJ:BB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:HJ:CO:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:HJ:CO:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:HJ:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:HJ:BTN:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:HJ:SB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:HJ:BB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:CO:BTN:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:CO:BTN:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:CO:SB:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:CO:BB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:CO:BB:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:BTN:BB:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:SB:BB:_",
+"hand": "AA",
+"idx": 0,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "validados",
+"node": "hrc_pkomid_100:vs_3bet:SB:BB:_",
+"hand": "KK",
+"idx": 14,
+"spot": "vs_3bet",
+"mode": "pko_icm",
+"stack": 100
+},
+{
+"pack": "eduardo",
+"node": "reg_life_transcrito:open_raise:SB:_:_",
+"hand": "AA",
+"idx": 0,
+"spot": "open_raise",
+"mode": "chip_ev",
+"stack": 100
+},
+{
+"pack": "eduardo",
+"node": "reg_life_transcrito:open_raise:SB:_:_",
+"hand": "KK",
+"idx": 14,
+"spot": "open_raise",
+"mode": "chip_ev",
+"stack": 100
+},
+{
+"pack": "eduardo",
+"node": "reg_life_transcrito:open_raise:SB:_:_",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "chip_ev",
+"stack": 100
+},
+{
+"pack": "eduardo",
+"node": "reg_life_transcrito:open_raise:SB:_:_",
+"hand": "KK",
+"idx": 14,
+"spot": "open_raise",
+"mode": "chip_ev",
+"stack": 12
+},
+{
+"pack": "eduardo",
+"node": "reg_life_transcrito:open_raise:SB:_:_",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "chip_ev",
+"stack": 12
+},
+{
+"pack": "eduardo",
+"node": "reg_life_transcrito:open_raise:SB:_:_",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "chip_ev",
+"stack": 50
+},
+{
+"pack": "eduardo",
+"node": "reg_life_transcrito:open_raise:SB:_:_",
+"hand": "AA",
+"idx": 0,
+"spot": "open_raise",
+"mode": "chip_ev",
+"stack": 60
+},
+{
+"pack": "eduardo",
+"node": "reg_life_transcrito:open_raise:SB:_:_",
+"hand": "KK",
+"idx": 14,
+"spot": "open_raise",
+"mode": "chip_ev",
+"stack": 60
+},
+{
+"pack": "eduardo",
+"node": "reg_life_transcrito:open_raise:SB:_:_",
+"hand": "QQ",
+"idx": 28,
+"spot": "open_raise",
+"mode": "chip_ev",
+"stack": 60
+}
+]
