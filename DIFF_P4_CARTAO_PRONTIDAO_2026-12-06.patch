@@ -1,0 +1,243 @@
+diff --git a/painel_cockpit.py b/painel_cockpit.py
+index 46eea52..b6a84fd 100644
+--- a/painel_cockpit.py
++++ b/painel_cockpit.py
+@@ -517,6 +517,168 @@ def _agent():
+     return ag
+ 
+ 
++# --------------------------------------------------------------------------- prontidao (cartao P-4)
++# CARTAO DE PRONTIDAO (P-4): resumo HONESTO de "pronto para operar", pela MESMA filosofia do O-4 --
++# verde SO com prova; amarelo/vermelho com o MOTIVO; sinal SEM fonte = "desconhecido" (NUNCA "ok").
++# Nada e inventado: cada sinal mapeia uma fonte REAL que o cockpit JA expoe, ou e declarado PENDENCIA.
++# Estados por sinal: "ok" (prova boa) / "warn" (estado conhecido, sub-otimo ou intencional) /
++# "bad" (prova de falha) / "unknown" (sem fonte -> "--"). O veredito agrega (ver _readiness_verdict).
++_READY_OK, _READY_WARN, _READY_BAD, _READY_UNKNOWN = "ok", "warn", "bad", "unknown"
++
++
++def _sig(key, label, state, detail, source):
++    return {"key": key, "label": label, "state": state, "detail": detail, "source": source}
++
++
++def _readiness_grade(grade, store_present):
++    """Sinal 'Grade do dia carregada'. Fonte: _grade_payload(today) -- o MESMO grade_store do
++    /api/grade. Modulo ausente -> 'desconhecido' (nunca 'ok'). [DECISAO DO EDUARDO]: o limiar de
++    'grade pronta' (>=1 torneio ativo? so auto_join? janela obrigatoria?)."""
++    if not store_present or not isinstance(grade, dict):
++        return _sig("grade", "Grade do dia", _READY_UNKNOWN,
++                    "grade_store indisponivel -- estado desconhecido", "grade_store (/api/grade)")
++    tours = grade.get("tournaments") or []
++    win = grade.get("window") or {}
++    if tours:
++        return _sig("grade", "Grade do dia", _READY_OK,
++                    "%d torneio(s) na grade de hoje" % len(tours), "grade_store (/api/grade)")
++    if win.get("start") or win.get("end"):
++        return _sig("grade", "Grade do dia", _READY_WARN,
++                    "janela definida, porem 0 torneios na grade", "grade_store (/api/grade)")
++    return _sig("grade", "Grade do dia", _READY_BAD,
++                "nenhum torneio na grade de hoje", "grade_store (/api/grade)")
++
++
++def _readiness_agents(agent):
++    """Sinal 'Agentes vivos'. PROVA de vida = algum arquivo de ESTADO fresco (<90s): `platform` ja
++    resolve a procedencia (estado_mesa.json=PPPoker; estado_suprema_*=Suprema). Pausa = 'warn'
++    (intencional, nao falha). Estado obsoleto conhecido = 'bad'. Nenhum estado = 'desconhecido'."""
++    if agent.get("paused"):
++        return _sig("agents", "Agentes vivos", _READY_WARN,
++                    "em PAUSA (flag do cockpit) -- observa mas NAO clica", "agent_pause.flag")
++    plat = agent.get("platform")
++    if plat:
++        return _sig("agents", "Agentes vivos", _READY_OK,
++                    "estado fresco (<90s): %s" % plat,
++                    "frescor de estado_mesa/estado_suprema_* (<90s)")
++    if agent.get("conexao") is False:
++        return _sig("agents", "Agentes vivos", _READY_BAD,
++                    "estado obsoleto (>90s) -- nenhum agente publicando", "frescor de estado_mesa.json")
++    return _sig("agents", "Agentes vivos", _READY_UNKNOWN,
++                "nenhum arquivo de estado fresco -- desconhecido",
++                "estado_mesa.json / estado_suprema_*.json")
++
++
++def _readiness_perception(agent):
++    """Sinal 'Percepcao OK'. Fonte: os COMPONENTES reais de _agent().health (Captura de mesa /
++    Leitura de cartas / Conexao), cada um ok=True/False so com base real, senao None. Algum
++    False -> 'bad' (lista os que falham); todos True -> 'ok'; so None -> 'desconhecido'."""
++    H = agent.get("health") or []
++    if not H:
++        return _sig("perception", "Percepcao", _READY_UNKNOWN,
++                    "sem telemetria de saude", "_agent().health")
++    bad = [h.get("label") for h in H if h.get("ok") is False]
++    oks = [h for h in H if h.get("ok") is True]
++    if bad:
++        return _sig("perception", "Percepcao", _READY_BAD,
++                    "falha: %s" % ", ".join(bad), "_agent().health (Captura/Leitura/Conexao)")
++    if len(oks) == len(H):
++        return _sig("perception", "Percepcao", _READY_OK,
++                    "Captura, Leitura e Conexao OK", "_agent().health")
++    if oks:
++        return _sig("perception", "Percepcao", _READY_WARN,
++                    "parcial: %d de %d checagens com prova OK" % (len(oks), len(H)), "_agent().health")
++    return _sig("perception", "Percepcao", _READY_UNKNOWN,
++                "sem base real para as checagens de saude", "_agent().health")
++
++
++def _readiness_grind_gate():
++    """Sinal 'Gate de grind (N4)'. PENDENCIA DE DADO: o grind-gate so LOGA ([GRADE][GRIND-STOP] /
++    [GRIND-GATE]) no log do runner; NAO publica estado em arquivo/flag que o cockpit leia. Sem
++    fonte -> 'desconhecido' (NUNCA 'ok'). Para virar sinal real, o runner precisaria gravar algo
++    como logs/grind_gate.json {stopped, reason, ts} -- ver pendencia na SPEC. Nao inventamos."""
++    return _sig("grind_gate", "Gate de grind (N4)", _READY_UNKNOWN,
++                "o runner nao publica o estado do gate N4 (pendencia de dado)",
++                "-- (pendencia: runner nao expoe o gate)")
++
++
++def _readiness_stop_loss(presets):
++    """Sinal 'Stop-loss'. FATO (memo N4): o feed de PnL do dia AINDA NAO existe cabeado -> o
++    stop-loss por perda acumulada NUNCA dispara (fica INERTE); e o cockpit NAO guarda um
++    stop_loss_bb nos presets do dia. Logo e 'warn' honesto (nao ha protecao armada), nunca 'ok'.
++    [DECISAO DO EDUARDO]: se a AUSENCIA de stop-loss deve BLOQUEAR a prontidao (protecao de lucro)."""
++    sl = presets.get("stop_loss_bb") if isinstance(presets, dict) else None
++    if sl:
++        return _sig("stop_loss", "Stop-loss", _READY_WARN,
++                    "configurado (%s BB) porem INERTE -- feed de PnL do dia nao existe (pendencia N4)" % sl,
++                    "day_presets.json + GrindPlanner (N4)")
++    return _sig("stop_loss", "Stop-loss", _READY_WARN,
++                "nao configurado e INERTE -- sem feed de PnL (pendencia N4)",
++                "day_presets.json (campo ausente) + memo N4")
++
++
++def _readiness_presets(presets):
++    """Sinal 'Presets do dia definidos' (pre-condicao de operacao ARMADA). Fonte: _read_day_presets()
++    (/api/day). POLITICA DA CASA: campo financeiro em branco = BLOQUEADO (nunca 0) -> faltando ->
++    'bad'. [DECISAO DO EDUARDO]: quais campos sao OBRIGATORIOS p/ 'pronto' (aqui: plataformas +
++    orcamento do dia; banca e informativa)."""
++    if not isinstance(presets, dict):
++        return _sig("presets", "Presets do dia", _READY_UNKNOWN,
++                    "presets indisponiveis", "day_presets.json (/api/day)")
++    plats = presets.get("platforms") or []
++    missing = []
++    if not plats:
++        missing.append("plataformas")
++    if presets.get("daily_budget") is None:
++        missing.append("orcamento do dia")
++    if missing:
++        return _sig("presets", "Presets do dia", _READY_BAD,
++                    "em branco = BLOQUEADO: falta %s" % ", ".join(missing), "day_presets.json (/api/day)")
++    return _sig("presets", "Presets do dia", _READY_OK,
++                "plataformas: %s - orcamento: %s" % (", ".join(plats), presets.get("daily_budget")),
++                "day_presets.json (/api/day)")
++
++
++def _readiness_verdict(states):
++    """Agrega o veredito do cartao, HONESTO. [DECISAO DO EDUARDO]: quais sinais sao DUROS (bloqueiam
++    o verde) e se 'desconhecido' pode coexistir com PRONTO. Padrao honesto adotado: qualquer 'bad' ->
++    NAO PRONTO; senao qualquer 'unknown' -> NAO CONFIRMADO (nunca verde falso); senao qualquer 'warn'
++    -> PRONTO COM RESSALVAS; tudo 'ok' -> PRONTO."""
++    if any(s == _READY_BAD for s in states):
++        return {"state": _READY_BAD, "label": "NAO PRONTO"}
++    if any(s == _READY_UNKNOWN for s in states):
++        return {"state": _READY_UNKNOWN, "label": "NAO CONFIRMADO"}
++    if any(s == _READY_WARN for s in states):
++        return {"state": _READY_WARN, "label": "PRONTO COM RESSALVAS"}
++    return {"state": _READY_OK, "label": "PRONTO"}
++
++
++def _readiness(agent=None, today=None):
++    """Monta o cartao de PRONTIDAO (P-4): lista de sinais REAIS + veredito agregado. Reusa _agent()
++    (ja calculado no build_data), _grade_store/_grade_payload e _read_day_presets -- nenhuma fonte
++    nova inventada. Tolerante: qualquer erro de fonte degrada p/ 'desconhecido', nunca quebra."""
++    agent = _agent() if agent is None else agent
++    today = today or datetime.now().strftime("%Y-%m-%d")
++    try:
++        store_present = _grade_store() is not None
++        grade = _grade_payload(today) if store_present else None
++    except Exception:
++        store_present, grade = False, None
++    try:
++        presets = _read_day_presets()
++    except Exception:
++        presets = None
++    sigs = [
++        _readiness_grade(grade, store_present),
++        _readiness_agents(agent),
++        _readiness_perception(agent),
++        _readiness_grind_gate(),
++        _readiness_stop_loss(presets),
++        _readiness_presets(presets),
++    ]
++    return {"signals": sigs, "verdict": _readiness_verdict([s["state"] for s in sigs])}
++
++
+ def _demo_rows():
+     """Linhas ILUSTRATIVAS (dos mockups LAYOUT/) p/ o Eduardo avaliar o VISUAL populado. Passam pelo
+     MESMO pipeline do dado real — NÃO são gravadas nas métricas. Só `--demo`."""
+@@ -638,8 +800,9 @@ def build_data(rows=None):
+                              results=_results(pr))
+     results_all = _results(rows)
+     pendentes = [r for r in results_all if r["needs_confirm"]]
++    agent = _agent()
+     return dict(generated_at=datetime.now().strftime("%d/%m/%Y %H:%M"),
+-                scope="Suprema e PPPoker", agent=_agent(), periods=periods,
++                scope="Suprema e PPPoker", agent=agent, readiness=_readiness(agent), periods=periods,
+                 results=results_all, pendentes=pendentes, n_pendentes=len(pendentes),
+                 history=_history(rows), career=_career(rows))
+ 
+diff --git a/painel_cockpit.html b/painel_cockpit.html
+index 1c5944a..eaf6277 100644
+--- a/painel_cockpit.html
++++ b/painel_cockpit.html
+@@ -158,6 +158,16 @@
+   .galitem .cap{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:11.5px;color:var(--muted)}
+   .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:60;cursor:zoom-out}
+   .lightbox.on{display:flex}.lightbox img{max-width:94vw;max-height:94vh;border-radius:8px}
++  /* PRONTIDAO (cartao P-4) */
++  .ready .rverdict{font-size:11.5px;font-weight:800;letter-spacing:.5px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
++  .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
++  .rsig{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--muted2);border-radius:10px;padding:10px 12px;min-width:0}
++  .rsig .rl{display:flex;align-items:center;gap:8px;font-weight:700}
++  .rsig .rdot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
++  .rsig .rbadge{margin-left:auto;font-size:11px;font-weight:800;white-space:nowrap}
++  .rsig .rd{color:var(--fg);font-size:12px;margin-top:5px}
++  .rsig .rsrc{color:var(--muted2);font-size:10.5px;margin-top:4px}
++  @media(max-width:1400px){.rgrid{grid-template-columns:repeat(2,1fr)}}
+   @media(max-width:1400px){.kpis{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:1fr 1fr}.gsum{grid-template-columns:repeat(3,1fr)}.form{grid-template-columns:repeat(2,1fr)}.cstats{grid-template-columns:repeat(3,1fr)}.mform{grid-template-columns:1fr}}
+ </style>
+ </head>
+@@ -197,6 +207,7 @@
+ 
+     <!-- ===== VISÃO GERAL ===== -->
+     <section class="screen on" id="s-visao">
++      <div class="card ready" id="readiness" style="margin-bottom:14px"></div>
+       <div class="kpis" id="kpis"></div>
+       <div class="grid">
+         <div class="card"><div class="ch"><div class="t">Evolução do Lucro <small>(acumulado)</small></div><div class="r pos" id="evo-tot">—</div></div><div id="evo"></div></div>
+@@ -352,7 +363,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
+     if(SERVER){ try{ D=await api("/api/data"); }catch(e){} }
+     $("#upd").textContent=D.generated_at||"—"; $("#scope").textContent=D.scope||"Suprema e PPPoker";
+     const np=D.n_pendentes||0, nb=$("#nav-pend"); if(nb){nb.style.display=np?"":"none"; nb.textContent=np;}
+-    renderAgent(); renderPeriod(PERIOD);
++    renderAgent(); renderReadiness(); renderPeriod(PERIOD);
+   }
+   /* ---------- AGENTE ---------- */
+   function agentState(a){
+@@ -384,6 +395,20 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
+       ${rows.map(([ic,k,v])=>`<div class="arow"><span class="k">${ic} ${k}</span><span class="v">${v}</span></div>`).join("")}
+       <div class="acts"><button class="btn pause" data-act="pause">⏸ Pausar</button><button class="btn stop" data-act="stop">⏹ Parar</button></div>`;
+   }
++  /* ---------- PRONTIDAO (cartao P-4) ---------- */
++  const RSTATE={ok:["var(--green)","🟢","OK"],warn:["var(--orange)","🟡","Ressalva"],
++    bad:["var(--red)","🔴","Falha"],unknown:["var(--muted2)","⚪","Desconhecido"]};
++  function renderReadiness(){
++    const box=$("#readiness"); if(!box)return;
++    const r=D.readiness||{}, sigs=r.signals||[], v=r.verdict||{state:"unknown",label:"NAO CONFIRMADO"};
++    if(!sigs.length){box.innerHTML=`<div class="ch"><div class="t">✅ Prontidão para operar</div></div><div class="empty">Sem telemetria de prontidão.</div>`;return;}
++    const vs=RSTATE[v.state]||RSTATE.unknown;
++    box.innerHTML=`<div class="ch"><div class="t">✅ Prontidão para operar <small>— verde só com prova; vazio = desconhecido, nunca "ok"</small></div>
++      <span class="rverdict" style="color:${vs[0]};border-color:${vs[0]};background:${vs[0]}1f">${vs[1]} ${v.label||""}</span></div>
++      <div class="rgrid">${sigs.map(s=>{const st=RSTATE[s.state]||RSTATE.unknown;
++        return `<div class="rsig" style="border-left-color:${st[0]}"><div class="rl"><span class="rdot" style="background:${st[0]}"></span><b>${s.label}</b><span class="rbadge" style="color:${st[0]}">${st[1]} ${st[2]}</span></div>
++          <div class="rd">${s.detail||"—"}</div><div class="rsrc">fonte: ${s.source||"—"}</div></div>`;}).join("")}</div>`;
++  }
+   /* ---------- KPIs + painéis ---------- */
+   function renderPeriod(p){
+     const per=(D.periods&&D.periods[p])||{}, k=per.kpis||{};
