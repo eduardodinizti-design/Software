@@ -219,4 +219,20 @@ A Camille aprovou o Bloco 0 (gate liberado) e o Bloco 1 com **duas correções o
 **1.3 — bundle (`install/henrique.spec` é git-ignored, config de build local):** apliquei localmente `datas += (research/ppp_il2cpp/alerta_ft.js, '.')` para o `.js` cair na **raiz** do bundle (onde `app_paths.find_data` procura). **O operador de build precisa garantir essa entrada no `.spec` da build nova.**
 **Atalho (1.4):** o atalho principal `NVT Henrique` (exe sem argumento) passa a abrir o cockpit automaticamente — mesma rota do boot. *(Paliativo nesta máquina `NVT Henrique - Painel.lnk` aponta p/ `painel` legado, seguro na build ATUAL não corrigida; na build nova usar sem-argumento.)*
 
-**Pendente (próximas etapas da ordem):** implementar o **Bloco 0** (execução por visão + trava de turno + seq. de raise) com a bateria de aceite → verificação da Camille **no artefato** → build nova → boot testado → só então sessão armada.
+## Resultado da BUILD DE VERIFICAÇÃO (boot-test, 2026-12-10)
+
+Build gerada do branch via `.venv-next` + **`nvt_unificado.spec`** (único spec com entry `nvtbot_main` + name `Henrique`; console=True validado), patch autorizado: hiddenimports `iniciar_henrique`/`painel_cockpit`/`webview`(+winforms/edgechromium)/`clr` e datas `alerta_ft.js`→raiz. `Henrique.exe` + `_internal/` OK.
+
+| # | Item (checklist Camille) | Resultado |
+|---|---|---|
+| 1 | duplo-clique → cockpit, DRY, zero agente | **PASSOU no `.exe`**: no-arg ficou vivo, backend EdgeChromium ativo, **zero agente**, **sem auto-replicação** |
+| 2 | multi DRY nos 2 lados (Suprema s/`--armed`, PPPoker s/`--auto-arm`) | **PASSOU** (teste determinístico no fonte, venv) |
+| 3 | 2ª instância hook ocupado → saída limpa cód. 3, sem pop-up | **PASSOU** (fonte: RECUSADO→`SystemExit(3)`) |
+| 4 | alerta sem exceção | **fix em vigor + `.js` empacotado** em `_internal/` (raiz do `find_data`); confirmação viva exige PPPoker aberto (subcomando retorna antes sem cliente) |
+| 5 | instalar.ps1 com 1 candidato | **PASSOU** (`@($cands)[0]`) |
+
+**Achado extra (raiz da tempestade):** 50 `Henrique.exe` zumbis vivos eram do **pacote antigo `be2f252`** (crash 16:49), **31 auto-parentados** = o build antigo **fez fork-bomb** (no-arg→`iniciar_multi`→relança `Henrique.exe` como agentes; mis-dispatch/crash-loop → storm). **Não é `multiprocessing`** (não há `freeze_support` nem uso de `mp` no caminho vivo). O fix (no-arg→cockpit) **remove o gatilho**; o build novo não reproduz. Zumbis encerrados (Eduardo autorizou); máquina limpa (0 Henrique/0 agente/0 webview).
+
+> Nota: `nvt_unificado.spec` é git-ignored (config de build local) — o patch dos hiddenimports do cockpit + datas do `alerta_ft.js` precisa existir no spec da build oficial.
+
+**Pendente (próximas etapas da ordem):** verificação da Camille **no artefato** → implementar o **Bloco 0** (execução por visão + trava de turno + seq. de raise) com a bateria de aceite — **com a trava da Camille: painel de preseleção NÃO prova turno; prova = estado completo da mesa + revalidação no instante do clique (0.1+0.2)** → build nova oficial → só então sessão armada, mesa única, pelo cockpit.
