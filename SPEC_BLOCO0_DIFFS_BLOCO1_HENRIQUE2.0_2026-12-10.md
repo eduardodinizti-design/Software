@@ -205,3 +205,18 @@ if (-not (Test-Path (Join-Path $appSrc 'Henrique.exe'))) {
 5. **Bloco 2** em spec (FIX-3 HUD/reads+tags, FIX-4 cockpit EV, FIX-5 add-on).
 
 *Relaciona: laudo `C:\Users\tacao\Desktop\LAUDO_SESSAO_VIVA_2_2026-12-10.md`; evidência `C:\Users\tacao\Documents\NVT_Henrique\evidencia_teste2_20261210_165410\`.*
+
+---
+
+# ADENDO — Veredito da Camille incorporado + Bloco 1 APLICADO (2026-12-10)
+
+A Camille aprovou o Bloco 0 (gate liberado) e o Bloco 1 com **duas correções obrigatórias no 1.1**, ambas incorporadas e **aplicadas** neste branch (py_compile OK nos 4 .py):
+
+- **Correção 1 — 1.1-C (PPPoker também armava):** `iniciar_bot.py:228` cravava `--arm --auto-arm`. Agora: `iniciar_bot` ganha `--armar` (default **DRY**); o `--arm --auto-arm` do operador só entra com `--armar`; o print reflete DRY/ARMADO; e `iniciar_multi` só repassa `--armar` ao PPPoker quando ele próprio recebe `--armar`. Assim `NVTBot.exe multi` nasce **DRY nas DUAS plataformas**.
+- **Correção 2 — 1.1-A destino = COCKPIT, não painel legado:** o sem-argumento agora abre `iniciar_henrique.run_dashboard()` (cockpit nativo `painel_cockpit`), **sem fallback silencioso** ao Tkinter legado. Se o cockpit não carregar no bundle congelado, é **defeito de entrega declarado** (erro alto), não troca silenciosa. O `painel` legado segue acessível por `NVTBot.exe painel`.
+
+**Arquivos aplicados (rastreados):** `nvtbot_main.py`, `iniciar_multi.py`, `iniciar_bot.py`, `research/ppp_il2cpp/alerta_ft.py`, `install/instalar.ps1`.
+**1.3 — bundle (`install/henrique.spec` é git-ignored, config de build local):** apliquei localmente `datas += (research/ppp_il2cpp/alerta_ft.js, '.')` para o `.js` cair na **raiz** do bundle (onde `app_paths.find_data` procura). **O operador de build precisa garantir essa entrada no `.spec` da build nova.**
+**Atalho (1.4):** o atalho principal `NVT Henrique` (exe sem argumento) passa a abrir o cockpit automaticamente — mesma rota do boot. *(Paliativo nesta máquina `NVT Henrique - Painel.lnk` aponta p/ `painel` legado, seguro na build ATUAL não corrigida; na build nova usar sem-argumento.)*
+
+**Pendente (próximas etapas da ordem):** implementar o **Bloco 0** (execução por visão + trava de turno + seq. de raise) com a bateria de aceite → verificação da Camille **no artefato** → build nova → boot testado → só então sessão armada.

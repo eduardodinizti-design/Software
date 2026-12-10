@@ -1,7 +1,7 @@
 """DESPACHANTE do .exe standalone (PyInstaller). Um unico executavel que roda
 sub-comandos, pra o launcher poder abrir os processos filhos SEM precisar de
 python.exe (que nao existe no .exe). UNIFICADO: PPPoker + Suprema no MESMO .exe.
-    NVTBot.exe                  -> auto-detecta a sala aberta e sobe o launcher certo
+    NVTBot.exe                  -> abre o COCKPIT/painel (arme e SEMPRE pelo cockpit; nunca nasce armado)
     NVTBot.exe iniciar      ... -> iniciar_bot.main   (launcher PPPoker)
     NVTBot.exe operar       ... -> operar_mesa.main   (PPPoker)
     NVTBot.exe emitir       ... -> emitir_seats.main  (PPPoker)
@@ -21,11 +21,14 @@ for _d in (_HERE, os.path.join(_HERE, 'research', 'ppp_il2cpp')):
 
 
 def _detecta_e_sobe():
-    """Sem subcomando: delega ao LAUNCHER ÚNICO MULTI-PLATAFORMA (iniciar_multi) — ele detecta Suprema
-    e/ou PPPoker abertos e sobe AS DUAS (ou a que estiver aberta), com o árbitro de clique coordenando
-    o cursor. É o 'clicou-abriu' da era multi-plataforma (Eduardo 24/11)."""
-    import iniciar_multi
-    iniciar_multi.main()
+    """Sem subcomando: ABRE O COCKPIT (tela inicial padrão do app — rota iniciar_henrique.run_dashboard,
+    janela nativa painel_cockpit). NUNCA sobe agente nem delega ao iniciar_multi — o ARME é SEMPRE
+    deliberado pelo cockpit, jamais no boot (fix 2026-12-10, D-INST-2/FIX-1 + D-INST-3: duplo-clique no
+    exe não pode nascer armado nem pular o painel). A rota multi explícita segue em `NVTBot.exe multi`
+    (DRY por padrão; --armar p/ clicar). Se o cockpit não carregar no bundle congelado, isso é DEFEITO
+    DE ENTREGA DECLARADO (erro ALTO), nunca troca silenciosa pelo painel legado."""
+    import iniciar_henrique
+    iniciar_henrique.run_dashboard()
 
 
 def main():
@@ -66,4 +69,12 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except RuntimeError as _e:
+        # cliente já tem hook (duplo-attach) e afins: saída LIMPA, sem diálogo fatal do PyInstaller,
+        # e código próprio p/ o launcher NÃO relançar (não é crash).
+        if 'RECUSADO:' in str(_e):
+            print('[NVT] %s' % _e, flush=True)
+            raise SystemExit(3)
+        raise

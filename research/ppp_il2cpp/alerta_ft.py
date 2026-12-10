@@ -115,7 +115,8 @@ def main():
     if not procs:
         print(f"[alerta] {args.process} não está aberto."); return
     session = dev.attach(procs[0].pid)
-    with open(os.path.join(_HERE, "alerta_ft.js"), encoding="utf-8") as fh:
+    from app_paths import find_data
+    with open(find_data("alerta_ft.js"), encoding="utf-8") as fh:
         script = session.create_script(fh.read())
 
     lock = threading.Lock()
