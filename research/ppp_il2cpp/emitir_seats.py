@@ -41,6 +41,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))   # portátil: _repo_software
 if REPO not in sys.path:
     sys.path.insert(0, REPO)   # p/ importar ppp_cards sob `python -I`
+# FROZEN (fix 11/12): módulo top-level no bundle -> HERE = raiz do _internal, mas o spec
+# deposita os .js na RAIZ ('.'). find_data (app_paths) resolve nos dois (fonte E frozen),
+# MESMO padrão do alerta_ft.js. Sem isto o `emitir` crashava (FileNotFoundError ...\_internal\emitir_seats.js).
+from app_paths import find_data  # noqa: E402
 OUT = os.path.join(REPO, "logs", "live_seats.json")
 RICH = os.path.join(REPO, "logs", "live_seats_rich.json")
 ESTADO = os.path.join(REPO, "logs", "estado_mesa.json")   # estado COMPLETO p/ percepcao protobuf
@@ -203,7 +207,7 @@ def main():
         print("[emit] lock de instância indisponível (%s) -> segue sem ele." % e, flush=True)
         _lock = None
     s = dev.attach(target.pid)
-    with open(os.path.join(HERE, "emitir_seats.js"), encoding="utf-8") as fh:
+    with open(find_data("emitir_seats.js"), encoding="utf-8") as fh:
         sc = s.create_script(fh.read())
     sc.set_log_handler(lambda l, t: print(t, flush=True))
     sc.on("message", on_msg)
@@ -220,7 +224,7 @@ def main():
     # (FloatingWindowController._tableId@52=roomid + _rectTransform@64; ver readTiles2/emitir_tiles).
     tiles_sc = None
     try:
-        with open(os.path.join(HERE, "ler_tiles.js"), encoding="utf-8") as fh:
+        with open(find_data("ler_tiles.js"), encoding="utf-8") as fh:
             tiles_sc = s.create_script(fh.read())
         tiles_sc.on("message", lambda m, d: None)     # ignora os sends do hook do ler_tiles
         tiles_sc.load()
@@ -275,7 +279,7 @@ def main():
         _h2n_base = os.environ.get("NVT_H2N_BASE") or r"C:\Hand2Note4Hh\PPPoker"
         _tourn = os.environ.get("NVT_TOURNAMENT") or ("sessao_%s" % time.strftime("%Y-%m-%d"))
         hands_router = RoomRouter(HandTextSink(base=_h2n_base), _tourn)
-        with open(os.path.join(HERE, "capturar_maos.js"), encoding="utf-8") as fh:
+        with open(find_data("capturar_maos.js"), encoding="utf-8") as fh:
             hands_sc = s.create_script(fh.read())
         hands_sc.set_log_handler(lambda l, t: print(t, flush=True))
         hands_sc.on("message", lambda m, d: (hands_router.route(m["payload"])
