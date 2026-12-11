@@ -57,7 +57,7 @@ CLIENTS: dict[str, tuple[str, ...]] = {
 
 # Scripts do NOSSO stack a desanexar na queda (hosts Frida primeiro = CTRL_BREAK).
 _FRIDA_HOSTS = ("emitir_seats", "capturar_maos")
-_OTHER_BOT = ("operar_mesa", "alerta_ft", "painel.py")
+_OTHER_BOT = ("operar_mesa", "alerta_ft")
 
 
 # ---------------------------------------------------------------------------

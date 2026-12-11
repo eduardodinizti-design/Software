@@ -61,9 +61,9 @@ def main():
     elif sub == 'multi':                   # LAUNCHER ÚNICO: sobe Suprema + PPPoker juntos (árbitro de clique)
         import iniciar_multi
         iniciar_multi.main()
-    elif sub == 'painel':
-        import painel
-        painel.main()
+    elif sub == 'painel':                  # rota legada: SEMPRE abre o COCKPIT (Painel de Gestão Tkinter DELETADO 10/12)
+        import iniciar_henrique
+        iniciar_henrique.run_dashboard()
     else:                                  # sem subcomando -> auto-detecta
         _detecta_e_sobe()
 
