@@ -38,5 +38,32 @@ class TestSupremaAddon(unittest.TestCase):
         self.assertFalse(d["clickable"])
 
 
+class TestAddonTextSignal(unittest.TestCase):
+    """FIX-5 (11/12): o ratio "X/Y" SOZINHO nunca pode virar sinal de add-on. Testa a
+    assinatura de TEXTO pura (sem OCR -> não pula por falta de tesseract). Fecha o
+    falso-positivo "15/16" ([[nvt-addon-falso-positivo-ratio-0212]]) sem regredir o drawer
+    real, cujo OCR lê só o ratio + o custo (fixture drawer_clipped.png = "1.932/2.22 ... 30,00")."""
+
+    def test_ratio_sozinho_NAO_dispara(self):
+        for t in ("15/16", "mesas 15/16", "registro 15 / 16", "1.932/2.223",
+                  "torneio 1.932/2.223", "nivel 15/30", "blinds 15/30"):
+            self.assertFalse(A._addon_text_signal(t),
+                             "ratio solto NÃO pode sinalizar add-on: %r" % t)
+
+    def test_keyword_dispara(self):
+        for t in ("entradas 1.932/2.223", "re-entrada", "reentrada disponivel",
+                  "add-on", "addon 30,00", "entrada adicional", "recompra opcional"):
+            self.assertTrue(A._addon_text_signal(t), "keyword do drawer deve sinalizar: %r" % t)
+
+    def test_ratio_ancorado_por_custo_dispara(self):
+        # drawer real: OCR perde a keyword "Entradas", mas lê o ratio E o custo "30,00"
+        self.assertTrue(A._addon_text_signal("nees jjstones 37.2 bb 1.932/2.22 @ 30,00"))
+        self.assertTrue(A._addon_text_signal("1.932/2.223 30,00"))
+
+    def test_so_custo_ou_vazio_nao_dispara(self):
+        for t in ("", "jjstones 37.2 bb", "30,00", "saldo 1.234,00", "pote 150,00"):
+            self.assertFalse(A._addon_text_signal(t), "sem keyword e sem ratio+custo: %r" % t)
+
+
 if __name__ == "__main__":
     unittest.main()

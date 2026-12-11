@@ -16,8 +16,14 @@ import time
 import cv2
 import numpy as np
 
-# padrão "Entradas X/Y" (ex. "1.932/2.223") — assinatura forte do drawer de add-on/re-entrada
+# padrão "Entradas X/Y" (ex. "1.932/2.223"). ATENÇÃO: o ratio SOZINHO é FRÁGIL — "15/16"
+# (contagem de mesas/registro no painel) e níveis de blind "15/30" também casam. Nunca basta
+# por si só (ver _addon_text_signal). Mantido só como SINAL CORROBORANTE do drawer.
 _RATIO_RE = re.compile(r"\d[.\d]*\s*/\s*\d[.\d]*")
+# custo do add-on (ex. "30,00") — vírgula decimal BR. Âncora que distingue o DRAWER real
+# ("Entradas X/Y" + custo) do "15/16" solto do painel. Espelha o rigor do PPPoker, que exige
+# "Fichas PP" além do texto de add-on (addon_runner.detect_addon_popup).
+_COST_RE = re.compile(r"\d+,\d{2}")
 
 try:
     import pytesseract
@@ -69,6 +75,28 @@ def _resize_width(hwnd, new_w):
 _KW = ("entradas", "add-on", "add on", "addon", "re-entrada", "reentrada", "adicional", "opcional")
 
 
+def _addon_text_signal(txt: str) -> bool:
+    """Assinatura de TEXTO do drawer de add-on/re-entrada a partir do OCR da faixa direita.
+
+    REGRA (FIX-5, 11/12): o padrão "X/Y" (_RATIO_RE) NUNCA basta sozinho. "15/16"
+    (contagem de mesas/registro no painel) e níveis de blind ("15/30") casavam com o
+    regex e davam FALSO-POSITIVO — [[nvt-addon-falso-positivo-ratio-0212]]. Antes, qualquer
+    ratio solto + um blob vermelho qualquer (botão fechar/notificação) virava detecção falsa.
+
+    Agora, espelhando o rigor do PPPoker (addon_runner.detect_addon_popup — texto de add-on
+    + "Fichas PP" + botão, sem ratio), o drawer é aceito por TEXTO quando:
+      (a) há KEYWORD do drawer (_KW) legível — sinal forte e direto; OU
+      (b) há "X/Y" (_RATIO_RE) ANCORADO por um custo "NN,NN" (_COST_RE) na MESMA faixa —
+          o custo do add-on é o que o painel "15/16" não tem. (A keyword "Entradas" é
+          OCR-instável no drawer real — fixture drawer_clipped.png lê só o ratio+custo —
+          por isso o caminho (b) é necessário e não pode cair no ratio puro.)
+    O blob VERMELHO do botão continua EXIGIDO à parte (detect_addon), nunca dispensado."""
+    has_kw = any(k in txt for k in _KW)
+    has_ratio = bool(_RATIO_RE.search(txt))
+    has_cost = bool(_COST_RE.search(txt))
+    return has_kw or (has_ratio and has_cost)
+
+
 def _ocr_lower(gray, psm=4):
     """OCR com threshold binário (o texto do drawer é claro sobre painel escuro -> binariza bem)."""
     if pytesseract is None:
@@ -111,8 +139,9 @@ def detect_addon(frame) -> dict:
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     xr = int(fw * 0.74)
     txt = _ocr_lower(gray[:, xr:])
-    # assinatura do drawer: keyword de add-on OU o padrão "Entradas X/Y" (forte, numérico)
-    sig = any(k in txt for k in _KW) or bool(_RATIO_RE.search(txt))
+    # assinatura do drawer: keyword de add-on OU "X/Y" ANCORADO por custo (ratio solto NUNCA
+    # basta — mata o falso-positivo "15/16"). Blob vermelho segue exigido abaixo. Ver FIX-5.
+    sig = _addon_text_signal(txt)
     btn = _red_button(frame, xr) if sig else None
     clipped = bool(btn and btn[4])
     confirm = (btn[0] / fw, btn[1] / fh) if btn else None
