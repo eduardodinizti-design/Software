@@ -24,11 +24,16 @@ Saída: `dist\Henrique\Henrique.exe` + `dist\Henrique\_internal\`.
 - **Precisa de decisão Camille/Eduardo:** manter `console=True` (seguro/validado, mas abre CMD) OU `console=False` (profissional, mas NÃO testado com o cockpit). Recomendo: gerar a oficial em `console=False` e rodar o smoke de boot abaixo; se o cockpit abrir, fica profissional; se não, volta p/ `True` e a remoção do CMD fica para a entrega do Wizard/instalador.
 
 ## 4. Smoke pós-build (mesma checklist do Bloco 1, agora no artefato oficial)
-1. duplo-clique `Henrique.exe` → **cockpit abre, DRY, zero agente, sem auto-replicação**.
-2. `Henrique.exe multi` → DRY nos dois lados (Suprema s/`--armed`, PPPoker s/`--auto-arm`).
-3. 2ª instância com hook ocupado → saída limpa **código 3**, sem pop-up.
-4. `Henrique.exe alerta` com PPPoker aberto → sem exceção (fecha o item 4 do Bloco 1).
-5. `install\instalar.ps1` com 1 candidato → sem erro de índice.
+1. ✅ duplo-clique `Henrique.exe` → **cockpit abre, DRY, zero agente, sem auto-replicação** (PASSOU; cockpit abriu sem CMD em `console=False`).
+2. ⏸️ `Henrique.exe multi` → DRY nos dois lados (Suprema s/`--armed`, PPPoker s/`--auto-arm`) — **ADIADO (depende de cliente)**.
+3. ⏸️ 2ª instância com hook ocupado → saída limpa **código 3**, sem pop-up — **ADIADO (depende de cliente)**.
+4. ⏸️ `Henrique.exe alerta` com PPPoker aberto → sem exceção (fecha o item 4 do Bloco 1) — **ADIADO (PPPoker não estava aberto)**.
+5. ✅ `install\instalar.ps1` com 1 candidato → sem erro de índice (já provado).
+6. ✅ **`rescan_executor` DENTRO do artefato** — 2 vias: (a) `build/nvt_unificado/PYZ-00.toc` lista o módulo; (b) runtime — `pyi-archive_viewer -lrb dist\Henrique\Henrique.exe` (recursivo no PYZ embutido) lista `rescan_executor` como membro do `.exe`, junto de `suprema_agente`/`suprema_state`/`suprema_action_vision`.
+
+### Regra de ratificação do `console=False` (ordem do Eduardo, 10/12)
+Checklist COMPLETA = #1 + #2 + #3 + #4 + rescan_executor no artefato. **Passando em TUDO → desvio `console=False` RATIFICADO por evidência. Falhando QUALQUER item → reconstruir com `console=True`.**
+Hoje: ✅#1, ✅#5, ✅rescan_executor; ⏸️#2/#3/#4 **adiados** por ordem do Eduardo (dependem de cliente vivo; Suprema estava aberta mas não anexei nada a ela, PPPoker fechado). ⇒ **ratificação PARCIAL** — o `console=False` só fica ratificado quando os 3 itens vivos passarem.
 
 ## 5. Notas
 - `nvt_unificado.spec` é **git-ignored** (config local). Esta auditoria é o registro versionado; se a equipe quiser versionar o spec oficial, basta tirá-lo do `.gitignore` (decisão de vocês).
