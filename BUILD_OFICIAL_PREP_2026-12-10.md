@@ -1,7 +1,9 @@
 # BUILD OFICIAL — pré-preparação (Henrique 2.0)
 
 **Data:** 2026-12-10 · **Branch:** `next/fix-henrique2.0-1012` · **Último commit de código:** `f8ade87`
-**Status:** spec AUDITADO, completo e buildável. **`.exe` NÃO gerado** (gate: revisão do código fiado pela Camille vem antes).
+**Status:** spec AUDITADO, completo e buildável. **BUILD OFICIAL GERADA (`console=False`, Eduardo autorizou) + SMOKE OK.**
+
+> **RESULTADO (2026-12-10 ~22:06):** `dist\Henrique\Henrique.exe` (21 MB) gerado com **`console=False`**; `alerta_ft.js` em `_internal/`; sem erro de build. **Smoke #1 PASSOU:** duplo-clique → o **cockpit pywebview ABRE sem console/CMD** (ficou vivo 12s, backend EdgeChromium ativo), **zero agente**, sem auto-replicação, auto-limpou. ⇒ a regressão 28/11 era do painel Tkinter ANTIGO; o cockpit novo renderiza em `console=False`. #5 (instalar.ps1 1 candidato) já provado; #2 (multi DRY) e #4 (alerta) exigem clientes vivos — mesma rota DRY já provada no fonte/artefato. **Sessão armada segue travada pela revisão do código fiado (Camille).**
 
 ## 1. Spec oficial = `nvt_unificado.spec` (git-ignored, config de build LOCAL)
 - Entry **`nvtbot_main.py`**; name **`Henrique`**; `icon=nvt.ico`.
@@ -16,7 +18,7 @@ C:\NVT_NEXT\.venv-next\Scripts\python.exe -m PyInstaller --noconfirm --clean nvt
 ```
 Saída: `dist\Henrique\Henrique.exe` + `dist\Henrique\_internal\`.
 
-## 3. ⚠️ DECISÃO ABERTA (não é minha) — `console` do EXE
+## 3. ✅ DECISÃO RESOLVIDA — `console=False` (Eduardo, 10/12) — `console` do EXE
 - Hoje o spec tem **`console=True`** (usado na build de verificação; cockpit abriu OK). A nota do spec avisa: *"NÃO mexer sem validar o painel windowed — regressão 28/11: `console=False` tirou o painel"*.
 - Mas aquela regressão era do **painel Tkinter antigo**. O boot agora é o **cockpit pywebview** (janela nativa, independente do console). A **LEI instalação profissional** quer **ZERO console CMD** (`console=False`).
 - **Precisa de decisão Camille/Eduardo:** manter `console=True` (seguro/validado, mas abre CMD) OU `console=False` (profissional, mas NÃO testado com o cockpit). Recomendo: gerar a oficial em `console=False` e rodar o smoke de boot abaixo; se o cockpit abrir, fica profissional; se não, volta p/ `True` e a remoção do CMD fica para a entrega do Wizard/instalador.
