@@ -108,6 +108,30 @@ def _ensure_no_console(mode="--dashboard"):
 # ESPECIFICAÇÃO DAS PLATAFORMAS — cada uma sabe montar o comando do seu agente e seu arquivo de parada.
 # Acrescentar X-Poker no futuro = mais uma entrada aqui (o árbitro de cursor já cobre N plataformas).
 # =============================================================================================
+# =============================================================================================
+# FROZEN (.exe PyInstaller): não existe python.exe. Os subprocessos re-invocam o PRÓPRIO
+# Henrique.exe por SUBCOMANDO do despachante (nvtbot_main). Passar o caminho .py como argv faz o
+# despachante não reconhecer o subcomando e cair no else -> ABRE OUTRO COCKPIT (bug "vários painéis"
+# ao Iniciar Sessão, 11/12 — sessão nunca subia de verdade). No fonte, roda o .py direto. Espelha o
+# que iniciar_multi.py já faz certo (head = subcomando se frozen, senão .py).
+# =============================================================================================
+_FROZEN = bool(getattr(sys, "frozen", False))
+_SCRIPT_SUBCMD = {
+    "suprema_agente.py": "suprema-agente",
+    "iniciar_suprema_duo.py": "suprema-duo",
+    "iniciar_pppoker.py": "pppoker",
+    "guardiao.py": "guardiao",
+}
+
+
+def _agent_head(python_exe, script):
+    """Cabeça do comando do subprocesso. Frozen -> [Henrique.exe, <subcomando>]; fonte ->
+    [python, REPO/<script>.py]. Sem isso, no .exe cada spawn abre um cockpit em vez do agente."""
+    if _FROZEN and script in _SCRIPT_SUBCMD:
+        return [python_exe, _SCRIPT_SUBCMD[script]]
+    return [python_exe, os.path.join(REPO, script)]
+
+
 class PlatformSpec:
     def __init__(self, key, nome, script, *, armar_flag, extra_args=(), stop_file=None,
                  process_group=True):
@@ -120,7 +144,7 @@ class PlatformSpec:
         self.process_group = process_group
 
     def build_cmd(self, python_exe, armed):
-        cmd = [python_exe, os.path.join(REPO, self.script), *self.extra_args]
+        cmd = [*_agent_head(python_exe, self.script), *self.extra_args]
         if armed:
             cmd.append(self.armar_flag)
         return cmd
@@ -225,7 +249,9 @@ class LauncherCore:
         """Sobe o GUARDIÃO junto com a sessão (vigia PPPoker+Suprema: QUEDA e TRAVAMENTO/AppHang). Idempotente."""
         if self.guardiao_running():
             return self._guardiao
-        cmd = [self._python, "-I", os.path.join(REPO, "guardiao.py")]
+        cmd = _agent_head(self._python, "guardiao.py")
+        if not _FROZEN:
+            cmd.insert(1, "-I")          # isolamento de import só no fonte (no .exe o -I viraria argv do despachante)
         try:
             self._guardiao = self._spawn_watcher(cmd)
             self._log("[HENRIQUE] guardião no ar (vigia queda+travamento; logs/guardiao.log).")

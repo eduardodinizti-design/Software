@@ -168,5 +168,43 @@ class CommandBridge(unittest.TestCase):
         self.assertEqual(self.platform_spawns, [])
 
 
+class FrozenSpawnsBySubcommand(unittest.TestCase):
+    """REGRESSÃO (bug 11/12): no .exe, o cockpit spawnava [Henrique.exe, ...iniciar_suprema_duo.py, --armed];
+    o despachante (nvtbot_main) não entende caminho .py -> caía no else e abria OUTRO COCKPIT (vários painéis
+    no 'Iniciar Sessão'), nunca o agente. Frozen DEVE emitir SUBCOMANDO; fonte segue com o .py."""
+
+    def setUp(self):
+        self._orig = IH._FROZEN
+
+    def tearDown(self):
+        IH._FROZEN = self._orig
+
+    def test_source_usa_caminho_py(self):
+        IH._FROZEN = False
+        cmd = IH.PLATFORMS["suprema_duo"].build_cmd("py", armed=False)
+        self.assertTrue(cmd[1].endswith("iniciar_suprema_duo.py"))
+
+    def test_frozen_usa_subcomando_nunca_py(self):
+        IH._FROZEN = True
+        for key, sub in (("suprema", "suprema-agente"), ("suprema_duo", "suprema-duo"), ("pppoker", "pppoker")):
+            cmd = IH.PLATFORMS[key].build_cmd("Henrique.exe", armed=False)
+            self.assertEqual(cmd[:2], ["Henrique.exe", sub], key)
+            self.assertFalse(any(str(c).endswith(".py") for c in cmd), "frozen não pode passar .py: %s" % cmd)
+
+    def test_frozen_preserva_armar_e_extra_args(self):
+        IH._FROZEN = True
+        cmd = IH.PLATFORMS["pppoker"].build_cmd("Henrique.exe", armed=True)
+        self.assertEqual(cmd[:2], ["Henrique.exe", "pppoker"])
+        self.assertIn("--armar", cmd)        # armar_flag preservado (depois do subcomando)
+        self.assertIn("--sizing", cmd)       # extra_args preservado
+
+    def test_guardiao_head_frozen_vs_source(self):
+        IH._FROZEN = True
+        self.assertEqual(IH._agent_head("Henrique.exe", "guardiao.py"), ["Henrique.exe", "guardiao"])
+        IH._FROZEN = False
+        head = IH._agent_head("py", "guardiao.py")
+        self.assertTrue(head[1].endswith("guardiao.py"))
+
+
 if __name__ == "__main__":
     unittest.main()

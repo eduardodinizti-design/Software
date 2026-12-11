@@ -9,6 +9,9 @@ python.exe (que nao existe no .exe). UNIFICADO: PPPoker + Suprema no MESMO .exe.
     NVTBot.exe alerta       ... -> alerta_ft.main     (PPPoker)
     NVTBot.exe suprema      ... -> iniciar_suprema.main (launcher Suprema/Wizard)
     NVTBot.exe suprema-agente...-> suprema_agente.main  (AGENTE da Suprema, 1 hook)
+    NVTBot.exe suprema-duo  ... -> iniciar_suprema_duo.main (Suprema multi-conta; cockpit spawna por subcomando)
+    NVTBot.exe pppoker      ... -> iniciar_pppoker.main (PPPoker emitter+agente; distinto de 'iniciar'/'operar')
+    NVTBot.exe guardiao     ... -> guardiao.main        (vigia queda/travamento dos clientes)
 No FONTE (sem frozen) nao e usado — os .py rodam direto.
 """
 import os
@@ -58,6 +61,15 @@ def main():
     elif sub == 'suprema-agente':          # AGENTE da Suprema (1 hook) — filho do Wizard quando frozen
         import suprema_agente
         suprema_agente.main()
+    elif sub == 'suprema-duo':             # LAUNCHER multi-conta da Suprema (cockpit frozen spawna por subcomando)
+        import iniciar_suprema_duo
+        iniciar_suprema_duo.main()
+    elif sub == 'pppoker':                 # LAUNCHER PPPoker (emitter+AGENTE) — distinto de 'iniciar'/'operar'
+        import iniciar_pppoker
+        iniciar_pppoker.main()
+    elif sub == 'guardiao':                # VIGIA queda/travamento dos clientes (sobe junto com a sessão)
+        import guardiao
+        guardiao.main()
     elif sub == 'multi':                   # LAUNCHER ÚNICO: sobe Suprema + PPPoker juntos (árbitro de clique)
         import iniciar_multi
         iniciar_multi.main()
