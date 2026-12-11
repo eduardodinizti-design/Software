@@ -120,6 +120,7 @@ _SCRIPT_SUBCMD = {
     "suprema_agente.py": "suprema-agente",
     "iniciar_suprema_duo.py": "suprema-duo",
     "iniciar_pppoker.py": "pppoker",
+    "iniciar_xpoker.py": "xpoker",         # X-Poker: launcher DRY (observador) — sem captura viva/clique
     "guardiao.py": "guardiao",
 }
 
@@ -184,7 +185,16 @@ PLATFORMS = {
                                                          # em DRY não clica). 1ª calibração do painel ao vivo.
         stop_file=None,                                  # parada via CTRL_BREAK (derruba emitter+agente)
     ),
-    # "xpoker": PlatformSpec("xpoker", "X-Poker", "xpoker_agente.py", armar_flag="--armar", ...),
+    # X-POKER (fiação offline 11/12): ESQUELETO DRY. O launcher sobe só o OBSERVADOR (iniciar_xpoker ->
+    # xpoker_agente): lê um estado estado_mesa.json, decide pelo cérebro COMPARTILHADO e LOGA — NUNCA
+    # clica. Não há emitter (captura SSL_read->WS->protobuf) nem adaptador (xpoker_state): são a ETAPA
+    # VIVA, com o cliente aberto e material gravado. --armar é aceito porém RECUSADO (não executa agora).
+    # Parada por CTRL_BREAK (stop_file=None), igual ao PPPoker.
+    "xpoker": PlatformSpec(
+        "xpoker", "X-Poker (observador DRY)", "iniciar_xpoker.py",
+        armar_flag="--armar",
+        stop_file=None,
+    ),
 }
 
 

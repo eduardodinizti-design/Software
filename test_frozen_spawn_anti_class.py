@@ -291,6 +291,8 @@ def test_grade_fonte_mantem_py(monkeypatch):
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize("sub,modname", [
     ("pppoker-agente", "pppoker_agente"),
+    ("xpoker", "iniciar_xpoker"),
+    ("xpoker-agente", "xpoker_agente"),
     ("registrar-armado", "registrar_armado"),
     ("emitir", "emitir_seats"),
 ])

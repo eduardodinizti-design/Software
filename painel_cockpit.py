@@ -305,7 +305,7 @@ def _control(action):
 
 # --------------------------------------------------------------------------- presets do dia
 _PRESET_NUM = ("bankroll_bi", "daily_budget", "max_entry")
-_PRESET_PLATFORMS = ("suprema", "suprema_duo", "pppoker")
+_PRESET_PLATFORMS = ("suprema", "suprema_duo", "pppoker", "xpoker")
 
 
 def _normalize_presets(body):

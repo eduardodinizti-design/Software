@@ -74,6 +74,12 @@ def main():
     elif sub == 'pppoker-agente':          # AGENTE do PPPoker (decide/clica) — filho do iniciar_pppoker quando frozen
         import pppoker_agente
         pppoker_agente.main()
+    elif sub == 'xpoker':                  # LAUNCHER X-Poker — ESQUELETO DRY (observador, sem captura viva/clique)
+        import iniciar_xpoker
+        iniciar_xpoker.main()
+    elif sub == 'xpoker-agente':           # OBSERVADOR DRY do X-Poker (lê estado -> decide -> loga; NUNCA clica)
+        import xpoker_agente
+        xpoker_agente.main()
     elif sub == 'registrar-armado':        # REGISTRO ARMADO (clube->cartão->Registrar->Entrar) — filho da grade quando frozen
         import registrar_armado
         registrar_armado.main()
