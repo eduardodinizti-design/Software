@@ -19,6 +19,10 @@ Modo SERVIDOR (stdlib http.server, SEM Flask/deps) — serve o SPA + a API JSON 
     GET  /                         -> painel_cockpit.html (sem injetar dados; o SPA busca a API)
     GET  /api/data[?period=…]      -> build_data() inteiro (os 3 períodos; o front filtra)
     GET  /api/agent                -> _agent() (status ao vivo + paused/health/conexao/ultima_captura)
+    GET  /api/decisions            -> {decisoes} (shadow_mode.load_recent, READ-ONLY)
+    GET  /api/hands                -> {hands}    (hand_recorder.load_hands, READ-ONLY)
+    GET  /api/hand?id=…            -> mão adaptada p/ o replayer (sem motor de EV; valores em bb)
+    POST /api/agent/arm            -> salva presets do dia + enfileira 'arm' (INICIAR SESSÃO, armado)
     POST /api/agent/{start|pause|resume|stop}  -> enfileira agent_cmd.json (seq++); {"ok":true}
     GET  /api/grade[?date=…]       -> {window, tournaments, summary} (grade_store, import tolerante)
     POST /api/grade  (torneio)     -> {id}         | PUT /api/grade/<id> | DELETE /api/grade/<id>
@@ -58,6 +62,10 @@ _LIVEROOT = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~
 _GALERIA_DIRS = (os.path.join(_LIVEROOT, "premios"),
                  os.path.join(_HERE, "logs", "premios"))
 _DAY_PRESETS = os.path.join(_HERE, "logs", "day_presets.json")
+# FONTES REAIS p/ Decisões / Distribuição de Ações / Sessão ao vivo (replayer) — leitura PURA:
+# shadow_mode grava cada decisão na vez do Henrique; hand_recorder grava cada mão jogada.
+_SHADOW_LOG = os.path.join(_HERE, "logs", "shadow", "decisoes.jsonl")
+_MAOS_LOG = os.path.join(_HERE, "logs", "maos", "maos.jsonl")
 # 'arm' = Iniciar AUTÔNOMO pelo Dashboard (presets do dia); o launcher executa ARMADO (ver
 # iniciar_henrique._run_command). 'start' segue DRY (legado). Ambos passam pela mesma ponte/seq.
 _CMD_ACTIONS = ("start", "arm", "pause", "resume", "stop")
@@ -556,6 +564,215 @@ def _career(rows):
     )
 
 
+# --------------------------------------------------------------------------- decisões / ações (shadow)
+_VERDICT_LABEL = {
+    "segue_gto": "Segue GTO", "segue_referencia": "Segue referência",
+    "desvio_seguro": "Desvio seguro", "fora_dos_trilhos": "Fora dos trilhos", "sem_no": "Sem nó",
+}
+_ACTION_LABEL = {"fold": "Fold", "check": "Check", "call": "Call",
+                 "raise": "Aumento/Aposta", "all_in": "All-in"}
+_ACTION_ORDER = ("fold", "check", "call", "raise", "all_in")
+
+
+def _fmt_cards(c):
+    if isinstance(c, (list, tuple)):
+        return " ".join(str(x) for x in c)
+    return str(c) if c else ""
+
+
+def _hhmm(ts):
+    if not ts:
+        return "—"
+    try:
+        return datetime.fromisoformat(str(ts).replace("Z", "+00:00")).strftime("%H:%M")
+    except Exception:
+        return "—"
+
+
+def _shadow_rows(n=400):
+    """Decisões gravadas pelo Shadow Mode (logs/shadow/decisoes.jsonl), mais recentes por último.
+    Tolerante: módulo/arquivo ausente ou erro -> [] (NÃO quebra o painel; vira 'sem dados')."""
+    try:
+        import shadow_mode as _sm
+    except Exception:
+        return []
+    try:
+        return _sm.load_recent(_SHADOW_LOG, n=n) or []
+    except Exception:
+        return []
+
+
+def _decisoes(n=60):
+    """Decisões recentes (shadow) formatadas p/ a UI, mais recente PRIMEIRO. [] quando sem dados."""
+    out = []
+    for r in reversed(_shadow_rows(n)):
+        out.append(dict(
+            hora=_hhmm(r.get("ts")), mesa=r.get("table") or "—",
+            cartas=_fmt_cards(r.get("hero_cards")) or "—",
+            posicao=r.get("position") or "—", spot=r.get("spot") or "—",
+            acao=(r.get("bot_action") or "—"), gto=(r.get("gto_recommended") or "—"),
+            autoridade=(r.get("authority") or "—"),
+            veredito=(r.get("verdict") or "sem_no")))
+    return out
+
+
+def _by_action(n=400):
+    """Distribuição das ações do Henrique por FAMÍLIA canônica (fold/check/call/raise/all_in),
+    a partir das decisões reais do shadow. Lista vazia = sem dados (o front mostra o estado honesto)."""
+    try:
+        import shadow_mode as _sm
+        norm = _sm._norm_fam
+    except Exception:
+        norm = lambda a: a  # noqa: E731 — sem shadow, usa o rótulo bruto
+    counts = {}
+    for r in _shadow_rows(n):
+        a = r.get("bot_action")
+        if not a:
+            continue
+        try:
+            fam = norm(a) or a
+        except Exception:
+            fam = a
+        counts[fam] = counts.get(fam, 0) + 1
+    out = [dict(label=_ACTION_LABEL.get(k, k), n=counts[k]) for k in _ACTION_ORDER if k in counts]
+    for k, v in counts.items():
+        if k not in _ACTION_ORDER:
+            out.append(dict(label=_ACTION_LABEL.get(k, k), n=v))
+    return out
+
+
+# --------------------------------------------------------------------------- mãos jogadas (replayer)
+def _load_maos(n=None):
+    """Mãos gravadas (hand_recorder.load_hands) — leitura PURA. Tolerante: módulo/arquivo ausente -> []."""
+    try:
+        import hand_recorder as _hr
+    except Exception:
+        return []
+    try:
+        rows = _hr.load_hands(_MAOS_LOG) or []
+    except Exception:
+        return []
+    return rows[-n:] if n else rows
+
+
+def _final_board(streets):
+    """Board acumulado (flat) a partir do dict por-rua do hand_recorder. Aceita board cumulativo OU
+    incremental por rua (usa o mais longo e completa com cartas novas), sem inventar nada."""
+    board = []
+    for st in ("preflop", "flop", "turn", "river"):
+        cards = (streets.get(st) or {}).get("board") or []
+        if not cards:
+            continue
+        if len(cards) >= len(board):
+            board = list(cards)
+        else:
+            for c in cards:
+                if c not in board:
+                    board.append(c)
+    return board
+
+
+def _hands(n=80):
+    """Lista de mãos jogadas p/ a 'Sessão ao vivo' (mais recente primeiro). Campos honestos: o que o
+    hand_recorder gravou; 'EV'/resultado = delta_bb realizado. [] quando sem dados."""
+    out = []
+    rows = _load_maos(n)
+    for i, r in enumerate(rows):
+        hero = r.get("hero") or {}
+        res = r.get("result") or {}
+        streets = r.get("streets") or {}
+        out.append(dict(
+            id=str(r.get("hand_id") if r.get("hand_id") is not None else i),
+            hand_no=r.get("hand_id"),
+            table=(r.get("table_key") or "—"),
+            pos=(hero.get("position") or "—"),
+            hole=(hero.get("cards") or hero.get("hole") or []),
+            board=_final_board(streets),
+            outcome=(res.get("outcome") or "unknown"),
+            net_bb=res.get("delta_bb"),
+            showdown=bool(res.get("showdown")),
+            reached=(r.get("reached_street") or "preflop")))
+    out.reverse()
+    return out
+
+
+def _hand_detail(hand_id):
+    """Adapta UMA mão do hand_recorder para o formato do replayer (players/actions/board), SEM motor de
+    EV: valores já vêm em bb (bb=1), 'resultado' = delta_bb realizado. None se a mão não existe."""
+    rec = None
+    for r in _load_maos():
+        if str(r.get("hand_id")) == str(hand_id):
+            rec = r   # mantém a última ocorrência (mão mais recente com o mesmo id)
+    if rec is None:
+        return None
+    hero = rec.get("hero") or {}
+    opps = rec.get("opponents") or []
+    streets = rec.get("streets") or {}
+    res = rec.get("result") or {}
+
+    def _as_int(raw, fallback):
+        try:
+            return int(raw)
+        except (TypeError, ValueError):
+            return fallback
+
+    hseat = _as_int(hero.get("seat"), 0)
+    seat_by_key = {}
+    players = [dict(seat=hseat, nickname="Henrique", position=hero.get("position"), is_hero=True,
+                    hole=(hero.get("cards") or hero.get("hole") or []),
+                    stack_start_bb=(hero.get("stack_bb") or hero.get("stack")),
+                    net_bb=res.get("delta_bb"), won=(res.get("outcome") == "won"),
+                    went_to_showdown=bool(res.get("showdown")))]
+    for key in ("hero", hero.get("position"), hseat):
+        if key is not None:
+            seat_by_key.setdefault(str(key), hseat)
+    used = {hseat}
+    nxt = 1
+    for o in opps:
+        s = _as_int(o.get("seat"), None)
+        if s is None or s in used:
+            while nxt in used:
+                nxt += 1
+            s = nxt
+        used.add(s)
+        players.append(dict(seat=s, nickname=(o.get("id") or ("Lugar %s" % s)),
+                            position=o.get("position"), is_hero=False,
+                            stack_start_bb=(o.get("stack_bb") or o.get("stack"))))
+        for key in (o.get("id"), o.get("position"), o.get("seat")):
+            if key is not None:
+                seat_by_key.setdefault(str(key), s)
+
+    actions, board = [], []
+    for st in ("preflop", "flop", "turn", "river"):
+        sd = streets.get(st) or {}
+        cards = sd.get("board") or []
+        if cards:
+            if len(cards) >= len(board):
+                board = list(cards)
+            else:
+                for c in cards:
+                    if c not in board:
+                        board.append(c)
+        for a in sd.get("actions") or []:
+            actor = "hero" if a.get("player_id") == "hero" else a.get("actor")
+            seat = seat_by_key.get(str(actor))
+            actions.append(dict(seat=(seat if seat is not None else hseat), street=st,
+                                action=str(a.get("action") or "").lower(),
+                                amount=a.get("amount_bb")))
+
+    tour = rec.get("tournament") or {}
+    showdown = res.get("showdown") if isinstance(res.get("showdown"), dict) else None
+    return dict(
+        hand_no=rec.get("hand_id"), table_id=rec.get("table_key"),
+        table_name=tour.get("name") or rec.get("table_key"),
+        table_size="%d-max" % len(players) if players else None,
+        bb=1, sb=(tour.get("sb") if isinstance(tour.get("sb"), (int, float)) else 0),
+        ante=(tour.get("ante") if isinstance(tour.get("ante"), (int, float)) else 0),
+        button_seat=None, players=players, actions=actions, board=board,
+        pot_final=(showdown.get("pot") if showdown else None),
+        went_to_showdown_hand=bool(showdown), showdown=showdown)
+
+
 def build_data(rows=None):
     rows = _rows() if rows is None else rows
     periods = {}
@@ -567,9 +784,12 @@ def build_data(rows=None):
     results_all = _results(rows)
     pendentes = [r for r in results_all if r["needs_confirm"]]
     return dict(generated_at=datetime.now().strftime("%d/%m/%Y %H:%M"),
-                scope="Suprema e PPPoker", agent=_agent(), periods=periods,
+                scope="Henrique · MTT", agent=_agent(), periods=periods,
                 results=results_all, pendentes=pendentes, n_pendentes=len(pendentes),
-                history=_history(rows), career=_career(rows))
+                history=_history(rows), career=_career(rows),
+                # NOVO (aditivo): fontes reais p/ a UI aprovada — Distribuição de Ações, Decisões,
+                # Sessão ao vivo. Os consumidores antigos (periods/history/career) seguem intactos.
+                by_action=_by_action(), decisoes=_decisoes(), hands=_hands())
 
 
 # --------------------------------------------------------------------------- render
@@ -940,6 +1160,20 @@ class _CockpitHandler(BaseHTTPRequestHandler):
                 return self._json(build_data())
             if path == "/api/agent":
                 return self._json(_agent())
+            if path == "/api/decisions":
+                # LEVE: só as decisões recentes do shadow (Decisões / Visão Geral). READ-ONLY.
+                return self._json({"decisoes": _decisoes(),
+                                   "generated_at": datetime.now().strftime("%d/%m/%Y %H:%M")})
+            if path == "/api/hands":
+                # LEVE: só relê as mãos gravadas (Sessão ao vivo) — não roda o build_data inteiro. READ-ONLY.
+                return self._json({"hands": _hands(),
+                                   "generated_at": datetime.now().strftime("%d/%m/%Y %H:%M")})
+            if path == "/api/hand":
+                # UMA mão adaptada p/ o replayer (de hand_recorder.load_hands). READ-ONLY, sem motor de EV.
+                rec = _hand_detail((qs.get("id") or [""])[0])
+                if rec is None:
+                    return self._err(404, "mão não encontrada")
+                return self._json(rec)
             if path == "/api/grade":
                 date = (qs.get("date") or [datetime.now().strftime("%Y-%m-%d")])[0]
                 return self._json(_grade_payload(date))
