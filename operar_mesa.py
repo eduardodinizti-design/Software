@@ -1015,7 +1015,14 @@ def main(argv=None):
                     # MULTI-TABLE: amarra ESTE crop ao ref do protobuf pelos NAMEPLATES
                     # (robusto; não depende da carta do hero -> resolve HERO_CARDS_UNKNOWN).
                     # Fallback: carta do hero/sala. Nunca cruza mesas.
-                    _pb = _protobuf_advice(advisor, args.mode, args.stage,
+                    # G-PD3-1 (fiacao torneio): usa o mode/stage JA derivado por advise_table
+                    # (tournament_context sobre players_left/paid; respeita override do CLI via
+                    # use_mode=mode or auto_mode). Antes passava args.mode/args.stage estaticos ->
+                    # o protobuf ignorava a auto-fase ICM/PKO e podia DISCORDAR do caminho OCR
+                    # (que ja usava use_mode/use_stage). Paridade com a Suprema (suprema_icm_stage).
+                    _ctx_ms = result.get('context') or {}
+                    _pb = _protobuf_advice(advisor, _ctx_ms.get('mode') or args.mode,
+                                           _ctx_ms.get('stage') or args.stage,
                                            match_hero=result.get('hero_cards'),
                                            match_room=(result.get('tournament') or {}).get('name')
                                            if isinstance(result.get('tournament'), dict) else None,
