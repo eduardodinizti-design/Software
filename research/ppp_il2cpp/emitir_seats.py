@@ -38,7 +38,22 @@ for _s in ("SIGBREAK", "SIGTERM", "SIGINT"):
         pass
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.abspath(os.path.join(HERE, "..", ".."))   # portátil: _repo_software
+
+
+def _logs_base(here, frozen):
+    """Pasta-base dos arquivos de SAÍDA (logs/estado_mesa.json, live_seats, bounty, log).
+    FIX 11/12 (PPPoker CEGO): no FROZEN, __file__ cai na RAIZ do _internal, então
+    here\\..\\.. estourava DOIS níveis acima (…\\pacote\\logs) enquanto o agente — que lê
+    `logs\\estado_mesa.json` relativo ao cwd=_internal — procurava em …\\_internal\\logs.
+    Resultado: o emitter escrevia o estado numa pasta e o agente lia em OUTRA -> nunca via a
+    mesa -> ZERO clique. A pasta canônica de logs no frozen é o PRÓPRIO _internal (= here);
+    no fonte é a raiz do repo (here\\..\\..). Assim emitter e agente COINCIDEM nos dois modos."""
+    if frozen:
+        return here
+    return os.path.abspath(os.path.join(here, "..", ".."))
+
+
+REPO = _logs_base(HERE, getattr(sys, "frozen", False))
 if REPO not in sys.path:
     sys.path.insert(0, REPO)   # p/ importar ppp_cards sob `python -I`
 # FROZEN (fix 11/12): módulo top-level no bundle -> HERE = raiz do _internal, mas o spec
@@ -57,6 +72,8 @@ SECONDS = float(sys.argv[1]) if len(sys.argv) > 1 else 0.0
 # desanexamos, erro de hook, lock recusado, motivo do detach e exit. Best-effort; nunca quebra o emitter.
 _LOGFILE = os.path.join(REPO, "logs", "emitir_seats_%s.log" % time.strftime("%Y-%m-%d"))
 try:
+    if os.environ.get("NVT_EMIT_NO_TEE") == "1":
+        raise RuntimeError("TEE desativado (NVT_EMIT_NO_TEE=1) p/ import em teste")
     os.makedirs(os.path.dirname(_LOGFILE), exist_ok=True)
     _logfh = open(_LOGFILE, "a", encoding="utf-8", errors="replace")
 
