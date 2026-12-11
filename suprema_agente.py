@@ -48,6 +48,51 @@ try:
 except Exception:
     pass
 
+
+class _TeeStdout:
+    """Espelha stdout/stderr p/ um arquivo em disco (o .exe windowed ENGOLE o console). Todo o rastro
+    do agente — think/visão/turn-lock/exec, 'vez caiu', ABORTA, FALHA_EXECUCAO_UI — ficava invisível em
+    disco; por isso uma VEZ PERDIDA (ex.: BB vs min-raise do SB, 11/12) não era diagnosticável, ao
+    contrário do PPPoker (que já tem este log). Best-effort: nunca derruba o agente."""
+
+    def __init__(self, stream, fh):
+        self._stream = stream
+        self._fh = fh
+
+    def write(self, s):
+        try:
+            self._stream.write(s)
+        except Exception:
+            pass
+        try:
+            self._fh.write(s)
+            self._fh.flush()
+        except Exception:
+            pass
+
+    def flush(self):
+        for _t in (self._stream, self._fh):
+            try:
+                _t.flush()
+            except Exception:
+                pass
+
+
+def _install_disk_log():
+    """Instala o TEE do stdout/stderr p/ logs/suprema_agente_<data>.log (ao lado de logs/shadow/).
+    Espelha o pppoker_agente. Chamado no INÍCIO do main() (nunca no import -> sem efeito em testes)."""
+    try:
+        base = os.path.join(_HERE, "logs")
+        os.makedirs(base, exist_ok=True)
+        fh = open(os.path.join(base, "suprema_agente_%s.log" % datetime.now().date().isoformat()),
+                  "a", encoding="utf-8", errors="replace")
+        sys.stdout = _TeeStdout(sys.stdout, fh)
+        sys.stderr = _TeeStdout(sys.stderr, fh)
+        print("[AG] === log em disco aberto %s (suprema_agente, DRY/armado) ==="
+              % datetime.now().isoformat(timespec="seconds"), flush=True)
+    except Exception:
+        pass  # log em disco é best-effort; o agente segue
+
 import suprema_act as A            # noqa: E402
 import suprema_click as C          # noqa: E402
 import suprema_net                 # noqa: E402
@@ -569,6 +614,7 @@ def classify_mute(silence_evt, silence_read, minute, hook_gate=45, read_gate=30)
 
 
 def main():
+    _install_disk_log()           # TEE do console p/ disco (windowed engole stdout) — ANTES de tudo
     _kill_other_agents()          # LIMPAR ANTES DE INICIAR (rotina) — hook único
     ap = argparse.ArgumentParser()
     ap.add_argument("--armed", action="store_true", help="CLICA de verdade (sem isso = DRY, só salva H2N + loga)")
