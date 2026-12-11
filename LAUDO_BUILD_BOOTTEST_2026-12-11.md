@@ -34,3 +34,24 @@ Os dois clientes JÁ ESTÃO ABERTOS hoje (Suprema 2492 + PPPoker 10876), então 
 > **#2/#3 sobem agentes (DRY) e anexam hook Frida nos clientes VIVOS do Eduardo** → executar na janela
 > coordenada da sessão (FASE 4), com o Eduardo presente. O **arme** segue sendo palavra do Eduardo, no
 > cockpit, com o stop-loss dele — nada arma antes disso.
+
+## 🐞 BUG CRÍTICO achado na sessão viva (11/12) — "Iniciar Sessão" abria vários cockpits
+Ao clicar "Iniciar Sessão" no cockpit do build 09:38, abriram **3 janelas "NVT Henrique"** e o cockpit
+morreu. Diagnóstico (processos + `file:line`): o cockpit spawnava a sessão com
+`[Henrique.exe, …\_internal\iniciar_suprema_duo.py, --armed]` (idem `iniciar_pppoker.py`, `guardiao.py`).
+`nvtbot_main` só entende **subcomandos** → o caminho `.py` caía no `else` e **abria outro cockpit**.
+Resultado: **ZERO agente, ZERO arme, ZERO hook** (inofensivo, mas "Iniciar Sessão" **nunca** iniciava
+sessão de verdade no build oficial — bloqueava a FASE 4 inteira).
+
+**Fix (commit `d7cf4ff`):** subcomandos `suprema-duo`/`pppoker`/`guardiao` no `nvtbot_main`;
+`iniciar_henrique._agent_head()` emite `[exe, <subcomando>]` quando frozen (fonte segue `.py`);
+`iniciar_suprema_duo`/`iniciar_pppoker` nos hiddenimports do spec. +4 testes de regressão. Espelha o
+`iniciar_multi`, que já fazia certo.
+
+**Rebuild + validação (10:08):** `dist\Henrique\Henrique.exe` **21.037.252 bytes, mtime 10:08**.
+- os 3 módulos confirmados no **PYZ** (xref 13/13/20; PYZ-00.toc) → `import` do despachante resolve;
+- **prova viva de despacho:** `Henrique.exe guardiao` subiu **headless (sem janela)** — o guardião real,
+  **não** um cockpit. (Antes do fix abriria "NVT Henrique".) Mesmo caminho `_agent_head`+elif cobre
+  `suprema-duo`/`pppoker`.
+- **FASE 4 DESBLOQUEADA:** "Iniciar Sessão" agora sobe UM conjunto de agentes, não cockpits. O botão
+  principal = `/api/agent/arm` (ARMADO); para dry-run DRY, usar o launcher técnico (checkbox Armar OFF).
