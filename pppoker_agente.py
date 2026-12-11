@@ -445,6 +445,40 @@ DEFAULT_CAPTURE = os.path.join('research', 'ppp_il2cpp', 'estado_mesa_multitable
 DEFAULT_LIVE = os.path.join('logs', 'estado_mesa.json')
 
 
+class _TeeStdout:
+    """Tee do stdout do agente p/ um arquivo de log (instrumentação 11/12). MOTIVO: o build frozen
+    (`console=False`, LEI instalação profissional) descarta o stdout -> as decisões (CÉREBRO=/PLANO=),
+    cliques (CLIQUE OK) e abortos (ABORT_TURN/RAISE/READ) do agente sumiam, cegando o monitoramento ao
+    vivo (prova armada 11/12 -> `INVESTIGACAO_VEZ_PPPOKER`). Escreve SEMPRE no arquivo (flush por linha,
+    p/ tail ao vivo) e também no stdout original quando existir. NUNCA lança (defensivo)."""
+    def __init__(self, path, orig=None):
+        self._orig = orig
+        try:
+            self._f = open(path, 'a', encoding='utf-8', errors='replace')
+        except Exception:
+            self._f = None
+
+    def write(self, s):
+        if self._f is not None:
+            try:
+                self._f.write(s); self._f.flush()
+            except Exception:
+                pass
+        if self._orig is not None:
+            try:
+                self._orig.write(s)
+            except Exception:
+                pass
+
+    def flush(self):
+        for t in (self._f, self._orig):
+            if t is not None:
+                try:
+                    t.flush()
+                except Exception:
+                    pass
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Agente PPPoker por dados (protobuf). DRY por padrão.')
     ap.add_argument('--once', metavar='CAPTURA', nargs='?', const=DEFAULT_CAPTURE,
@@ -476,6 +510,20 @@ def main(argv=None):
                     help='TAMBÉM grava as mãos OBSERVADAS (herói fora da mão) num store separado '
                          '(pppoker_hands_observed.jsonl) p/ stats de vilão. Default: só mãos do herói.')
     args = ap.parse_args(argv)
+
+    # INSTRUMENTAÇÃO (11/12): tee do stdout p/ DISCO antes de qualquer log. O build windowed engolia as
+    # decisões/cliques/abortos do agente -> monitoramento cego. Grava ao lado do estado_mesa.json (mesma
+    # pasta logs/). Não muda NENHUMA lógica de vez/decisão/clique; só torna o fluxo observável em disco.
+    try:
+        import sys, datetime as _dt     # sys NÃO é importado no topo deste módulo -> importa aqui
+        _logdir = os.path.dirname(args.live) or '.'
+        os.makedirs(_logdir, exist_ok=True)
+        _agent_log = os.path.join(_logdir, 'pppoker_agente_%s.log' % _dt.date.today().isoformat())
+        sys.stdout = _TeeStdout(_agent_log, getattr(sys, '__stdout__', None))
+        sys.stderr = sys.stdout
+        print('[PPP] === log de decisão/clique em disco: %s (instrumentação 11/12) ===' % _agent_log)
+    except Exception:
+        pass     # instrumentação é best-effort: NUNCA pode derrubar o agente
 
     from bot_control import BotControl
     control = BotControl()       # default PAUSED = DRY
