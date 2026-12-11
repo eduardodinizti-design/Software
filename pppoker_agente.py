@@ -27,6 +27,8 @@ from pppoker_replay import decide_entry, load_capture, format_line
 _REFIRE_EPS_BB = 1.0           # só re-age na mesma mão/rua se to_call subir mais que isto
 _STALE_S = 6.0                 # item que esperou TANTO na fila -> janela de ação passou, dropa (não clica fora de hora)
 _GIVEUP_S = 8.0               # spot que não conseguiu clicar há tanto tempo -> desiste (não gira infinito)
+_FRESH_WAIT_S = 2.0           # revalidação (Camille 11/12): relógio p/ obter um estado ATUAL legível no
+_FRESH_POLL_S = 0.05          # clique; sem ele dentro do relógio -> ABORT_STALE/READ (contado, nunca mudo)
 
 # TURN-GATE (LEI INVIOLÁVEL do Eduardo: CLICK só na vez do hero). STRICT (default): só age com a vez
 # CONFIRMADA (YES do estado: actseat==heroseat OU heroturn=True). Vez INCERTA (emitter ainda não resolve
@@ -82,6 +84,35 @@ def _hero_turn_signal(entry):
     if t.get('heroturn') is True:
         return 'YES'
     return 'UNKNOWN'
+
+
+def _hero_codes(entry):
+    """Cartas do hero (codes do protobuf) pelo assento heroseat; () se não houver. No protobuf só o hero
+    tem cartas próprias (vilões vazios até showdown) -> fallback = 1º player com cartas. Serve p/ provar
+    'mão mudou' / 'hero fora da mão' na revalidação (comparação code-a-code, sem decodificar)."""
+    t = (entry or {}).get('table') or {}
+    hs = t.get('heroseat')
+    pls = (entry or {}).get('players') or []
+    for p in pls:
+        if p.get('seat') == hs:
+            return tuple(p.get('cards') or ())
+    for p in pls:
+        c = p.get('cards') or []
+        if c:
+            return tuple(c)
+    return ()
+
+
+def _to_call_bb(entry):
+    """to_call em BB direto do estado (tocall em fichas, bb=2*sb). None se faltar sb/tocall. Usado na
+    revalidação p/ a prova 'entrou raise/shove' sem re-rodar o cérebro (a prova é o estado)."""
+    t = (entry or {}).get('table') or {}
+    sb = t.get('sb') or 0
+    tc = t.get('tocall')
+    try:
+        return (float(tc) / (2.0 * float(sb))) if (sb and tc is not None) else None
+    except Exception:
+        return None
 
 
 def plan_from_decision(d):
@@ -265,7 +296,7 @@ def make_click_worker(execute, state, *, revalidate=None, stats=None, log=print,
         # stale num pote que virou shove (o pior caso que o Eduardo alertou). Aborto = solta o spot ->
         # o emit re-decide o estado NOVO (fold do shove). Sem revalidate (teste puro) -> segue direto.
         if revalidate is not None:
-            verdict = revalidate(table_key, tocall, akey)
+            verdict = revalidate(table_key, tocall, akey, entry)
             if verdict != 'OK':
                 log('[PPP %s] estado MUDOU (%s) entre decisão e clique -> ABORTA (não commita stale)'
                     % (table_key, verdict))
@@ -318,38 +349,76 @@ def run_once(entries, emit):
     return [emit(k, e) for k, e in entries]
 
 
-def make_revalidator(state_source, advisor, *, mode='chip_ev', stage='mid', eps=_REFIRE_EPS_BB):
-    """Re-leitura do estado VIVO no INSTANTE do clique (LEI Eduardo: só clica se AINDA for a vez do hero
-    e o spot NÃO mudou). Devolve revalidate(table_key, decided_tc, akey) -> 'OK' | 'ABORT_TURN' |
-    'ABORT_RAISE' | 'ABORT_READ'. Reusa o cérebro (decide_entry) p/ confirmar: ainda é decisão do hero
-    (ADVICE), MESMA mão e MESMA rua, e o to_call NÃO subiu > eps (um raise/shove entrou). Na dúvida de
-    leitura (arquivo sendo reescrito) devolve ABORT_READ -> não clica; o emit re-enfileira no próximo
-    tick. É isto que impede 'cliquei call e veio shove'."""
-    def revalidate(table_key, decided_tc, akey):
+def make_revalidator(state_source, advisor=None, *, mode='chip_ev', stage='mid', eps=_REFIRE_EPS_BB,
+                     fresh_wait_s=_FRESH_WAIT_S, poll_s=_FRESH_POLL_S, clock=time.time, sleep=time.sleep):
+    """Re-leitura no INSTANTE do clique, DEPOIS do think-time COMPLETO (o think ≥3s é INTOCÁVEL — regra
+    absoluta do projeto [[nvt-lei-think-obrigatorio-river5s]]; esta função NÃO encurta nada).
+
+    CORREÇÃO Camille 11/12 (INVESTIGACAO_VEZ_PPPOKER): FOTO VELHA NÃO É PROVA de vez perdida. O clique
+    confere o estado MAIS FRESCO disponível e aborta SÓ com PROVA POSITIVA de vez perdida:
+      ABORT_HERO_OUT  mesa sumiu / hero sem cartas;   ABORT_HAND   cartas do hero mudaram;
+      ABORT_STREET    a rua avançou;                  ABORT_PASSED frame atual diz actseat!=heroseat;
+      ABORT_RAISE     to_call subiu > eps (entrou raise/SHOVE — impede 'cliquei call e veio shove').
+    Se o frame atual AINDA é a vez do hero (mesma mão/rua, to_call igual) -> 'OK' (CLICA), mesmo que o
+    estado não tenha mudado desde a decisão: o emitter escreve ON-MESSAGE (não por timer), então durante
+    o hero PENSANDO o `ts` legitimamente congela — logo 'atual' = `ts` NÃO anterior à decisão (>=), não
+    estritamente maior; exigir > abortaria falsamente um turno saudável.
+    Sem prova positiva E sem estado ATUAL legível dentro do relógio (`fresh_wait_s`): ABORT_STALE (ou
+    ABORT_READ se nem ler deu). Tudo contado nos stats + logado em disco — nunca silencioso.
+
+    Devolve revalidate(table_key, decided_tc, akey, dec_entry=None). `dec_entry` = o estado da DECISÃO
+    (traz o `ts` de referência e as cartas do hero); None (offline/compat) -> avalia o frame atual uma
+    vez, sem relógio. `advisor` reservado (NÃO re-decide: a prova é o ESTADO, não a opinião do cérebro).
+    clock/sleep/fresh_wait_s/poll_s injetáveis p/ teste determinístico."""
+    def _read(table_key):
         try:
             entries = dict(state_source() or [])
+            return (entries.get(table_key) or entries.get(str(table_key))), True
         except Exception:
-            return 'ABORT_READ'
-        entry = entries.get(table_key) or entries.get(str(table_key))
-        if entry is None:
-            return 'ABORT_TURN'                     # mesa sumiu / mão acabou
+            return None, False
+
+    def _judge(entry, decided_tc, akey, dec_codes):
+        cur_codes = _hero_codes(entry)
+        if dec_codes and not cur_codes:
+            return 'ABORT_HERO_OUT'                 # hero saiu da mão (sem cartas)
+        if dec_codes and cur_codes and cur_codes != dec_codes:
+            return 'ABORT_HAND'                     # mão mudou (hero com outras cartas)
         if street_of(entry) != akey[2]:
-            return 'ABORT_TURN'                     # a rua avançou -> plano stale
-        if _turn_blocks(_hero_turn_signal(entry)):
-            return 'ABORT_TURN'                     # vez NÃO confirmada (strict) / não é mais a vez do hero
-        try:
-            d = decide_entry(table_key, entry, advisor, mode=mode, stage=stage)
-        except Exception:
-            return 'ABORT_READ'
-        if d.get('status') != 'ADVICE' or not d.get('recommended'):
-            return 'ABORT_TURN'                     # não é mais uma decisão do hero
-        hk = tuple(d['hero']) if d.get('hero') else None
-        if akey[1] is not None and hk != akey[1]:
-            return 'ABORT_TURN'                     # mão mudou (hero com outras cartas)
-        cur = d.get('to_call_bb') or 0.0
-        if cur > (decided_tc or 0.0) + eps:
+            return 'ABORT_STREET'                   # a ação avançou de rua
+        if _hero_turn_signal(entry) == 'NO':
+            return 'ABORT_PASSED'                   # frame atual: actseat!=heroseat -> a vez passou
+        cur_tc = _to_call_bb(entry)
+        if cur_tc is not None and cur_tc > (decided_tc or 0.0) + eps:
             return 'ABORT_RAISE'                    # entrou raise/SHOVE entre a decisão e o clique
         return 'OK'
+
+    def revalidate(table_key, decided_tc, akey, dec_entry=None):
+        dec_ts = (dec_entry or {}).get('ts') if dec_entry else None
+        dec_codes = _hero_codes(dec_entry) if dec_entry else ()
+        if dec_entry is None:                       # offline/compat: sem relógio, avalia uma vez
+            entry, read_ok = _read(table_key)
+            if not read_ok:
+                return 'ABORT_READ'
+            if entry is None:
+                return 'ABORT_HERO_OUT'
+            return _judge(entry, decided_tc, akey, dec_codes)
+        deadline = clock() + max(0.0, fresh_wait_s)  # VIVO: obtém o estado ATUAL dentro do relógio
+        while True:
+            entry, read_ok = _read(table_key)
+            if not read_ok:                         # arquivo sendo reescrito (atômico) -> re-tenta
+                if clock() >= deadline:
+                    return 'ABORT_READ'
+                sleep(poll_s); continue
+            if entry is None:                        # mesa ausente do frame -> pode ser transiente
+                if clock() >= deadline:
+                    return 'ABORT_HERO_OUT'
+                sleep(poll_s); continue
+            cur_ts = entry.get('ts')
+            if dec_ts is not None and isinstance(cur_ts, (int, float)) and cur_ts < dec_ts:
+                if clock() >= deadline:              # só foto ANTERIOR à decisão dentro do relógio
+                    return 'ABORT_STALE'
+                sleep(poll_s); continue
+            return _judge(entry, decided_tc, akey, dec_codes)
     return revalidate
 
 

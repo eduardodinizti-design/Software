@@ -343,7 +343,7 @@ class ClickSoNaVezDoHero(unittest.TestCase):
         clicks = []
         h = _build(FakeAdvisor('call'),
                    execute=lambda p, k, e: clicks.append(1) or {'state': 'CLICKED'},
-                   revalidate=lambda tk, tc, ak: 'ABORT_RAISE')
+                   revalidate=lambda tk, tc, ak, de=None: 'ABORT_RAISE')
         h['emit']('m', _entry(AA, tocall=200))
         res = _drain(h)
         self.assertEqual(res[0]['state'], 'ABORT_RAISE')
@@ -355,7 +355,7 @@ class ClickSoNaVezDoHero(unittest.TestCase):
         clicks = []
         h = _build(FakeAdvisor('call'),
                    execute=lambda p, k, e: clicks.append(1) or {'state': 'CLICKED'},
-                   revalidate=lambda tk, tc, ak: 'ABORT_TURN')
+                   revalidate=lambda tk, tc, ak, de=None: 'ABORT_TURN')
         h['emit']('m', _entry(AA, tocall=200)); _drain(h)
         self.assertEqual(clicks, [])
 
@@ -363,7 +363,7 @@ class ClickSoNaVezDoHero(unittest.TestCase):
         clicks = []
         h = _build(FakeAdvisor('call'),
                    execute=lambda p, k, e: clicks.append(1) or {'state': 'CLICKED'},
-                   revalidate=lambda tk, tc, ak: 'OK')
+                   revalidate=lambda tk, tc, ak, de=None: 'OK')
         h['emit']('m', _entry(AA, tocall=200)); _drain(h)
         self.assertEqual(clicks, [1])
 
@@ -378,11 +378,11 @@ class ClickSoNaVezDoHero(unittest.TestCase):
         # to_call pulou p/ 8bb (shove) -> ABORT_RAISE
         r_sh = A.make_revalidator(lambda: [('m', _entry(AA, tocall=800))], FakeAdvisor('call'))
         self.assertEqual(r_sh('m', 2.0, ak), 'ABORT_RAISE')
-        # rua avançou (flop) -> ABORT_TURN
+        # rua avançou (flop) -> ABORT_STREET (prova positiva: a ação avançou de rua)
         r_st = A.make_revalidator(lambda: [('m', _entry(AA, tocall=200, board=[1, 2, 3]))], FakeAdvisor('call'))
-        self.assertEqual(r_st('m', 2.0, ak), 'ABORT_TURN')
-        # mesa sumiu -> ABORT_TURN
-        self.assertEqual(A.make_revalidator(lambda: [], FakeAdvisor('call'))('m', 2.0, ak), 'ABORT_TURN')
+        self.assertEqual(r_st('m', 2.0, ak), 'ABORT_STREET')
+        # mesa sumiu -> ABORT_HERO_OUT (prova positiva: hero/mesa fora)
+        self.assertEqual(A.make_revalidator(lambda: [], FakeAdvisor('call'))('m', 2.0, ak), 'ABORT_HERO_OUT')
         # leitura falhou -> ABORT_READ (não clica no escuro)
         def boom(): raise RuntimeError('x')
         self.assertEqual(A.make_revalidator(boom, FakeAdvisor('call'))('m', 2.0, ak), 'ABORT_READ')
