@@ -51,6 +51,20 @@ class EvaluateTests(unittest.TestCase):
         d = evaluate_card(_card('CRAZY REBUY', modality='rebuy'), _ready_cfg(), club='Karekas')
         self.assertIn('REBUY_ONLY_IN_PKO', d['reasons'])
 
+    def test_addon_decoupled_from_rebuy_not_blocked(self):
+        # Eduardo 11/12: add-on NÃO herda a regra PKO-only do rebuy. Um torneio com add-on
+        # NÃO-PKO (rebuy_pko_only=True default, 'addon' fora de allowed_modalities) é ELEGÍVEL.
+        d = evaluate_card(_card('DEEP ADD-ON', modality='addon'), _ready_cfg(), club='Karekas')
+        self.assertNotIn('REBUY_ONLY_IN_PKO', d['reasons'])
+        self.assertNotIn('MODALITY_NOT_ALLOWED', d['reasons'])
+        self.assertEqual(d['decision'], 'ELIGIBLE')
+
+    def test_rebuy_still_coupled_after_decoupling_addon(self):
+        # O desacoplamento do add-on NÃO afrouxa o rebuy: rebuy não-PKO segue bloqueado.
+        d = evaluate_card(_card('CRAZY REBUY', modality='rebuy'), _ready_cfg(), club='Karekas')
+        self.assertIn('REBUY_ONLY_IN_PKO', d['reasons'])
+        self.assertNotEqual(d['decision'], 'ELIGIBLE')
+
     def test_pko_allowed_when_in_list(self):
         # Non-turbo PKO at a 200-BI roll (>=150) is eligible.
         d = evaluate_card(_card('PKO NIGHT', buyin=50, modality='pko'), _ready_cfg(), club='Karekas')
