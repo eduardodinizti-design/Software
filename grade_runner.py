@@ -551,7 +551,11 @@ def make_pppoker_entry(params_provider, *, spawn=None, arm=True, log=None, label
         #   'full'/None-> fluxo completo (registrar->Entrar)             rc0 = EM_EXECUCAO
         phase = (alvo.get('_phase') or 'full')
         import sys
-        cmd = [sys.executable, 'registrar_armado.py',
+        # FROZEN (.exe): re-invoca o PRÓPRIO .exe por SUBCOMANDO do despachante (nvtbot_main). Passar o .py
+        # cairia no else do despachante -> ABRE O COCKPIT (classe de bug "painel abriu Nx"). Fonte -> .py.
+        head = ([sys.executable, 'registrar-armado'] if getattr(sys, 'frozen', False)
+                else [sys.executable, 'registrar_armado.py'])
+        cmd = head + [
                '--hwnd', str(params['hwnd']),
                '--currency', str(params['currency']),
                '--max-entry', str(params.get('max_entry', params.get('authorized_cost', 0))),

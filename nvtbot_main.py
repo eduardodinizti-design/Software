@@ -11,6 +11,8 @@ python.exe (que nao existe no .exe). UNIFICADO: PPPoker + Suprema no MESMO .exe.
     NVTBot.exe suprema-agente...-> suprema_agente.main  (AGENTE da Suprema, 1 hook)
     NVTBot.exe suprema-duo  ... -> iniciar_suprema_duo.main (Suprema multi-conta; cockpit spawna por subcomando)
     NVTBot.exe pppoker      ... -> iniciar_pppoker.main (PPPoker emitter+agente; distinto de 'iniciar'/'operar')
+    NVTBot.exe pppoker-agente..-> pppoker_agente.main  (AGENTE do PPPoker; filho do iniciar_pppoker quando frozen)
+    NVTBot.exe registrar-armado-> registrar_armado.main (REGISTRO armado; filho da grade/grade_runner quando frozen)
     NVTBot.exe guardiao     ... -> guardiao.main        (vigia queda/travamento dos clientes)
     NVTBot.exe launcher-gui ... -> iniciar_henrique.run_gui (LAUNCHER TECNICO Tkinter; cockpit spawna por subcomando)
     NVTBot.exe cockpit      ... -> painel_cockpit.main(['--app']) (JANELA NATIVA do cockpit; botao 'Resultados')
@@ -69,6 +71,12 @@ def main():
     elif sub == 'pppoker':                 # LAUNCHER PPPoker (emitter+AGENTE) — distinto de 'iniciar'/'operar'
         import iniciar_pppoker
         iniciar_pppoker.main()
+    elif sub == 'pppoker-agente':          # AGENTE do PPPoker (decide/clica) — filho do iniciar_pppoker quando frozen
+        import pppoker_agente
+        pppoker_agente.main()
+    elif sub == 'registrar-armado':        # REGISTRO ARMADO (clube->cartão->Registrar->Entrar) — filho da grade quando frozen
+        import registrar_armado
+        registrar_armado.main()
     elif sub == 'guardiao':                # VIGIA queda/travamento dos clientes (sobe junto com a sessão)
         import guardiao
         guardiao.main()

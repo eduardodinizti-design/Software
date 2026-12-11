@@ -20,6 +20,19 @@ AGENT = os.path.join(REPO, "pppoker_agente.py")
 LIVE = os.path.join("logs", "estado_mesa.json")
 NEW_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
 
+# FROZEN (.exe PyInstaller): não existe python.exe. Os filhos re-invocam o PRÓPRIO .exe por SUBCOMANDO do
+# despachante (nvtbot_main). Passar o caminho .py como argv faz o despachante não reconhecer o subcomando e
+# cair no else -> ABRE OUTRO COCKPIT (bug "painel abriu Nx" ao Iniciar Sessão com PPPoker, 11/12). No fonte,
+# roda o .py direto. Espelha o que iniciar_multi.py / iniciar_henrique._agent_head já fazem certo.
+
+
+def _head(subcmd, script_path):
+    """Cabeça do comando do subprocesso. Frozen -> [exe, <subcomando>]; fonte -> [python, <script>.py].
+    Lê sys.frozen no acionamento (mesmo idioma de iniciar_multi / grade_runner)."""
+    if getattr(sys, "frozen", False):
+        return [sys.executable, subcmd]
+    return [sys.executable, script_path]
+
 
 def _kill_stale_ppp_stacks(log=print):
     """Mata AGENTES e LAUNCHERS PPPoker já rodando antes de subir um novo — evita o acúmulo de stacks
@@ -90,11 +103,11 @@ def main(argv=None):
     procs = []
     try:
         # 1) EMITTER (protobuf -> logs/estado_mesa.json + tiles.json)
-        procs.append(subprocess.Popen([sys.executable, EMITTER], cwd=REPO, env=env,
+        procs.append(subprocess.Popen(_head("emitir", EMITTER), cwd=REPO, env=env,
                                       creationflags=NEW_GROUP))
         time.sleep(max(0.0, args.emitter_wait))          # deixa anexar e escrever o 1º estado
         # 2) AGENTE (lê o estado, decide, clica se armado)
-        cmd = [sys.executable, AGENT, "--live", LIVE, "--hwnd", str(hwnd)]
+        cmd = _head("pppoker-agente", AGENT) + ["--live", LIVE, "--hwnd", str(hwnd)]
         if args.armar:
             cmd.append("--armar")
         if args.sizing:
