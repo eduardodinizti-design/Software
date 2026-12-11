@@ -27,6 +27,7 @@ import unittest
 
 import suprema_action_vision as AV
 import suprema_act as A
+import rescan_executor as RE
 from suprema_state import SupremaTable
 
 _FIX = os.path.join(os.path.dirname(__file__), 'fixtures', 'bloco0_session2',
@@ -77,6 +78,22 @@ class TurnoDadoReal(unittest.TestCase):
             self.assertTrue(hta, 'spot %d deveria ser a vez do herói' % i)
             self.assertEqual(seat, HERO_SEAT)
             self.assertEqual(legal, ['all_in', 'call', 'fold', 'raise'])
+
+    def test_relogio_capturado_nos_spots_e_orca_o_budget(self):
+        """FIAÇÃO 1+2 em dado real: nos 3 spots a SupremaTable captura o relógio (countdown.sec=20 no dump)
+        e `clock_remaining()` > 0 -> `budget_from_clock` dá o teto esperado (<=8s, cap de 40% de 20s)."""
+        t = SupremaTable(bb_chips=100)
+        vistos = 0
+        for i, m in enumerate(self.msgs):
+            t.feed_json(m)
+            if i in SPOTS:
+                vistos += 1
+                self.assertEqual(t.countdown_sec, 20.0)
+                rem = t.clock_remaining()
+                self.assertIsNotNone(rem)
+                self.assertTrue(0 < rem <= 20.0)
+                self.assertTrue(0 < RE.budget_from_clock(rem) <= 8.0)
+        self.assertEqual(vistos, 3)
 
     def test_trava_camille_nunca_liga_vez_com_relogio_em_vilao(self):
         """Em NENHUM momento do dump a vez fica ligada com o relógio num vilão (seat>=0 e !=hero).

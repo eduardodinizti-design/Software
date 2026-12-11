@@ -17,6 +17,8 @@ Schema (do recon):
 """
 from __future__ import annotations
 
+import time
+
 from protobuf_state import assign_positions, _CORE
 
 ROLE_SB, ROLE_BB = 82, 93        # roles do stream na POSTAGEM (ancoram o cross-check de posição)
@@ -150,6 +152,8 @@ class SupremaTable:
         self.prompt = {'actions': set(), 'call_amount': None, 'raise_range': None}
         self.hero_turn_active = False     # True SÓ na vez do herói (prompt real liga; countdown de vilão desliga)
         self._turn_seat = None            # último countdown.seat visto (assento no relógio) — diagnóstico
+        self.countdown_sec = None         # BLOCO 0: relógio restante da mão (p/ orçar o re-scan da UI)
+        self.countdown_ts = None
         self.mtt = {}                     # contexto do torneio lido do game_info (p/ ICM + bounty)
         self.mtt_bb = None                # BB EXATO do game_info.blinds (autoridade sobre role-derive)
         self._street_bet = {}             # por RUA pós-flop (3/4/5): max chips_round visto = detecta check-check (villain_line)
@@ -163,6 +167,8 @@ class SupremaTable:
         self.prompt = {'actions': set(), 'call_amount': None, 'raise_range': None}
         self.hero_turn_active = False     # nova mão: ninguém na vez até o 1º prompt real
         self._turn_seat = None
+        self.countdown_sec = None
+        self.countdown_ts = None
         self._hand_seats = set()          # nova mão: reconta os assentos distribuídos
         # INICIATIVA: quem fez o último RAISE pré-flop = agressor pré-flop. Dá a iniciativa ao
         # pós-flop (destrava c-bet-range/barril/ataque-scare, que são gated em aggressor='hero').
@@ -216,6 +222,10 @@ class SupremaTable:
         cd_seat = cd.get('seat') if isinstance(cd, dict) else None
         if isinstance(cd_seat, int):
             self._turn_seat = cd_seat
+        _cd_sec = cd.get('sec') if isinstance(cd, dict) else None   # BLOCO 0: relógio restante (aditivo)
+        if isinstance(_cd_sec, (int, float)) and _cd_sec >= 0:
+            self.countdown_sec = float(_cd_sec)
+            self.countdown_ts = time.time()
         if ev == 'prompt' and self.prompt.get('actions'):
             # LEI INVIOLÁVEL (Eduardo): CLICA SÓ NA VEZ REAL do herói. Um `prompt` com ações NÃO prova a
             # vez — a Suprema oferece PRÉ-AÇÃO (deixar Fold/Pagar marcado) ANTES da vez, enquanto o relógio
@@ -234,6 +244,14 @@ class SupremaTable:
             self.prompt = {'actions': set(), 'call_amount': None, 'raise_range': None}
             self.hero_turn_active = False
             self._turn_seat = None
+            self.countdown_sec = None
+            self.countdown_ts = None
+
+    def clock_remaining(self):
+        """Segundos RESTANTES do relógio da mão (best-effort), ou None. BLOCO 0: orça o re-scan da UI."""
+        if self.countdown_sec is None or self.countdown_ts is None:
+            return None
+        return max(0.0, self.countdown_sec - (time.time() - self.countdown_ts))
 
     def _kodata(self, kd):
         """Eventos de KO: `reward` = metade da CABEÇA da vítima (cash ganho). A menor reward vista

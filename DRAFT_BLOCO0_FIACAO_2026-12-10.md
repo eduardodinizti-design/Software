@@ -1,6 +1,13 @@
-# RASCUNHO — Fiação do Bloco 0 no caminho vivo (NÃO APLICADO)
+# Fiação do Bloco 0 no caminho vivo
 
-**Estado:** rascunho. Produção intocada. Aguarda aval da Camille nas 3 decisões de design.
+> **ATUALIZAÇÃO (2026-12-10): APLICADO.** Camille aprovou as 3 decisões + a condição do fail-open contável,
+> e verificou o Bloco 1 no artefato (20:27). As 3 fiações abaixo foram aplicadas FIELMENTE em produção,
+> mais os contadores do relatório (FALHA por causa + `turn_fallback`). **Testes: 66 passed** (bateria +
+> rescan_executor + suprema_state) e **221 passed** no caminho de execução (action/operar/raise/suprema_*).
+> A entrega volta para a **verificação do código fiado pela Camille** antes da build oficial e de qualquer
+> sessão armada. Os diffs abaixo descrevem exatamente o que foi aplicado.
+
+**Estado original:** rascunho (produção intocada) — agora APLICADO conforme acima.
 **Pronto e testado (já no branch):** `rescan_executor.py` (orquestrador) + `test_rescan_executor.py` (14) + `test_bloco0_rescan_battery.py` (11). 25 passed. Nada importa `rescan_executor` ainda.
 
 Três pontos de fiação, todos **aditivos/cirúrgicos**. Diffs *antes→depois* abaixo.

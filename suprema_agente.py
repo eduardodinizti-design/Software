@@ -221,24 +221,65 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
             _routed = None
             try:
                 import suprema_action_vision as _AV
-                _det = _AV.window_detect(hwnd, _grab=_oneshot, _rect=_onerect)
-                _ok, _why = _AV.preclick_allows(act, _det)
-                if not _ok:
-                    print("%s %s VISÃO: UI de ação ausente/errada (%s) -> ABSTÉM (não clico no feltro/preset) [%s]"
-                          % (tag, time.strftime("%H:%M:%S"), _why, act), flush=True)
-                    # EVIDÊNCIA (Eduardo 02/12): abstenção de ação NÃO-fold (raise/check/call/all_in) é cara e
-                    # pode ser FALSO-NEGATIVO da visão. Salva 1 frame com o que a visão viu -> diagnóstico do
-                    # achado [1]/[2] na próxima sessão. Fold abstido = time-fold (mesmo desfecho) -> não grava.
+                import rescan_executor as _RE
+                # BLOCO 0 (re-scan): a vez é PROVA DE ESTADO (hero_turn_active, relida a cada volta); a visão é
+                # só a affordance. Em vez de abster no 1º miss, RE-ESCANEIA com backoff DENTRO do relógio da mão;
+                # só desiste com FALHA ALTA (nunca o ABSTAIN_NO_ACTION_UI silencioso). Ver rescan_executor+MAPA.
+                _snap0 = None
+                if revalidate is not None and revalidate[0]:
+                    try: _snap0 = revalidate[0]()
+                    except Exception: _snap0 = None
+                _clock = _snap0.get("clock") if isinstance(_snap0, dict) else None
+                _budget = _RE.budget_from_clock(_clock)
+                _fb = {"n": 0}
+
+                def _turn_live():
+                    # FAIL-OPEN CONTÁVEL (condição da Camille): snapshot falhou -> assume a vez (a ação só entrou
+                    # na fila por prompt REAL + a revalidação anti-stale segue a jusante), MAS conta o fallback;
+                    # se o caminho do snapshot quebrar, o nº no relatório denuncia (nunca cego p/ sempre).
+                    if revalidate is None or not revalidate[0]:
+                        _fb["n"] += 1
+                        return True
+                    try:
+                        _s = revalidate[0]()
+                        if isinstance(_s, dict):
+                            return bool(_s.get("turn"))
+                        _fb["n"] += 1
+                        return True
+                    except Exception:
+                        _fb["n"] += 1
+                        return True
+
+                def _detect():
+                    return _AV.window_detect(hwnd)            # RE-GRAB a cada tentativa (a barra pode surgir depois)
+
+                def _on_fail(_why_f, _det_f):
+                    # FALHA_EXECUCAO_UI: reusa save_abstain_shot com rótulo FALHA:<causa> (decisão da Camille).
                     if act != A.FOLD and os.environ.get('NVT_ABSTAIN_SHOTS', '1') != '0':
                         try:
                             import suprema_evidence as _EV2
                             _tfs2 = ''.join(ch if ch.isalnum() else '_' for ch in tag).strip('_')[:24]
-                            _EV2.save_abstain_shot(hwnd, _det, {'act': act, 'why': _why, 'tagfs': _tfs2},
+                            _EV2.save_abstain_shot(hwnd, _det_f, {'act': act, 'why': 'FALHA:%s' % _why_f, 'tagfs': _tfs2},
                                                    _grab=_oneshot, _rect=_onerect)
                         except Exception:
                             pass
+
+                _out, _why, _det = _RE.rescan_until_actionable(
+                    _detect, _turn_live, act, budget_s=_budget, on_fail=_on_fail)
+                if _fb["n"]:
+                    stats["turn_fallback"] = stats.get("turn_fallback", 0) + 1
+                if _out == _RE.FALHA:
+                    stats["falha_ui"] = stats.get("falha_ui", 0) + 1
+                    stats.setdefault("falha_por_causa", {})
+                    stats["falha_por_causa"][_why] = stats["falha_por_causa"].get(_why, 0) + 1
+                    print("%s %s FALHA_EXECUCAO_UI (%s) apos re-scan (budget=%.1fs) -> NAO clica [%s]"
+                          % (tag, time.strftime("%H:%M:%S"), _why, _budget, act), flush=True)
                     continue
-                _routed = _AV.route_click_screen(_det, act)   # FOLD/CALL -> centro REAL do botão (coluna certa)
+                if _out in (_RE.STOP, _RE.ABORT):
+                    print("%s %s %s (%s) -> nao clica (vez caiu) [%s]"
+                          % (tag, time.strftime("%H:%M:%S"), _out, _why, act), flush=True)
+                    continue
+                _routed = _AV.route_click_screen(_det, act)   # CLICK: FOLD/CALL -> centro REAL do botão (coluna certa)
             except Exception:
                 pass
             # ROTEAMENTO POR VISÃO vs COLUNA (Eduardo 29/11, tiling): se a coluna NÃO foi localizada (binder
@@ -262,7 +303,10 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
                     _rfn, _dec_hand = revalidate
                     _snap = _rfn() if _rfn else None
                     if _snap is not None:
-                        _live_hand, _live_tc = _snap
+                        if isinstance(_snap, dict):           # BLOCO 0: _live_snap agora é dict
+                            _live_hand, _live_tc = _snap.get("hand"), _snap.get("to_call")
+                        else:
+                            _live_hand, _live_tc = _snap
                         if _dec_hand is not None and _live_hand is not None and _live_hand != _dec_hand:
                             print("%s %s ABORTA %s: mão mudou (decidiu h=%s, vivo h=%s) -> não clica stale"
                                   % (tag, time.strftime("%H:%M:%S"), act, _dec_hand, _live_hand), flush=True)
@@ -668,7 +712,7 @@ def main():
     from assistir_suprema import load_advisor, make_on_state
     import suprema_multi
     advisor = load_advisor()
-    stats = {"acoes": 0}
+    stats = {"acoes": 0, "falha_ui": 0, "falha_por_causa": {}, "turn_fallback": 0}   # BLOCO 0: contadores
     # SHADOW MODE — instrumentação ARMADA POR PADRÃO em TODA sessão (o gap da auditoria: as
     # sessões 26/27 da Suprema não tinham registro porque o agente não armava o monitor). Grava
     # cada decisão do hero em logs/shadow/decisoes.jsonl. NÃO clica/nem Frida — só registra.
@@ -740,7 +784,12 @@ def main():
             st, _r = t.to_table_state()
             if st is None:
                 return None
-            return (st.get("hand_id"), (st.get("to_call") or {}).get("to_call_bb"))
+            return {                                  # BLOCO 0: snapshot VIVO (turno+relógio), não só (hand,to_call)
+                "hand": st.get("hand_id"),
+                "to_call": (st.get("to_call") or {}).get("to_call_bb"),
+                "turn": bool(getattr(t, "hero_turn_active", False)),
+                "clock": t.clock_remaining() if hasattr(t, "clock_remaining") else None,
+            }
         except Exception:
             return None
 
@@ -1243,6 +1292,11 @@ def main():
     print("[AG] fim. ações=%d | salas(vivas)=%s | todas=%s | mãos H2N: %d OK, %d saldo!=0, %d falha | arquivos: %d"
           % (stats["acoes"], order.live_rooms(), order.all_rooms(),
              save.ok, save.unbalanced, save.bad, len(sink.written)), flush=True)
+    # BLOCO 0 (relatório que a Camille lê p/ verificar): FALHA_EXECUCAO_UI agregada POR CAUSA + quantos
+    # fallbacks de turno (snapshot falhou -> assumiu a vez). Se o caminho do snapshot quebrar, o nº denuncia.
+    print("[AG] BLOCO0: FALHA_EXECUCAO_UI=%d por_causa=%s | turn_fallback(acoes_sem_turno_vivo)=%d"
+          % (stats.get("falha_ui", 0), dict(stats.get("falha_por_causa", {})), stats.get("turn_fallback", 0)),
+          flush=True)
     return 0
 
 
