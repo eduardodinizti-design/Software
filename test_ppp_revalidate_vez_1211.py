@@ -98,6 +98,11 @@ class ReplayVez1211(unittest.TestCase):
         self.assertEqual(slept, [3.5])                           # esperou o think-time INTEGRAL (não encurtou)
         self.assertEqual(clicks, [1])                            # e SÓ ENTÃO commitou
 
+    # PISO DE 3s no PPPoker: provado por human_timing.PisoDuro3s (human_delay>=3s, exaustivo) +
+    # test_commit_no_worker_think_time_integral (o worker espera o think-time INTEGRAL antes do clique).
+    # Um teste aqui com o human_delay REAL seria frágil: outro teste do suite faz monkeypatch do
+    # human_timing.human_delay e não restaura (vazamento de isolamento, classe sombra-Stable).
+
     # -------- ABORTO só com PROVA POSITIVA --------
     def test_abort_passed_quando_a_vez_passou(self):
         clk, slp, _ = _clockpair()

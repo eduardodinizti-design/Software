@@ -17,7 +17,11 @@ import random as _random
 # cai ~1/n^EXP com piso (muitas telas não zeram o 'pensar'; ainda é clique humano, não insta seco). TUNÁVEL.
 _ACCEL_EXP = 0.7         # força da aceleração (maior = acelera mais com cada tela)
 _MIN_ACCEL = 0.15        # piso do fator (teto de velocidade: nunca abaixo de 15% do ritmo de 1 tela)
-_MIN_DELAY_S = 0.08      # piso ABSOLUTO em s: nunca 0 (hover mínimo), mas bem rápido em muitas telas
+_MIN_DELAY_S = 0.08      # (legado) piso do hover; hoje dominado pelo PISO DURO abaixo
+# PISO DURO (ordem Camille 11/12): o tempo decisão->clique NUNCA fica abaixo de 3s, em QUALQUER spot,
+# ação (inclusive fold), plataforma (Suprema e PPPoker delegam aqui) ou nº de telas. A distribuição e a
+# aceleração seguem moldando o tempo ACIMA do piso; o piso só garante que nunca cai abaixo de 3s.
+_HARD_FLOOR_S = 3.0
 
 
 def accel_factor(n_tables):
@@ -54,6 +58,9 @@ def human_delay(posflop, action, tocall, *, n_tables=1, rng=_random):
     tocall  : BB a pagar (ou None/não-numérico -> tratado como 0.0).
     n_tables: nº de TELAS jogando AGORA (Suprema+PPPoker, via screen_count.total()) -> acelera (1 = normal).
     rng     : fonte aleatória (default = módulo random; injete random.Random(seed) p/ testar).
+
+    PISO DURO (ordem Camille 11/12): o resultado NUNCA é abaixo de _HARD_FLOOR_S (3s) — a distribuição e a
+    aceleração moldam o tempo ACIMA do piso, mas decisão->clique nunca fica sub-3s em nenhum spot/plataforma.
     """
     base = _base_delay(posflop, action, tocall, rng)
-    return round(max(_MIN_DELAY_S, base * accel_factor(n_tables)), 2)
+    return round(max(_HARD_FLOOR_S, base * accel_factor(n_tables)), 2)
