@@ -132,6 +132,16 @@ def _agent_head(python_exe, script):
     return [python_exe, os.path.join(REPO, script)]
 
 
+def _cockpit_window_cmd(python_exe):
+    """Comando p/ abrir a JANELA NATIVA do cockpit (botão '📊 Resultados' do launcher técnico). FROZEN:
+    subcomando 'cockpit' do despachante (-> painel_cockpit.main(['--app'])). Passar painel_cockpit.py como
+    argv cairia no else do despachante -> run_dashboard (bridge+teardown), não a janela leve app() — mesma
+    classe do bug 'painel abriu' por .py. No FONTE roda painel_cockpit.py --app direto."""
+    if _FROZEN:
+        return [python_exe, "cockpit"]
+    return [python_exe, os.path.join(REPO, "painel_cockpit.py"), "--app"]
+
+
 class PlatformSpec:
     def __init__(self, key, nome, script, *, armar_flag, extra_args=(), stop_file=None,
                  process_group=True):
@@ -772,8 +782,7 @@ def run_gui(core=None):
         try:
             pyw = _python_exe(prefer_windowless=True)
             flags = subprocess.CREATE_NO_WINDOW if (os.name == "nt" and hasattr(subprocess, "CREATE_NO_WINDOW")) else 0
-            subprocess.Popen([pyw, os.path.join(REPO, "painel_cockpit.py"), "--app"],
-                             cwd=REPO, creationflags=flags)
+            subprocess.Popen(_cockpit_window_cmd(pyw), cwd=REPO, creationflags=flags)
         except Exception as e:
             status.config(text="cockpit não abriu: %s" % e)
 

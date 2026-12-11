@@ -366,16 +366,25 @@ def _pythonw_exe():
     return sys.executable
 
 
+def _launcher_gui_cmd():
+    """Comando p/ abrir o LAUNCHER TÉCNICO (Tkinter). FROZEN (.exe PyInstaller): re-invoca o PRÓPRIO
+    Henrique.exe pelo SUBCOMANDO 'launcher-gui' do despachante (nvtbot_main). Passar o caminho
+    iniciar_henrique.py como argv faz o despachante NÃO reconhecer o subcomando e cair no else ->
+    _detecta_e_sobe -> ABRE OUTRO COCKPIT (bug 'painel abriu' ao clicar 'launcher técnico', 11/12), nunca o
+    Tkinter. No FONTE roda o .py --gui direto. Espelha iniciar_multi/_agent_head (head=subcomando se frozen)."""
+    if bool(getattr(sys, "frozen", False)):
+        return [sys.executable, "launcher-gui"]
+    return [_pythonw_exe(), os.path.join(_HERE, "iniciar_henrique.py"), "--gui"]
+
+
 def _open_launcher_gui():
     """Abre o LAUNCHER TÉCNICO (iniciar_henrique.py --gui) — a tela clássica (checkboxes/Armar), onde se
     ARMA o clique. É a 'tela antiga preservada e acessível internamente' pedida no plano: o dashboard é a
     tela principal, mas daqui o Eduardo chega ao launcher p/ armar/avançado. Best-effort, SEM console."""
     try:
-        exe = _pythonw_exe()
         flags = (subprocess.CREATE_NO_WINDOW
                  if (os.name == "nt" and hasattr(subprocess, "CREATE_NO_WINDOW")) else 0)
-        subprocess.Popen([exe, os.path.join(_HERE, "iniciar_henrique.py"), "--gui"],
-                         cwd=_HERE, creationflags=flags)
+        subprocess.Popen(_launcher_gui_cmd(), cwd=_HERE, creationflags=flags)
         return {"ok": True}
     except Exception as e:
         raise RuntimeError("não consegui abrir o launcher técnico: %s" % e)

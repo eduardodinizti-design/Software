@@ -9,6 +9,7 @@ o grade_store está indisponível. Não depende do grade_store real (import tole
 import http.client
 import json
 import os
+import sys
 import tempfile
 import threading
 import unittest
@@ -317,6 +318,35 @@ class AgentControlCase(unittest.TestCase):
             self.assertIn(h["ok"], (True, False, None))   # bool best-effort ou None (sem base)
         self.assertIn("conexao", ag)
         self.assertIn("ultima_captura", ag)
+
+
+class LauncherGuiFrozenSpawn(unittest.TestCase):
+    """REGRESSÃO (bug 11/12): '/api/launcher/gui' (botão 'launcher técnico') spawnava
+    [Henrique.exe, ...iniciar_henrique.py, --gui] no .exe; o despachante não entende caminho .py -> caía no
+    else e abria OUTRO COCKPIT (dashboard duplicado), nunca o Tkinter. Frozen DEVE emitir SUBCOMANDO."""
+
+    def setUp(self):
+        self._had = hasattr(sys, "frozen")
+        self._orig = getattr(sys, "frozen", None)
+
+    def tearDown(self):
+        if self._had:
+            sys.frozen = self._orig
+        elif hasattr(sys, "frozen"):
+            del sys.frozen
+
+    def test_frozen_usa_subcomando_nunca_py(self):
+        sys.frozen = True
+        cmd = pc._launcher_gui_cmd()
+        self.assertEqual(cmd, [sys.executable, "launcher-gui"])
+        self.assertFalse(any(str(c).endswith(".py") for c in cmd), cmd)
+
+    def test_source_usa_py_gui(self):
+        if hasattr(sys, "frozen"):
+            del sys.frozen
+        cmd = pc._launcher_gui_cmd()
+        self.assertTrue(cmd[1].endswith("iniciar_henrique.py"))
+        self.assertIn("--gui", cmd)
 
 
 if __name__ == "__main__":

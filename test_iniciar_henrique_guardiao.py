@@ -205,6 +205,20 @@ class FrozenSpawnsBySubcommand(unittest.TestCase):
         head = IH._agent_head("py", "guardiao.py")
         self.assertTrue(head[1].endswith("guardiao.py"))
 
+    def test_cockpit_window_cmd_frozen_usa_subcomando(self):
+        # botão '📊 Resultados' do launcher técnico: frozen DEVE emitir [exe, 'cockpit'], nunca o .py
+        # (senão o despachante cai no else -> run_dashboard, mesma classe do bug 'painel abriu').
+        IH._FROZEN = True
+        cmd = IH._cockpit_window_cmd("Henrique.exe")
+        self.assertEqual(cmd, ["Henrique.exe", "cockpit"])
+        self.assertFalse(any(str(c).endswith(".py") for c in cmd), cmd)
+
+    def test_cockpit_window_cmd_source_usa_py_app(self):
+        IH._FROZEN = False
+        cmd = IH._cockpit_window_cmd("py")
+        self.assertTrue(cmd[1].endswith("painel_cockpit.py"))
+        self.assertIn("--app", cmd)
+
 
 if __name__ == "__main__":
     unittest.main()

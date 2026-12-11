@@ -12,6 +12,8 @@ python.exe (que nao existe no .exe). UNIFICADO: PPPoker + Suprema no MESMO .exe.
     NVTBot.exe suprema-duo  ... -> iniciar_suprema_duo.main (Suprema multi-conta; cockpit spawna por subcomando)
     NVTBot.exe pppoker      ... -> iniciar_pppoker.main (PPPoker emitter+agente; distinto de 'iniciar'/'operar')
     NVTBot.exe guardiao     ... -> guardiao.main        (vigia queda/travamento dos clientes)
+    NVTBot.exe launcher-gui ... -> iniciar_henrique.run_gui (LAUNCHER TECNICO Tkinter; cockpit spawna por subcomando)
+    NVTBot.exe cockpit      ... -> painel_cockpit.main(['--app']) (JANELA NATIVA do cockpit; botao 'Resultados')
 No FONTE (sem frozen) nao e usado — os .py rodam direto.
 """
 import os
@@ -70,6 +72,12 @@ def main():
     elif sub == 'guardiao':                # VIGIA queda/travamento dos clientes (sobe junto com a sessão)
         import guardiao
         guardiao.main()
+    elif sub == 'launcher-gui':            # LAUNCHER TÉCNICO clássico (Tkinter: checkboxes/Armar). O cockpit
+        import iniciar_henrique            # (botão 'launcher técnico') re-invoca POR SUBCOMANDO; passar o .py
+        iniciar_henrique.run_gui()         # caía no else -> ABRIA OUTRO COCKPIT (bug 'painel abriu', 11/12).
+    elif sub == 'cockpit':                 # JANELA NATIVA do cockpit (painel_cockpit --app). Botão '📊 Resultados'
+        import painel_cockpit              # do launcher técnico; passar o .py caía no else -> run_dashboard
+        painel_cockpit.main(['--app'])     # (bridge+teardown) em vez da janela leve. Subcomando = rota correta.
     elif sub == 'multi':                   # LAUNCHER ÚNICO: sobe Suprema + PPPoker juntos (árbitro de clique)
         import iniciar_multi
         iniciar_multi.main()
