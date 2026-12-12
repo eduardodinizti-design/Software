@@ -1,7 +1,6 @@
 """Fase 0 (Eduardo 30/11): portão de AUTORIDADE DE COMMIT — fecha o crime Q6o/Q4o (PAGAR ficha
 significativa SEM autoridade), sem violar 'nunca abstém' nem as LEIS (premium/complete/postflop)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 
 import commit_authority as CA
 from suprema_state import SupremaTable

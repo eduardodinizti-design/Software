@@ -10,7 +10,6 @@ de forma ADITIVA e em SHADOW. Prova OFFLINE (sem tela, sem clique, sem DB real):
 import os
 import sys
 
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 
 import field_live
 import protobuf_state as PB

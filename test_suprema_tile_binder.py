@@ -10,7 +10,6 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import suprema_click as C
 import suprema_tile_binder as B
 from suprema_tile_binder import (_mid_token, _matches, match_rooms_to_columns, _lcs_len,

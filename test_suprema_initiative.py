@@ -6,7 +6,6 @@ resolve o agressor pré-flop ('hero' quando o hero deu o último raise); (3) e2e
 posto -> advise_from_suprema aposta com iniciativa.
 """
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from postflop_advisor import advise_postflop
 from suprema_state import SupremaTable, advise_from_suprema
 from assistir_suprema import load_advisor

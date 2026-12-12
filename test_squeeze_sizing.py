@@ -1,7 +1,6 @@
 """SQUEEZE escala por nº de CALLERS (Eduardo 24/11): o 3bet sobre open + caller(es) infla +1
 open por caller (dinheiro morto). 3bet normal (0 caller) inalterado (3x IP / 4x OOP)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import sizing
 import auditar_cobertura_preflop as aud
 

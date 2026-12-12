@@ -1,7 +1,6 @@
 """Cola do StickyBinder no operar_mesa: _sticky_batch acumula por frame, descarrega no vira-ciclo,
 e o binder passa a reusar a posição (anti-crossing). Não toca percepção/clique."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import operar_mesa as OM
 
 

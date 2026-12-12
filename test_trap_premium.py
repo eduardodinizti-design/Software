@@ -2,7 +2,6 @@
 RESTEAL (~12-25bb) ATRÁS que o hero COBRE -> FLAT (induz o short a shovar fraco; o hero atola). Fora
 desse spot exato -> 3bet normal (bounded, não trapa à toa)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import trap_premium as T
 
 _ADV = {'status': 'ADVICE', 'recommended': 'raise'}

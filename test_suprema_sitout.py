@@ -6,7 +6,6 @@ import glob
 import os
 import shutil
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from PIL import Image
 import pytest
 

@@ -2,7 +2,6 @@
 (ganho), 0 p/ fresco; a CABEÇA de um jogador = base (kodata 2×min reward) + acumulado. O bounty é
 moeda de PRÊMIO/buy-in (play-money), convertido p/ equivalente em fichas de stack via stack inicial."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import suprema_bounty as B
 
 

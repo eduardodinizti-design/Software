@@ -1,7 +1,6 @@
 """Testes do agente de produção da Suprema (suprema_agente) SEM Suprema viva: valida a lógica do
 emit (DRY não clica / armado clica / anti-thrash por mão-rua / abstém), com C.execute mockado."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import suprema_agente as AG
 import suprema_act as A
 import pytest

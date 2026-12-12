@@ -10,7 +10,6 @@ import os
 import sys
 import pytest
 
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import auditar_cobertura_preflop as aud
 from preflop_advisor import PreflopAdvisor
 
