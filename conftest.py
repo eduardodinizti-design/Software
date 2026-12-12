@@ -12,7 +12,27 @@ também é reusado por test_isolamento_procedencia.py.
 """
 import sys
 
+import pytest
+
 _SHADOW_MARK = "_repo_software"
+
+
+@pytest.fixture(autouse=True)
+def _ocr_backend_default():
+    """R3 (isolamento, Camille 11/12): força o backend OCR ao DEFAULT (subprocess pytesseract)
+    ANTES de cada teste. Causa real dos 10 reds de `test_rank_confirmation` da QUARENTENA (que o
+    doc atribuiu por engano ao _repo_software): `test_ocr_locate` roda `configure_ocr()` no IMPORT
+    (decorator skipUnless) -> liga o in-process OCR GLOBALMENTE (`ocr_runtime._INPROC`) e NÃO
+    restaura -> os contract tests de OCR, que fixam `call_count` no modo default, divergiam na suíte
+    cheia. O in-process é só um swap de PERFORMANCE (correção idêntica); testes que o exercem o
+    religam no próprio corpo (test_ocr_inprocess), então forçar o default aqui mata o vazamento sem
+    colidir com o resto."""
+    try:
+        from table_reading import ocr_runtime
+        ocr_runtime.disable_inprocess_ocr()
+    except Exception:
+        pass
+    yield
 
 
 def shadow_modules():
