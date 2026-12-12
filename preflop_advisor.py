@@ -1388,6 +1388,17 @@ class PreflopAdvisor:
         if isinstance(_jam, dict) and _jam.get('status') == 'ADVICE':
             if spot.get('callers'):
                 _jam.setdefault('caveats', []).append('SQUEEZE_VIA_3BET_SHOVE_%dC' % spot['callers'])
+                # ITEM 4 (Camille 11/12): o nó 3bet_shove é validado HU vs o opener. Com 1 caller
+                # (squeeze quase-HU) a regra RATIFICADA (Eduardo 15/11) segue: JAM validado (resteal
+                # que leva o pote de volta). Mas 2+ callers = pote MULTIWAY de verdade (3+ ranges) ->
+                # a range HU é larga demais e spewa especulativas (p.ex. 57s). Sem nó multiway validado,
+                # NÃO auto-executa: rebaixa p/ validated=False + multiway_approx (MESMA régua do vs_open
+                # multiway, ~L1553) -> decision_contract dá execution_allowed=False -> piso seguro. Não
+                # inventa range multiway. "classificador exclui multiway do shove de valor."
+                if (spot.get('callers') or 0) >= 2:
+                    _jam['validated'] = False
+                    _jam['multiway_approx'] = True
+                    _jam.setdefault('caveats', []).append('MULTIWAY_SQUEEZE_2PLUS_CALLERS_HU_RANGE_APPROX')
             _jam.setdefault('caveats', []).append('AGGRESSOR_INFERRED_%s' % spot['opener'])
             result = _jam
         elif spot['spot'] in ('vs_open', 'vs_3bet', 'vs_open_shove'):
