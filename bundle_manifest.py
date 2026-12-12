@@ -154,6 +154,14 @@ REQUIRED = [
         "files": [],
         "glob": ("strategy_data/preflop_hrc", "*", 1),
     },
+    # ---------- Familia B top-level: descriptors protobuf do X-POKER ----------
+    {
+        "name": "xpoker_pb (descriptors protobuf)",
+        "family": "B-root",
+        "loader": "xpoker_proto.py:23 (__file__/research/xpoker/pb; glob *.pb)",
+        "files": [],
+        "glob": ("research/xpoker/pb", "*.pb", 14),
+    },
 ]
 
 
