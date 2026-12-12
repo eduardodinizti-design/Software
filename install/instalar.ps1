@@ -7,7 +7,10 @@ $here = $PSScriptRoot
 # 1) localizar a pasta do app (Henrique\Henrique.exe) — aceita este dir, .\Henrique, .\dist\Henrique
 $cands = @("$here\Henrique", "$here\dist\Henrique", $here) | Where-Object { Test-Path "$_\Henrique.exe" }
 if (-not $cands) { Write-Host "Nao achei Henrique.exe. Rode o build primeiro (install\build.ps1)." -ForegroundColor Red; exit 1 }
-$appSrc = $cands[0]
+$appSrc = @($cands)[0]                       # forca array: 1 match nao vira escalar
+if (-not (Test-Path (Join-Path $appSrc 'Henrique.exe'))) {
+    Write-Host "Henrique.exe nao encontrado em '$appSrc'. Rode o build primeiro." -ForegroundColor Red; exit 1
+}
 Write-Host ">>> App: $appSrc"
 
 # 2) instalar em %LOCALAPPDATA%\NVT\Henrique

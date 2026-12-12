@@ -3,7 +3,6 @@ rua (max chips_round por rua = detecta CHECK-CHECK) e deriva villain_line p/ LIG
 agressão que estavam MORTAS (probe, delayed c-bet, valor fino bet-check-bet). TRAVA anti-spew: só
 afirma check-check se a rua foi OBSERVADA (entrada em _street_bet)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from suprema_state import SupremaTable, advise_from_suprema
 from assistir_suprema import load_advisor
 
@@ -89,11 +88,17 @@ def test_bet_check_bet_dispara_bet():
     assert 'BET_CHECK_BET_RIVER_THIN_VALUE' in r.get('caveats', [])
 
 
-def test_sem_sinal_check_oop_preservado():
-    # turn normal (flop teve aposta, sem check-check) OOP marginal -> segue checando (não quebrou)
+def test_sem_sinal_villain_line_cai_no_advisor_normal():
+    # SEM sinal de villain_line (flop teve aposta, sem check-check) -> cai no advisor NORMAL. CONTROLE:
+    # nenhuma linha especial (probe/delayed/bet-check-bet) dispara. L1 (Eduardo 30/11): nesse caminho
+    # normal, PFR OOP em board SECO pró-agressor com ar+backdoor (QJ gutshot) agora BARRELA
+    # (CBET_OOP_DRY_BOARD_L1) em vez do antigo check-marginal (teste era de 24/11).
     r = _advise(True, ['Qh', 'Jd'], TURN, {3: {'max': 600.0, 'first': 2}})
-    assert r.get('recommended') == 'check'
-    assert 'CBET_OOP_CHECK_MARGINAL' in r.get('caveats', [])
+    cav = r.get('caveats', [])
+    assert not any(x in cav for x in ('PROBE_WIDE', 'DELAYED_CBET_WIDE',
+                                      'BET_CHECK_BET_RIVER_THIN_VALUE'))   # controle: sem villain_line
+    assert r.get('recommended') == 'bet'
+    assert 'CBET_OOP_DRY_BOARD_L1' in cav
 
 
 if __name__ == '__main__':

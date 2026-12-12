@@ -1,0 +1,359 @@
+[
+ {
+  "room": "14625_51595482_11",
+  "hand_id": 440,
+  "board": [],
+  "pos": "BTN",
+  "to_call": 1.0,
+  "pot": null,
+  "hero": [
+   "6s",
+   "Kd"
+  ],
+  "recommended": "fold",
+  "plan": "fold",
+  "made": null,
+  "opponents": null,
+  "pot_type": "multiway",
+  "aggressor": null,
+  "villain_line": null,
+  "positions": {
+   "seat0": "SB",
+   "hero": "BTN",
+   "seat2": "UTG",
+   "seat1": "BB"
+  },
+  "caveats": [
+   "EXPLORATORY_NOT_FOR_EXECUTION",
+   "NVT_REFERENCE_SHORT_STACK_ONLY",
+   "STACK_BUCKETED_16.541666666666668_TO_15BB",
+   "ICM_PKO_NEEDS_TOURNAMENT_INPUTS",
+   "STACK_BORROWED_12BB_TO_15BB_HEURISTIC",
+   "TABLE_4HANDED_USING_9MAX_REF",
+   "LIMPERS_PRESENT_OPEN_AS_ISO_APPROX"
+  ],
+  "cheap_call_shadow": null,
+  "_file": "suprema_session2_net.jsonl",
+  "_street": "preflop"
+ },
+ {
+  "room": "14625_51595482_11",
+  "hand_id": 442,
+  "board": [],
+  "pos": "UTG+2",
+  "to_call": 3.0,
+  "pot": null,
+  "hero": [
+   "Tc",
+   "9s"
+  ],
+  "recommended": "fold",
+  "plan": "fold",
+  "made": null,
+  "opponents": null,
+  "pot_type": "multiway",
+  "aggressor": "UTG+1",
+  "villain_line": null,
+  "positions": {
+   "seat0": "LJ",
+   "hero": "UTG+2",
+   "seat5": "BB",
+   "seat4": "SB",
+   "seat3": "BTN",
+   "seat7": "UTG+1",
+   "seat2": "CO",
+   "seat1": "HJ"
+  },
+  "caveats": [
+   "EXPLORATORY_NOT_FOR_EXECUTION",
+   "NVT_REFERENCE_SHORT_STACK_ONLY",
+   "STACK_BUCKETED_19.666666666666668_TO_20BB",
+   "ICM_PKO_NEEDS_TOURNAMENT_INPUTS",
+   "AGGRESSOR_INFERRED_UTG+1",
+   "TABLE_8HANDED_USING_9MAX_REF"
+  ],
+  "cheap_call_shadow": null,
+  "_file": "suprema_session2_net.jsonl",
+  "_street": "preflop"
+ },
+ {
+  "room": "14625_50737618_5",
+  "hand_id": 122,
+  "board": [],
+  "pos": "UTG+2",
+  "to_call": 2.5,
+  "pot": null,
+  "hero": [
+   "6h",
+   "3h"
+  ],
+  "recommended": "fold",
+  "plan": "fold",
+  "made": null,
+  "opponents": null,
+  "pot_type": "multiway",
+  "aggressor": "UTG+1",
+  "villain_line": null,
+  "positions": {
+   "seat0": "SB",
+   "seat7": "BTN",
+   "seat5": "HJ",
+   "seat2": "UTG+1",
+   "seat6": "CO",
+   "seat1": "BB",
+   "seat4": "LJ",
+   "hero": "UTG+2"
+  },
+  "caveats": [
+   "EXPLORATORY_NOT_FOR_EXECUTION",
+   "NVT_REFERENCE_SHORT_STACK_ONLY",
+   "STACK_BUCKETED_40.086625_TO_40BB",
+   "ICM_PKO_NEEDS_TOURNAMENT_INPUTS",
+   "AGGRESSOR_INFERRED_UTG+1",
+   "TABLE_8HANDED_USING_9MAX_REF"
+  ],
+  "cheap_call_shadow": null,
+  "_file": "raw_2026-11-21_sessao.jsonl",
+  "_street": "preflop"
+ },
+ {
+  "room": "14625_50737618_5",
+  "hand_id": 123,
+  "board": [],
+  "pos": "UTG+1",
+  "to_call": 1.0,
+  "pot": 2.3,
+  "hero": [
+   "2h",
+   "Tc"
+  ],
+  "recommended": "fold",
+  "plan": "fold",
+  "made": null,
+  "opponents": null,
+  "pot_type": "multiway",
+  "aggressor": null,
+  "villain_line": null,
+  "positions": {
+   "seat0": "BTN",
+   "seat7": "CO",
+   "seat5": "LJ",
+   "seat2": "BB",
+   "seat6": "HJ",
+   "seat1": "SB",
+   "seat4": "UTG+2",
+   "hero": "UTG+1"
+  },
+  "caveats": [
+   "EXPLORATORY_NOT_FOR_EXECUTION",
+   "NVT_REFERENCE_SHORT_STACK_ONLY",
+   "STACK_BUCKETED_31.9693_TO_30BB",
+   "ICM_PKO_NEEDS_TOURNAMENT_INPUTS",
+   "TABLE_8HANDED_USING_9MAX_REF"
+  ],
+  "cheap_call_shadow": null,
+  "_file": "raw_2026-11-21_sessao.jsonl",
+  "_street": "preflop"
+ },
+ {
+  "room": "14625_50682453_21",
+  "hand_id": null,
+  "board": [],
+  "pos": "BTN",
+  "to_call": 0.0,
+  "pot": 2.5,
+  "hero": [
+   "Qc",
+   "Kh"
+  ],
+  "recommended": "raise",
+  "plan": "raise",
+  "made": null,
+  "opponents": null,
+  "pot_type": "multiway",
+  "aggressor": "hero",
+  "villain_line": null,
+  "positions": {
+   "seat6": "SB",
+   "seat7": "BB",
+   "hero": "BTN"
+  },
+  "caveats": [
+   "EXPLORATORY_NOT_FOR_EXECUTION",
+   "NVT_REFERENCE_SHORT_STACK_ONLY",
+   "STACK_BUCKETED_26.795666666666666_TO_25BB",
+   "ICM_PKO_NEEDS_TOURNAMENT_INPUTS",
+   "TABLE_3HANDED_USING_9MAX_REF"
+  ],
+  "cheap_call_shadow": null,
+  "_file": "hands_2011.jsonl",
+  "_street": "preflop"
+ },
+ {
+  "room": "14625_50682453_21",
+  "hand_id": null,
+  "board": [
+   "8c",
+   "6d",
+   "Qh"
+  ],
+  "pos": "BTN",
+  "to_call": 0.0,
+  "pot": 5.5,
+  "hero": [
+   "Qc",
+   "Kh"
+  ],
+  "recommended": "bet",
+  "plan": "raise",
+  "made": "top_pair",
+  "opponents": 2,
+  "pot_type": "multiway",
+  "aggressor": "hero",
+  "villain_line": null,
+  "positions": {
+   "seat6": "SB",
+   "seat7": "BB",
+   "hero": "BTN"
+  },
+  "caveats": [
+   "EXPLORATORY_NOT_FOR_EXECUTION",
+   "POSTFLOP_HEURISTIC_NO_SOLVER",
+   "SINGLE_FRAME_NO_VILLAIN_MODEL",
+   "SPR_PROXY_HERO_STACK",
+   "HERO_HAS_INITIATIVE",
+   "ICM_PKO_NOT_APPLIED_POSTFLOP",
+   "MULTIWAY_2OPP_EQUITY_PENALTY_12PCT",
+   "CBET_VS_BB_FREQ_75",
+   "OUT_MANIP_MANUTENCAO",
+   "POSTFLOP_SIZE_1_3"
+  ],
+  "cheap_call_shadow": null,
+  "_file": "hands_2011.jsonl",
+  "_street": "flop"
+ },
+ {
+  "room": "14625_50682453_21",
+  "hand_id": null,
+  "board": [
+   "8c",
+   "6d",
+   "Qh"
+  ],
+  "pos": "BTN",
+  "to_call": 17.88,
+  "pot": 8.25,
+  "hero": [
+   "Qc",
+   "Kh"
+  ],
+  "recommended": "fold",
+  "plan": "fold",
+  "made": "top_pair",
+  "opponents": 2,
+  "pot_type": "multiway",
+  "aggressor": "hero",
+  "villain_line": null,
+  "positions": {
+   "seat6": "SB",
+   "seat7": "BB",
+   "hero": "BTN"
+  },
+  "caveats": [
+   "EXPLORATORY_NOT_FOR_EXECUTION",
+   "POSTFLOP_HEURISTIC_NO_SOLVER",
+   "SINGLE_FRAME_NO_VILLAIN_MODEL",
+   "SPR_PROXY_HERO_STACK",
+   "HERO_HAS_INITIATIVE",
+   "ICM_PKO_NOT_APPLIED_POSTFLOP",
+   "MULTIWAY_2OPP_EQUITY_PENALTY_12PCT",
+   "POOL_UNDERBLUFF_MDF_DISCOUNTED",
+   "BLUFFCATCH_OVERBET_FOLD"
+  ],
+  "cheap_call_shadow": null,
+  "_file": "hands_2011.jsonl",
+  "_street": "flop"
+ },
+ {
+  "room": "14625_50682453_21",
+  "hand_id": null,
+  "board": [
+   "8c",
+   "6d",
+   "Qh"
+  ],
+  "pos": "BTN",
+  "to_call": 0.0,
+  "pot": 8.25,
+  "hero": [
+   "Qc",
+   "Kh"
+  ],
+  "recommended": "bet",
+  "plan": "call",
+  "made": "top_pair",
+  "opponents": 2,
+  "pot_type": "multiway",
+  "aggressor": "hero",
+  "villain_line": null,
+  "positions": {
+   "seat6": "SB",
+   "seat7": "BB",
+   "hero": "BTN"
+  },
+  "caveats": [
+   "EXPLORATORY_NOT_FOR_EXECUTION",
+   "POSTFLOP_HEURISTIC_NO_SOLVER",
+   "SINGLE_FRAME_NO_VILLAIN_MODEL",
+   "SPR_PROXY_HERO_STACK",
+   "HERO_HAS_INITIATIVE",
+   "ICM_PKO_NOT_APPLIED_POSTFLOP",
+   "MULTIWAY_2OPP_EQUITY_PENALTY_12PCT",
+   "CBET_VS_BB_FREQ_70",
+   "OUT_MANIP_MANUTENCAO",
+   "POSTFLOP_SIZE_1_3"
+  ],
+  "cheap_call_shadow": null,
+  "_file": "hands_2011.jsonl",
+  "_street": "flop"
+ },
+ {
+  "room": "14625_50682453_21",
+  "hand_id": 245,
+  "board": [],
+  "pos": "HJ",
+  "to_call": 2.0,
+  "pot": 1.88,
+  "hero": [
+   "Jc",
+   "7d"
+  ],
+  "recommended": "fold",
+  "plan": "fold",
+  "made": null,
+  "opponents": null,
+  "pot_type": "multiway",
+  "aggressor": "LJ",
+  "villain_line": null,
+  "positions": {
+   "seat6": "CO",
+   "seat1": "BB",
+   "seat7": "BTN",
+   "hero": "HJ",
+   "seat0": "SB",
+   "seat4": "LJ"
+  },
+  "caveats": [
+   "EXPLORATORY_NOT_FOR_EXECUTION",
+   "NVT_REFERENCE_SHORT_STACK_ONLY",
+   "STACK_BUCKETED_5.9206666666666665_TO_5BB",
+   "ICM_PKO_NEEDS_TOURNAMENT_INPUTS",
+   "NASH_SHADOW_NEAREST_BUCKET_APPROX",
+   "AGGRESSOR_INFERRED_LJ",
+   "TABLE_6HANDED_USING_9MAX_REF"
+  ],
+  "cheap_call_shadow": null,
+  "_file": "hands_2011.jsonl",
+  "_street": "preflop"
+ }
+]

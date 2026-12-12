@@ -3,7 +3,6 @@ fosse um open de 2bb — o engine não olhava o TAMANHO da aposta. Fix: uma apos
 >= SHOVE_COMMIT_FRACTION do stack vira facing-shove (call-off por equity), não flat de range de
 open. Resultado: lixo (JTo) FOLDA, premium (AA) paga o call-off, open normal (2.5bb) intacto."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import auditar_cobertura_preflop as aud
 from preflop_advisor import PreflopAdvisor, infer_live_spot, _opener_is_shove
 

@@ -1,0 +1,104 @@
+diff --git a/postflop_advisor.py b/postflop_advisor.py
+index 9ae9065..a6252de 100644
+--- a/postflop_advisor.py
++++ b/postflop_advisor.py
+@@ -504,6 +504,13 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
+         info['scare_card'] = scare['kinds']
+         caveats.append('SCARE_CARD_' + '_'.join(scare['kinds']).upper())
+ 
++    # AC-5 (E-P0-2): o ramo 3bet só roda com SPR LEGÍVEL. Sem spr (hero_stack/pot incompletos) a
++    # leitura não sustenta o commit-por-SPR do ramo (AF-1) -> rebaixa 'three_bet' p/ None AQUI, de
++    # modo que a mão siga o fluxo normal de hoje BYTE-IDÊNTICO (mesmos gates `pot_type in (None,...)`
++    # a jusante). NOTA/DESVIO: um gate `and spr is not None` só no :509 NÃO bastaria — 'three_bet'
++    # vazaria pelos gates `pot_type in (None,'single_raised','unknown')` e NÃO seria byte-idêntico.
++    if pot_type == 'three_bet' and spr is None:
++        pot_type = None
+     # Tipos de pote fora da cobertura: ABSTÉM com rótulo ANTES de qualquer Monte
+     # Carlo (abstenção conhecida não paga o custo da equity, a cada frame/mesa).
+     if pot_type == 'three_bet':      # HU 3bet pot (multiway é pego como 'multiway')
+diff --git a/protobuf_state.py b/protobuf_state.py
+index e5fe31b..3a70fca 100644
+--- a/protobuf_state.py
++++ b/protobuf_state.py
+@@ -41,7 +41,7 @@ class _InitiativeTracker:
+         self._t = {}          # table_key -> {agg_uid, max_bet_bb, sig, board_len}
+ 
+     def _reset(self, sig, board_len):
+-        return {'agg_uid': None, 'max_bet_bb': 0.0, 'sig': sig, 'board_len': board_len}
++        return {'agg_uid': None, 'max_bet_bb': 0.0, 'raise_count': 0, 'sig': sig, 'board_len': board_len}
+ 
+     def observe(self, table_key, *, bb, hero_uid, hero_sig, dealer, board_len, players):
+         """Alimenta um frame e devolve o UID do agressor pré-flop conhecido (ou None).
+@@ -68,8 +68,15 @@ class _InitiativeTracker:
+                 if bet_bb > 1.0 + 1e-9 and bet_bb > st['max_bet_bb'] + 1e-9:
+                     st['max_bet_bb'] = bet_bb
+                     st['agg_uid'] = p.get('uid')
++                    st['raise_count'] += 1        # E-P0-2: novo topo (act==7, >BB, >topo) = +1 raise (AC-3)
+         return st['agg_uid']
+ 
++    def preflop_raises(self, table_key=None):
++        """E-P0-2: nº de raises pré-flop OBSERVADOS cross-frame nesta mão (0 se mão desconhecida)."""
++        key = table_key if table_key is not None else 'mesa'
++        st = self._t.get(key)
++        return st['raise_count'] if st else 0
++
+     def reset(self, table_key=None):
+         if table_key is None:
+             self._t.clear()
+@@ -248,7 +255,15 @@ def build_table_state(entry, table_key=None):
+     # HU -> None (single_raised/unknown tratados pelo advisor). villain_line (probe/delayed/bet-check-bet)
+     # exige rastreio cross-frame de check-check por rua (o _street_bet stateful da Suprema), que o
+     # caminho protobuf STATELESS não tem -> None explícito (lacuna relatada, não chuta).
+-    pot_type = 'multiway' if len(players) > 2 else None
++    # E-P0-2: pote 3bet ALCANÇÁVEL no vivo cross-frame. Precedência: multiway vence (ramo HU-only);
++    # senão HU com >=2 raises pré-flop OBSERVADOS (cobre 4bet, AC-2) = 'three_bet'; senão None
++    # (1 snapshot/offline não observa -> raise_count 0/1 -> None, preserva o atual).
++    if len(players) > 2:
++        pot_type = 'multiway'
++    elif len(players) == 2 and _INITIATIVE.preflop_raises(table_key) >= 2:
++        pot_type = 'three_bet'
++    else:
++        pot_type = None
+     villain_line = None
+     state = dict(positions=positions, seats=seats, bets=bets, phase='mid',
+                  source='protobuf', scope=('POSTFLOP_PROTOBUF' if n >= 3 else 'PREFLOP_PROTOBUF'),
+diff --git a/suprema_state.py b/suprema_state.py
+index d9011ea..8e50c83 100644
+--- a/suprema_state.py
++++ b/suprema_state.py
+@@ -168,6 +168,7 @@ class SupremaTable:
+         # pós-flop (destrava c-bet-range/barril/ataque-scare, que são gated em aggressor='hero').
+         self.preflop_aggressor_seat = None
+         self._pf_max_bet = 0.0
++        self._pf_raise_count = 0           # E-P0-2: nº de raises pré-flop OBSERVADOS (deriva 'three_bet')
+         self._street_bet = {}             # zera o rastro de ação pós-flop por rua
+         # BLINDS REAIS do stream (role 82=SB, 93=BB no gamestart): ancoram o cross-check de posição
+         # p/ o assign_positions não deslocar (bug 24/11: assento vazio -> BB mal-rotulado -> o post
+@@ -317,6 +318,10 @@ class SupremaTable:
+                     if _bbv and _cr > _bbv + 1e-9 and _cr > getattr(self, '_pf_max_bet', 0.0) + 1e-9:
+                         self._pf_max_bet = _cr
+                         self.preflop_aggressor_seat = seat
++                        # E-P0-2: cada novo TOPO de aposta pré-flop (> BB e > topo anterior) = +1 raise
++                        # OBSERVADO. Blind não conta (exige > BB); re-leitura do mesmo raise não conta
++                        # 2x (exige > topo); all-in curto que não excede o topo não é raise novo (AC-3).
++                        self._pf_raise_count = getattr(self, '_pf_raise_count', 0) + 1
+                 else:
+                     # PÓS-FLOP (Eduardo 24/11): rastreia a aposta da RUA p/ derivar villain_line
+                     # (probe/delayed/bet-check-bet). chips_round reseta por rua, então max==0 no fim
+@@ -506,7 +511,15 @@ class SupremaTable:
+         # _hia=None -> TODO o motor de c-bet-range/barril/ataque-scare ficava morto -> passivão.
+         _pfa = getattr(self, 'preflop_aggressor_seat', None)
+         aggressor = ('hero' if _pfa == self.hero_seat else pos_by_seat.get(_pfa)) if _pfa is not None else None
+-        pot_type = 'multiway' if len(in_hand) > 2 else None
++        # E-P0-2: pote 3bet ALCANÇÁVEL. Precedência: multiway vence (o ramo 3bet é HU-only);
++        # senão HU com >=2 raises pré-flop OBSERVADOS (cobre 4bet, AC-2) = 'three_bet'; senão None
++        # (single-raised, limpado, E o não-observado: raise_count 0/1 -> None, preserva o atual).
++        if len(in_hand) > 2:
++            pot_type = 'multiway'
++        elif len(in_hand) == 2 and getattr(self, '_pf_raise_count', 0) >= 2:
++            pot_type = 'three_bet'
++        else:
++            pot_type = None
+         # VILLAIN_LINE (Eduardo 24/11): deriva a LINHA pós-flop p/ LIGAR probe/delayed/bet-check-bet
+         # (antes ficavam MORTAS ao vivo: villain_line=None). Base = CHECK-CHECK por rua (max
+         # chips_round==0, confiável pois reseta por rua) + quem foi o PFR. Conservador: só seta no

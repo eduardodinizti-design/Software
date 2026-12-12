@@ -51,6 +51,14 @@ def read_hero_cards(crop):
     return _pair_from_slots(read_hero_card_slots(crop))
 
 
+def _soft_field(stage):
+    """CAMPO MOLE por STAGE (Eduardo 24/11, unificado 26/11): início (play money ruim que SOBRE-blefa)
+    = bluff-catch mais largo; bolha/FT (ICM + callstation value-heavy) = conservador. MESMA política dos
+    caminhos protobuf (suprema_state/protobuf_state). Antes o OCR tratava TUDO como campo DURO (soft=False)
+    -> over-foldava 2º par ao vivo. Guardas anti-spew (multiway/overbet/river-grande) seguem no advisor."""
+    return str(stage).lower() in ('early', 'mid', 'pre_itm')
+
+
 def _pot_type_from_context(ctx):
     """Tipo de pote a partir do contexto do rastreador, p/ o gating honesto do
     pós-flop: sem contexto/sem raise -> 'unknown'; não-HU -> 'multiway'; >=2 níveis de
@@ -101,7 +109,7 @@ def _postflop_in_context(advisor, tracker, state, hero, board, *, mode, stage, t
     advice = advise_postflop(state, hero, board['cards'], street=board.get('street'),
                              mode=mode, stage=stage, aggressor=(ctx or {}).get('aggressor'),
                              villain_range=(combos or None), pot_type=ptype, narrow_range=True,
-                             villain_stats=vstats)
+                             villain_stats=vstats, soft_field=_soft_field(stage))
     if isinstance(advice, dict):
         # Observabilidade: qual range foi usado (ou o motivo de ter ficado na Fase 1).
         advice['villain_range_source'] = meta if combos else {'reason': meta}
@@ -424,7 +432,8 @@ def advise_table(crop, advisor, *, mode=None, stage=None, stabilizer=None, table
                           exploratory=True, execution_allowed=False)
         else:
             advice = advise_postflop(state, hero, board['cards'], street=board.get('street'),
-                                     mode=use_mode, stage=use_stage, villain_range=villain_range)
+                                     mode=use_mode, stage=use_stage, villain_range=villain_range,
+                                     soft_field=_soft_field(use_stage))
     elif board_present_unread:
         advice = dict(status='ABSTAIN', reason='BOARD_PRESENT_BUT_UNREADABLE', exploratory=True, execution_allowed=False)
     elif hero is None:

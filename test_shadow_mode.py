@@ -28,6 +28,7 @@ class ClassifyTests(unittest.TestCase):
             'desvio_seguro')
 
     def test_premium_commit_without_node_is_off_rails(self):
+        # Comitou ficha SEM recomendação alguma -> continua fora dos trilhos.
         self.assertEqual(sm.classify_decision(dict(
             validated=False, gto_recommended=None, bot_action='call', authority='SAFETY_PREMIUM')),
             'fora_dos_trilhos')
@@ -40,6 +41,72 @@ class ClassifyTests(unittest.TestCase):
     def test_no_action_is_sem_no(self):
         self.assertEqual(sm.classify_decision(dict(validated=True, gto_recommended='raise',
                                                    bot_action=None)), 'sem_no')
+
+    # ---- Calibração 28/11: coincidir com a REFERÊNCIA não é "fora dos trilhos" ----
+    def test_reference_call_matching_is_segue_referencia(self):
+        # ARTEFATO antigo: gto=call & bot=call, nó REFERENCE/não-validado -> marcava
+        # fora_dos_trilhos. Agora: seguiu a referência.
+        self.assertEqual(sm.classify_decision(dict(
+            validated=False, gto_recommended='call', bot_action='call', authority='REFERENCE')),
+            'segue_referencia')
+
+    def test_postflop_fraction_bet_matching_is_segue_referencia(self):
+        self.assertEqual(sm.classify_decision(dict(
+            validated=False, gto_recommended='bet', bot_action='bet', authority='POSTFLOP_FRACTION')),
+            'segue_referencia')
+
+    def test_reference_aggressive_family_matches(self):
+        # gto=raise & bot=all_in (mesma família) sob referência -> segue_referencia.
+        self.assertEqual(sm.classify_decision(dict(
+            validated=False, gto_recommended='raise', bot_action='all_in', authority='POSTFLOP_FRACTION')),
+            'segue_referencia')
+
+    def test_reference_divergent_commit_still_off_rails(self):
+        # Divergiu E comitou ficha contra a referência -> fora dos trilhos (sinal real).
+        self.assertEqual(sm.classify_decision(dict(
+            validated=False, gto_recommended='fold', bot_action='call', authority='REFERENCE')),
+            'fora_dos_trilhos')
+
+    # ---- Calibração 02/12: RÓTULO do cérebro == FAMÍLIA executada (não é desvio) ----
+    def test_rotulo_three_bet_executado_raise_nao_e_desvio(self):
+        # BUG 02/12: cérebro recomenda 'three_bet', execução grava 'raise' (MESMA ação) -> caía
+        # em fora_dos_trilhos FALSO. _same_family agora normaliza rótulo->família.
+        self.assertEqual(sm.classify_decision(dict(
+            validated=False, gto_recommended='three_bet', bot_action='raise', authority='REFERENCE')),
+            'segue_referencia')
+        self.assertEqual(sm.classify_decision(dict(
+            validated=True, gto_recommended='three_bet', bot_action='raise', authority='VALIDATED')),
+            'segue_gto')
+
+    def test_rotulo_limp_executado_call_nao_e_desvio(self):
+        # 'limp'/'complete' (SB) executados como 'call' = MESMA ação -> segue, não desvio.
+        for rotulo in ('limp', 'complete', 'overlimp'):
+            self.assertEqual(sm.classify_decision(dict(
+                validated=False, gto_recommended=rotulo, bot_action='call', authority='REFERENCE')),
+                'segue_referencia')
+
+    def test_rotulo_open_shove_executado_all_in_nao_e_desvio(self):
+        self.assertEqual(sm.classify_decision(dict(
+            validated=False, gto_recommended='open_shove', bot_action='all_in', authority='REFERENCE')),
+            'segue_referencia')
+
+    def test_norm_fam_mapeia_vocabulario_do_cerebro(self):
+        self.assertEqual(sm._norm_fam('three_bet'), 'raise')
+        self.assertEqual(sm._norm_fam('squeeze'), 'raise')
+        self.assertEqual(sm._norm_fam('open-raise'), 'raise')   # hífen normalizado
+        self.assertEqual(sm._norm_fam('limp'), 'call')
+        self.assertEqual(sm._norm_fam('open_shove'), 'all_in')
+        self.assertIsNone(sm._norm_fam(''))
+
+    # ---- kill-switch (ligado por padrão; só DESLIGA com valor explícito) ----
+    def test_monitor_enabled_by_default(self):
+        self.assertTrue(sm.monitor_enabled(env={}))
+        self.assertTrue(sm.monitor_enabled(env={'NVT_SHADOW': 'on'}))
+        self.assertTrue(sm.monitor_enabled(env={'NVT_SHADOW': '1'}))
+
+    def test_monitor_killswitch_disables(self):
+        for v in ('0', 'off', 'false', 'no', 'NAO', 'disable'):
+            self.assertFalse(sm.monitor_enabled(env={'NVT_SHADOW': v}), v)
 
 
 class MonitorTests(unittest.TestCase):
@@ -88,6 +155,18 @@ class MonitorTests(unittest.TestCase):
         _, health = mon.observe(validated=True, gto_recommended='raise',
                                 bot_action='raise', authority='VALIDATED')
         self.assertEqual(health['status'], 'on_rails')
+
+    def test_segue_referencia_nao_escala_alarme(self):
+        # Muitas decisões de REFERÊNCIA coincidentes NÃO podem acender o alarme (de-ruído).
+        mon = sm.ShadowMonitor(path=None, warn=2, off=3)
+        health = None
+        for _ in range(6):
+            _, health = mon.observe(validated=False, gto_recommended='call',
+                                    bot_action='call', authority='REFERENCE')
+        self.assertEqual(health['status'], 'on_rails')
+        self.assertEqual(health['off_rails'], 0)
+        self.assertEqual(health['deviations'], 0)      # referência não é desvio
+        self.assertEqual(health['references'], 6)
 
 
 class ParseTests(unittest.TestCase):

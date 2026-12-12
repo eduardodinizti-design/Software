@@ -6,7 +6,7 @@ plataformas se SERIALIZAM: só uma clica por vez, a outra espera (ou pula) -> n�
 Detecta quais salas estão ABERTAS e sobe só essas (clicou-abriu). Hooks em processos DIFERENTES
 (SupremaPoker.exe x PPPoker) -> sem conflito de Frida.
 
-    python iniciar_multi.py                         # auto-detecta e sobe as salas abertas (ARMADO)
+    python iniciar_multi.py                         # auto-detecta e sobe as salas abertas (DRY; --armar p/ clicar)
     python iniciar_multi.py --mode icm --stage bubble   # mesmo, com ICM na bolha
 
 Suprema -> suprema_agente.py (1 hook SSL_read: decide+clica+salva H2N).
@@ -45,6 +45,9 @@ def main(argv=None):
     ap.add_argument('--stage', default=None, choices=(None, 'pre_itm', 'bubble', 'ft', 'mid'))
     ap.add_argument('--only', choices=('suprema', 'pppoker'), default=None,
                     help='sobe só uma plataforma (default: as duas que estiverem abertas)')
+    ap.add_argument('--armar', action='store_true',
+                    help='ARMA os agentes (clicam). Default DRY (só observa/mostra o plano). O arme é '
+                         'SEMPRE deliberado — jamais no boot automático.')
     args = ap.parse_args(argv if argv is not None else sys.argv[1:])
 
     py = sys.executable
@@ -78,7 +81,9 @@ def main(argv=None):
         head = [py, 'suprema-agente'] if frozen else [py, '-I', '-u', 'suprema_agente.py']
         cmd = head + ['--base', base, '--hud-dir', os.path.join(base, '_live_suprema'),
                       '--tournament', 'suprema_%s' % d,
-                      '--dump-raw', os.path.join(raw, 'suprema_%s.jsonl' % d), '--armed']
+                      '--dump-raw', os.path.join(raw, 'suprema_%s.jsonl' % d)]
+        if args.armar:
+            cmd.append('--armed')
         if args.mode:
             cmd += ['--mode', args.mode]
         if args.stage:
@@ -88,6 +93,8 @@ def main(argv=None):
     if ppp:
         head = [py, 'iniciar'] if frozen else [py, '-u', 'iniciar_bot.py']
         cmd = head + ['--no-painel']
+        if args.armar:
+            cmd += ['--armar']
         if args.mode:
             cmd += ['--mode', args.mode]
         if args.stage:

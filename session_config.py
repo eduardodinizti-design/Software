@@ -116,11 +116,19 @@ def evaluate_card(card, config, state=None, *, club=None, now_hhmm=None):
 
     if modality == 'unknown':
         reasons.append('MODALITY_UNKNOWN_NEEDS_CONFIRMATION')
-    elif modality in ('rebuy', 'addon'):
-        # Rebuy/add-on só é permitido quando também é PKO (regra de banca). EXCEÇÃO:
-        # autorização EXPLÍCITA do usuário p/ o evento (rebuy_pko_only=False E a
-        # modalidade incluída em allowed_modalities, via --allow-rebuy). Sem isso,
-        # bloqueia (REBUY_ONLY_IN_PKO). Um PKO-com-rebuy classifica como 'pko' acima.
+    elif modality == 'addon':
+        # Add-on DESACOPLADO do rebuy (Eduardo 11/12). A política in-game trata o add-on como
+        # incondicional/+EV (reentry_policy._policy_addon), logo a SELEÇÃO NÃO aplica a ele a
+        # regra de banca PKO-only do rebuy: um torneio não é barrado por OFERECER add-on. Os
+        # gates financeiro/clube/preset/limite acima continuam valendo; o teto de custo por
+        # evento é tratado no clique, não aqui. (Antes 'addon' herdava REBUY_ONLY_IN_PKO
+        # indevidamente — MAPA_FIX5_ADDON_SUPREMA §2.)
+        pass
+    elif modality == 'rebuy':
+        # Rebuy só é permitido quando também é PKO (regra de banca). EXCEÇÃO: autorização
+        # EXPLÍCITA do usuário p/ o evento (rebuy_pko_only=False E a modalidade incluída em
+        # allowed_modalities, via --allow-rebuy). Sem isso, bloqueia (REBUY_ONLY_IN_PKO).
+        # Um PKO-com-rebuy classifica como 'pko' acima.
         if config.rebuy_pko_only:
             reasons.append('REBUY_ONLY_IN_PKO')
         elif modality not in config.allowed_modalities:

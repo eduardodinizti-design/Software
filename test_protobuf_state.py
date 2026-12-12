@@ -132,6 +132,61 @@ class BuildTableState(unittest.TestCase):
                          dealer=0, sbseat=1, bbseat=2))[1], 'HERO_CARDS_UNKNOWN')
 
 
+class InitiativeCrossFrameTracker(unittest.TestCase):
+    """Rastreio CROSS-FRAME do agressor pré-flop (BUG 1): acumula entre frames quem deu o último
+    raise pré (act==7) e carrega a iniciativa p/ o pós — por MESA (isolado no multi-mesa). Mão nova
+    (cartas/dealer mudam, ou board encolhe) ZERA o rastro. reset_initiative limpa p/ teste."""
+
+    def setUp(self):
+        P.reset_initiative()
+        self.addCleanup(P.reset_initiative)
+
+    def _pre(self, hero_act, hero_bet_bb, *, v_bet_bb=0.0, v_act=0, hero='AsKd'):
+        # PRÉ-FLOP HU: hero=seat0 (dealer=SB), vilao=seat1 (BB). board vazio.
+        return dict(ts=0, room='t', table=dict(dealer=0, sbseat=0, bbseat=1, sb=_SB, board=[]),
+                    players=[dict(seat=0, uid=500, name='hero', stack=100 * _BB,
+                                  bet=int(hero_bet_bb * _BB), act=hero_act, hascard=1,
+                                  cards=_card_ints(hero)),
+                             dict(seat=1, uid=501, name='v', stack=100 * _BB,
+                                  bet=int(v_bet_bb * _BB), act=v_act, hascard=1, cards=[])])
+
+    def _flop(self, hero_act, *, hero='AsKd'):
+        return dict(ts=0, room='t', table=dict(dealer=0, sbseat=0, bbseat=1, sb=_SB,
+                    board=[encode_card('Kh'), encode_card('7s'), encode_card('2d')], tocall=0, pot=6 * _BB),
+                    players=[dict(seat=0, uid=500, name='hero', stack=100 * _BB, bet=0,
+                                  act=hero_act, hascard=1, cards=_card_ints(hero)),
+                             dict(seat=1, uid=501, name='v', stack=100 * _BB, bet=0,
+                                  act=2, hascard=1, cards=[])])
+
+    def test_hero_pfr_carrega_iniciativa(self):
+        P.build_table_state(self._pre(7, 3.0), table_key='A')      # hero raisou 3bb
+        st, _ = P.build_table_state(self._flop(2), table_key='A')  # flop: hero act=2 (não é 7)
+        self.assertEqual(st['aggressor'], 'hero')
+
+    def test_cold_call_nao_vira_agressor(self):
+        P.build_table_state(self._pre(3, 3.0, v_bet_bb=3.0, v_act=7), table_key='B')  # vilao PFR, hero call
+        st, _ = P.build_table_state(self._flop(2), table_key='B')
+        self.assertNotEqual(st['aggressor'], 'hero')
+
+    def test_isolamento_multimesa(self):
+        # mesa X: hero PFR; mesa Y: hero cold-call. As iniciativas NÃO se misturam.
+        P.build_table_state(self._pre(7, 3.0), table_key='X')
+        P.build_table_state(self._pre(3, 3.0, v_bet_bb=3.0, v_act=7), table_key='Y')
+        sx, _ = P.build_table_state(self._flop(2), table_key='X')
+        sy, _ = P.build_table_state(self._flop(2), table_key='Y')
+        self.assertEqual(sx['aggressor'], 'hero')
+        self.assertNotEqual(sy['aggressor'], 'hero')
+
+    def test_mao_nova_zera_iniciativa(self):
+        P.build_table_state(self._pre(7, 3.0), table_key='C')            # mão 1: hero PFR
+        st1, _ = P.build_table_state(self._flop(2), table_key='C')
+        self.assertEqual(st1['aggressor'], 'hero')
+        # mão 2 (cartas do hero mudam -> board volta a vazio): hero NÃO raisa -> sem iniciativa
+        P.build_table_state(self._pre(2, 0.0, hero='QdQc'), table_key='C')
+        st2, _ = P.build_table_state(self._flop(2, hero='QdQc'), table_key='C')
+        self.assertIsNone(st2['aggressor'])
+
+
 class FakeAdvisor:
     def advise_from_reading(self, table_state, hero_cards, **kw):
         self.seen = dict(state=table_state, hero=hero_cards, kw=kw)

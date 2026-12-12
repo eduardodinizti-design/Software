@@ -1,7 +1,6 @@
 """Testes do LAUNCHER da Suprema (iniciar_suprema) — garante que ele sobe o AGENTE (suprema_agente),
 não mais o capturador antigo, e que o ARMAR é controlado pelo flag (DRY por padrão). Sem GUI/Frida."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 import iniciar_suprema as L
 
 

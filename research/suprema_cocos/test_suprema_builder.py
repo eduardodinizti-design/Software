@@ -1,6 +1,8 @@
 import os, sys, json
-BOT = r"C:\Meus Projetos\Aplicativos\_repo_software"
-TRK = r"C:\Users\tacao\NvtVoz\nvttracker"
+# R1 (isolamento, Camille 11/12): BOT aponta p/ o NEXT (raiz do repo), NÃO o clone stale
+# _repo_software (sombra-Stable). hand_accumulator/suprema_hand_builder + a fixture vivem no Next.
+BOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+TRK = r"C:\Users\tacao\NvtVoz\nvttracker"   # tracker EXTERNO (nvttracker) — fora do Next, inalterado
 sys.path.insert(0, BOT); sys.path.insert(0, TRK)
 try: sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 except Exception: pass

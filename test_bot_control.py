@@ -47,6 +47,45 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(seen, [RUNNING, PAUSED])
 
 
+class CockpitPauseTests(unittest.TestCase):
+    """O flag de PAUSA do cockpit vira um gate EXTRA sobre o RUNNING: pausar = observa/decide/loga mas
+    NÃO clica (execution_allowed False), sem trocar o estado; retomar (sem flag) libera de novo."""
+
+    def test_pause_flag_blocks_execution_while_running(self):
+        flag = {"on": False}
+        c = BotControl(pause_check=lambda: flag["on"])
+        c.resume()                                  # PAUSED -> RUNNING
+        self.assertTrue(c.execution_allowed())      # sem flag: clica
+        flag["on"] = True
+        self.assertEqual(c.state, RUNNING)          # estado NÃO muda
+        self.assertFalse(c.execution_allowed())     # com flag: NÃO clica
+        flag["on"] = False
+        self.assertTrue(c.execution_allowed())      # removido: volta a clicar
+
+    def test_pause_flag_irrelevant_when_not_running(self):
+        c = BotControl(pause_check=lambda: True)    # flag sempre presente
+        self.assertFalse(c.execution_allowed())     # PAUSED já bloqueia
+        c.disable()
+        self.assertFalse(c.execution_allowed())
+
+    def test_pause_check_error_defaults_to_running(self):
+        def boom():
+            raise OSError("disco")
+        c = BotControl(pause_check=boom)
+        c.resume()
+        self.assertTrue(c.execution_allowed())      # erro no flag -> RUNNING prevalece (nunca trava o jogo)
+
+    def test_pause_flag_present_reads_disk(self):
+        import os
+        import tempfile
+        import bot_control as bc
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "agent_pause.flag")
+        self.assertFalse(bc.pause_flag_present(p))
+        open(p, "w").close()
+        self.assertTrue(bc.pause_flag_present(p))
+
+
 class FakeKeys:
     def __init__(self):
         self.down = set()

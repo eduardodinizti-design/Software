@@ -38,7 +38,8 @@ def _run(monkeypatch, sup, ppp, frozen=False, argv=None):
 def test_sobe_os_dois_quando_ambos_abertos(monkeypatch):
     cmds = _run(monkeypatch, True, True)
     assert len(cmds) == 2
-    assert any('suprema_agente.py' in c and '--armed' in c for c in cmds)
+    # DRY por default (comportamento ratificado): sem --armar, suprema sobe SEM --armed.
+    assert any('suprema_agente.py' in c and '--armed' not in c for c in cmds)
     assert any('iniciar_bot.py' in c for c in cmds)
 
 

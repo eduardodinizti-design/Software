@@ -13,6 +13,7 @@ of which window has focus. The control itself is pure and thread-safe; the
 listener's key reader is injectable so the state machine is testable without
 Windows.
 """
+import os
 import threading
 import time
 
@@ -20,14 +21,32 @@ RUNNING = 'RUNNING'
 PAUSED = 'PAUSED'
 DISABLED = 'DISABLED'
 
+# COCKPIT PAUSE flag — escrito pelo launcher quando o Eduardo PAUSA no cockpit (ao vivo). Pausar =
+# observar/decidir/logar mas NÃO clicar (DRY temporário), SEM matar a sessão. É só um gate EXTRA sobre
+# o RUNNING; nunca ARMA nada. O mesmo caminho é escrito por iniciar_henrique.py e lido aqui (file-based,
+# sem IPC: desacoplado, best-effort).
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PAUSE_FLAG = os.path.join(_HERE, 'logs', 'agent_pause.flag')
+
+
+def pause_flag_present(path=PAUSE_FLAG):
+    """True se o flag de PAUSA do cockpit existe. Best-effort — nunca lança (um erro de IO nunca pode
+    soltar o clique; na dúvida NÃO pausa, pois o RUNNING já é o gate principal)."""
+    try:
+        return os.path.exists(path)
+    except Exception:
+        return False
+
 
 class BotControl:
     """Thread-safe RUNNING/PAUSED/DISABLED state. Safe default = PAUSED."""
 
-    def __init__(self, on_change=None):
+    def __init__(self, on_change=None, pause_check=None):
         self._state = PAUSED
         self._lock = threading.Lock()
         self._on_change = on_change
+        # Gate EXTRA (cockpit PAUSAR), injetável p/ teste sem filesystem. Default = flag em disco.
+        self._pause_check = pause_check if pause_check is not None else pause_flag_present
 
     @property
     def state(self):
@@ -35,9 +54,20 @@ class BotControl:
             return self._state
 
     def execution_allowed(self):
-        """The only sanctioned gate for sending input. True ONLY while RUNNING."""
+        """The only sanctioned gate for sending input. True ONLY while RUNNING *and* the cockpit PAUSE
+        flag is absent. PAUSAR pelo cockpit faz isto virar False sem trocar o estado (a sessão segue viva,
+        observando/decidindo/logando), e RESUME volta a liberar — sem nunca armar nada por conta própria."""
         with self._lock:
-            return self._state == RUNNING
+            running = self._state == RUNNING
+        if not running:
+            return False
+        # Checagem do flag FORA do lock (evita IO sob lock). Na dúvida (erro) o RUNNING prevalece.
+        try:
+            if self._pause_check():
+                return False
+        except Exception:
+            pass
+        return True
 
     def _apply(self, next_state):
         """Compute and commit the next state atomically: `next_state(current)`

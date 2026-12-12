@@ -1,0 +1,243 @@
+"""SHADOW do villain_stats (stats de vilão por HUD) no PÓS-FLOP — follow-up (b) do P1.
+
+A camada de exploit por HUD (`postflop_exploit` + ramos de `profile` no advisor) estava MORTA
+ao vivo porque NENHUM caminho protobuf passava `villain_stats` ao `advise_postflop`. Este módulo
+LIGA a fonte que já existe (`field_live.hud_from_seats` sobre o `exploit_db.json` chaveado por ID
+numérico) de forma ADITIVA e em SHADOW:
+
+  • SHADOW (default): computa a decisão VIVA SEM `villain_stats` (inalterada) E a decisão COM
+    `villain_stats`, LOGA a cobertura de uid e o DELTA quando as duas divergem. NÃO muda a decisão
+    viva (passa None pro vivo). Eduardo valida ao vivo (uid batem? delta faz sentido?) e só então flipa.
+  • ARMED: passa o `villain_stats` DE VERDADE pro vivo (só quando o Eduardo validar a cobertura).
+  • OFF: não faz nada (comportamento pré-P1(b)).
+
+Controle por env `NVT_VILLAIN_STATS` = shadow|armed|off (default shadow). PURO: não lê tela, não
+clica, nunca derruba a decisão viva (tudo além do advise vivo é best-effort/try-except).
+
+Uso (pelos caminhos protobuf/suprema): `apply(advise_fn=...)` — o caller fornece um CLOSURE
+`advise_fn(villain_stats)` que roda o advise_postflop + enforce e devolve a advice. O módulo decide
+quantas vezes chamar (1 no armed/off, 1+1 no shadow quando há vilão casado) e loga.
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+
+_MODES = ('off', 'shadow', 'armed')
+_DEFAULT_LOG = os.path.join('logs', 'shadow', 'villain_stats_shadow.jsonl')
+
+
+def mode():
+    """shadow (default) | armed | off, de NVT_VILLAIN_STATS. Valor inválido -> shadow (seguro)."""
+    v = (os.environ.get('NVT_VILLAIN_STATS') or 'shadow').strip().lower()
+    return v if v in _MODES else 'shadow'
+
+
+def _log_path():
+    return os.environ.get('NVT_VILLAIN_STATS_LOG') or _DEFAULT_LOG
+
+
+# ------------------------------------------------------------------ DB cacheada
+_DB_CACHE = {'path': None, 'db': None, 'mtime': None}
+
+
+def load_db(path=None):
+    """Carrega o exploit_db.json CACHEADO (não relê a cada tick). Recarrega só se o mtime mudar.
+    {} se faltar/invalido. `path` None -> acha via app_paths.find_data."""
+    if path is None:
+        try:
+            from app_paths import find_data
+            path = find_data('exploit_db.json')
+        except Exception:                                   # noqa: BLE001
+            return _DB_CACHE['db'] or {}
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        return _DB_CACHE['db'] or {}
+    if (_DB_CACHE['path'] == path and _DB_CACHE['mtime'] == mtime
+            and _DB_CACHE['db'] is not None):
+        return _DB_CACHE['db']
+    try:
+        import field_live
+        db = field_live.load_exploit_db(path)
+    except Exception:                                       # noqa: BLE001
+        db = {}
+    _DB_CACHE.update(path=path, db=db, mtime=mtime)
+    return db
+
+
+# ------------------------------------------------------- seleção do vilão / stats
+def pick_villain_seat(state):
+    """Assento (chave 'seatN'/'hero') do VILÃO cujo stat alimenta o exploit, ou None.
+    Modelo igual ao table_advisor._postflop_in_context: agressor-vilão rastreado; senão, HU = o
+    único vilão. MULTIWAY sem agressor-vilão conhecido -> None (pula, não chuta)."""
+    positions = state.get('positions') or {}
+    seats = state.get('seats') or {}
+    others = [s for s in positions if s != 'hero'
+              and (seats.get(s) or {}).get('occupied', True)]
+    aggr = state.get('aggressor')
+    if aggr and aggr != 'hero':                             # agressor-vilão conhecido (ex. Suprema)
+        vs = next((s for s, p in positions.items() if p == aggr and s != 'hero'), None)
+        if vs:
+            return vs
+    if len(others) == 1:                                    # heads-up: o único vilão
+        return others[0]
+    return None                                             # multiway sem alvo claro -> pula
+
+
+def _stats_of(hud, vseat):
+    """Stats do vilão SE a leitura é confiável (confidence high E recém-reconfirmada, _age falsy) —
+    mesmo gate do table_advisor. A nossa DB (hud_from_seats) sempre marca high/_age=0."""
+    if not vseat:
+        return None
+    entry = (hud or {}).get(vseat)
+    if entry and entry.get('confidence') == 'high' and not entry.get('_age'):
+        return entry.get('stats')
+    return None
+
+
+def _coverage(seat_to_id, hud, vseat, vstats, db):
+    """Relatório de cobertura: quantos assentos de VILÃO casaram na DB vs total identificável."""
+    villain_uids = {k: seat_to_id.get(k) for k in seat_to_id if k != 'hero'}
+    matched_seats = sorted(k for k in (hud or {}) if k != 'hero')
+    return dict(matched=len(matched_seats), total=len(villain_uids),
+                uids=villain_uids, matched_seats=matched_seats,
+                villain_seat=vseat, villain_matched=bool(vstats),
+                db_size=len(db or {}))
+
+
+# --------------------------------------------------------- dedupe por spot (custo)
+_SEEN = {}
+_SEEN_MAX = 1024
+
+
+def _sig(site, table_key, state, hero, board):
+    return (site, str(table_key), state.get('street'),
+            tuple(hero or ()), tuple(board or ()),
+            (state.get('to_call') or {}).get('to_call_bb'))
+
+
+def _first_time(sig):
+    """True só na 1ª vez que vemos este spot (limita o 2º advise/log a 1x por spot)."""
+    if sig in _SEEN:
+        return False
+    if len(_SEEN) >= _SEEN_MAX:
+        _SEEN.clear()
+    _SEEN[sig] = time.time()
+    return True
+
+
+def reset():
+    """Zera caches (DB + dedupe). Para testes."""
+    _DB_CACHE.update(path=None, db=None, mtime=None)
+    _SEEN.clear()
+
+
+# ------------------------------------------------------------------- logging
+def _write(rec):
+    """Append best-effort no JSONL + 1 linha no stdout. NUNCA levanta."""
+    try:
+        print('[villain_stats:%s] %s' % (rec.get('kind'), json.dumps(rec, ensure_ascii=False)),
+              flush=True)
+    except Exception:                                       # noqa: BLE001
+        pass
+    path = _log_path()
+    try:
+        d = os.path.dirname(path)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        with open(path, 'a', encoding='utf-8') as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + '\n')
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
+def _now():
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _emit_coverage(site, table_key, cov, state, hero, board):
+    _write(dict(ts=_now(), kind='coverage', site=site, table=str(table_key),
+                mode=mode(), street=state.get('street'),
+                pos=(state.get('positions') or {}).get('hero'),
+                hero=list(hero or []), board=list(board or []),
+                matched=cov['matched'], total=cov['total'], db_size=cov['db_size'],
+                uids=cov['uids'], matched_seats=cov['matched_seats'],
+                villain_seat=cov['villain_seat'], villain_matched=cov['villain_matched']))
+
+
+def _dec(adv):
+    """(recommended, fraction, size_bb) comparável. ('?',None,None) se não-dict."""
+    if not isinstance(adv, dict):
+        return (None, None, None)
+    sz = adv.get('sizing') or {}
+    return ((adv.get('recommended') or '').lower() or None, sz.get('fraction'), sz.get('size_bb'))
+
+
+def _emit_delta(site, table_key, live, shadow, cov, state, hero, board):
+    without, with_ = _dec(live), _dec(shadow)
+    _write(dict(ts=_now(), kind='delta', site=site, table=str(table_key),
+                street=state.get('street'),
+                pos=(state.get('positions') or {}).get('hero'),
+                hero=list(hero or []), board=list(board or []),
+                to_call_bb=(state.get('to_call') or {}).get('to_call_bb'),
+                pot_bb=(state.get('pot') or {}).get('pot_bb'),
+                villain_seat=cov['villain_seat'], villain_uid=cov['uids'].get(cov['villain_seat']),
+                without=dict(recommended=without[0], fraction=without[1], size_bb=without[2]),
+                with_stats=dict(recommended=with_[0], fraction=with_[1], size_bb=with_[2])))
+
+
+# ------------------------------------------------------------------- entrada
+def _resolve(site, table_key, state, hero, board, seat_to_id, db):
+    """hud + seleção do vilão + stats + cobertura; loga cobertura 1x por spot.
+    Devolve (vstats, cov, first_time)."""
+    seat_to_id = seat_to_id or {}
+    db = db or {}
+    try:
+        import field_live
+        hud = field_live.hud_from_seats(seat_to_id, db) if (seat_to_id and db) else {}
+    except Exception:                                       # noqa: BLE001
+        hud = {}
+    vseat = pick_villain_seat(state)
+    vstats = _stats_of(hud, vseat)
+    cov = _coverage(seat_to_id, hud, vseat, vstats, db)
+    first = _first_time(_sig(site, table_key, state, hero, board))
+    if first:
+        _emit_coverage(site, table_key, cov, state, hero, board)
+    return vstats, cov, first
+
+
+def apply(*, site, table_key, state, hero, board, seat_to_id, db, advise_fn):
+    """Roda a decisão pós-flop aplicando o villain_stats conforme o MODO, e devolve (advice, coverage).
+
+    `advise_fn(villain_stats)` -> advice (o caller faz advise_postflop + enforce dentro dele). O módulo:
+      • OFF: chama advise_fn(None) e retorna (= comportamento pré-P1(b)).
+      • ARMED: resolve o vstats (defensivo) e chama advise_fn(vstats).
+      • SHADOW: o VIVO é SEMPRE advise_fn(None) (idêntico ao legado); se houver vilão casado, roda
+        advise_fn(vstats) à parte e LOGA o delta. Nunca altera o vivo.
+
+    INVARIANTE: em shadow/off a advice devolvida é exatamente a de advise_fn(None)."""
+    m = mode()
+    if m == 'off':
+        return advise_fn(None), None
+    if m == 'armed':
+        vstats, cov = None, None
+        try:
+            vstats, cov, _ = _resolve(site, table_key, state, hero, board, seat_to_id, db)
+        except Exception:                                   # noqa: BLE001 — armar nunca derruba o vivo
+            vstats, cov = None, None
+        return advise_fn(vstats), cov
+    # SHADOW (default): o vivo é o sem-stats, imutável.
+    live = advise_fn(None)
+    cov = None
+    try:
+        vstats, cov, first = _resolve(site, table_key, state, hero, board, seat_to_id, db)
+        if vstats is not None and first:
+            shadow = advise_fn(vstats)
+            if _dec(live) != _dec(shadow):              # loga o delta SÓ quando diverge
+                _emit_delta(site, table_key, live, shadow, cov, state, hero, board)
+    except Exception:                                       # noqa: BLE001 — sombra nunca derruba o vivo
+        pass
+    return live, cov

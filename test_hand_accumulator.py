@@ -1,5 +1,7 @@
 """Testes do acumulador: alimenta eventos (espelho da captura real) -> emite HH ->
 re-parseia com hand_history p/ confirmar validade."""
+import re
+
 from hand_accumulator import HandAccumulator
 from hand_history import parse_hand_histories
 
@@ -37,6 +39,26 @@ def test_preflop_real_a3s_sequence():
     assert h.hero == 'p0'
     assert h.hero_cards == ['A3'[0] + 'd', 'd'][:0] or len(h.hero_cards) == 2  # 2 cartas
     assert h.button_seat == 7
+
+
+def test_ante_postado_em_jogo_vai_pro_cabecalho():
+    """BUG 02/12: ante postado via on_action(type=10) APÓS o round_start não atualizava h['ante'] ->
+    cabeçalho "Ante 0" apesar do ante no corpo. Agora o header reflete o ante REAL (só pending-ante
+    atualizava antes)."""
+    a = _acc()
+    for s in (7, 8):
+        a.set_seat(s, player='p%d' % s, stack=1000000)
+    a.on_round_start(1, cur_blind=500000, hero_cards=[771, 782], hero_seat=7, button_seat=7)
+    a.on_action(7, 10, 150000)       # ante EM JOGO (type 10, depois do round_start)
+    a.on_action(8, 10, 150000)
+    a.on_action(7, 8, 500000)        # SB
+    a.on_action(8, 9, 1000000)       # BB
+    a.on_action(7, 1, 0)             # hero (SB) folda
+    txt = a.on_hand_over()
+    assert txt is not None
+    assert 'Ante 150000' in txt.splitlines()[0]          # cabeçalho reflete o ante, não "Ante 0"
+    h = parse_hand_histories(txt, preferred_hero='p7')[0]
+    assert h.ante == 150000
 
 
 def test_full_hand_with_board_roundtrip():
@@ -105,6 +127,82 @@ def test_antes_before_round_start_attach():
     a.on_action(1, 1, 0)
     txt = a.on_hand_over()
     assert txt.count('posts the ante 500') == 3
+
+
+def _checkdown_hu_to_showdown(a, hero_seat, villain_seat):
+    """Monta uma mão HU que vai limpa ao showdown (SB completa, todos checam cada rua),
+    com board completo. Usada pelos testes de cartas de vilão. Não dispara on_winner/over."""
+    a.on_action(villain_seat, 8, 1000)       # SB (btn completa)
+    a.on_action(hero_seat, 9, 2000)          # BB
+    a.on_action(villain_seat, 3, 1000)       # SB completa p/ 2000
+    a.on_action(hero_seat, 2, 0)             # BB checa -> fecha pré
+    a.on_round_start(2, board=['Ts', '7d', '2c'])
+    a.on_action(hero_seat, 2, 0)
+    a.on_action(villain_seat, 2, 0)
+    a.on_round_start(3, board=['Ts', '7d', '2c', '3h'])
+    a.on_action(hero_seat, 2, 0)
+    a.on_action(villain_seat, 2, 0)
+    a.on_round_start(4, board=['Ts', '7d', '2c', '3h', '9s'])
+    a.on_action(hero_seat, 2, 0)
+    a.on_action(villain_seat, 2, 0)
+
+
+def test_villain_showdown_cards_roundtrip():
+    """PLUMBING: cartas de vilão reveladas (on_showdown) -> linhas `shows` do vilão no HH,
+    PARSEÁVEIS pelo parser. Prova o round-trip accumulator -> emit -> parse."""
+    a = _acc()
+    a.set_seat(2, player='v2', stack=100000)
+    a.set_seat(5, player='v5', stack=100000)
+    a.mark_hero(5)
+    a.on_round_start(1, cur_blind=1000, hero_cards=['Ah', 'Kh'], hero_seat=5, button_seat=2)
+    _checkdown_hu_to_showdown(a, hero_seat=5, villain_seat=2)
+    # showdown: o VILÃO (assento 2) revela; mandar o herói junto NÃO deve duplicar linha dele.
+    a.on_showdown([{'seat': 2, 'cards': ['Qc', 'Qd']}, {'seat': 5, 'cards': ['Ah', 'Kh']}])
+    a.on_winner(collected=[(5, 8000)], total_pot=8000)   # herói vence -> hero `shows` (não muck)
+    txt = a.on_hand_over()
+    assert txt is not None
+    assert '*** SHOW DOWN ***' in txt
+    # linha do vilão presente e no formato EXATO que o parser casa (shows|mucks hand).
+    assert re.search(r'^v2:\s+shows\s+\[Qc Qd\]\s*$', txt, re.M)
+    assert re.search(r'^(.+?):\s+(?:shows|mucks\s+hand)\s+\[Qc Qd\]', txt, re.M)
+    # herói aparece UMA vez no showdown (emissor o inclui; on_showdown não o duplica).
+    assert len(re.findall(r'^v5:\s+shows\s+\[Ah Kh\]\s*$', txt, re.M)) == 1
+    # round-trip: o parser consome o texto e extrai hero/cartas sem erro.
+    h = parse_hand_histories(txt, preferred_hero='v5')[0]
+    assert h.hero == 'v5'
+    assert h.hero_cards == ['Ah', 'Kh']
+    assert len(h.board) == 5
+
+
+def test_villain_cards_via_on_hand_card_nonhero_seat():
+    """on_hand_card com seatid de NÃO-herói (herói já marcado) roteia p/ `shows` do vilão,
+    sem sobrescrever as cartas do herói."""
+    a = _acc()
+    a.set_seat(2, player='w2', stack=100000)
+    a.set_seat(5, player='w5', stack=100000)
+    a.mark_hero(5)
+    a.on_round_start(1, cur_blind=1000, hero_cards=['Ad', 'Ac'], hero_seat=5, button_seat=2)
+    a.on_hand_card(['Th', 'Td'], seatid=2)   # carta de VILÃO revelada por assento
+    _checkdown_hu_to_showdown(a, hero_seat=5, villain_seat=2)
+    a.on_winner(collected=[(5, 8000)], total_pot=8000)
+    txt = a.on_hand_over()
+    assert re.search(r'^w2:\s+shows\s+\[Th Td\]\s*$', txt, re.M)
+    h = parse_hand_histories(txt, preferred_hero='w5')[0]
+    assert h.hero_cards == ['Ad', 'Ac']      # cartas do herói intactas
+
+
+def test_hidden_villain_cards_are_omitted():
+    """Vilão SEM reveal ([0,0]/vazio) NÃO gera linha `shows` — nunca inventa carta."""
+    a = _acc()
+    a.set_seat(2, player='x2', stack=100000)
+    a.set_seat(5, player='x5', stack=100000)
+    a.mark_hero(5)
+    a.on_round_start(1, cur_blind=1000, hero_cards=['Ks', 'Qs'], hero_seat=5, button_seat=2)
+    _checkdown_hu_to_showdown(a, hero_seat=5, villain_seat=2)
+    a.on_showdown([{'seat': 2, 'cards': [0, 0]}, {'seat': 2, 'cards': []}])
+    a.on_winner(collected=[(5, 8000)], total_pot=8000)
+    txt = a.on_hand_over()
+    assert 'x2: shows' not in txt and 'x2: mucks' not in txt
 
 
 def test_new_hand_finalizes_previous():

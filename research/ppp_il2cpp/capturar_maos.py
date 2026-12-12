@@ -53,6 +53,10 @@ if _REPO not in sys.path:
 from hand_accumulator import HandAccumulator       # noqa: E402
 from hand_text_sink import HandTextSink, DEFAULT_BASE  # noqa: E402
 from protobuf_state import assign_positions         # noqa: E402  (posições pela geometria do botão)
+# FROZEN (fix 11/12): módulo top-level no bundle -> _HERE = raiz do _internal, mas o spec
+# deposita o .js na RAIZ ('.'). find_data resolve nos dois (fonte E frozen), igual ao alerta_ft.js.
+# Sem isto o `capturar` crashava (FileNotFoundError ...\_internal\capturar_maos.js).
+from app_paths import find_data                     # noqa: E402
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -199,7 +203,7 @@ def run_once(dev, args, sink):
         return "sem_processo"
     session = dev.attach(procs[0].pid)
     router = RoomRouter(sink, args.tournament)
-    with open(os.path.join(_HERE, "capturar_maos.js"), encoding="utf-8") as fh:
+    with open(find_data("capturar_maos.js"), encoding="utf-8") as fh:
         script = session.create_script(fh.read())
     stop = {"flag": False, "reason": "ok"}
     session.on("detached", lambda *a: stop.update(flag=True, reason="detached"))

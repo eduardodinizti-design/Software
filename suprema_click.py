@@ -19,6 +19,8 @@ import ctypes
 import ctypes.wintypes as wt
 
 import suprema_act as A
+import human_timing as _human_timing     # SOMENTE LEITURA: motor de aceleração (curva compartilhada)
+import screen_count as _screen_count      # SOMENTE LEITURA: nº de telas vivas cross-plataforma
 
 # Layout RELATIVO ao client (fx, fy em 0..1). CALIBRADO 20/11 numa captura LIMPA DPI-aware
 # (922x1657). Barra inferior com 3 botoes: 'Desistir'(Fold) esq, 'Pagar'/'Passar'(Call/Check)
@@ -52,6 +54,60 @@ _CALIBRATED = True                # botoes principais E painel de size calibrado
 # INCERTEZA: cliente Cocos/GPU pode IGNORAR PostMessage sintetico (le so input de hardware) ->
 # por isso o fallback `restore_cursor=True` (SendInput que devolve o cursor ao lugar logo apos).
 SUPREMA_CLICK_BG = False
+
+# ---------------------------------------------------------------------------------------------
+# MOTOR DE ACELERAÇÃO do EXEC (Eduardo 02/12). Medido AO VIVO: em multi-mesa o custo REAL de uma
+# ação NÃO é o think-time (0.8s) — é o CURSOR (mover min-jerk) + os step-delays (exec=4.7s, lock=2.4s).
+# O motor antigo (human_timing.accel_factor) só comprimia o think, que é a MENOR parcela. Aqui
+# aceleramos a DURAÇÃO do trajeto do cursor E os step-delays pela MESMA curva (human_timing.accel_factor
+# do nº de telas), porém com PISO MAIS CONSERVADOR que o think: cursor físico rápido demais ERRA o alvo
+# ou solta o slider no lugar errado. 1 tela => fator 1.0 => comportamento ATUAL 100% INALTERADO. NUNCA
+# teleporta (segue min-jerk; LEI do cursor físico visível). A aceleração do execute() é OPT-IN: só quando
+# o chamador informa n_tables (a fiação multi-mesa passa o nº real); n_tables None => fator 1.0.
+EXEC_MIN_FACTOR = 0.5        # piso do fator de aceleração do EXEC (cursor+delays). >> _MIN_ACCEL(0.15) do think
+STEP_DELAY_FLOOR_S = 0.20    # piso ABSOLUTO (s) do step_delay acelerado (settle entre cliques tardios)
+PANEL_DELAY_FLOOR_S = 0.45   # piso ABSOLUTO (s) do panel_delay: o painel de size PRECISA renderizar antes
+                             # do preset (preset no vazio = size errado / all-in acidental = bust). Protege
+                             # o fix 23/11 (ver test_suprema_raise_timing).
+
+# Fonte do nº de telas vivas — INJETÁVEL p/ teste (default = screen_count.total()). Mockar nos testes com
+# suprema_click.set_tables_source(lambda: N) e restaurar com set_tables_source(None).
+_tables_source = None
+
+
+def set_tables_source(fn):
+    """Injeta a fonte do nº de telas (p/ teste/override). fn()->int. None = volta ao screen_count.total()."""
+    global _tables_source
+    _tables_source = fn
+
+
+def _tables_now():
+    """Nº de telas vivas AGORA (>=1). Best-effort: nunca lança (qualquer falha -> 1 = sem aceleração)."""
+    try:
+        n = (_tables_source() if _tables_source is not None else _screen_count.total())
+        return max(1, int(n))
+    except Exception:
+        return 1
+
+
+def exec_accel_factor(n_tables=None):
+    """Fator CONSERVADOR (EXEC_MIN_FACTOR..1.0] de aceleração do cursor/step-delays pelo nº de TELAS.
+    Reusa a MESMA curva do think-time (human_timing.accel_factor) com PISO mais alto (cursor físico não
+    pode voar). n_tables None => lê a fonte de telas; 1 tela => 1.0 (INALTERADO). PURA/TESTÁVEL."""
+    n = _tables_now() if n_tables is None else max(1, int(n_tables or 1))
+    return max(EXEC_MIN_FACTOR, _human_timing.accel_factor(n))
+
+
+def _scaled_delay(delay, factor, floor_s):
+    """Delay ACELERADO = delay*factor, com piso ABSOLUTO `floor_s` que NUNCA ultrapassa o delay original:
+    factor 1.0 -> delay intacto; delay já menor que o piso -> intacto (não AUMENTA um delay pequeno).
+    PURA/TESTÁVEL."""
+    try:
+        d = float(delay)
+    except (TypeError, ValueError):
+        return delay
+    return max(d * float(factor), min(d, float(floor_s)))
+
 
 # mensagens de mouse Win32
 _WM_MOUSEMOVE, _WM_LBUTTONDOWN, _WM_LBUTTONUP = 0x0200, 0x0201, 0x0202
@@ -132,11 +188,59 @@ def _tile_rect(left, top, w, h, room_index, n_rooms, aspect=TABLE_ASPECT):
     return tx, top, tw, h
 
 
+# ---------------------------------------------------------------------------------------------
+# REGISTRO de RECTS REAIS por VISÃO (preenchido pelo suprema_tile_binder). O modelo "N colunas
+# iguais de retrato 9:16" (_tile_rect) NÃO vale p/ o layout real de multi-mesa da Suprema
+# ([Lobby | mesa LARGA | mesa LARGA | ...], mesas ovais landscape ~550-623px, Lobby na esquerda).
+# O binder LOCALIZA cada mesa pelo ID impresso no feltro (visão) e PUBLICA aqui o rect REAL de cada
+# COLUNA (em FRAÇÕES do client, 0..1, p/ sobreviver a scale/resize/movimento da janela). Quando há
+# rect real fresco p/ a (coluna, n_rooms) pedida, o clique usa ele; SENÃO cai no _tile_rect de
+# colunas iguais (caminho de 1 mesa e de 2 mesas iguais JÁ TESTADO — intacto). Chave = hwnd.
+_REAL_RECTS = {}                 # hwnd -> {"ts": float, "n": int, "rects": {col: (x0_frac, w_frac)}}
+REAL_RECT_TTL = 45.0             # s: rect real velho demais é ignorado (janela pode ter mudado)
+
+
+def set_room_rects(hwnd, n_rooms, rects_frac, ts=None):
+    """O binder publica os rects REAIS (por VISÃO) das mesas: rects_frac = {coluna(int): (x0_frac,
+    w_frac)} em frações do CLIENT (0..1), altura SEMPRE cheia. n_rooms = nº de mesas localizadas.
+    Guardado por hwnd com timestamp (TTL). PURO salvo o relógio; não lê a janela."""
+    import time as _t
+    try:
+        rects = {int(c): (float(a), float(b)) for c, (a, b) in dict(rects_frac or {}).items()}
+    except (TypeError, ValueError):
+        rects = {}
+    _REAL_RECTS[hwnd] = {"ts": (_t.time() if ts is None else float(ts)),
+                         "n": int(n_rooms), "rects": rects}
+
+
+def clear_room_rects(hwnd):
+    """Esquece os rects reais desta janela (ex.: binder perdeu as mesas -> volta ao _tile_rect)."""
+    _REAL_RECTS.pop(hwnd, None)
+
+
+def real_rect_frac(hwnd, room_index, n_rooms, max_age=REAL_RECT_TTL):
+    """(x0_frac, w_frac) REAL da mesa `room_index`, SE houver publicação fresca e CONSISTENTE com
+    `n_rooms` (mesmo nº de mesas) e a coluna existir. Senão None (o chamador usa _tile_rect). PURO
+    salvo o relógio. A checagem n==n_rooms impede usar um mapa de grade diferente da pedida."""
+    import time as _t
+    e = _REAL_RECTS.get(hwnd)
+    if not e or int(e.get("n", -1)) != int(n_rooms):
+        return None
+    if (_t.time() - float(e.get("ts", 0.0))) > float(max_age):
+        return None
+    return e.get("rects", {}).get(int(room_index))
+
+
 def table_rect_for_room(hwnd, room_index, n_rooms):
-    """(left, top, w, h) em coords de TELA da MESA `room_index` de `n_rooms` tiladas na janela.
-    A camada multi-mesa (suprema_agente) mapeia roomID -> room_index (ordem ESTÁVEL) e usa isto
-    p/ clicar na mesa CERTA. n_rooms<=1 == comportamento atual de 1 mesa."""
+    """(left, top, w, h) em coords de TELA da MESA `room_index` de `n_rooms` na janela. Usa o rect
+    REAL por VISÃO (binder) quando disponível/fresco; senão o _tile_rect de colunas iguais (caminho
+    de 1 mesa e 2 mesas iguais, JÁ TESTADO). A camada multi-mesa (suprema_agente) mapeia roomID ->
+    room_index/n_rooms e usa isto p/ clicar na mesa CERTA. n_rooms<=1 == comportamento de 1 mesa."""
     left, top, w, h = client_rect_screen(hwnd)
+    rf = real_rect_frac(hwnd, room_index, n_rooms)
+    if rf is not None:
+        x0f, wf = rf
+        return int(round(left + x0f * w)), top, int(round(wf * w)), h   # mesa REAL (altura cheia)
     return _tile_rect(left, top, w, h, room_index, n_rooms)
 
 
@@ -169,6 +273,10 @@ def frac_to_client_room(hwnd, fx, fy, room_index, n_rooms):
     if int(n_rooms) <= 1:
         return frac_to_client(hwnd, fx, fy)
     w, h = client_wh(hwnd)
+    rf = real_rect_frac(hwnd, room_index, n_rooms)
+    if rf is not None:                                   # rect REAL por VISÃO (client-relativo)
+        x0f, wf = rf
+        return int(round(x0f * w + fx * wf * w)), int(round(fy * h))
     x, y, tw, th = _tile_rect(0, 0, w, h, room_index, n_rooms)
     return int(x + fx * tw), int(y + fy * th)
 
@@ -231,10 +339,17 @@ def build_sequence(plan):
 
 
 def execute(plan, hwnd, *, armed=False, mover=None, sleeper=None, step_delay=0.5,
-            panel_delay=0.5, background=None, restore_cursor=False, room_index=0, n_rooms=1):
+            panel_delay=0.5, background=None, restore_cursor=False, room_index=0, n_rooms=1,
+            n_tables=None):
     """Executa o plano na janela. DRY-RUN por padrão (armed=False: só resolve a sequência de
     coords e loga). armed=True clica cada passo com `step_delay` entre eles (deixa o painel de
     size renderizar).
+
+    ACELERAÇÃO MULTI-MESA (OPT-IN): `n_tables` = nº de telas jogando AGORA. Quando informado (>1), a
+    DURAÇÃO do trajeto do cursor E os step/panel-delays são comprimidos por exec_accel_factor(n_tables)
+    — a MESMA curva do think-time, com piso conservador (EXEC_MIN_FACTOR) e pisos absolutos nos delays
+    (STEP/PANEL_DELAY_FLOOR_S) p/ não prejudicar a confiabilidade do clique (painel precisa renderizar).
+    n_tables None => fator 1.0 => comportamento ATUAL INALTERADO (default seguro/determinístico).
 
     MODO DE CLIQUE:
       - default (SendInput): move o CURSOR FÍSICO e clica em coords de TELA. `restore_cursor=True`
@@ -251,6 +366,10 @@ def execute(plan, hwnd, *, armed=False, mover=None, sleeper=None, step_delay=0.5
     seq = build_sequence(plan)
     if not seq:
         return dict(action=act, clicked=False, reason='SEM_ALVO:%s' % act)
+    # Fator de aceleração do EXEC: 1.0 (INALTERADO) salvo quando o chamador informa n_tables>1.
+    move_factor = 1.0 if n_tables is None else exec_accel_factor(n_tables)
+    step_delay = _scaled_delay(step_delay, move_factor, STEP_DELAY_FLOOR_S)
+    panel_delay = _scaled_delay(panel_delay, move_factor, PANEL_DELAY_FLOOR_S)
     bg = SUPREMA_CLICK_BG if background is None else bool(background)
     if bg:
         clients = [frac_to_client_room(hwnd, fx, fy, room_index, n_rooms) for (fx, fy) in seq]
@@ -269,7 +388,11 @@ def execute(plan, hwnd, *, armed=False, mover=None, sleeper=None, step_delay=0.5
     screens = [frac_to_screen_room(hwnd, fx, fy, room_index, n_rooms) for (fx, fy) in seq]
     if not armed:
         return dict(action=act, screen=screens, clicked=False, reason='DRY_RUN')
-    click_fn = mover or (_click_sendinput_restore if restore_cursor else _click_sendinput)
+    if mover is not None:
+        click_fn = mover                                     # clicker injetado (teste): contrato (x, y)
+    else:
+        _base = _click_sendinput_restore if restore_cursor else _click_sendinput
+        click_fn = lambda x, y, _f=move_factor: _base(x, y, speed_factor=_f)   # acelera o trajeto
     for i, (x, y) in enumerate(screens):
         click_fn(x, y)
         if i < len(screens) - 1:
@@ -292,12 +415,17 @@ def _smooth_cursor():
     return _SMOOTH
 
 
-def _click_sendinput(x, y):
+def _click_sendinput(x, y, speed_factor=None):
     """Move o cursor em CURVA SUAVE (min-jerk + Bézier, MESMO padrão do PPPoker: TrajectoryGenerator
     + WindowsCursorInput) ate (x,y) e clica. O movimento/HOVER real faz o botao REGISTRAR — o
     teleporte seco (SetCursorPos) nao ativava o preset do painel (apostava o minimo) e deixava o
-    cursor PULANDO na tela. Fallback: SetCursorPos+mouse_event se o controlador suave falhar."""
+    cursor PULANDO na tela. Fallback: SetCursorPos+mouse_event se o controlador suave falhar.
+
+    `speed_factor` (0..1] COMPRIME a DURAÇÃO do trajeto (acelera o cursor em multi-mesa) mantendo o
+    perfil min-jerk — só encurta o TEMPO do caminho, nunca teleporta. None => auto pelo nº de telas
+    (exec_accel_factor); 1.0 => duração de hoje. Clampado ao piso conservador EXEC_MIN_FACTOR."""
     import time as _t
+    sf = exec_accel_factor(None) if speed_factor is None else max(EXEC_MIN_FACTOR, min(1.0, float(speed_factor)))
     try:
         adapter, tg = _smooth_cursor()
         try:
@@ -306,6 +434,10 @@ def _click_sendinput(x, y):
         except Exception:
             sx, sy = x, y
         plan = tg.plan((float(sx), float(sy)), (float(x), float(y)))
+        try:
+            plan.duration_s = max(1e-6, float(plan.duration_s) * sf)   # acelera o TRAJETO (min-jerk intacto)
+        except Exception:
+            pass
         t_end = _t.monotonic() + max(0.12, float(getattr(plan, "duration_s", 0.25)) + 0.03)
         while _t.monotonic() < t_end and not plan.done(_t.monotonic()):
             px, py = plan.point_at(plan.progress(_t.monotonic()))
@@ -324,10 +456,11 @@ def _click_sendinput(x, y):
     u.mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
 
 
-def _click_sendinput_restore(x, y):
+def _click_sendinput_restore(x, y, speed_factor=None):
     """SendInput normal, mas DEVOLVE o cursor à posição anterior logo após clicar — plano B pro
     multi-table quando o PostMessage (background) não pega: perturba o cursor do Eduardo só por
-    um instante. NÃO elimina a colisão (há uma janela de ~ms com o cursor movido), só reduz."""
+    um instante. NÃO elimina a colisão (há uma janela de ~ms com o cursor movido), só reduz.
+    `speed_factor` é repassado ao trajeto (acelera o cursor em multi-mesa)."""
     u = ctypes.windll.user32
     prev = wt.POINT()
     try:
@@ -335,7 +468,7 @@ def _click_sendinput_restore(x, y):
         had = True
     except Exception:
         had = False
-    _click_sendinput(x, y)
+    _click_sendinput(x, y, speed_factor=speed_factor)
     if had:
         try:
             u.SetCursorPos(int(prev.x), int(prev.y))

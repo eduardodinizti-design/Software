@@ -88,11 +88,19 @@ class ExploitHudTests(unittest.TestCase):
     LAG = {'vpip': 30, 'pfr': 26, 'cbet': 70, 'foldcbet': 40, 'threebet': 11, 'fold3bet': 40, 'steal': 45, 'cr': 8}
 
     def test_top_pair_defends_barrel_without_hud(self):
-        # GUIA cap.14 (agressão 24/11): sem HUD, top pair DEFENDE o barril normal (≤ pote) no
-        # flop/turn — não folda (era o passivão). pot_odds 0.44 (<0.55 overbet) -> call.
-        r = advise_postflop(state(10, 8), ['As', 'Kc'], ['Ad', '9h', '3d'])   # top pair, pot_odds 0.44
+        # GUIA cap.14: sem HUD, top pair DEFENDE a aposta grande (acima de _BIG_BET=2x pote e
+        # ATÉ o overbet gigante) no flop/turn — não folda (era o passivão). pot_odds 0.421
+        # (< _OVERBET 0.44) -> call via CAP14. (fixture corrigido P0.2 04/12: pote INCLUI a aposta.)
+        r = advise_postflop(state(11, 8), ['As', 'Kc'], ['Ad', '9h', '3d'])   # top pair, pot_odds 0.421
         self.assertEqual(r['recommended'], 'call')
         self.assertIn('TOP_PAIR_DEFENDE_BARRIL_GUIA_CAP14', r['caveats'])
+
+    def test_top_pair_folds_overbet_without_hud(self):
+        # P0.2 (04/12): overbet gigante (pot_odds > _OVERBET 0.44 = ~3,7x pote) — nem top pair
+        # paga sem leitura. Antes pagava até 10x pote (threshold 0.55 inalcançável = código morto).
+        r = advise_postflop(state(10, 8), ['As', 'Kc'], ['Ad', '9h', '3d'])   # top pair, pot_odds 0.444
+        self.assertEqual(r['recommended'], 'fold')
+        self.assertIn('BLUFFCATCH_OVERBET_FOLD', r['caveats'])
 
     def test_big_bet_calls_vs_aggressive(self):
         r = advise_postflop(state(10, 8), ['As', 'Kc'], ['Ad', '9h', '3d'], villain_stats=self.LAG)
@@ -516,6 +524,128 @@ class NoDonkBetTests(unittest.TestCase):
         # Enfrentando aposta (to_call>0) NÃO é lead/donk: o gate não dispara.
         r = advise_postflop(self._oop_state(10, 4), ['3c', '3h'], ['As', '9c', '3d'])
         self.assertNotIn('NO_DONK_CHECK_AS_DEFENDER', r['caveats'])
+
+
+class L2L4ReadGatedTests(unittest.TestCase):
+    """L2/L4 (Eduardo 30/11): só ATIVAM quando HÁ read real do vilão (>=30 mãos). Sem read = legado.
+    L4: top pair fraco PAGA a raise vs vilão AGRESSIVO (lag). L2: thin value de 2º/3º par dispara vs
+    STATION (fish) mesmo em campo presumido duro (soft_field=False)."""
+
+    LAG = {'vpip': 30, 'pfr': 26, 'cbet': 70, 'foldcbet': 40, 'threebet': 11, 'fold3bet': 40, 'steal': 45, 'cr': 8}
+    FISH = {'vpip': 45, 'pfr': 12, 'cbet': 40, 'foldcbet': 30, 'threebet': 2, 'fold3bet': 70, 'steal': 20, 'cr': 5}
+
+    # ---- L4: top pair fraco vs raise ----
+    def test_L4_top_pair_fraco_paga_raise_vs_agressivo(self):
+        r = advise_postflop(state(10, 5), ['Qc', '9d'], ['Qs', '7h', '2d'],
+                            villain_line='check_raise', villain_stats=self.LAG)
+        self.assertEqual(r['recommended'], 'call')
+        self.assertIn('L4_TOP_PAIR_PAGA_RAISE_VILAO_AGRESSIVO_READ', r['caveats'])
+
+    def test_L4_sem_read_continua_overfold(self):
+        # sem villain_stats (sem read) -> over-fold legado (não paga cego).
+        r = advise_postflop(state(10, 5), ['Qc', '9d'], ['Qs', '7h', '2d'],
+                            villain_line='check_raise')
+        self.assertEqual(r['recommended'], 'fold')
+
+    def test_L4_read_passivo_NAO_paga(self):
+        # read de vilão PASSIVO (fish, não agressivo) -> NÃO paga a raise (segue over-fold).
+        r = advise_postflop(state(10, 5), ['Qc', '9d'], ['Qs', '7h', '2d'],
+                            villain_line='check_raise', villain_stats=self.FISH)
+        self.assertEqual(r['recommended'], 'fold')
+
+    # ---- L2: thin value river vs station ----
+    def test_L2_thin_value_vs_station_campo_duro(self):
+        r = advise_postflop(state(10, 0), ['9c', '8d'], ['As', '9h', '3d', '5c'], street='RIVER',
+                            aggressor='hero', pot_type='single_raised', soft_field=False,
+                            villain_stats=self.FISH)
+        self.assertEqual(r['recommended'], 'bet')
+        self.assertIn('RIVER_THIN_VALUE_2O_3O_PAR_READ_STATION', r['caveats'])
+
+    def test_L2_sem_read_campo_duro_NAO_thin_value(self):
+        # sem read + campo duro -> NÃO faz thin value (legado: só soft_field dispara).
+        r = advise_postflop(state(10, 0), ['9c', '8d'], ['As', '9h', '3d', '5c'], street='RIVER',
+                            aggressor='hero', pot_type='single_raised', soft_field=False)
+        self.assertNotEqual(r['recommended'], 'bet')
+
+
+class CbetOOPDryBoardL1Tests(unittest.TestCase):
+    """L1 (Eduardo 30/11, fim da passividade OOP): o PFR OOP em board SECO pró-PFR c-beta CONTROLADO
+    1/3 (top pair por valor / ar+backdoor por balanço), em vez de checar 100%. Board molhado/
+    conectado e ar SECO seguem no CHECK (bounded — não vira c-bet OOP automático)."""
+
+    @staticmethod
+    def _oop(pot, stack=40.0):
+        return dict(pot=dict(pot_bb=pot), to_call=dict(to_call_bb=0),
+                    seats={'hero': dict(stack_bb=stack, occupied=True),
+                           'v1': dict(stack_bb=stack, occupied=True)},
+                    positions={'hero': 'BB', 'v1': 'BTN'})
+
+    def test_top_pair_board_seco_cbeta(self):
+        r = advise_postflop(self._oop(10), ['As', 'Qc'], ['Ah', '9c', '3d'],
+                            aggressor='hero', pot_type='single_raised')
+        self.assertEqual(r['recommended'], 'bet')
+        self.assertIn('CBET_OOP_DRY_BOARD_L1', r['caveats'])
+
+    def test_ar_com_backdoor_blefa(self):
+        # Kh Jh em Ah 9c 3d: sem par, 3 copas (backdoor flush) -> blefe controlado 1/3.
+        r = advise_postflop(self._oop(10), ['Kh', 'Jh'], ['Ah', '9c', '3d'],
+                            aggressor='hero', pot_type='single_raised')
+        self.assertEqual(r['recommended'], 'bet')
+        self.assertIn('CBET_OOP_DRY_BOARD_L1', r['caveats'])
+
+    def test_ar_seco_sem_backdoor_checa(self):
+        # Jc 4d em As 9h 3d: sem par, sem backdoor, sem gutshot -> segue no CHECK.
+        r = advise_postflop(self._oop(10), ['Jc', '4d'], ['As', '9h', '3d'],
+                            aggressor='hero', pot_type='single_raised')
+        self.assertEqual(r['recommended'], 'check')
+
+    def test_board_molhado_top_pair_checa(self):
+        # Top pair Q em board MONOTONE (flush possível) -> NÃO libera c-bet OOP -> CHECK.
+        r = advise_postflop(self._oop(10), ['Ah', 'Qc'], ['Qs', '7s', '2s'],
+                            aggressor='hero', pot_type='single_raised')
+        self.assertEqual(r['recommended'], 'check')
+
+
+class CheapPotOddsFloorTests(unittest.TestCase):
+    """Piso de pot-odds a preço barato (Eduardo 04/12, "AcQc foldou pra 1bb = crime")."""
+
+    def test_board_pair_only_acqc_paga_barato_multiway(self):
+        # Mão REAL (hand 552): AcQc, flop 2d2s9h, pote 12,5bb, paga 1bb (7,4%), 3 opp. ANTES foldava.
+        r = advise_postflop(state(12.5, 1.0), ['Ac', 'Qc'], ['2d', '2s', '9h'],
+                            street='FLOP', aggressor='UTG+2', villains=3, soft_field=False)
+        self.assertEqual(r['made'], 'board_pair_only')
+        self.assertLessEqual(r['pot_odds'], 0.15)
+        self.assertEqual(r['recommended'], 'call')
+        self.assertIn('CHEAP_POT_ODDS_FLOOR_CALL', r['caveats'])
+
+    def test_overcards_sem_draw_pagam_barato(self):
+        # AKo em Qs7c2d rainbow: overcards (6 outs), SEM flush draw. Preço barato -> paga.
+        r = advise_postflop(state(12.0, 1.0), ['Ah', 'Kd'], ['Qs', '7c', '2d'],
+                            street='FLOP', aggressor='CO', villains=2)
+        self.assertEqual(r['recommended'], 'call')
+        self.assertIn('CHEAP_POT_ODDS_FLOOR_CALL', r['caveats'])
+
+    def test_nao_toca_allin_underpair_leak_50k_intacto(self):
+        # 88 em J-4-3 vs ALL-IN (pot_odds 0,5) multiway -> FOLDA (o floor NUNCA toca all-in).
+        r = advise_postflop(state(12.0, 12.0), ['8s', '8h'], ['Jh', '4d', '3c'],
+                            street='FLOP', aggressor='UTG+1', villains=3, soft_field=True)
+        self.assertEqual(r['recommended'], 'fold')
+        self.assertNotIn('CHEAP_POT_ODDS_FLOOR_CALL', r['caveats'])
+
+    def test_nao_flutua_air_puro_barato(self):
+        # 72o em K-9-4 (sem par, sem over, sem draw) = air -> FOLDA mesmo barato (não flutua lixo).
+        r = advise_postflop(state(12.0, 1.0), ['7c', '2d'], ['Kh', '9s', '4d'],
+                            street='FLOP', aggressor='CO', villains=2)
+        self.assertEqual(r['recommended'], 'fold')
+        self.assertNotIn('CHEAP_POT_ODDS_FLOOR_CALL', r['caveats'])
+
+    def test_nao_preempta_draw_barato(self):
+        # AsKs em Qs7s2d (nut flush draw + overs) a preço barato: segue o caminho do DRAW,
+        # NÃO o floor (draw tem conta de implied/semi-blefe própria).
+        r = advise_postflop(state(6.0, 1.0), ['As', 'Ks'], ['Qs', '7s', '2d'], street='FLOP')
+        self.assertEqual(r['recommended'], 'call')
+        self.assertNotIn('CHEAP_POT_ODDS_FLOOR_CALL', r['caveats'])
+        self.assertIn('DRAW_EQUITY_RULE_OF_2_AND_4', r['caveats'])
 
 
 if __name__ == '__main__':

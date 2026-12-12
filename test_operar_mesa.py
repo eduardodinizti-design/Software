@@ -103,5 +103,52 @@ class ShoveExecutionWiring(unittest.TestCase):
         self.assertEqual(plan['kind'], 'SHOVE')               # slider all-in, não preset
 
 
+class BustRecordsRankInfo(unittest.TestCase):
+    """GAP #4 (auditoria 28/11): no bust o operador deve PASSAR a percepção de FT
+    (MttRankInfo) p/ o record_tournament_end, p/ placed/field/places_paid saírem REAIS
+    no torneios.jsonl (ROI acumula). Sem percepção -> null preservado (não inventa)."""
+
+    def test_rank_info_from_percepcao_ocr(self):
+        # rastreio por mesa (OCR read_tournament): 'Lugares pagos'=27, min vivos=40.
+        track = dict(name='Daily', min_left=40, itm=False, paid=27)
+        tr = dict(hero_rank=65, players_left=272, paid=27, in_money=False)
+        ri = operar_mesa._rank_info_from(track, tr)
+        self.assertIsNotNone(ri)
+        self.assertEqual(ri.rank, 65)
+        self.assertEqual(ri.itm_player_num, 27)       # places_paid REAL (vinha None no legado)
+        self.assertEqual(ri.current_reward_ppcoins, 0)  # OCR não lê prêmio -> fica 0
+
+    def test_bust_grava_placed_field_places_paid(self):
+        # Simula o call site do bust: ranking do pop-up + rank_info da percepção.
+        import tempfile, os as _os, json as _json
+        from tournament_metrics import record_tournament_end
+        track = dict(name='Daily', min_left=12, itm=True, paid=27)
+        ri = operar_mesa._rank_info_from(track, ranking='65/272')
+        with tempfile.TemporaryDirectory() as d:
+            p = _os.path.join(d, 't.jsonl')
+            row = record_tournament_end(ranking='65/272', buyin=10.0, rank_info=ri,
+                                        table_key='k', path=p)
+        self.assertEqual(row['placed'], 65)           # da ranking (explícito)
+        self.assertEqual(row['field'], 272)
+        self.assertEqual(row['places_paid'], 27)      # do rank_info (percepção OCR)
+        self.assertEqual(row['itm'], False)           # 65 <= 27? não -> ITM exato
+        self.assertIsNone(row['prize'])               # prêmio não percebido -> null (não inventa)
+        self.assertEqual(row['invested'], 10.0)
+
+    def test_sem_percepcao_mantem_null(self):
+        # Nada percebido (track vazio, sem tr, sem ranking) -> rank_info None, campos null.
+        import tempfile, os as _os
+        from tournament_metrics import record_tournament_end
+        ri = operar_mesa._rank_info_from(None)
+        self.assertIsNone(ri)
+        with tempfile.TemporaryDirectory() as d:
+            p = _os.path.join(d, 't.jsonl')
+            row = record_tournament_end(ranking=None, rank_info=ri, path=p)
+        self.assertIsNone(row['placed'])
+        self.assertIsNone(row['field'])
+        self.assertIsNone(row['places_paid'])
+        self.assertIsNone(row['prize'])
+
+
 if __name__ == '__main__':
     unittest.main()

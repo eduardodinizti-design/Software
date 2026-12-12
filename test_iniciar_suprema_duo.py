@@ -37,7 +37,25 @@ def test_um_agente_por_conta_com_pid_e_hwnd(monkeypatch):
     assert len(cmds) == 2
     assert any('--pid 111' in c and '--hwnd 2001' in c for c in cmds)
     assert any('--pid 222' in c and '--hwnd 3002' in c for c in cmds)
-    assert all('--armed' in c and 'suprema_agente' in c for c in cmds)
+    assert all('suprema_agente' in c for c in cmds)
+
+
+def test_dry_por_padrao_nao_arma(monkeypatch):
+    # sem --armed -> DRY (o checkbox Armar do painel controla); nenhum agente recebe --armed
+    cmds = _run(monkeypatch, [(111, 2001), (222, 3002)])
+    assert all('--armed' not in c for c in cmds)
+
+
+def test_armed_propaga_para_os_agentes(monkeypatch):
+    cmds = _run(monkeypatch, [(111, 2001), (222, 3002)], argv=['--armed'])
+    assert all('--armed' in c for c in cmds)
+
+
+def test_stop_file_por_conta_sempre_passado(monkeypatch):
+    # cada agente recebe o SEU --stop-file (parada limpa: agente desanexa o Frida)
+    cmds = _run(monkeypatch, [(111, 2001), (222, 3002)])
+    assert any('suprema_stop_c0.flag' in c for c in cmds)
+    assert any('suprema_stop_c1.flag' in c for c in cmds)
 
 
 def test_bases_separados_por_conta(monkeypatch):

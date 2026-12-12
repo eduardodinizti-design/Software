@@ -4,7 +4,6 @@ de river (não over-folda) e, em RUNOUT DE BLEFE (flush-draw do turn MORREU), pa
 moderado. CAMPO DURO (FT/ICM, pool underbluffa o river) -> fold seguro. Teto anti-callstation: jam
 gigante folda sempre. Underpair NUNCA é herói (leak de 50k, H2N #61)."""
 import sys
-sys.path.insert(0, r"C:\Meus Projetos\Aplicativos\_repo_software")
 from postflop_advisor import advise_postflop
 
 

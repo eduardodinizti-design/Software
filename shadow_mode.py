@@ -7,12 +7,24 @@ classifica a disparidade. Acumula um sinal rolante de saúde da sessão. Append-
 em JSONL (`logs/shadow/decisoes.jsonl`) p/ o componente de Auditoria ler.
 
 Veredito:
-  segue_gto          nó validado + ação == recomendada (segue o solver).
+  segue_gto          nó VALIDADO + ação == recomendada (segue o solver duro).
+  segue_referencia   ação == recomendada, mas o nó é REFERÊNCIA/aproximação (authority
+                     REFERENCE / POSTFLOP_FRACTION / não-validado): o motor SEGUIU o
+                     conselho, só não havia nó duro. É saudável — NÃO é "fora dos trilhos".
   desvio_seguro      ação != recomendada, mas é piso de segurança (fold/check de
                      autoridade SAFETY_*/call-off) — desvio conhecido, sem risco.
-  fora_dos_trilhos   COMPROMETEU ficha (call/raise/all_in) contra a recomendação
-                     validada, OU sem nó validado -> o motor saiu dos trilhos.
+  fora_dos_trilhos   COMPROMETEU ficha (call/raise/all_in) CONTRA a recomendação, OU
+                     comprometeu SEM recomendação alguma -> o motor saiu dos trilhos.
   sem_no             abstenção / sem nó / sem ação.
+
+Calibração 28/11 (de-ruído do alarme): antes, QUALQUER ação com nó não-validado que
+comprometesse ficha virava `fora_dos_trilhos`, mesmo quando o bot COINCIDIA com a
+recomendação de referência (gto=call & bot=call; gto=bet & bot=bet). Esses eram ARTEFATO
+(a maioria dos 31 "fora dos trilhos" da amostra). Agora essa coincidência é `segue_referencia`
+e `fora_dos_trilhos` fica reservado a divergência que comitou ficha (ou commit sem conselho).
+
+RETROCOMPATIBILIDADE: linhas JÁ gravadas conservam o veredito antigo (load_recent lê como
+está, não re-classifica). Só registros NOVOS recebem o veredito calibrado.
 
 PURO: não captura tela nem clica; só recebe o que o operador reporta e grava.
 """
@@ -26,6 +38,64 @@ DEFAULT_LOG = os.path.join('logs', 'shadow', 'decisoes.jsonl')
 
 _COMMIT = ('call', 'raise', 'bet', 'all_in')
 _NONCOMMIT = ('fold', 'check')
+_AGGRO = ('raise', 'bet', 'all_in')
+
+# Rótulo do cérebro -> FAMÍLIA canônica de ação. ESPELHA suprema_act._FAM_* (fonte da verdade):
+# three_bet/four_bet/squeeze/isolate/open_raise = raise; limp/overlimp/complete = call;
+# shove/open_shove/jam = all_in. SEM isto, o cérebro recomendando 'three_bet' e o bot executando
+# 'raise' (ou 'limp' vs 'call') caía em `fora_dos_trilhos` FALSO — a MESMA ação com rótulos
+# diferentes era contada como desvio e POLUÍA a auditoria (bug 02/12: 3/3 "fora" eram falsos).
+_FAM_MAP = {
+    'fold': 'fold', 'check': 'check',
+    'call': 'call', 'limp': 'call', 'overlimp': 'call', 'complete': 'call',
+    'raise': 'raise', 'raises': 'raise', 'bet': 'raise', 'bets': 'raise', 'open_raise': 'raise',
+    'open': 'raise', 'min_raise': 'raise', 'reraise': 'raise', '3bet': 'raise', '4bet': 'raise',
+    '5bet': 'raise', 'three_bet': 'raise', 'four_bet': 'raise', 'five_bet': 'raise',
+    'squeeze': 'raise', 'isolate': 'raise', 'iso': 'raise',
+    'all_in': 'all_in', 'allin': 'all_in', 'open_shove': 'all_in', 'shove': 'all_in', 'jam': 'all_in',
+}
+
+
+def _norm_fam(a):
+    """Rótulo de ação -> família canônica (fold/check/call/raise/all_in). Rede de segurança por
+    substring p/ variantes não catalogadas; desconhecido devolve o próprio (comparação literal)."""
+    if not a:
+        return None
+    r = a.lower().replace('-', '_')
+    if r in _FAM_MAP:
+        return _FAM_MAP[r]
+    if any(k in r for k in ('shove', 'jam', 'allin', 'all_in')):
+        return 'all_in'
+    if any(k in r for k in ('raise', 'bet', 'squeeze', 'iso')):
+        return 'raise'
+    if 'limp' in r or 'complete' in r:
+        return 'call'
+    return r
+
+# Kill-switch do Shadow Mode: LIGADO por padrão (a instrumentação tem de armar em TODA
+# sessão). Para DESLIGAR, defina NVT_SHADOW em {0,off,false,no,nao,disable}. Nunca é preciso
+# ligar nada — o default já grava. (LEI: o kill-switch é p/ DESLIGAR, não p/ ligar.)
+_OFF_VALUES = frozenset({'0', 'off', 'false', 'no', 'nao', 'n', 'disable', 'disabled'})
+
+
+def monitor_enabled(env=None):
+    """O Shadow Mode deve gravar? True por padrão; False só se NVT_SHADOW for um valor de
+    desligamento explícito. Centraliza o kill-switch p/ Suprema e PPPoker usarem o MESMO sinal."""
+    env = env if env is not None else os.environ
+    val = str(env.get('NVT_SHADOW', '') or '').strip().lower()
+    return val not in _OFF_VALUES
+
+
+def _same_family(act, gto):
+    """A ação executada SEGUE a recomendação? Normaliza AMBOS os rótulos p/ família canônica
+    (three_bet==raise, limp==call, open_shove==all_in) e compara. raise/all_in continuam
+    intercambiáveis: a mesma intenção de AGRESSÃO; o size/all-in concreto é da camada de execução."""
+    if not act or not gto:
+        return False
+    na, ng = _norm_fam(act), _norm_fam(gto)
+    if na == ng:
+        return True
+    return na in ('raise', 'all_in') and ng in ('raise', 'all_in')
 
 
 def classify_decision(rec):
@@ -36,16 +106,19 @@ def classify_decision(rec):
     authority = (rec.get('authority') or '').upper()
     if act is None:
         return 'sem_no'
+    follows = _same_family(act, gto)                    # a ação COINCIDE com a recomendação?
     if rec.get('validated') and gto is not None:
-        if act == gto or (gto in ('raise', 'bet', 'all_in') and act in ('raise', 'all_in', 'bet')):
+        if follows:
             return 'segue_gto'
-        # Ação difere da recomendação validada.
+        # Ação difere da recomendação VALIDADA.
         if act in _NONCOMMIT and authority.startswith('SAFETY'):
             return 'desvio_seguro'
-        return 'fora_dos_trilhos'                       # desviou comprometendo/validado
-    # Sem nó validado:
+        return 'fora_dos_trilhos'                       # desviou comprometendo o nó validado
+    # Sem nó validado (REFERENCE / POSTFLOP_FRACTION / aproximação):
+    if follows:
+        return 'segue_referencia'                       # SEGUIU a referência — saudável, não é desvio
     if act in _COMMIT and authority not in ('VALIDATED', 'CALL_OFF'):
-        return 'fora_dos_trilhos'                       # comprometeu ficha sem respaldo GTO
+        return 'fora_dos_trilhos'                       # comitou ficha CONTRA a referência (ou sem conselho)
     if act in _NONCOMMIT:
         return 'desvio_seguro'                          # piso seguro sem nó
     return 'sem_no'
@@ -117,11 +190,14 @@ class ShadowMonitor:
         return rec, self.health()
 
     def health(self):
-        """{status, off_rails, deviations, window, recent}. status: on_rails|warning|off_rails."""
+        """{status, off_rails, deviations, references, window, recent}. status: on_rails|warning|
+        off_rails. SÓ `fora_dos_trilhos` escala o alarme — `segue_referencia` é saudável (seguiu o
+        conselho) e NÃO conta como desvio, senão o alarme volta a ser poluído pelos artefatos."""
         off = sum(v == 'fora_dos_trilhos' for v in self._recent)
         dev = sum(v in ('fora_dos_trilhos', 'desvio_seguro') for v in self._recent)
+        refs = sum(v == 'segue_referencia' for v in self._recent)
         status = 'off_rails' if off >= self.off else ('warning' if off >= self.warn else 'on_rails')
-        return dict(status=status, off_rails=off, deviations=dev,
+        return dict(status=status, off_rails=off, deviations=dev, references=refs,
                     window=len(self._recent), recent=list(self._recent))
 
 

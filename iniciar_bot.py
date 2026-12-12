@@ -11,8 +11,7 @@ Sobe 6 componentes:
   2) CAPTURADOR de maos (read-only, padrao Hand2Note p/ a DB).
   3) EMISSOR de assentos (seat->uid+nick via protobuf -> exploit da nossa DB).
   4) ALARME SONORO (MESA FINAL + BOLHA + DEAL) na propria janela (ENTER silencia).
-  5) PAINEL de KPIs (central de gestao / desempenho) na propria janela.
-  6) GUARDIAO de crashes: vigia o PPPoker/Suprema; se CAIR, registra a assinatura
+  5) GUARDIAO de crashes: vigia o PPPoker/Suprema; se CAIR, registra a assinatura
      WER em logs/crashes.jsonl, desanexa o stack Frida LIMPO e toca alarme (NAO
      reabre o cliente — voce reabre na mao). Decisao do Eduardo 20/11: detect+alarme.
 
@@ -33,12 +32,12 @@ sys.path.insert(0, REPO)
 
 
 def _cleanup_stale():
-    """LIMPA processos de Henrique ÓRFÃOS (emissor/operador/captura/alarme/painel de launches
+    """LIMPA processos de Henrique ÓRFÃOS (emissor/operador/captura/alarme de launches
     anteriores) ANTES de subir — evita EMISSOR DUPLICADO (Eduardo 19/11: "quando o Henrique cair
     de todas as mesas tem que limpar o emissor pra não duplicar"). Só os NOSSOS scripts;
     nunca o PPPoker nem este processo. Idempotente: todo launch começa limpo."""
     me = os.getpid()
-    scripts = ('emitir_seats', 'operar_mesa', 'capturar_maos', 'alerta_ft', 'painel.py', 'guardiao')
+    scripts = ('emitir_seats', 'operar_mesa', 'capturar_maos', 'alerta_ft', 'guardiao')
     killed = []
     try:
         import psutil
@@ -113,8 +112,8 @@ def _parse_args(argv):
                    help='FORCA o modo (default: auto-detecta pelo torneio).')
     p.add_argument('--stage', choices=('pre_itm', 'bubble', 'ft', 'mid'), default=None,
                    help='FORCA a fase (default: auto-detecta).')
-    p.add_argument('--no-painel', dest='painel', action='store_false',
-                   help='Nao sobe o painel de KPIs.')
+    p.add_argument('--armar', action='store_true',
+                   help='ARMA o operador (clica). Default DRY (so observa). Arme DELIBERADO, nunca no boot.')
     args, _ = p.parse_known_args(argv)
     return args
 
@@ -122,7 +121,7 @@ def _parse_args(argv):
 def _shutdown(procs):
     """Encerra TUDO sem derrubar o PPPoker (Eduardo 19/11: "fechar o Henrique dá fatal error").
     Hosts FRIDA (SEATS/CAPTURA) primeiro recebem CTRL_BREAK -> fazem script.unload()+detach()
-    LIMPO; esperamos eles saírem; só então o resto (operador/alarme/painel) e quem não saiu
+    LIMPO; esperamos eles saírem; só então o resto (operador/alarme) e quem não saiu
     levam terminate. Hard-kill de host Frida vivo = crash do PPPoker, então isso é evitado."""
     import signal
     brk = getattr(signal, "CTRL_BREAK_EVENT", None)
@@ -225,9 +224,11 @@ def main(argv=None):
             return subprocess.Popen(cmd, cwd=cwd, creationflags=cf, env=child_env)
 
     # 1) OPERADOR: TUDO ligado. Mode/stage auto (ou forcado). Bounty passado se informado.
-    op_flags = ["--hwnd", str(hwnd), "--arm", "--auto-arm", "--auto-fechar-bustada",
+    op_flags = ["--hwnd", str(hwnd), "--auto-fechar-bustada",
                 "--hud", "--field-exploit", "--posflop", "--protobuf",
                 "--overlay", "--antecipar", "--rediscover"]
+    if opts.armar:                            # arme DELIBERADO (nunca no boot automatico)
+        op_flags = ["--arm", "--auto-arm"] + op_flags
     if bounty is not None:
         op_flags += ["--bounty-bb", str(bounty)]
     if opts.mode:
@@ -236,9 +237,9 @@ def main(argv=None):
         op_flags += ["--stage", opts.stage]
     op = _spawn("operar", "operar_mesa.py", REPO, op_flags)
     procs.append(("OPERADOR", op))
-    print("[ok] OPERADOR no ar: ARMADO + protobuf + pos-flop + exploit(HUD) + overlay + "
+    print("[ok] OPERADOR no ar: %s + protobuf + pos-flop + exploit(HUD) + overlay + "
           "antecipar + rediscover + auto-fechar-bustada%s."
-          % (" + bounty" if bounty is not None else ""))
+          % ("ARMADO" if opts.armar else "DRY (observa)", " + bounty" if bounty is not None else ""))
 
     # 2) CAPTURA de maos (read-only) — alimenta a DB no padrao Hand2Note.
     cap = _spawn("capturar", "capturar_maos.py", research, [])
@@ -255,13 +256,7 @@ def main(argv=None):
     procs.append(("ALARME", al))
     print("[ok] ALARME SONORO no ar (FT/bolha/deal; ENTER na janela dele silencia).")
 
-    # 5) PAINEL de KPIs (central de gestao / desempenho). Opcional via --no-painel.
-    if opts.painel:
-        pa = _spawn("painel", "painel.py", REPO, [])
-        procs.append(("PAINEL", pa))
-        print("[ok] PAINEL de KPIs no ar (desempenho/gestao).")
-
-    # 6) GUARDIAO de crashes: vigia o cliente; se cair, registra WER + desanexa
+    # 5) GUARDIAO de crashes: vigia o cliente; se cair, registra WER + desanexa
     #    limpo + alarme. NAO reabre (detect+alarme — decisao do Eduardo 20/11).
     gu = _spawn("guardiao", "guardiao.py", REPO, [])
     procs.append(("GUARDIAO", gu))
