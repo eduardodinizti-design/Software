@@ -186,9 +186,10 @@ _JAM_SIZED = {
 _STACK_COLS = (20, 30, 40, 100)
 
 # §3 MASSA DE BLEFE (fração do range que 3beta como blefe) — a spec publica 10-20% p/ deep
-# OOP (mid 0,15). É o ÚNICO share de blefe publicado; usamos como âncora base em todas as
-# faixas (marcado construção + PENDENTE). O overlay de perfil (§7) é o verdadeiro controle.
-BLUFF_BASE_FREQ = 0.15
+# OOP (mid 0,15). HOMOLOG Camille 13/12 (decisão 2): 0,15 é PLACEHOLDER (PENDENTE-S0) SÓ onde
+# nem a matemática do §1 nem o overlay de perfil (§7) pinam o valor; o OVERLAY é o controle
+# real. Mantido como placeholder marcado — a S0 calibra com a base combo-a-combo do guia.
+BLUFF_BASE_FREQ = 0.15   # PENDENTE-S0 (placeholder; ver decisão 2 da homologação)
 
 # §3 AJUSTE POR OPENER: vs UTG o share encolhe ~1/3 e o BLEFE SOME; vs CO/BTN cresce ~1/3;
 # âncora: vs UTG ~= metade do vs CO. Modelamos o GATE de blefe por opener (0 vs UTG, cheio
@@ -350,11 +351,14 @@ FIELD_FISH = 'fish'                    # 🟣 como station (valor mais grosso)
 FIELD_NIT = 'nit'                      # ⬜ blefe funciona, valor afina
 FIELD_MANIAC = 'maniac'                # 🟠 (afeta sobretudo a DEFESA §4)
 FIELD_FRIEND = 'friend'                # 🔴 amigo/NVT -> NÃO EXISTE 3bet (sobrepõe tudo)
-FIELD_UNKNOWN = 'unknown'              # sem dado -> trata como base (blefe já é baixo)
+FIELD_UNKNOWN = 'unknown'              # Lei do Field (TRANSVERSAL iii): eixo BLEFE = station
+                                       # (blefe OFF vs desconhecido); eixo VALOR = base.
 
 _NO_3BET_FIELDS = (FIELD_FRIEND,)
-# Regras DETERMINÍSTICAS de tag (seguem valendo — TRANSVERSAL i).
-_ZERO_BLUFF_FIELDS = (FIELD_STATION, FIELD_FISH)
+# Regras DETERMINÍSTICAS de tag (seguem valendo — TRANSVERSAL i). unknown entra aqui pela Lei
+# do Field portada do Cash (TRANSVERSAL iii): no eixo do BLEFE, desconhecido = station. No
+# eixo do VALOR unknown é base (combo de valor não é tocado -> fica fora desta tupla).
+_ZERO_BLUFF_FIELDS = (FIELD_STATION, FIELD_FISH, FIELD_UNKNOWN)
 # Perfis cujo efeito é uma MAGNITUDE CONTÍNUA (quanto expande) -> neutralizado p/ a S0
 # calibrar (TRANSVERSAL i). Efeito comportamental ZERO; o would-be é LOGADO.
 _MAGNITUDE_BLUFF_FIELDS = (FIELD_BOT_OVERFOLDER,)
@@ -373,7 +377,8 @@ def apply_field_overlay(dist, field, *, combo_is_bluff, combo_is_value=False,
 
     REGRAS DETERMINÍSTICAS de tag (valem — TRANSVERSAL i):
       - friend/NVT: sem 3bet -> toda a massa vai p/ fold (anticolisão). Sobrepõe qualquer stat.
-      - combo de BLEFE vs station/fish: blefe -> 0 (massa p/ fold).
+      - combo de BLEFE vs station/fish/unknown: blefe -> 0 (massa p/ fold). (unknown no eixo
+        do blefe = station, Lei do Field portada — TRANSVERSAL iii; no eixo do valor = base.)
 
     MAGNITUDES CONTÍNUAS (TRANSVERSAL i) -> NEUTRO (efeito comportamental ZERO), PENDENTE-S0:
       - bot_overfolder EXPANDE o blefe: NÃO aplicamos número; a distribuição fica intacta e o

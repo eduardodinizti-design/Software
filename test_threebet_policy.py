@@ -205,6 +205,22 @@ def test_overlay_valor_noop_reg():
     assert abs(out['sized'] - 0.4) < 1e-9 and abs(out['all_in'] - 0.6) < 1e-9
 
 
+def test_lei_do_field_unknown():
+    # TRANSVERSAL (iii): unknown no eixo do BLEFE = station (blefe OFF)...
+    bluff = {'fold': 0.85, 'call': 0.0, 'sized': 0.05, 'all_in': 0.10}
+    ob = tp.apply_field_overlay(bluff, tp.FIELD_UNKNOWN, combo_is_bluff=True)
+    assert ob['sized'] + ob['all_in'] == 0.0
+    # ...e no eixo do VALOR = base (combo de valor intocado vs unknown)
+    val = {'fold': 0.0, 'call': 0.0, 'sized': 0.4, 'all_in': 0.6}
+    ov = tp.apply_field_overlay(val, tp.FIELD_UNKNOWN, combo_is_bluff=False,
+                                combo_is_value=True)
+    assert abs(ov['sized'] - 0.4) < 1e-9 and abs(ov['all_in'] - 0.6) < 1e-9
+    # no contrato: blefe vs unknown -> fold puro
+    r = tp.decide_3bet('CO', False, 100, 'A4s', field=tp.FIELD_UNKNOWN, seed=0,
+                       eff_stack_bb=100)
+    assert r['distribution']['sized'] + r['distribution']['all_in'] == 0.0
+
+
 # ---------------- §8 ICM (TRANSVERSAL i: NEUTRO + loga) ----------------
 def test_icm_neutro_e_loga_would_be():
     bluff = {'fold': 0.85, 'call': 0.0, 'sized': 0.0, 'all_in': 0.15}
