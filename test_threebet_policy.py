@@ -90,6 +90,10 @@ def test_composicao_soma_1_e_ancoras():
     # ≥60 sized puro (ambos)
     assert tp.interpolate_composition(True, 100)['sized'] == 1.0
     assert tp.interpolate_composition(False, 100)['sized'] == 1.0
+    # 40bb: IP 30/70 (ratificado); OOP 60/40 jam/sized (HOMOLOG Camille 13/12)
+    assert abs(tp.interpolate_composition(True, 40)['all_in'] - 0.30) < 1e-9
+    assert abs(tp.interpolate_composition(False, 40)['all_in'] - 0.60) < 1e-9
+    assert abs(tp.interpolate_composition(False, 40)['sized'] - 0.40) < 1e-9
 
 
 # ---------------- §3 PAPÉIS ----------------

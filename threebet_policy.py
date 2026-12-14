@@ -178,7 +178,8 @@ _JAM_SIZED = {
     False: {  # hero OOP (blinds)
         20:  dict(all_in=1.00, sized=0.00),
         30:  dict(all_in=0.775, sized=0.225),   # jam 70-85% (mid) — faixa publicada
-        40:  dict(all_in=0.50, sized=0.50),      # CONSTRUÇÃO/PENDENTE (99-JJ/AKo/AQ jam; QQ+/AKs sized)
+        40:  dict(all_in=0.60, sized=0.40),      # HOMOLOG Camille 13/12: jam>sized (jam ~56 combos
+                                                 # 99-JJ/AKo/AQ/bdwy-s vs sized ~32 QQ+/AKs/Axs parcial)
         100: dict(all_in=0.00, sized=1.00),      # ≥60 OOP linear = sized
     },
 }
