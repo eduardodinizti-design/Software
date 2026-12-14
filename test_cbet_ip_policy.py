@@ -353,3 +353,44 @@ def test_decide_com_icm_encolhe_blefe():
     icm = cp.decide_cbet('air', 40, icm_discount=0.5, seed=0)
     assert cp.total_cbet(icm['distribution']) < cp.total_cbet(base['distribution'])
     assert icm['icm_discount'] == 0.5
+
+
+# ================= COMPLEMENTO Camille — DECISÃO 1 (classe × textura empírica) =================
+def test_cell_empirical_cobertura():
+    # 56 células com cobertura empírica da base minerada
+    assert len(cp.CBET_CELL_EMPIRICAL) == 56
+    assert cp.cell_covered('tp_good_kicker', 'a_high') is True
+    assert cp.cell_covered('set', 'monotone') is False      # sem cobertura -> fallback
+
+
+def test_combined_usa_empirico_onde_coberto():
+    d, src, n = cp.combined_distribution('tp_good_kicker', 'a_high', 40)
+    assert src == 'guia_empirico' and n == 5
+    assert abs(sum(d.values()) - 1.0) < 1e-9
+    # bate o empírico minerado (small domina em A-alto p/ TP bom)
+    assert d['small'] > d['big'] and d['check'] == 0.0
+
+
+def test_combined_fallback_5050_onde_nao_coberto():
+    d, src, n = cp.combined_distribution('set', 'monotone', 40)
+    assert src == 'fallback_5050' and n == 0
+    cl = cp.class_distribution('set', 40)
+    tx = cp.texture_distribution('monotone', 40)
+    for k in cp._ACTIONS:
+        assert abs(d[k] - (0.5 * cl[k] + 0.5 * tx[k]) / (sum(0.5*cl[j]+0.5*tx[j] for j in cp._ACTIONS))) < 1e-6
+
+
+def test_combined_sem_textura_usa_classe():
+    d, src, n = cp.combined_distribution('air', None, 40)
+    assert n is None
+    base = cp.class_distribution('air', 40)
+    for k in cp._ACTIONS:
+        assert abs(d[k] - base[k]) < 1e-9
+
+
+def test_decide_registra_cell_source_e_logs():
+    r = cp.decide_cbet('tp_good_kicker', 40, texture='a_high', seed=1)
+    assert r['cell_source'] == 'guia_empirico' and r['cell_n'] == 5
+    assert 'overlay_log' in r and 'icm_log' in r
+    r2 = cp.decide_cbet('set', 40, texture='monotone', seed=1)
+    assert r2['cell_source'] == 'fallback_5050'

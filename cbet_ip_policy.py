@@ -301,17 +301,19 @@ def decide_cbet(hand_class, stack_bb, *, texture=None, seed=0, profile='reg',
     is_bluff, size_pct, profile, icm_discount}."""
     role = class_role(hand_class)
     is_bluff = class_is_bluff(hand_class)
-    dist = class_distribution(hand_class, stack_bb)
-    if texture is not None:
-        tx = texture_distribution(texture, stack_bb)
-        dist = _normalize({k: 0.5 * dist[k] + 0.5 * tx[k] for k in _ACTIONS})
+    # DECISÃO 1: célula classe×textura empírica da base (ou fallback 50/50 ratificado).
+    dist, cell_source, cell_n = combined_distribution(hand_class, texture, stack_bb)
+    overlay_log = {}
     dist = apply_profile_overlay(dist, profile, class_is_bluff=is_bluff, class_role=role,
-                                 texture_dry_high=texture_dry_high)
-    dist = apply_icm_discount(dist, icm_discount, class_is_bluff=is_bluff)
+                                 texture_dry_high=texture_dry_high, log=overlay_log)
+    icm_log = {}
+    dist = apply_icm_discount(dist, icm_discount, class_is_bluff=is_bluff, log=icm_log)
     action, rec = sample_action(dist, seed=seed)
-    rec.update(source=source_for_stack(stack_bb), role=role,
+    rec.update(source=(cell_source if texture is not None else source_for_stack(stack_bb)),
+               cell_source=cell_source, cell_n=cell_n, role=role,
                hand_class=hand_class, texture=texture, stack_bb=stack_bb,
                is_bluff=is_bluff, profile=profile, icm_discount=float(icm_discount),
+               overlay_log=overlay_log, icm_log=icm_log,
                size_pct=(size_pct(stack_bb, action) if action in ('small', 'big') else 0.0))
     return rec
 
@@ -482,25 +484,32 @@ def _cut_bet_to_check(d):
 
 
 def apply_profile_overlay(dist, profile, *, class_is_bluff, class_role,
-                          texture_dry_high=False):
+                          texture_dry_high=False, log=None):
     """Overlay do field (§7) sobre a distribuição de c-bet. Devolve normalizada. Para valor sem
-    perfil extremo é no-op (o núcleo não muda). `texture_dry_high` liga a expansão do nit."""
+    perfil extremo é no-op (o núcleo não muda). `texture_dry_high` liga a expansão do nit.
+    `log` (dict opcional) recebe o registro do efeito aplicado (para auditoria)."""
     d = {k: float(dist.get(k, 0.0)) for k in _ACTIONS}
+    if log is None:
+        log = {}
     if profile in _BASE_PROFILES:
+        log.update(overlay='base', profile=profile)
         return _normalize(d)              # reg/bot/friend/unknown: distribuição-base
     if profile == PROFILE_STATION:
         if class_is_bluff:
-            _cut_bet_to_check(d)          # blefe de ar cortado
+            _cut_bet_to_check(d)          # blefe de ar cortado (regra DETERMINÍSTICA)
+            log.update(overlay='station_cut_bluff', rule='deterministic')
         return _normalize(d)
     if profile == PROFILE_NIT:
         if class_is_bluff and texture_dry_high:
             mv = d['check'] * NIT_BLUFF_EXPAND
             d['check'] -= mv
             d['small'] += mv              # expande c-bet de blefe (size pequeno)
+            log.update(overlay='nit_expand_bluff', applied=mv)
         return _normalize(d)
     if profile == PROFILE_MANIAC:
         if class_is_bluff:
             _cut_bet_to_check(d)          # blefe de c-bet cai
+            log.update(overlay='maniac_cut_bluff')
         elif class_role == 'middle':
             bet = d['small'] + d['big']
             mv = bet * MANIAC_MID_TO_CHECK
@@ -508,6 +517,7 @@ def apply_profile_overlay(dist, profile, *, class_is_bluff, class_role,
                 d['small'] -= mv * (d['small'] / bet)
                 d['big'] -= mv * (d['big'] / bet)
             d['check'] += mv              # o meio aposta menos (mais check-call)
+            log.update(overlay='maniac_mid_to_check', applied=mv)
         return _normalize(d)
     return _normalize(d)
 
@@ -518,12 +528,16 @@ def apply_profile_overlay(dist, profile, *, class_is_bluff, class_role,
 # blefe perde min(1,2*disc); valor perde max(0,2*disc-1). A massa cortada vai p/ o check.
 # (O "2º barril fino encolhe primeiro" vive no módulo turn/river; aqui o eixo é a c-bet do flop.)
 # ====================================================================================
-def apply_icm_discount(dist, discount, *, class_is_bluff):
+def apply_icm_discount(dist, discount, *, class_is_bluff, log=None):
     """Encolhe a fatia de c-bet (small+big) por ICM, blefe PRIMEIRO (§8). A massa cortada vai
-    p/ o check. Clampa discount em [0,1]. source='construcao' (modelo de rampa)."""
+    p/ o check. Clampa discount em [0,1]. source='construcao' (modelo de rampa). `log` (dict
+    opcional) recebe o registro do efeito aplicado."""
     d = {k: float(dist.get(k, 0.0)) for k in _ACTIONS}
+    if log is None:
+        log = {}
     f = min(1.0, max(0.0, float(discount)))
     if f <= 0:
+        log.update(icm='noop', discount=0.0)
         return _normalize(d)
     frac = min(1.0, 2.0 * f) if class_is_bluff else max(0.0, 2.0 * f - 1.0)
     cut_s = d['small'] * frac
@@ -531,4 +545,99 @@ def apply_icm_discount(dist, discount, *, class_is_bluff):
     d['small'] -= cut_s
     d['big'] -= cut_b
     d['check'] += cut_s + cut_b
+    log.update(icm='ramp', discount=f, frac=frac, cut=cut_s + cut_b)
     return _normalize(d)
+
+
+# ====================================================================================
+# COMPLEMENTO (homologação Camille 14/12) — NÃO recomeça a v1; incorpora as decisões.
+# ------------------------------------------------------------------------------------
+# DECISÃO 1 — CLASSE × TEXTURA minerada da BASE. Os exemplos do cap.2 do guia (board + classe +
+# jogada + frequência) foram minerados offline de
+#   C:\NVT_NEXT\wt-guia-base\guia_base\exemplos_posflop.jsonl  (120 exemplos, SOLVER).
+# Para cada célula (classe × textura) COM cobertura usamos a FREQUÊNCIA EMPÍRICA média dos
+# exemplos (source='guia_empirico', `n` = nº de exemplos). Célula SEM cobertura usa a mistura
+# 50/50 das marginais (classe §2 × textura §2) como fallback RATIFICADO pela Camille.
+# A tabela é POOLED nos stacks do cap.2 (25/40/100) — a combinação classe×textura é o eixo; a
+# sensibilidade por stack curto entra na DECISÃO 2 (25bb por classe). Mapeamento classe-verbosa
+# -> canônica e textura (monotone>pareado>carta-alta) documentado no script de mineração.
+# ====================================================================================
+CBET_CELL_EMPIRICAL = {
+    ('a_high', 'j_t'): dict(check=1.000, small=0.000, big=0.000, n=1),
+    ('a_high', 'k_q'): dict(check=0.333, small=0.574, big=0.093, n=3),
+    ('a_high', 'low'): dict(check=0.550, small=0.377, big=0.073, n=3),
+    ('a_high', 'paired'): dict(check=0.316, small=0.684, big=0.000, n=7),
+    ('air', 'a_high'): dict(check=0.000, small=0.344, big=0.656, n=5),
+    ('air', 'k_q'): dict(check=0.000, small=0.931, big=0.069, n=2),
+    ('air', 'paired'): dict(check=0.000, small=0.885, big=0.115, n=2),
+    ('combo_draw', 'a_high'): dict(check=0.000, small=0.000, big=1.000, n=1),
+    ('combo_draw', 'j_t'): dict(check=0.260, small=0.740, big=0.000, n=1),
+    ('combo_draw', 'k_q'): dict(check=0.000, small=0.000, big=1.000, n=1),
+    ('combo_draw', 'low'): dict(check=1.000, small=0.000, big=0.000, n=1),
+    ('combo_draw', 'monotone'): dict(check=0.500, small=0.500, big=0.000, n=2),
+    ('combo_draw', 'paired'): dict(check=0.000, small=1.000, big=0.000, n=1),
+    ('flush_draw', 'monotone'): dict(check=0.333, small=0.000, big=0.667, n=3),
+    ('flush_draw', 'paired'): dict(check=0.000, small=1.000, big=0.000, n=1),
+    ('gutshot', 'a_high'): dict(check=0.500, small=0.000, big=0.500, n=2),
+    ('gutshot', 'j_t'): dict(check=1.000, small=0.000, big=0.000, n=2),
+    ('gutshot', 'k_q'): dict(check=0.000, small=0.320, big=0.680, n=1),
+    ('gutshot', 'low'): dict(check=0.431, small=0.257, big=0.312, n=4),
+    ('gutshot', 'paired'): dict(check=0.000, small=1.000, big=0.000, n=1),
+    ('low_pair', 'a_high'): dict(check=0.250, small=0.151, big=0.599, n=4),
+    ('low_pair', 'j_t'): dict(check=0.000, small=0.260, big=0.740, n=1),
+    ('mid_pair', 'a_high'): dict(check=0.000, small=0.261, big=0.739, n=2),
+    ('mid_pair', 'j_t'): dict(check=0.500, small=0.378, big=0.122, n=2),
+    ('mid_pair', 'k_q'): dict(check=0.750, small=0.072, big=0.178, n=4),
+    ('mid_pair', 'monotone'): dict(check=1.000, small=0.000, big=0.000, n=1),
+    ('mid_pair', 'paired'): dict(check=0.000, small=1.000, big=0.000, n=3),
+    ('mid_pair_draw', 'a_high'): dict(check=0.500, small=0.000, big=0.500, n=2),
+    ('mid_pair_draw', 'k_q'): dict(check=0.000, small=0.500, big=0.500, n=2),
+    ('mid_pair_draw', 'low'): dict(check=1.000, small=0.000, big=0.000, n=1),
+    ('mid_pair_draw', 'monotone'): dict(check=0.000, small=1.000, big=0.000, n=2),
+    ('overpair', 'j_t'): dict(check=0.000, small=0.320, big=0.680, n=1),
+    ('overpair', 'k_q'): dict(check=0.000, small=1.000, big=0.000, n=1),
+    ('overpair', 'low'): dict(check=0.000, small=0.000, big=1.000, n=2),
+    ('overpair', 'paired'): dict(check=0.000, small=1.000, big=0.000, n=2),
+    ('set', 'a_high'): dict(check=0.000, small=1.000, big=0.000, n=1),
+    ('set', 'paired'): dict(check=0.000, small=1.000, big=0.000, n=4),
+    ('straight_plus', 'paired'): dict(check=1.000, small=0.000, big=0.000, n=1),
+    ('tp_good_kicker', 'a_high'): dict(check=0.000, small=0.689, big=0.311, n=5),
+    ('tp_good_kicker', 'j_t'): dict(check=0.000, small=0.175, big=0.825, n=4),
+    ('tp_good_kicker', 'k_q'): dict(check=0.000, small=0.460, big=0.540, n=5),
+    ('tp_good_kicker', 'low'): dict(check=0.333, small=0.263, big=0.403, n=3),
+    ('tp_good_kicker', 'monotone'): dict(check=0.000, small=0.000, big=1.000, n=2),
+    ('tp_good_kicker', 'paired'): dict(check=0.000, small=1.000, big=0.000, n=2),
+    ('tp_weak_kicker', 'a_high'): dict(check=0.000, small=0.175, big=0.825, n=2),
+    ('tp_weak_kicker', 'k_q'): dict(check=0.330, small=0.670, big=0.000, n=1),
+    ('tp_weak_kicker', 'monotone'): dict(check=0.000, small=0.000, big=1.000, n=1),
+    ('tp_weak_kicker', 'paired'): dict(check=1.000, small=0.000, big=0.000, n=1),
+    ('two_overcards', 'j_t'): dict(check=0.283, small=0.717, big=0.000, n=1),
+    ('two_overcards', 'k_q'): dict(check=0.000, small=0.000, big=1.000, n=1),
+    ('two_overcards', 'low'): dict(check=0.500, small=0.000, big=0.500, n=4),
+    ('two_overcards', 'monotone'): dict(check=0.202, small=0.798, big=0.000, n=1),
+    ('two_overcards', 'paired'): dict(check=0.500, small=0.500, big=0.000, n=4),
+    ('two_pair', 'a_high'): dict(check=0.000, small=1.000, big=0.000, n=1),
+    ('two_pair', 'j_t'): dict(check=0.000, small=0.000, big=1.000, n=1),
+    ('two_pair', 'k_q'): dict(check=0.000, small=0.000, big=1.000, n=1),
+}
+
+
+def cell_covered(hand_class, texture):
+    """True se a célula classe×textura tem cobertura empírica na base minerada (DECISÃO 1)."""
+    return (hand_class, texture) in CBET_CELL_EMPIRICAL
+
+
+def combined_distribution(hand_class, texture, stack_bb):
+    """Distribuição check/small/big combinando CLASSE × TEXTURA (DECISÃO 1). Devolve
+    (dist, cell_source, n): empírico da base onde a célula tem cobertura ('guia_empirico'),
+    senão mistura 50/50 das marginais ('fallback_5050'). Sem textura -> só a classe."""
+    if texture is None:
+        return class_distribution(hand_class, stack_bb), source_for_stack(stack_bb), None
+    cell = CBET_CELL_EMPIRICAL.get((hand_class, texture))
+    if cell is not None:
+        d = _normalize({k: cell[k] for k in _ACTIONS})
+        return d, 'guia_empirico', cell['n']
+    cl = class_distribution(hand_class, stack_bb)
+    tx = texture_distribution(texture, stack_bb)
+    d = _normalize({k: 0.5 * cl[k] + 0.5 * tx[k] for k in _ACTIONS})
+    return d, 'fallback_5050', 0
