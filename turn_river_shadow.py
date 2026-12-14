@@ -137,6 +137,41 @@ def build_record(result, *, table_state=None, hero=None, board=None, aggressor=N
     }
 
 
+def build_abstention_record(result, *, table_state=None, hero=None, board=None, aggressor=None,
+                            mode=None, stage=None, reason=None, ts=None):
+    """Registro de ABSTENÇÃO (Camille 14/12): o spot É turn/river, mas o motor NÃO opinou
+    (status != ADVICE ou recommended vazio). MAPA DE COBERTURA — onde o motor não tem opinião,
+    insumo da integração. SEPARADO da política, não polui o auditor."""
+    rd = result if isinstance(result, dict) else {}
+    street = _street_of(rd, board)
+    return {
+        'ts': ts or datetime.now(timezone.utc).isoformat(),
+        'kind': 'turn_river_shadow',
+        'event': 'abstention',
+        'reason': reason or 'sem decisão',
+        'street': street,
+        'barrel_level': _BARREL_LEVEL.get(street),
+        'aggressor': aggressor,
+        'mode': mode,
+        'stage': stage,
+        'hero_cards': _norm_cards(hero),
+        'board': _norm_cards(board),
+        'board_texture': rd.get('board_texture'),
+        'made': rd.get('made'),
+        'category': rd.get('category'),
+        'status': rd.get('status'),
+    }
+
+
+def _append(path, rec):
+    if path:
+        d = os.path.dirname(path)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        with open(path, 'a', encoding='utf-8') as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + '\n')
+
+
 def log_decision(result, *, table_state=None, hero=None, board=None, aggressor=None,
                  mode=None, stage=None, path=DEFAULT_LOG, seed=None, ts=None, env=None):
     """Grava UM registro de sombra turn/river. Devolve o registro, ou None. FAIL-CLOSED:
@@ -144,16 +179,22 @@ def log_decision(result, *, table_state=None, hero=None, board=None, aggressor=N
     try:
         if not shadow_enabled(env):
             return None
+        # ABSTENÇÃO (mapa de cobertura): o spot É turn/river mas o motor não opinou.
+        if isinstance(result, dict) and is_turn_river(result, board):
+            status = result.get('status')
+            rec_val = result.get('recommended')
+            if status != 'ADVICE' or not rec_val:
+                reason = ('status=%s' % status) if status != 'ADVICE' else 'recommended=None'
+                arec = build_abstention_record(result, table_state=table_state, hero=hero,
+                                               board=board, aggressor=aggressor, mode=mode,
+                                               stage=stage, reason=reason, ts=ts)
+                _append(path, arec)
+                return arec
         rec = build_record(result, table_state=table_state, hero=hero, board=board,
                            aggressor=aggressor, mode=mode, stage=stage, seed=seed, ts=ts)
         if rec is None:
             return None
-        if path:
-            d = os.path.dirname(path)
-            if d:
-                os.makedirs(d, exist_ok=True)
-            with open(path, 'a', encoding='utf-8') as fh:
-                fh.write(json.dumps(rec, ensure_ascii=False) + '\n')
+        _append(path, rec)
         return rec
     except Exception:   # noqa: BLE001 — FAIL-CLOSED: conta e segue; a decisão viva não cai
         _STATE['exceptions'] += 1

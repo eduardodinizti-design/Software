@@ -14,15 +14,28 @@ from collections import Counter, defaultdict
 import turn_river_shadow
 
 
+def _abstention_map(absten):
+    """MAPA DE COBERTURA: onde o motor NÃO opinou, por motivo/street/textura.
+    SEPARADO da política — não polui a medição."""
+    return {
+        'n': len(absten),
+        'by_reason': dict(Counter(r.get('reason') or '?' for r in absten).most_common()),
+        'by_street': dict(Counter(r.get('street') or '?' for r in absten).most_common()),
+        'by_texture': dict(Counter((r.get('board_texture') or 'desconhecida') for r in absten).most_common()),
+    }
+
+
 def audit(path=turn_river_shadow.DEFAULT_LOG, records=None):
     records = records if records is not None else turn_river_shadow.load_records(path)
+    absten = [r for r in records if r.get('event') == 'abstention']
+    decis = [r for r in records if r.get('event') != 'abstention']
     by_street = defaultdict(Counter)       # street -> Counter(recommended)
     by_texture = defaultdict(Counter)      # (street,texture) -> Counter(recommended)
     barrels = Counter()                    # street -> nº de barris
     street_n = Counter()
     overlay_n = 0
     degenerate_n = 0
-    for r in records:
+    for r in decis:
         st = r.get('street') or '?'
         rec = r.get('recommended')
         street_n[st] += 1
@@ -35,7 +48,7 @@ def audit(path=turn_river_shadow.DEFAULT_LOG, records=None):
         if r.get('policy_degenerate'):
             degenerate_n += 1
     return {
-        'n_spots': len(records),
+        'n_spots': len(decis),
         'by_street': {k: dict(v) for k, v in by_street.items()},
         'by_texture': {('%s/%s' % k): dict(v) for k, v in by_texture.items()},
         'barrels': dict(barrels),
@@ -43,6 +56,7 @@ def audit(path=turn_river_shadow.DEFAULT_LOG, records=None):
         'overlays_applied': overlay_n,
         'degenerate_point_mass': degenerate_n,
         'swallowed_exceptions': turn_river_shadow.exception_count(),
+        'abstention': _abstention_map(absten),
     }
 
 
@@ -56,9 +70,18 @@ def format_report(res):
     out.append('  massa pontual (degen) . %d de %d (motor heurístico: SEM mix)'
                % (res['degenerate_point_mass'], res['n_spots']))
     out.append('  exceções engolidas .... %d (FAIL-CLOSED, contadas)' % res['swallowed_exceptions'])
+    am = res['abstention']
+    out.append('  abstenções ............ %d (motor sem opinião — mapa de cobertura)' % am['n'])
     out.append('')
+    if am['n']:
+        out.append('MAPA DE COBERTURA — ABSTENÇÕES (SEPARADO da política)')
+        out.append('  por motivo ..... %s' % (am['by_reason'] or '—'))
+        out.append('  por street ..... %s' % (am['by_street'] or '—'))
+        out.append('  por textura .... %s' % (am['by_texture'] or '—'))
+        out.append('')
     if not res['n_spots']:
-        out.append('(sem spots logados — rode uma sessão viva com a sombra ligada)')
+        if not am['n']:
+            out.append('(sem spots logados — rode uma sessão viva com a sombra ligada)')
         return '\n'.join(out)
     out.append('AÇÃO `recommended` POR STREET (política pontual do motor)')
     for st, dist in res['by_street'].items():

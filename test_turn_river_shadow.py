@@ -115,6 +115,44 @@ class LogAndAuditTests(unittest.TestCase):
             self.assertIn('massa pontual', txt)
 
 
+class AbstentionTests(unittest.TestCase):
+    """Camille 14/12: abstenção do motor logada com MOTIVO (mapa de cobertura),
+    SEPARADA da política, só quando o spot É turn/river."""
+
+    def test_abstention_status_not_advice(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 't.jsonl')
+            out = trs.log_decision(_res(street='RIVER', status='ABSTAIN', recommended=None),
+                                   table_state=_tbl(), hero=['As', 'Ks'],
+                                   board=['Kd', '7s', '2h', '9c', '3d'], aggressor='hero', path=p)
+            self.assertIsNotNone(out)
+            self.assertEqual(out['event'], 'abstention')
+            self.assertEqual(out['reason'], 'status=ABSTAIN')
+            res = trsa.audit(p)
+            self.assertEqual(res['n_spots'], 0)                 # não conta como decisão
+            self.assertEqual(res['abstention']['n'], 1)
+            self.assertIn('status=ABSTAIN', res['abstention']['by_reason'])
+            self.assertIn('ABSTENÇÕES', trsa.format_report(res))
+
+    def test_abstention_recommended_none(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 't.jsonl')
+            out = trs.log_decision(_res(street='TURN', recommended=None),
+                                   table_state=_tbl(), hero=['As', 'Ks'],
+                                   board=['Kd', '7s', '2h', '9c'], aggressor='hero', path=p)
+            self.assertEqual(out['event'], 'abstention')
+            self.assertEqual(out['reason'], 'recommended=None')
+
+    def test_not_logged_when_not_turn_river(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 't.jsonl')
+            out = trs.log_decision(_res(street='FLOP', status='ABSTAIN', recommended=None),
+                                   table_state=_tbl(), hero=['As', 'Ks'],
+                                   board=['Kd', '7s', '2h'], aggressor='hero', path=p)  # flop: fora
+            self.assertIsNone(out)
+            self.assertFalse(os.path.exists(p))
+
+
 class ZeroImpactInvarianceTests(unittest.TestCase):
     """PROVA DE INVARIÂNCIA: a decisão viva é IDÊNTICA com e sem o sidecar."""
 
