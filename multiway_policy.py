@@ -683,6 +683,10 @@ def pko_overcall_guard(*, third_can_enter_bigger):
 #  ⬜ nit no meio: sanduíche perfeito -> aposta ganha fold extra; se CONTINUA = monstro -> aperta.
 #  🟠 maníaco: aumenta em multiway -> valor mais largo vs os raises dele; blefe segue morto.
 #  🔴 amigo no pote (Suprema): anticolisão -> sem blefe/iso que o atinja.
+#  ❔ UNKNOWN de DOIS EIXOS (bloco 3, casa CANÔNICA — Lei do Field do Cash portada; as outras
+#     famílias adotam a MESMA regra): no eixo do BLEFE, desconhecido = station (blefe puro OFF
+#     vs desconhecido); no eixo do VALOR, desconhecido = base (joga normal). NÃO é
+#     unknown=station inteiro. Determinístico (zera agressão de blefe), sem magnitude.
 # ====================================================================================
 PROFILE_REG = 'reg'
 PROFILE_BOT = 'bot'                 # 🟡 bot caller: range capado, linhas medidas
@@ -719,20 +723,30 @@ def apply_field_overlay(dist, villain_profiles, *, combo_is_bluff=False, is_semi
       - 🟠 maníaco: blefe segue morto; valor defende mais largo vs os raises (fold->call).
       - ⬜ nit no meio: sanduíche -> se NÃO continua, a aposta de valor/fino ganha fold extra
         (check->bet boost); se CONTINUA no meio = monstro -> aperta (mata agressão não-forte).
+      - ❔ unknown de DOIS EIXOS (bloco 3): no eixo do BLEFE = station (blefe puro OFF); no eixo
+        do VALOR = base (joga normal). Casa canônica da regra (as outras famílias adotam igual).
     """
     d = {k: float(dist.get(k, 0.0)) for k in ACTIONS}
     profs = list(villain_profiles or [])
     meta = dict(value_thicken=False, semibluff_becomes_value=False,
-                value_defends_wider=False, source='heuristica')
+                value_defends_wider=False, unknown_bluff_axis_off=False, source='heuristica')
     n_station = profs.count(PROFILE_STATION)
     has_friend = PROFILE_FRIEND in profs
     has_maniac = PROFILE_MANIAC in profs
+    has_unknown = PROFILE_UNKNOWN in profs
 
     # 🔴 amigo/NVT na Suprema: anticolisão — sobrepõe tudo. Não atacamos o amigo com blefe.
     if has_friend and suprema:
         if combo_is_bluff or (is_semibluff and not hero_is_value):
             _kill_aggression(d)
         return _normalize(d), meta
+
+    # ❔ UNKNOWN de DOIS EIXOS (bloco 3 — casa canônica, Lei do Field do Cash portada).
+    # Eixo do BLEFE: desconhecido = station -> blefe puro OFF (determinístico, zera agressão).
+    # Eixo do VALOR: desconhecido = base -> NO-OP (joga normal, sem value_thicken/size up).
+    if has_unknown and combo_is_bluff:
+        _kill_aggression(d)
+        meta['unknown_bluff_axis_off'] = True
 
     # station(s) no pote: o fold conjunto desaba (§0).
     if n_station >= 1:

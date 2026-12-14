@@ -351,6 +351,29 @@ def test_amigo_suprema_anticolisao():
     assert d['bet'] == 0.0 and d['raise'] == 0.0          # não ataca o amigo com blefe
 
 
+# ---------------- bloco 3: UNKNOWN de DOIS EIXOS ----------------
+def test_unknown_dois_eixos():
+    base = _dist_bet(0.5)
+    # eixo do BLEFE: unknown = station -> blefe puro OFF (agressão zerada)
+    db, mb = mw.apply_field_overlay(base, [mw.PROFILE_UNKNOWN], combo_is_bluff=True)
+    assert db['bet'] == 0.0 and db['raise'] == 0.0
+    assert mb['unknown_bluff_axis_off'] is True
+    # eixo do VALOR: unknown = base -> NO-OP (joga normal, sem value_thicken)
+    dv, mv = mw.apply_field_overlay(base, [mw.PROFILE_UNKNOWN], hero_is_value=True)
+    assert abs(dv['bet'] - 0.5) < 1e-9
+    assert mv['value_thicken'] is False                   # base, não station no valor
+    assert mv['unknown_bluff_axis_off'] is False
+
+
+def test_unknown_valor_difere_de_station():
+    base = _dist_bet(0.5)
+    # station marca value_thicken; unknown (valor=base) NÃO
+    _, m_station = mw.apply_field_overlay(base, [mw.PROFILE_STATION], hero_is_value=True)
+    _, m_unknown = mw.apply_field_overlay(base, [mw.PROFILE_UNKNOWN], hero_is_value=True)
+    assert m_station['value_thicken'] is True
+    assert m_unknown['value_thicken'] is False
+
+
 # ---------------- §0/§8: blefe puro só se produto dos folds >= breakeven ----------------
 def test_blefe_puro_so_se_produto_folds_fecha():
     # dois stations ~ folds ~0 -> produto << breakeven -> blefe inviável
