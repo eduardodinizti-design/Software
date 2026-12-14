@@ -52,6 +52,7 @@ if _REPO not in sys.path:
     sys.path.insert(0, _REPO)
 from hand_accumulator import HandAccumulator       # noqa: E402
 from hand_text_sink import HandTextSink, DEFAULT_BASE  # noqa: E402
+from maos_rich_jsonl import RichMaosSink               # noqa: E402  (Fase 0: banco de mãos rico JSONL)
 from protobuf_state import assign_positions         # noqa: E402  (posições pela geometria do botão)
 # FROZEN (fix 11/12): módulo top-level no bundle -> _HERE = raiz do _internal, mas o spec
 # deposita o .js na RAIZ ('.'). find_data resolve nos dois (fonte E frozen), igual ao alerta_ft.js.
@@ -76,10 +77,15 @@ class RoomRouter:
         self.ingame = {}      # room -> [seatid] em jogo (DealerInfoRSP)
         self.hero = {}        # room -> seatid do herói (SeatStatus.card1!=0)
         self._live_dir = os.path.join(getattr(sink, "base", "."), "_live")
+        # Fase 0 — banco de mãos COMPLETO: grava a mão rica (assentos, board, AÇÕES DOS
+        # VILÕES POR RUA — já montadas pelo acumulador) em logs/maos/*.jsonl. Read-only,
+        # impacto ZERO em decisão. [[nvt-henrique-hud-tags-iniciativa-1312]]
+        self.rich = RichMaosSink()
 
     def _on_hand(self, text, hand):
         self.saved += 1
         acts = sum(len(v) for v in hand.get("streets", {}).values())
+        self.rich.write(hand)          # Fase 0: espelha a mão rica em logs/maos/*.jsonl
         print(f"  [{datetime.now():%H:%M:%S}] [mesa {hand.get('table_tag')}] mão #{self.saved} salva "
               f"({len(hand.get('seats', []))} assentos, {acts} ações)"
               + (f" cartas {hand['hero_cards']}" if hand.get("hero_cards") else ""), flush=True)
