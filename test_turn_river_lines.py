@@ -278,3 +278,135 @@ def test_catcher_raise_de_river_encolhe_topo():
 def test_regra1_forte_passivo():
     assert trl.strong_hand_goes_passive('strong') is True
     assert trl.strong_hand_goes_passive('marginal') is False
+
+
+# ============================= ITEM3 (overlay §9 + ICM §10 + [S0]) =============================
+
+def _bet_mass(d):
+    return d['bet_small'] + d['bet_big']
+
+
+# ---------------- §9 station ----------------
+def test_station_mata_blefe_de_barril():
+    # nossa linha de blefe (ex. três barris / river bluff) vs station -> aposta migra p/ check
+    bluff = {'fold': 0.0, 'check': 0.35, 'bet_big': 0.65, 'bet_small': 0.0,
+             'call': 0.0, 'raise': 0.0, 'all_in': 0.0}
+    out = trl.apply_line_overlay(bluff, profile=trl.FIELD_STATION, line_kind='bluff')
+    assert _bet_mass(out) < 1e-9
+    assert abs(out['check'] - 1.0) < 1e-9
+
+
+def test_station_alarga_catcher():
+    catch = trl.bluff_catch(66, hand_class='marginal')
+    wide = trl.apply_catch_overlay(catch, profile=trl.FIELD_STATION)
+    assert wide['call'] > catch['call']
+    assert wide['raise'] == 0.0
+
+
+def test_tres_barris_blefe_zero_vs_pagador():
+    # pela função direta (gate) e pelo overlay (station = pagador)
+    assert trl.three_barrel_bluff(has_blocker=True, villain_is_caller=True)['check'] == 1.0
+    base = trl.three_barrel_bluff(has_blocker=True, villain_is_caller=False)
+    over = trl.apply_line_overlay(base, profile=trl.FIELD_STATION, line_kind='bluff')
+    assert _bet_mass(over) < 1e-9
+
+
+# ---------------- §9 nit ----------------
+def test_nit_encolhe_catcher():
+    catch = trl.bluff_catch(66, hand_class='marginal')
+    tight = trl.apply_catch_overlay(catch, profile=trl.FIELD_NIT)
+    assert tight['call'] < catch['call']
+
+
+def test_nit_expande_float_probe():
+    # §§1-3 expandem vs nit: nossa linha de blefe aposta MAIS (check -> aposta)
+    probe = trl.probe_turn('air', good_turn=True)      # tem massa de check
+    over = trl.apply_line_overlay(probe, profile=trl.FIELD_NIT, line_kind='bluff')
+    assert _bet_mass(over) > _bet_mass(probe)
+
+
+# ---------------- §9 maniac ----------------
+def test_maniac_acelera_valor():
+    val = trl.river_value('thin_value', villain_showed_cap=False)   # check domina
+    over = trl.apply_line_overlay(val, profile=trl.FIELD_MANIAC, line_kind='value')
+    assert _bet_mass(over) > _bet_mass(val)
+
+
+# ---------------- §9 bot MEDIDO = no-op até flag ----------------
+def test_bot_sem_flag_noop():
+    bluff = {'fold': 0.0, 'check': 0.35, 'bet_big': 0.65, 'bet_small': 0.0,
+             'call': 0.0, 'raise': 0.0, 'all_in': 0.0}
+    out = trl.apply_line_overlay(bluff, profile=trl.FIELD_BOT, line_kind='bluff',
+                                 population_confirmed=False)
+    assert abs(_bet_mass(out) - 0.65) < 1e-9       # inalterado
+    catch = trl.bluff_catch(66, hand_class='marginal')
+    co = trl.apply_catch_overlay(catch, profile=trl.FIELD_BOT, population_confirmed=False)
+    assert abs(co['call'] - catch['call']) < 1e-9  # no-op
+
+
+def test_bot_com_flag_encolhe_catcher_extremo():
+    catch = trl.bluff_catch(66, hand_class='marginal')
+    co = trl.apply_catch_overlay(catch, profile=trl.FIELD_BOT, population_confirmed=True)
+    assert co['call'] < catch['call'] * 0.5        # extremo (regra 4)
+
+
+# ---------------- §9 friend sem exploit ----------------
+def test_friend_sem_exploit():
+    bluff = {'fold': 0.0, 'check': 0.35, 'bet_big': 0.65, 'bet_small': 0.0,
+             'call': 0.0, 'raise': 0.0, 'all_in': 0.0}
+    out = trl.apply_line_overlay(bluff, profile=trl.FIELD_FRIEND, line_kind='bluff')
+    assert abs(_bet_mass(out) - 0.65) < 1e-9
+    catch = trl.bluff_catch(66, hand_class='value')
+    co = trl.apply_catch_overlay(catch, profile=trl.FIELD_FRIEND)
+    assert abs(co['call'] - catch['call']) < 1e-9
+
+
+# ---------------- §10 ICM ----------------
+def test_icm_blefe_de_river_sai():
+    bluff = {'fold': 0.0, 'check': 0.35, 'bet_big': 0.65, 'bet_small': 0.0,
+             'call': 0.0, 'raise': 0.0, 'all_in': 0.0}
+    out = trl.apply_icm_turn_river(bluff, 0.5, line_kind='bluff')
+    assert _bet_mass(out) < 1e-9                    # discount 0,5 -> 2*0,5 = zera o blefe
+    same = trl.apply_icm_turn_river(bluff, 0.0, line_kind='bluff')
+    assert abs(_bet_mass(same) - 0.65) < 1e-9       # discount 0 = no-op
+
+
+def test_icm_catcher_encolhe():
+    catch = {'fold': 0.2, 'call': 0.8, 'raise': 0.0, 'check': 0.0, 'bet_small': 0.0,
+             'bet_big': 0.0, 'all_in': 0.0}
+    out = trl.apply_icm_turn_river(catch, 0.5, line_kind='catch')
+    assert out['call'] < 0.8
+
+
+# ---------------- [S0] hipóteses ----------------
+def test_s0_default_off():
+    assert not any(trl.S0_HYPOTHESES.values())
+    assert trl.s0_armed('fold_to_turn_probe') is False
+    assert trl.s0_armed('fold_to_turn_probe', confirmed=['fold_to_turn_probe']) is True
+
+
+def test_s0_flag_desconhecida_levanta():
+    import pytest
+    with pytest.raises(KeyError):
+        trl.s0_armed('inexistente')
+
+
+# ---------------- contrato decide_line + convergência com overlay ----------------
+def test_decide_line_registra():
+    base = trl.river_value('value')
+    r = trl.decide_line('river_value', base, line_kind='value', profile=trl.FIELD_REG, seed=1)
+    assert r['line'] == 'river_value'
+    assert r['source'] == 'guia'
+    assert r['action'] in trl.LINE_ACTIONS
+    assert abs(sum(r['distribution'].values()) - 1.0) < 1e-9
+
+
+def test_decide_line_convergencia_30k():
+    # a distribuição amostrada converge p/ a política (±0,02 em 30k)
+    base = {'fold': 0.0, 'check': 0.30, 'bet_big': 0.0, 'bet_small': 0.70,
+            'call': 0.0, 'raise': 0.0, 'all_in': 0.0}
+    from collections import Counter
+    n = 30000
+    c = Counter(trl.sample_action(base, seed=i)[0] for i in range(n))
+    assert abs(c['bet_small'] / n - 0.70) < 0.02
+    assert abs(c['check'] / n - 0.30) < 0.02

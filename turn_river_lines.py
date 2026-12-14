@@ -611,3 +611,178 @@ def bluff_catch(bet_pct, *, hand_class, blocks_value=False, field_bluffs='normal
             call = 0.0                          # o resto folda
     call = max(0.0, min(1.0, call))
     return _normalize({'call': call, 'fold': 1.0 - call, 'raise': 0.0})
+
+
+# ====================================================================================
+# §9 OVERLAY HUD/TAGS — muda a DISTRIBUIÇÃO por perfil (não vira veredito). Perfis alinhados às
+# tags do projeto. DOUTRINA das tags (autoridade, aplica já):
+#   Station  -> §6 manda: sem blefe de barril/river; valor fino em TODAS as ruas; catcher LARGO.
+#   ⬜ Nit    -> barrelha pouco e de valor -> catcher ENCOLHE; folda pras nossas linhas -> §§1–3
+#               EXPANDEM.
+#   🟠 Maníaco-> catcher LARGO e por ruas; nossas linhas de valor ACELERAM.
+#   🔴 Amigo/NVT (friend) -> SEM linha de exploit (Suprema = anticolisão). Sobrepõe tudo.
+# HIPÓTESES [S0] (NÃO são fato — só armam com a POPULAÇÃO do Eduardo confirmando):
+#   🟡 Bot    -> linhas MEDIDAS pelo banco; "nada por palpite" -> SEM flag = NO-OP. Bot que
+#               aposta river grande só de valor -> catcher encolhe ao extremo (regra 4), só com
+#               population_confirmed. Bot que desiste no turn -> float/probe expandem (idem).
+# Stats por linha (≥100 mãos): fold to float/probe, barrel%, river bet%, W$SD.
+# ====================================================================================
+FIELD_REG = 'reg'
+FIELD_STATION = 'station'
+FIELD_NIT = 'nit'
+FIELD_MANIAC = 'maniac'
+FIELD_BOT = 'bot'            # 🟡 MEDIDO — no-op até population_confirmed (nada por palpite)
+FIELD_FRIEND = 'friend'      # 🔴 amigo/NVT — sem exploit
+FIELD_UNKNOWN = 'unknown'    # sem dado -> base
+
+# line_kind: 'value' (nossa linha de valor), 'bluff' (nossa linha de blefe), 'catch' (defesa).
+_BET_CALLERS = (FIELD_STATION, FIELD_MANIAC)   # pagam -> nosso blefe não passa
+
+
+def profile_is_caller(profile, *, population_confirmed=False):
+    """True se o perfil é PAGADOR (nosso blefe grande não passa; §6/§9). station/maniac pela
+    tag; bot só com população confirmada E medição (PENDENTE a medição -> conservador False)."""
+    if profile in _BET_CALLERS:
+        return True
+    return False
+
+
+def apply_line_overlay(dist, *, profile, line_kind, population_confirmed=False):
+    """Overlay de perfil (§9) numa distribuição de linha de APOSTA ('value'/'bluff'). Devolve a
+    distribuição redistribuída e normalizada. friend/bot-sem-flag = no-op. source='construcao'
+    (as magnitudes finas são S0/PENDENTE)."""
+    d = {k: float(dist.get(k, 0.0)) for k in LINE_ACTIONS}
+    if profile == FIELD_FRIEND:
+        return _normalize(d)                            # 🔴 sem exploit
+    if profile == FIELD_BOT and not population_confirmed:
+        return _normalize(d)                            # 🟡 nada por palpite
+    bet_mass = d['bet_small'] + d['bet_big']
+    if line_kind == 'bluff':
+        if profile in _BET_CALLERS:
+            # pagam -> blefe NÃO passa: toda a aposta migra p/ check (mata blefe de barril/river)
+            d['bet_small'] = 0.0
+            d['bet_big'] = 0.0
+            d['check'] += bet_mass
+        elif profile == FIELD_NIT:
+            # folda pras nossas linhas -> §§1–3 EXPANDEM: parte do check vira aposta
+            extra = d['check'] * 0.5
+            d['check'] -= extra
+            d['bet_small'] += extra
+    elif line_kind == 'value':
+        if profile in _BET_CALLERS:
+            # valor fino em TODAS as ruas / valor ACELERA: parte do check vira aposta (no size
+            # que já domina a linha)
+            extra = d['check'] * 0.5
+            d['check'] -= extra
+            if d['bet_big'] >= d['bet_small']:
+                d['bet_big'] += extra
+            else:
+                d['bet_small'] += extra
+        # nit vs nosso valor: 'valor afina' é a nível de RANGE (PENDENTE) -> aqui no-op
+    return _normalize(d)
+
+
+def apply_catch_overlay(dist, *, profile, population_confirmed=False):
+    """Overlay de perfil (§9) na defesa (bluff-catch). station/maniac -> catcher LARGO (fold ->
+    call); nit -> catcher ENCOLHE (call -> fold); friend -> sem exploit; bot -> no-op até flag,
+    e com flag (bot aposta river grande SÓ de valor) encolhe ao EXTREMO (regra 4). RAISE sempre
+    0 (regra 5). Devolve dist. source='construcao'."""
+    d = {k: float(dist.get(k, 0.0)) for k in LINE_ACTIONS}
+    if profile == FIELD_FRIEND:
+        d['raise'] = 0.0
+        return _normalize(d)
+    if profile in _BET_CALLERS:
+        boost = d['fold'] * 0.5
+        d['fold'] -= boost
+        d['call'] += boost                              # catcher LARGO
+    elif profile == FIELD_NIT:
+        cut = d['call'] * 0.5
+        d['call'] -= cut
+        d['fold'] += cut                                # catcher ENCOLHE
+    elif profile == FIELD_BOT:
+        if population_confirmed:
+            cut = d['call'] * 0.8                        # [S0] extremo: só call vs valor medido
+            d['call'] -= cut
+            d['fold'] += cut
+        # sem flag -> no-op (nada por palpite)
+    d['raise'] = 0.0                                    # regra 5
+    return _normalize(d)
+
+
+# ====================================================================================
+# §10 ICM: as linhas são chipEV. Perto da bolha/FT o CATCHER encolhe (call -> fold) e o BLEFE
+# de river SAI (bet -> check); o VALOR se mantém. `discount` em [0,1]. O blefe sai PRIMEIRO
+# (rampa 2*discount), espelhando a 3bet. source='construcao' (a rampa é modelo).
+# ====================================================================================
+def apply_icm_turn_river(dist, discount, *, line_kind):
+    """Aplica o ICM (§10) a uma linha. 'bluff' -> o blefe de river SAI (fração removida
+    min(1,2*discount) da massa de aposta -> check). 'catch' -> catcher ENCOLHE (call -> fold por
+    discount). 'value' -> mantém (ICM só apara leve o jam overcommit). Devolve dist."""
+    d = {k: float(dist.get(k, 0.0)) for k in LINE_ACTIONS}
+    f = min(1.0, max(0.0, float(discount)))
+    if f <= 0:
+        return _normalize(d)
+    if line_kind == 'bluff':
+        frac = min(1.0, 2.0 * f)
+        for k in _BET_KEYS:
+            cut = d[k] * frac
+            d[k] -= cut
+            d['check'] += cut
+    elif line_kind == 'catch':
+        cut = d['call'] * f
+        d['call'] -= cut
+        d['fold'] += cut
+    elif line_kind == 'value':
+        cut = d['all_in'] * f * 0.5                      # apara só metade do overcommit
+        d['all_in'] -= cut
+        d['bet_big'] += cut
+    return _normalize(d)
+
+
+# ====================================================================================
+# HIPÓTESES [S0] — leaks GENÉRICOS do field (não-fato). Cada uma só ARMA com a população do
+# Eduardo confirmando (flag). Default OFF/sombra: enquanto não confirmada, a adaptação que
+# depende dela é NO-OP. Nunca modelar como fato (doutrina §9).
+# ====================================================================================
+S0_HYPOTHESES = {
+    'float_imprime_cbet_alto_turn_baixo': False,   # §1
+    'fold_to_bet_apos_missed_cbet': False,         # §2
+    'checkraise_agressor_raro': False,             # §2
+    'fold_to_turn_probe': False,                   # §3
+    'wtsd_gt35_zero_blefe_grande': False,          # §6
+    'river_bet_apos_bet_bet_valor': False,         # §8 regra 4
+    'wsd_de_quem_aposta_river': False,             # §8 regra 4
+    'bot_river_grande_so_valor': False,            # §9 (catcher encolhe extremo)
+    'bot_desiste_turn_float_probe_expande': False, # §9 (float/probe expandem)
+}
+
+
+def s0_armed(flag, confirmed=None):
+    """True se a hipótese [S0] `flag` foi CONFIRMADA pela população (está em `confirmed`).
+    `confirmed` = iterável de flags confirmadas (default None/vazio -> tudo OFF). Doutrina:
+    enquanto não confirmada, a adaptação que depende dela NÃO arma (no-op)."""
+    if flag not in S0_HYPOTHESES:
+        raise KeyError('hipótese [S0] desconhecida: %r' % (flag,))
+    return bool(confirmed) and flag in set(confirmed)
+
+
+# ====================================================================================
+# CONTRATO: distribuição da linha -> overlay(§9) -> ICM(§10) -> sorteio -> log de auditoria.
+# ====================================================================================
+def decide_line(line, dist, *, line_kind, profile=FIELD_REG, population_confirmed=False,
+                icm_discount=0.0, seed=0):
+    """Fecha uma decisão de linha (SOMBRA). `dist` = distribuição-base da linha (§§1–8);
+    `line_kind` in {'value','bluff','catch'}. Fluxo: overlay de perfil -> ICM -> sorteio.
+    Devolve rec {distribution, action, seed, source, line, line_kind, profile,
+    population_confirmed, icm_discount}. source vem de LINE_SOURCE (fallback 'construcao')."""
+    if line_kind == 'catch':
+        d = apply_catch_overlay(dist, profile=profile, population_confirmed=population_confirmed)
+    else:
+        d = apply_line_overlay(dist, profile=profile, line_kind=line_kind,
+                               population_confirmed=population_confirmed)
+    d = apply_icm_turn_river(d, icm_discount, line_kind=line_kind)
+    action, rec = sample_action(d, seed=seed)
+    rec.update(source=LINE_SOURCE.get(line, 'construcao'), line=line, line_kind=line_kind,
+               profile=profile, population_confirmed=population_confirmed,
+               icm_discount=icm_discount)
+    return rec
