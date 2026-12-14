@@ -19,12 +19,14 @@ approximations, reported in every answer.
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from preflop_study import hand_key, Blocked
 from preflop_equity import range_from_node, equity_vs_range, required_equity
 from hud_exploit import classify_villain, shove_calloff_delta, exploit_caveats
 import preflop_exploit
+import blindwar_shadow
 import icm_rp
 from strategy.scenarios import classify as classify_scenario, from_table_state
 from preflop_tree_book import TreeBook
@@ -1083,7 +1085,19 @@ class PreflopAdvisor:
             except Exception:                       # noqa: BLE001 — fallback nunca quebra
                 fb = None
             if isinstance(fb, dict):
-                return fb
+                r = fb
+        # SIDECAR DE LOG EM SOMBRA do BLIND WAR (BB×SB; Camille 14/12) — IMPACTO ZERO: só
+        # observa batalhas de blind e registra política/amostra/semente/overlays, além da
+        # banda de iso 3–4× (compl.2) e da pendência do 4º nó "BB vs raise do SB" (compl.1).
+        # Nada armado; `r` intocado. FAIL-CLOSED em dupla camada. Não grava sob pytest.
+        if not os.environ.get('PYTEST_CURRENT_TEST'):
+            try:
+                _bw_spot = infer_live_spot(table_state)
+                blindwar_shadow.log_decision(
+                    r, spot=_bw_spot, table_state=table_state, hero_cards=hero_cards,
+                    mode=kwargs.get('mode', 'chip_ev'), stage=kwargs.get('stage'))
+            except Exception:                       # noqa: BLE001 — sombra nunca quebra
+                pass
         return r
 
     @staticmethod
