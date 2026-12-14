@@ -308,3 +308,120 @@ def decide_cbet(hand_class, stack_bb, *, texture=None, seed=0):
                is_bluff=class_is_bluff(hand_class),
                size_pct=(size_pct(stack_bb, action) if action in ('small', 'big') else 0.0))
     return rec
+
+
+# ====================================================================================
+# §4 ENFRENTANDO CHECK-RAISE (cap.6 ESPELHADO). O BB dá check-raise 13-22% das continuações
+# (por textura); raise = 4× a nossa c-bet de 35%, 3,3× a de 55% (source='solver'). Contra o
+# NOSSO range, a CONTINUAÇÃO (fold/call/jam) por CLASSE × textura × SPR (source='construcao',
+# exceto as frequências/sizes do BB que são 'solver'):
+#   - Valor (2P+/set/overpair/combo draw): continua (jam ou call pelo SPR). A 25bb o check-raise
+#     dele é all-in e o valor CALL-off (não jama por cima; já está comprometido pelo §3).
+#   - TP kicker bom: paga UMA vez (board com draws) / paga e reavalia o turn (board seco).
+#   - TP kicker fraco: FOLDA (em board SECO o check-raise do field é quase só valor = leak).
+#   - Draw com equity (flush draw): paga; draw fraco (gutshot) folda.
+#   - Par médio/baixo e blefe/ar: foldam quase tudo.
+# ====================================================================================
+_XR_ACTIONS = ('fold', 'call', 'jam')
+
+# Frequência de check-raise do BB (das continuações), por textura — faixa publicada (cap.6).
+BB_CHECKRAISE_FREQ = {'low': 0.13, 'high': 0.22, 'mid': 0.175, 'source': 'solver'}
+# Size do check-raise do BB como MÚLTIPLO da nossa c-bet, por %pote da c-bet (cap.6, 'solver').
+BB_XR_SIZE_MULT = {35: 4.0, 55: 3.3}
+
+# Composição da CONTINUAÇÃO do nosso VALOR vs check-raise: jam vs call pelo SPR/stack.
+# A 25bb o check-raise é all-in -> só call-off (jam=0). Deep abre o jam. source='construcao'.
+VALUE_XR_CONTINUE = {
+    25:  dict(jam=0.00, call=1.00),
+    40:  dict(jam=0.35, call=0.65),
+    100: dict(jam=0.50, call=0.50),
+}
+
+# Classes que CONTINUAM como valor vs check-raise (jam/call) — §4.
+_XR_VALUE = {'straight_plus', 'set', 'two_pair', 'overpair', 'combo_draw'}
+# Classes que só PAGAM uma vez (TP bom / draw com equity) — §4.
+_XR_CALL_ONCE = {'tp_good_kicker', 'flush_draw', 'mid_pair_draw'}
+# TP fraco: FOLDA em board seco; em board molhado paga uma vez (tem alguma equity/odds). §4.
+_XR_FOLD = {'tp_weak_kicker', 'gutshot', 'mid_pair', 'low_pair',
+            'a_high', 'two_overcards', 'air'}
+
+
+def _value_xr_mix(stack_bb):
+    """jam/call do valor vs check-raise por stack (§4), interpola 25/40/100. source='construcao'."""
+    tbl_jam = {s: VALUE_XR_CONTINUE[s]['jam'] for s in VALUE_XR_CONTINUE}
+    tbl_call = {s: VALUE_XR_CONTINUE[s]['call'] for s in VALUE_XR_CONTINUE}
+    return dict(jam=_interp_table(tbl_jam, stack_bb), call=_interp_table(tbl_call, stack_bb))
+
+
+def role_vs_checkraise(hand_class, *, board='wet'):
+    """PAPEL da classe vs check-raise (§4): 'value' (continua jam/call), 'call_once' (paga uma
+    vez), 'fold'. `board`='wet'|'dry'. Em board SECO o TP fraco folda (regra da spec); em board
+    MOLHADO o TP fraco paga uma vez. source='construcao'."""
+    if hand_class in _XR_VALUE:
+        return 'value'
+    if hand_class in _XR_CALL_ONCE:
+        return 'call_once'
+    if hand_class == 'tp_weak_kicker':
+        return 'fold' if board == 'dry' else 'call_once'
+    if hand_class in _XR_FOLD:
+        return 'fold'
+    raise KeyError('classe desconhecida: %r' % (hand_class,))
+
+
+def facing_checkraise(hand_class, stack_bb, *, board='wet', seed=0):
+    """Distribuição da nossa CONTINUAÇÃO vs check-raise do BB (§4) + sorteio. Devolve dict
+    {distribution, action, seed, role, hand_class, stack_bb, board, source}. Ações: fold/call/jam.
+    A 25bb o valor só CALL-off (jam=0). source='construcao'."""
+    role = role_vs_checkraise(hand_class, board=board)
+    d = {k: 0.0 for k in _XR_ACTIONS}
+    if role == 'value':
+        mix = _value_xr_mix(stack_bb)
+        d['jam'] = mix['jam']
+        d['call'] = mix['call']
+    elif role == 'call_once':
+        d['call'] = 1.0
+    else:
+        d['fold'] = 1.0
+    action, rec = sample_action(d, seed=seed, actions=_XR_ACTIONS)
+    rec.update(role=role, hand_class=hand_class, stack_bb=stack_bb, board=board,
+               source='construcao')
+    return rec
+
+
+# ====================================================================================
+# §5 ENFRENTANDO DONK (BB aposta na nossa frente). Raro e polarizado: board baixo/conectado =
+# 2P/set/draw forte (vantagem de nuts do BB); board alto = fraco e raro. Resposta (donk ≠ c-bet
+# que faltou, não se ataca igual): RAISE só topo + combo draws; CALL com TP bom e draws; AR FOLDA.
+# As fatias de mistura são construção (a spec dá o PAPEL, não a frequência). source='construcao'.
+# ====================================================================================
+_DONK_ACTIONS = ('fold', 'call', 'raise')
+
+_DONK_RAISE = {'set', 'straight_plus', 'two_pair', 'combo_draw'}          # topo + combo draw
+_DONK_CALL = {'overpair', 'tp_good_kicker', 'flush_draw', 'mid_pair_draw'}  # TP bom + draws
+# resto (ar/overcards/gutshot/TP fraco/par médio-baixo) -> fold
+
+
+def role_vs_donk(hand_class):
+    """PAPEL da classe vs donk (§5): 'raise' (topo/combo draw), 'call' (TP bom/draws), 'fold'
+    (ar e marginais). source='construcao'."""
+    if hand_class in _DONK_RAISE:
+        return 'raise'
+    if hand_class in _DONK_CALL:
+        return 'call'
+    return 'fold'
+
+
+def facing_donk(hand_class, stack_bb, *, seed=0):
+    """Distribuição da nossa resposta ao donk do BB (§5) + sorteio. Ações: fold/call/raise.
+    Devolve dict {distribution, action, seed, role, hand_class, stack_bb, source}. As misturas
+    (85/15) são construção (a spec dá o papel, não a frequência). source='construcao'."""
+    role = role_vs_donk(hand_class)
+    if role == 'raise':
+        d = {'fold': 0.0, 'call': 0.15, 'raise': 0.85}
+    elif role == 'call':
+        d = {'fold': 0.15, 'call': 0.85, 'raise': 0.0}
+    else:
+        d = {'fold': 1.0, 'call': 0.0, 'raise': 0.0}
+    action, rec = sample_action(d, seed=seed, actions=_DONK_ACTIONS)
+    rec.update(role=role, hand_class=hand_class, stack_bb=stack_bb, source='construcao')
+    return rec

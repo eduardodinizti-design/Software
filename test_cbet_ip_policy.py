@@ -171,3 +171,73 @@ def test_decide_registra_size_pct():
         assert r['size_pct'] == 33
     else:
         assert r['size_pct'] == 0.0
+
+
+# ---------------- §4 ENFRENTANDO CHECK-RAISE ----------------
+def test_bb_checkraise_freq_e_sizes():
+    f = cp.BB_CHECKRAISE_FREQ
+    assert f['source'] == 'solver'
+    assert f['low'] == 0.13 and f['high'] == 0.22
+    assert cp.BB_XR_SIZE_MULT[35] == 4.0 and cp.BB_XR_SIZE_MULT[55] == 3.3
+
+
+def test_xr_valor_continua_e_curto_so_call():
+    # valor a 25bb: check-raise é all-in -> so call-off (jam=0)
+    r25 = cp.facing_checkraise('set', 25, seed=1)
+    assert r25['role'] == 'value'
+    assert r25['distribution']['jam'] == 0.0
+    assert abs(r25['distribution']['call'] - 1.0) < 1e-9
+    # deep: abre o jam
+    r100 = cp.facing_checkraise('set', 100, seed=1)
+    assert r100['distribution']['jam'] > 0.0
+
+
+def test_xr_tp_fraco_folda_seco_paga_molhado():
+    seco = cp.facing_checkraise('tp_weak_kicker', 40, board='dry', seed=2)
+    molhado = cp.facing_checkraise('tp_weak_kicker', 40, board='wet', seed=2)
+    assert seco['role'] == 'fold'
+    assert seco['distribution']['fold'] == 1.0
+    assert molhado['role'] == 'call_once'
+    assert molhado['distribution']['call'] == 1.0
+
+
+def test_xr_tp_bom_paga_uma_vez():
+    r = cp.facing_checkraise('tp_good_kicker', 40, seed=3)
+    assert r['role'] == 'call_once' and r['distribution']['call'] == 1.0
+
+
+def test_xr_ar_e_par_baixo_foldam():
+    for cls in ('air', 'a_high', 'two_overcards', 'gutshot', 'mid_pair', 'low_pair'):
+        r = cp.facing_checkraise(cls, 40, seed=0)
+        assert r['role'] == 'fold', cls
+        assert r['distribution']['fold'] == 1.0
+
+
+# ---------------- §5 ENFRENTANDO DONK ----------------
+def test_donk_raise_topo_e_combo_draw():
+    for cls in ('set', 'straight_plus', 'two_pair', 'combo_draw'):
+        r = cp.facing_donk(cls, 40, seed=0)
+        assert r['role'] == 'raise', cls
+        assert r['distribution']['raise'] > r['distribution']['call']
+
+
+def test_donk_call_tp_bom_e_draws():
+    for cls in ('overpair', 'tp_good_kicker', 'flush_draw'):
+        r = cp.facing_donk(cls, 40, seed=0)
+        assert r['role'] == 'call', cls
+        assert r['distribution']['call'] > r['distribution']['fold']
+
+
+def test_donk_ar_folda():
+    for cls in ('air', 'a_high', 'two_overcards', 'tp_weak_kicker'):
+        r = cp.facing_donk(cls, 40, seed=0)
+        assert r['role'] == 'fold', cls
+        assert r['distribution']['fold'] == 1.0
+
+
+def test_facing_distribuicoes_somam_1():
+    for cls in cp.CLASS_TABLE_40:
+        xr = cp.facing_checkraise(cls, 40, seed=0)
+        dk = cp.facing_donk(cls, 40, seed=0)
+        assert abs(sum(xr['distribution'].values()) - 1.0) < 1e-9, cls
+        assert abs(sum(dk['distribution'].values()) - 1.0) < 1e-9, cls
