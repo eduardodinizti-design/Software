@@ -36,11 +36,24 @@ PROFILE_MANIAC = 'maniac'        # 🟠 BB maníaco: SB arma trap + limp-call ma
 PROFILE_FRIEND = 'friend'        # 🔴 amigo/NVT: anticolisão -> SEM exploit (sobrepõe tudo)
 PROFILE_UNKNOWN = 'unknown'      # sem dado -> base (solve)
 
-# Magnitudes BOUNDED (source='construcao'/S0 — PENDENTE calibração da Camille no doc).
-ISO_WIDEN_STATION = 0.15         # station: fração de 'check' que migra p/ 'iso'
-ISO_SHRINK_NIT = 0.08            # nit: fração de 'iso' que migra p/ 'check' (< bot; "um degrau")
-TRAP_FROM_FOLD_MANIAC = 0.12     # maníaco: fração de 'limp_fold' que vira defesa mais larga
-TRAP_TO_AGGRO_MANIAC = 0.10      # maníaco: fração de 'limp_call' que vira armadilha (raise/shove)
+# Magnitudes CONTÍNUAS de overlay/ICM (Camille homolog. 13/12): NÃO ganham número inventado ->
+# placeholder NEUTRO (efeito ZERO), PENDENTE-S0, + LOG do efeito pretendido (OVERLAY_INTENT /
+# ICM_INTENT). As REGRAS DETERMINÍSTICAS seguem valendo integralmente (bot no SB zera o iso wide
+# e pune só QQ+/AK; amigo/NVT sem exploit; unknown desliga o iso de BLEFE — Lei do Field).
+ISO_WIDEN_STATION = 0.0          # [PENDENTE-S0] station alargaria o iso -> hoje neutro
+ISO_SHRINK_NIT = 0.0             # [PENDENTE-S0] nit encolheria o iso um degrau -> hoje neutro
+TRAP_FROM_FOLD_MANIAC = 0.0      # [PENDENTE-S0] maníaco: SB defenderia mais largo -> hoje neutro
+TRAP_TO_AGGRO_MANIAC = 0.0       # [PENDENTE-S0] maníaco: SB armaria (raise/shove) -> hoje neutro
+
+# LOG do efeito pretendido (direção) das magnitudes neutralizadas — registrado no contrato p/
+# auditoria/calibração futura. Não altera a distribuição (efeito zero até a Camille dar número).
+OVERLAY_INTENT = {
+    PROFILE_STATION: 'iso ALARGARIA (§3 vira piso) [PENDENTE-S0: magnitude neutra]',
+    PROFILE_NIT: 'iso ENCOLHERIA um degrau [PENDENTE-S0: magnitude neutra]',
+    PROFILE_MANIAC: 'SB defenderia mais largo + armaria raise/shove [PENDENTE-S0: magnitude neutra]',
+}
+ICM_INTENT = ('o VALOR (premium) encolheria num segundo estágio (crossover) '
+              '[PENDENTE-S0: só o blefe/limp-shove encolhe por ora]')
 
 
 # ====================================================================================
@@ -50,16 +63,20 @@ def apply_bb_iso_overlay(dist, sb_profile, combo, *, suprema=False):
     """Redistribui a distribuição do BB vs limp (check/iso/all_in) pelo PERFIL do SB (§7).
     `combo` decide o que o bot deixa passar (QQ+/AK = premium). Devolve dist normalizada.
 
-    Regras DURAS:
+    Regras DURAS (DETERMINÍSTICAS — valem integralmente):
       - friend/NVT (🔴): na Suprema SEM exploit -> iso e all_in OFF, tudo em 'check' (honestidade).
-      - bot (🟡): iso wide OFF. Combo premium (QQ+/AK) MANTÉM o iso; qualquer outro -> migra
-        iso+all_in p/ 'check' (limp behind). É a regra nº1 do playbook.
-      - station: iso ALARGA (migra 'check' -> 'iso', bounded).
-      - nit: iso ENCOLHE um degrau (migra 'iso' -> 'check', bounded, menor que o bot zera).
-      - reg/unknown: base (no-op)."""
+      - bot (🟡): iso wide OFF. Combo premium (QQ+/AK = RERAISE_CORE) MANTÉM o iso; qualquer
+        outro -> migra iso+all_in p/ 'check' (limp behind). Regra nº1 do playbook.
+      - unknown (Lei do Field do Cash portada): eixo do BLEFE = station -> o iso de BLEFE
+        (combo NÃO-valor) OFF; eixo do VALOR = base (combo premium/value_mid mantém o iso).
+
+    Magnitudes CONTÍNUAS (station alarga / nit encolhe) = NEUTRAS (efeito zero), PENDENTE-S0;
+    a direção é logada em OVERLAY_INTENT (ver decide_blindwar). reg = base."""
     acts = bw.BB_VS_LIMP_ACTIONS
     d = {k: float(dist.get(k, 0.0)) for k in acts}
-    is_premium = bw.continuation_class(combo) == 'premium'
+    cls = bw.continuation_class(combo)
+    is_value = cls in ('premium', 'value_mid')
+    is_premium = cls == 'premium'
 
     if sb_profile == PROFILE_FRIEND:
         # anticolisão: sem iso de exploit nem all-in -> tudo check (honestidade). Sobrepõe tudo.
@@ -70,19 +87,25 @@ def apply_bb_iso_overlay(dist, sb_profile, combo, *, suprema=False):
             return bw._normalize(d, acts)            # QQ+/AK continuam punindo o limp do bot
         return bw.migrate_mass(d, acts, ['iso', 'all_in'], 'check')   # iso wide OFF
 
+    if sb_profile == PROFILE_UNKNOWN:
+        # Lei do Field: vs desconhecido o iso de BLEFE sai; o iso de VALOR fica (base).
+        if is_value:
+            return bw._normalize(d, acts)
+        return bw.migrate_mass(d, acts, ['iso', 'all_in'], 'check')   # iso de blefe OFF
+
     if sb_profile == PROFILE_STATION:
-        move = d['check'] * ISO_WIDEN_STATION
+        move = d['check'] * ISO_WIDEN_STATION        # neutro (0.0) — PENDENTE-S0
         d['check'] -= move
         d['iso'] += move
         return bw._normalize(d, acts)
 
     if sb_profile == PROFILE_NIT:
-        move = d['iso'] * ISO_SHRINK_NIT
+        move = d['iso'] * ISO_SHRINK_NIT             # neutro (0.0) — PENDENTE-S0
         d['iso'] -= move
         d['check'] += move
         return bw._normalize(d, acts)
 
-    return bw._normalize(d, acts)                    # reg / unknown / maniac (não é do SB)
+    return bw._normalize(d, acts)                    # reg / maniac (não é perfil do SB)
 
 
 # ====================================================================================
@@ -92,20 +115,20 @@ def apply_sb_response_overlay(dist, bb_profile, *, suprema=False):
     """Redistribui a resposta do SB ao iso (limp_fold/limp_call/limp_raise/limp_shove) pelo
     PERFIL do BB (§7). Devolve dist normalizada.
 
-      - maníaco (🟠): o SB defende MAIS LARGO (migra limp_fold -> limp_call) e ARMA (migra
-        parte do limp_call p/ limp_raise se existir, senão limp_shove = miolo forte).
-      - friend/NVT (🔴): sem armadilha -> base honesta (no-op; a anticolisão já foldou o exploit
-        do lado do BB).
+      - maníaco (🟠): o SB defenderia MAIS LARGO e ARMARIA (raise/shove com miolo forte). Essa
+        é uma magnitude CONTÍNUA -> NEUTRA (efeito zero), PENDENTE-S0; a direção é logada em
+        OVERLAY_INTENT (ver decide_blindwar).
+      - friend/NVT (🔴): sem armadilha -> base honesta (no-op).
       - reg/unknown: base (no-op)."""
     acts = bw.SB_VS_ISO_ACTIONS
     d = {k: float(dist.get(k, 0.0)) for k in acts}
 
     if bb_profile == PROFILE_MANIAC:
-        # defende mais largo
+        # defende mais largo (magnitude neutra 0.0 — PENDENTE-S0)
         widen = d['limp_fold'] * TRAP_FROM_FOLD_MANIAC
         d['limp_fold'] -= widen
         d['limp_call'] += widen
-        # arma: parte do call vira agressão (raise se há ramo, senão shove)
+        # arma: parte do call vira agressão (raise se há ramo, senão shove) — neutra 0.0
         trap = d['limp_call'] * TRAP_TO_AGGRO_MANIAC
         d['limp_call'] -= trap
         if d['limp_raise'] > 0:
@@ -118,38 +141,38 @@ def apply_sb_response_overlay(dist, bb_profile, *, suprema=False):
 
 
 # ====================================================================================
-# §8 ICM-BOLHA: o blefe/limp-shove encolhe PRIMEIRO. Rampa dupla (como no 3bet): a ação de
-# risco "de blefe" some em discount<=0,5; o valor (premium) só começa a cair acima disso.
+# §8 ICM-BOLHA (Camille homolog. 13/12): a REGRA DETERMINÍSTICA é "o blefe/limp-shove encolhe
+# PRIMEIRO" — só as ações de RISCO/BLEFE encolhem, pelo `discount` fornecido (input), LINEAR.
+# A rampa (velocidade/crossover em que o VALOR começaria a cair) é magnitude CONTÍNUA -> NEUTRA
+# (não inventada): o valor NÃO encolhe nesta v1 (PENDENTE-S0, logado em ICM_INTENT). Não há
+# multiplicador 2x inventado — usa-se só o discount do chamador.
 # ====================================================================================
 def apply_bubble_icm(dist, spot, discount, combo=None):
-    """Aplica o ICM de bolha (§8) à distribuição de `spot` (de SPOTS). `discount` em [0,1].
+    """Aplica o ICM de bolha (§8) à distribuição de `spot`. `discount` em [0,1] (input do
+    chamador). Encolhe LINEARMENTE só as ações de RISCO/BLEFE (ordem determinística); o VALOR
+    fica intacto (crossover PENDENTE-S0). source='construcao'.
 
-      - sb_vs_iso: o LIMP-SHOVE (e o limp-raise) encolhem; a massa vai p/ limp_fold. O shove
-        (risco de stack inteiro) encolhe com rampa ACELERADA (sai primeiro).
-      - bb_vs_limp: o ISO DE BLEFE (combo NÃO-premium) encolhe -> migra iso+all_in p/ check.
-        Combo premium = valor: só encolhe em discount alto (rampa lenta).
-      - sb_open: all-in direto encolhe (risco), migra p/ limp.
-    source='construcao' (a rampa é construção)."""
+      - sb_vs_iso: o LIMP-SHOVE (risco de stack inteiro) encolhe por `discount` -> limp_fold.
+        O limp_raise (valor/100bb) NÃO encolhe (PENDENTE-S0).
+      - bb_vs_limp: o ISO DE BLEFE (combo NÃO-valor) encolhe -> migra iso+all_in p/ check. O
+        iso de VALOR (premium/value_mid) fica intacto (PENDENTE-S0).
+      - sb_open: all-in direto (risco) encolhe -> limp."""
     f = min(1.0, max(0.0, float(discount)))
     if spot == 'sb_vs_iso':
         acts = bw.SB_VS_ISO_ACTIONS
         d = {k: float(dist.get(k, 0.0)) for k in acts}
-        # shove sai primeiro (rampa 2x); raise depois (rampa 1x)
-        cut_shove = d['limp_shove'] * min(1.0, 2.0 * f)
-        cut_raise = d['limp_raise'] * f
+        cut_shove = d['limp_shove'] * f              # só o shove (blefe/risco) — linear
         d['limp_shove'] -= cut_shove
-        d['limp_raise'] -= cut_raise
-        d['limp_fold'] += cut_shove + cut_raise
+        d['limp_fold'] += cut_shove
         return bw._normalize(d, acts)
     if spot == 'bb_vs_limp':
         acts = bw.BB_VS_LIMP_ACTIONS
-        is_premium = combo is not None and bw.continuation_class(combo) == 'premium'
-        # blefe (não-premium): rampa 2x; valor (premium): rampa max(0, 2f-1)
-        frac = max(0.0, 2.0 * f - 1.0) if is_premium else min(1.0, 2.0 * f)
+        is_value = combo is not None and bw.continuation_class(combo) in ('premium', 'value_mid')
         d = {k: float(dist.get(k, 0.0)) for k in acts}
-        cut = (d['iso'] + d['all_in']) * frac
-        mv_iso = d['iso'] * frac
-        mv_all = d['all_in'] * frac
+        if is_value:
+            return bw._normalize(d, acts)            # iso de VALOR intacto (PENDENTE-S0)
+        mv_iso = d['iso'] * f                         # iso de BLEFE encolhe — linear
+        mv_all = d['all_in'] * f
         d['iso'] -= mv_iso
         d['all_in'] -= mv_all
         d['check'] += mv_iso + mv_all
@@ -157,7 +180,7 @@ def apply_bubble_icm(dist, spot, discount, combo=None):
     if spot == 'sb_open':
         acts = bw.SB_OPEN_ACTIONS
         d = {k: float(dist.get(k, 0.0)) for k in acts}
-        cut = d['all_in'] * min(1.0, 2.0 * f)
+        cut = d['all_in'] * f                         # all-in direto (risco) — linear
         d['all_in'] -= cut
         d['limp'] += cut
         return bw._normalize(d, acts)
@@ -182,23 +205,32 @@ def decide_blindwar(spot, stack_bb, *, sb_profile=PROFILE_REG, bb_profile=PROFIL
     table, acts = bw.SPOTS[spot]
     dist = bw.interpolate_distribution(spot, stack_bb)
 
+    overlay_intent = None
     if spot == 'bb_vs_limp':
         dist = apply_bb_iso_overlay(dist, sb_profile, combo or '72o', suprema=suprema)
+        overlay_intent = OVERLAY_INTENT.get(sb_profile)
     elif spot == 'sb_vs_iso':
         dist = apply_sb_response_overlay(dist, bb_profile, suprema=suprema)
+        overlay_intent = OVERLAY_INTENT.get(bb_profile)
 
+    icm_intent = None
     if icm_discount and icm_discount > 0:
         dist = apply_bubble_icm(dist, spot, icm_discount, combo=combo)
+        icm_intent = ICM_INTENT
 
-    # §1 lei do comprometimento: limp-shove vivo (SB_VS_ISO) ou iso que compromete o efetivo.
+    # §1 lei do comprometimento (Camille): regime por stack (~28bb governa as fatias all-in do
+    # solve de 25bb), limp-shove vivo (SB_VS_ISO) ou iso que compromete o efetivo (lei dos 40%).
     commitment = dict(
+        regime_25bb=bw.commitment_regime(stack_bb),
         limp_shove_live=bool(bw.interpolate_distribution('sb_vs_iso', stack_bb)['limp_shove'] > 0.0),
         iso_commits=bw.is_whole_stack_decision(eff_stack_bb) if eff_stack_bb is not None else False,
     )
-    commitment['whole_stack'] = commitment['limp_shove_live'] or commitment['iso_commits']
+    commitment['whole_stack'] = (commitment['regime_25bb'] or commitment['limp_shove_live']
+                                 or commitment['iso_commits'])
 
     action, rec = bw.sample_action(dist, acts, seed=seed)
     rec.update(source='solver+overlay', spot=spot, stack_bb=stack_bb, combo=combo,
                sb_profile=sb_profile, bb_profile=bb_profile, suprema=suprema,
-               icm_discount=icm_discount, commitment=commitment)
+               icm_discount=icm_discount, commitment=commitment,
+               overlay_intent=overlay_intent, icm_intent=icm_intent)
     return rec

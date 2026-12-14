@@ -1,7 +1,8 @@
-"""Testes do OVERLAY de perfil (§7) + ICM-bolha (§8) do blind war (sombra). Cobre: bot SB
-desliga o iso wide (só QQ+/AK pune), station SB alarga iso, nit SB encolhe, maníaco BB arma o
-SB, friend sem exploit, convergência do sampler, lei do comprometimento (iso/limp-shove curto),
-e o ICM que corta o blefe/limp-shove primeiro. Não toca o cérebro vivo."""
+"""Testes do OVERLAY de perfil (§7) + ICM-bolha (§8) do blind war (sombra), pós-homologação
+Camille 13/12: regras DETERMINÍSTICAS valem (bot SB zera iso wide e pune só QQ+/AK; friend sem
+exploit; unknown desliga o iso de BLEFE — Lei do Field); magnitudes CONTÍNUAS (station/nit/
+maníaco/rampa de ICM) são NEUTRAS (efeito zero) + intent logado (PENDENTE-S0). Não toca o
+cérebro vivo."""
 import blindwar_policy as bw
 import blindwar_overlay as ov
 
@@ -36,36 +37,50 @@ def test_bot_vs_reg_diferenca():
     assert reg['iso'] > bot['iso']            # reg mantém o iso de blefe; bot zera
 
 
-# ---------------- §7 STATION / NIT no SB ----------------
-def test_station_alarga_iso():
+# ---------------- §7 STATION / NIT no SB (magnitude NEUTRA, intent logado) ----------------
+def test_station_neutro_mas_intent_logado():
     base = _base_bb_vs_limp(100)
     out = ov.apply_bb_iso_overlay(base, ov.PROFILE_STATION, '72o')
-    assert out['iso'] > base['iso']           # §3 vira piso, não teto
+    # magnitude neutra -> iso inalterado
+    assert abs(out['iso'] - base['iso']) < 1e-9
+    assert ov.ISO_WIDEN_STATION == 0.0
+    # mas a direção fica logada no contrato
+    rec = ov.decide_blindwar('bb_vs_limp', 100, sb_profile=ov.PROFILE_STATION, combo='72o', seed=0)
+    assert rec['overlay_intent'] is not None and 'ALARGA' in rec['overlay_intent'].upper()
 
 
-def test_nit_encolhe_iso():
+def test_nit_neutro():
     base = _base_bb_vs_limp(100)
     out = ov.apply_bb_iso_overlay(base, ov.PROFILE_NIT, '72o')
-    assert out['iso'] < base['iso']           # um degrau
-    # mas encolhe MENOS que o bot (que zera)
-    bot = ov.apply_bb_iso_overlay(base, ov.PROFILE_BOT, '72o')
-    assert out['iso'] > bot['iso']
+    assert abs(out['iso'] - base['iso']) < 1e-9     # neutro
+    assert ov.ISO_SHRINK_NIT == 0.0
 
 
-# ---------------- §7 MANÍACO no BB (SB arma trap) ----------------
-def test_maniaco_sb_arma_e_defende_largo():
+# ---------------- §7 MANÍACO no BB (magnitude NEUTRA, intent logado) ----------------
+def test_maniaco_neutro_mas_intent_logado():
     base = _base_sb_vs_iso(100)
     out = ov.apply_sb_response_overlay(base, ov.PROFILE_MANIAC)
-    assert out['limp_fold'] < base['limp_fold']    # defende mais largo
-    assert out['limp_call'] > 0
-    # arma: a agressão (raise a 100bb) sobe
-    assert out['limp_raise'] > base['limp_raise']
+    assert abs(out['limp_fold'] - base['limp_fold']) < 1e-9   # neutro
+    assert abs(out['limp_raise'] - base['limp_raise']) < 1e-9
+    assert ov.TRAP_FROM_FOLD_MANIAC == 0.0 and ov.TRAP_TO_AGGRO_MANIAC == 0.0
+    rec = ov.decide_blindwar('sb_vs_iso', 100, bb_profile=ov.PROFILE_MANIAC, seed=0)
+    assert rec['overlay_intent'] is not None
 
 
-def test_maniaco_trap_shove_curto():
-    base = _base_sb_vs_iso(25)                 # a 25bb não há limp_raise -> trap vira shove
-    out = ov.apply_sb_response_overlay(base, ov.PROFILE_MANIAC)
-    assert out['limp_shove'] > base['limp_shove']
+# ---------------- §7 UNKNOWN (Lei do Field: blefe OFF, valor base) ----------------
+def test_unknown_desliga_iso_de_blefe():
+    base = _base_bb_vs_limp(100)
+    # combo de blefe (não-valor): iso OFF vs desconhecido
+    bluff = ov.apply_bb_iso_overlay(base, ov.PROFILE_UNKNOWN, '72o')
+    assert bluff['iso'] == 0.0 and bluff['all_in'] == 0.0
+
+
+def test_unknown_mantem_iso_de_valor():
+    base = _base_bb_vs_limp(100)
+    # combo de valor (premium ou value_mid): base (iso mantido)
+    for c in ('AA', 'JJ', 'KQs'):
+        out = ov.apply_bb_iso_overlay(base, ov.PROFILE_UNKNOWN, c)
+        assert abs(out['iso'] - base['iso']) < 1e-9
 
 
 # ---------------- §7 FRIEND/NVT (sem exploit) ----------------
@@ -109,12 +124,12 @@ def test_decide_bot_bb_premium_vs_lixo():
 
 
 def test_decide_sampler_convergencia():
-    # distribuição com overlay station: iso deve sair na frequência redistribuída (±0,02)
-    r0 = ov.decide_blindwar('bb_vs_limp', 100, sb_profile=ov.PROFILE_STATION, combo='72o', seed=0)
+    # sampler converge à frequência amostrada (±0,02). Usa reg (base solve) p/ um alvo estável.
+    r0 = ov.decide_blindwar('bb_vs_limp', 100, sb_profile=ov.PROFILE_REG, combo='72o', seed=0)
     target = r0['distribution']['iso']
     n = 30000
     hits = sum(1 for i in range(n)
-               if ov.decide_blindwar('bb_vs_limp', 100, sb_profile=ov.PROFILE_STATION,
+               if ov.decide_blindwar('bb_vs_limp', 100, sb_profile=ov.PROFILE_REG,
                                      combo='72o', seed=i)['action'] == 'iso')
     assert abs(hits / n - target) < 0.02
 
@@ -122,8 +137,10 @@ def test_decide_sampler_convergencia():
 def test_decide_lei_comprometimento_curto():
     curto = ov.decide_blindwar('sb_vs_iso', 25, seed=0, eff_stack_bb=25)
     deep = ov.decide_blindwar('sb_vs_iso', 100, seed=0, eff_stack_bb=100)
+    assert curto['commitment']['regime_25bb'] is True        # <=28bb governa (Camille)
     assert curto['commitment']['limp_shove_live'] is True    # limp-shove vivo a 25bb
     assert curto['commitment']['whole_stack'] is True
+    assert deep['commitment']['regime_25bb'] is False
     assert deep['commitment']['limp_shove_live'] is False     # some a 100bb
 
 
