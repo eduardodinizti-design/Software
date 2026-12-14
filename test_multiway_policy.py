@@ -180,6 +180,33 @@ def test_role_distribution_despacha():
         assert _soma1(d)
 
 
+# ---------------- bloco 2: MONOTONICIDADE dos splits de defesa ----------------
+def test_continuation_freq_monotonicidade():
+    # INVARIANTE (homolog. Camille): nenhuma classe mais fraca / posição pior pode continuar
+    # MAIS que uma classe mais forte / posição melhor.
+    # (a) monotônico em FORÇA, posição fixa
+    for pos in mw.POSITION_ORDER:
+        vals = [mw.continuation_freq(hc, pos) for hc in mw.HAND_STRENGTH_ORDER]
+        assert vals == sorted(vals)
+        assert all(0.0 <= v <= 1.0 for v in vals)
+    # (b) monotônico em POSIÇÃO, classe fixa (meio <= oop <= ip)
+    for hc in mw.HAND_STRENGTH_ORDER:
+        vals = [mw.continuation_freq(hc, p) for p in mw.POSITION_ORDER]
+        assert vals == sorted(vals)
+    # (c) produto cruzado: a mais fraca na melhor posição não passa a mais forte na pior
+    assert mw.continuation_freq(mw.HAND_AIR, mw.POS_IP) <= mw.continuation_freq(
+        mw.HAND_VALUE_STRONG, mw.POS_MIDDLE)
+
+
+def test_defense_split_respeita_monotonicidade_enfrentando_aposta():
+    # ao enfrentar aposta, a continuação (1-fold) segue a ordem de força
+    conts = []
+    for hc in mw.HAND_STRENGTH_ORDER:
+        d = mw._defense_split(0.0, hc, can_raise=True, facing_bet=True, position=mw.POS_OOP)
+        conts.append(1.0 - d['fold'])
+    assert conts == sorted(conts)
+
+
 # ================= ITEM2 =================
 
 # ---------------- §4 RAMOS ----------------

@@ -319,26 +319,65 @@ BB_DONK_FREQ = 0.33                      # faixa publicada pontual (board baixo 
 LIMPED_BET_FREQ = _mid(0.33, 0.50)
 
 
-def _defense_split(bet_freq, hand_class, *, can_raise=True):
-    """Reparte a massa de NÃO-agressão (1-bet_freq) entre check/call/raise/fold pela força da
-    mão, de forma conservadora e auditável. Não é número do guia -> construção (dentro das
-    regras §1): valor forte pode dar raise; TP/par bom paga; ar/par fraco folda vs aposta,
-    checa quando pode."""
-    rest = max(0.0, 1.0 - float(bet_freq))
+# ------------------------------------------------------------------------------------
+# MONOTONICIDADE DOS SPLITS DE DEFESA (homolog. Camille 13/12, bloco 2). Os splits de defesa
+# ficam CONSTRUÇÃO, mas SOB INVARIANTE: classe mais forte e posição melhor continuam (não
+# foldam) >= classe mais fraca / posição pior. Implementamos a freq de continuação como um
+# PRODUTO de dois fatores ORDENADOS -> monotônico por construção em cada eixo. source='construcao'.
+# ------------------------------------------------------------------------------------
+POS_IP = 'ip'          # em posição (melhor): continua mais
+POS_OOP = 'oop'        # fora de posição (opener/BB)
+POS_MIDDLE = 'middle'  # o meio: o mais apertado (reg.3)
+
+# Ordem de FORÇA (fraca -> forte) e de POSIÇÃO (pior -> melhor) — usadas pelo teste do invariante.
+HAND_STRENGTH_ORDER = (HAND_AIR, HAND_DRAW_WEAK, HAND_VALUE_MED, HAND_DRAW_STRONG,
+                       HAND_VALUE_TP, HAND_VALUE_STRONG)
+POSITION_ORDER = (POS_MIDDLE, POS_OOP, POS_IP)
+
+# Teto de continuação (fração que NÃO folda) por classe — ESTRITAMENTE crescente na ordem acima.
+_CONT_CEIL = {
+    HAND_AIR: 0.12,
+    HAND_DRAW_WEAK: 0.35,
+    HAND_VALUE_MED: 0.55,
+    HAND_DRAW_STRONG: 0.80,
+    HAND_VALUE_TP: 0.85,
+    HAND_VALUE_STRONG: 1.00,
+}
+# Fator de posição — ESTRITAMENTE crescente de meio -> oop -> ip.
+_POS_CONT = {POS_MIDDLE: 0.70, POS_OOP: 0.90, POS_IP: 1.00}
+
+
+def continuation_freq(hand_class, position):
+    """Freq de CONTINUAÇÃO (não-fold) ao ENFRENTAR aposta, por classe×posição. INVARIANTE de
+    MONOTONICIDADE (homolog. Camille 13/12): é o produto de dois fatores ordenados, logo
+    classe mais forte e posição melhor continuam >= classe mais fraca / posição pior. source=
+    'construcao'. Levanta KeyError em classe/posição desconhecida."""
+    return min(1.0, _CONT_CEIL[hand_class] * _POS_CONT[position])
+
+
+def _defense_split(bet_freq, hand_class, *, can_raise=True, facing_bet=False,
+                   position=POS_OOP):
+    """Reparte a massa de NÃO-aposta (1-bet_freq) pela força da mão (construção, regras §1).
+      - COM INICIATIVA (`facing_bet=False`): a massa de não-aposta é CHECK (mantém a mão de
+        graça — não folda de graça, LEI nunca foldar com check).
+      - ENFRENTANDO APOSTA (`facing_bet=True`): a massa continua (call/raise) por
+        `continuation_freq(classe, posição)` e o resto FOLDA -> respeita a MONOTONICIDADE
+        (bloco 2). Valor forte mistura raise; demais pagam."""
+    bet_freq = float(bet_freq)
+    rest = max(0.0, 1.0 - bet_freq)
     d = {k: 0.0 for k in ACTIONS}
-    d['bet'] = float(bet_freq)
-    if hand_class == HAND_VALUE_STRONG:
-        if can_raise:
-            d['raise'] += rest * 0.5
-            d['call'] += rest * 0.5
-        else:
-            d['call'] += rest
-    elif hand_class in (HAND_VALUE_TP, HAND_VALUE_MED, HAND_DRAW_STRONG):
-        d['call'] += rest * 0.7
-        d['check'] += rest * 0.3
-    else:  # draw fraco / ar
-        d['check'] += rest * 0.6
-        d['fold'] += rest * 0.4
+    d['bet'] = bet_freq
+    if not facing_bet:
+        d['check'] += rest                            # iniciativa: não folda de graça
+        return _normalize(d)
+    cont = continuation_freq(hand_class, position)    # fração do rest que continua (monotônico)
+    cont_mass = rest * cont
+    d['fold'] += rest - cont_mass
+    if hand_class == HAND_VALUE_STRONG and can_raise:
+        d['raise'] += cont_mass * 0.5
+        d['call'] += cont_mass * 0.5
+    else:
+        d['call'] += cont_mass
     return _normalize(d)
 
 
@@ -375,8 +414,8 @@ def caller_ip_distribution(street, hand_class, *, everyone_checked=False):
         if street == STREET_RIVER and hand_class == HAND_VALUE_TP:
             freq = 0.30                                # valor fino pequeno quando checado
         return _defense_split(freq, hand_class, can_raise=False)
-    # enfrentando aposta: raise=set/2P; call par bom/draw; resto fold
-    return _defense_split(0.0, hand_class, can_raise=True)
+    # enfrentando aposta: raise=set/2P; call par bom/draw; resto fold (monotônico, IP)
+    return _defense_split(0.0, hand_class, can_raise=True, facing_bet=True, position=POS_IP)
 
 
 def caller_middle_distribution(street, hand_class, *, has_player_behind=True):
