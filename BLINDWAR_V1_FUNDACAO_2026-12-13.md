@@ -9,13 +9,21 @@ ZERO**: nada aqui está fiado no cérebro vivo (`preflop_advisor`, `operar_mesa`
 
 Branch: `next/blindwar-v1-1213` (worktree `C:\NVT_NEXT\wt-blindwar-v1`, de `origin/main`).
 
+> **Homologação Camille (13/12)** incorporada como COMPLEMENTO (a fundação vale integral, não
+> recomeça): (1) `value_mid` RATIFICADO = 88-JJ + AQ/AJs/KQs, com QQ+/AK (`RERAISE_CORE`) como
+> núcleo de re-raise; (2) fatias de continuação §5 passam a HERDAR as proporções do solver vizinho
+> (`continuation_base_from_solver`); (3) fronteira de comprometimento fixada ~28bb
+> (`commitment_regime`); (i) magnitudes contínuas de overlay/ICM = NEUTRAS (efeito zero, PENDENTE-S0)
+> + LOG do intent, regras determinísticas mantidas; (ii) linha 100bb do SB verbatim; (iii) UNKNOWN =
+> Lei do Field (iso de blefe OFF, iso de valor base).
+
 ## Arquivos
 | Arquivo | Papel | Testes |
 |---|---|---|
-| `blindwar_policy.py` | §2/§3/§4 tabelas-mãe SOLVER + interpolação, §1 (iso size, lei dos 40%, breakeven), §5 ramos de continuação, primitivas (sampler/migração/ICM), contrato `decide_solve` | `test_blindwar_policy.py` — 17 |
-| `blindwar_overlay.py` | §7 overlay de perfil (HUD/tags), §8 ICM-bolha, contrato `decide_blindwar` | `test_blindwar_overlay.py` — 15 |
+| `blindwar_policy.py` | §2/§3/§4 tabelas-mãe SOLVER + interpolação, §1 (iso size, lei dos 40%, fronteira ~28bb, breakeven), §5 ramos de continuação (derivados do solver), primitivas (sampler/migração/ICM), contrato `decide_solve` | `test_blindwar_policy.py` — 19 |
+| `blindwar_overlay.py` | §7 overlay de perfil (HUD/tags, magnitudes neutras + intent), §8 ICM-bolha (blefe linear, valor PENDENTE-S0), contrato `decide_blindwar` | `test_blindwar_overlay.py` — 16 |
 | `blindwar_postflop.py` | §6 pós-flop (pote limpado vs isolado, heurística) | `test_blindwar_postflop.py` — 13 |
-| **Total** | | **45 verdes** |
+| **Total** | | **48 verdes** |
 
 ## Doutrina
 Política = **distribuição** de ações por (spot × stack × perfil × combo), nunca veredito puro.
@@ -54,55 +62,54 @@ ação distintos** (SB abre / BB vs limp / SB vs iso), então o amostrador é ge
   fielmente — inclusive o 100bb do SB que soma 0,99 (o "—" = sem all-in); o amostrador normaliza,
   **não redistribuímos o 0,01** (seria invenção).
 - `source='guia'`: iso size 3-3,5× (§1), lei dos 40%, breakeven do iso-blefe.
-- `source='construcao'`: ramos de continuação §5 e as magnitudes bounded do overlay §7.
+- `source='construcao'`: ramos de continuação §5 (agora DERIVADOS do solver vizinho).
 - `source='heuristica'`: todo o §6.
 - **NÃO inventamos** frequência combo-a-combo que a spec não deu (ver Pendências/PENDENTE).
 
-## Divergências que tive de decidir (registradas para a Camille)
-1. **`value_mid` do §5 (`_VALUE_MID`)**: a spec diz "pares médios+ e broadways fortes pagam" mas
-   **não enumera**. Aproximei `88-JJ + AQ(s/o)/AJs/KQs` como **construção**. `premium` (QQ+/AK) é
-   a enumeração explícita da spec (§7). **Marcado PENDENTE.**
-2. **Fatias das continuações §5** (`bb_vs_limp_raise`/`bb_vs_limp_shove`): a spec dá só o
-   comportamento (topo paga, blefe folda, AA nunca folda). Os splits (ex.: premium call 0,60 /
-   all_in 0,40; value_mid call 0,60 / fold 0,40 vs limp-raise, call 0,70 vs limp-shove) são
-   **construção** — honram a direção (priced-in paga mais largo), mas os números são meus.
-   **Marcado PENDENTE.**
-3. **Magnitudes do overlay §7** (`ISO_WIDEN_STATION=0,15`, `ISO_SHRINK_NIT=0,08`,
-   `TRAP_FROM_FOLD_MANIAC=0,12`, `TRAP_TO_AGGRO_MANIAC=0,10`): as regras são duras (bot zera iso
-   wide, station alarga, nit encolhe um degrau, maníaco arma); as **magnitudes** são S0/construção.
-   **Marcado PENDENTE.**
-4. **Rampa de ICM "encolhe primeiro"** (`apply_bubble_icm`): modelei o limp-shove/iso-de-blefe
-   caindo com rampa 2× e o valor (premium) só acima de `discount>0,5` — modelo de construção, não
-   número da spec.
-5. **Regime de comprometimento por stack**: expus dois sinais — `is_whole_stack_decision` (o iso
-   de ref comprometeria o efetivo, dispara só ultra-curto ~≤8bb) e `limp_shove_live` (o limp-shove
-   existe na tabela §4, vivo a ≤~40bb). A spec ancora "25bb"; a **fronteira fina** é PENDENTE.
-6. **`unknown` = base (solve)**: sem dado, não aplico overlay (o blefe/iso base já é o solve). Note
-   que a spec diz "SB desconhecido" em alguns ramos ≈ station para o BB atacar; mantive conservador
-   (base) e deixo o alargamento explícito só sob tag `station`.
-7. **`bb_check_behind`/`sb_raise_defense`/`sb_limp_call_capped`**: são **flags de roteamento**, não
-   distribuições — a defesa BB×open e o pós-flop limpado vivem em outros módulos; aqui só o desconto
-   "raise do SB = topo" e o marcador "capado".
+## Homologação Camille (13/12) — decisões incorporadas
+1. **`value_mid` RATIFICADO** = 88-JJ + AQ/AJs/KQs (`_VALUE_MID_BODY`), com QQ+/AK (`RERAISE_CORE`)
+   como **núcleo de re-raise** dentro dele (`is_reraise_core`). `continuation_class` devolve
+   `'premium'` p/ QQ+/AK (aumenta) e `'value_mid'` p/ o corpo (paga). **RESOLVIDO** (fronteira
+   combo-a-combo fina ainda do cap.16, mas a composição está homologada).
+2. **Fatias de continuação §5 DERIVADAS do solver**: `continuation_base_from_solver` herda as
+   proporções de `SB_VS_ISO` vizinho (limp_fold→fold, limp_call→call, limp_raise+limp_shove→all_in);
+   `bb_vs_limp_raise`/`shove` usam a base; o re-raise core remove o fold e mantém a razão call:all_in.
+   Os números ad-hoc foram removidos. **RESOLVIDO** (derivado, não inventado).
+3. **Fronteira de comprometimento ~28bb**: `COMMIT_STACK_BB=28`, `commitment_regime(stack)`; a lei
+   dos 40% continua o mecanismo (`commitment_is_jam`/`is_whole_stack_decision`). **RESOLVIDO.**
+4. **(i) Magnitudes contínuas NEUTRAS**: `ISO_WIDEN_STATION`/`ISO_SHRINK_NIT`/`TRAP_*_MANIAC` = 0,0
+   e a rampa 2× do ICM removida (blefe/limp-shove encolhe LINEAR pelo discount; o VALOR fica intacto).
+   Efeito zero + LOG do intent (`OVERLAY_INTENT`/`ICM_INTENT` no contrato). Regras determinísticas
+   mantidas (bot zera iso wide/pune QQ+/AK; amigo sem exploit). **PENDENTE-S0** (só a magnitude).
+5. **(iii) `unknown` = Lei do Field**: eixo do BLEFE = station (iso de blefe OFF vs desconhecido,
+   combo não-valor); eixo do VALOR = base (premium/value_mid mantêm o iso). **RESOLVIDO.**
+
+## Notas de desenho (mantidas)
+- **(ii)** a linha 100bb do SB soma 0,99 (o "—" = sem all-in) — fica VERBATIM; o amostrador normaliza.
+- `bb_check_behind`/`sb_raise_defense`/`sb_limp_call_capped` são **flags de roteamento**, não
+  distribuições — a defesa BB×open e o pós-flop limpado vivem em outros módulos.
+
+## PENDENTE restante
+- **PENDENTE-S0 (magnitudes contínuas)**: quanto o iso alarga vs station / encolhe vs nit, o
+  tamanho da armadilha vs maníaco, e o crossover em que o VALOR começa a encolher no ICM de bolha.
+  Hoje = efeito zero + intent logado; aguardam número da Camille.
+- **Base combo-a-combo do cap.16**: a fronteira fina de `value_mid` (quais combos exatos) e os
+  pontos de continuação por combo, quando o guia for ingerido — refinam o que hoje é derivado.
+- **Pós-flop §6 — ramo [S0]**: `limped_bb_ip(..., sb_checked=False)` devolve fold como PLACEHOLDER
+  (fold-to-flop-bet em pote limpado).
 
 ## O que falta (roadmap)
-- **Base combo-a-combo do cap.16**: substituir `_VALUE_MID` e os splits de continuação (pendências
-  1-2) pelas frequências publicadas por combo quando a base do guia for ingerida.
 - **Integração no advisor em sombra**: ligar `decide_blindwar` ao replay sem tocar a decisão viva
   (sidecar de log), conforme §8. As stats do §7 (SB limp%, limp-fold%, fold to iso, BB iso%; auto
   ≥100 mãos; tag manual = autoridade) ainda precisam ser fiadas ao HUD/field_stats.
 - **Auditor de replay (§8)**: ferramenta que roda a sombra sobre as mãos e confere a frequência
   observada por (spot × stack × perfil) contra a distribuição-alvo.
-- **Pós-flop §6 — ramo [S0]**: `limped_bb_ip(..., sb_checked=False)` devolve fold como PLACEHOLDER;
-  a frequência de fold-to-flop-bet em pote limpado é PENDENTE.
 - **Refatorar as primitivas** (`sample_action`, overlay, ICM) para um `freq_policy.py` comum entre
   squeeze, 3bet e blind war (hoje DUPLICADAS de propósito — dívida técnica declarada).
 
-## Perguntas para a Camille
-1. **`value_mid` do §5** (pendência 1): "pares médios+ e broadways fortes" = exatamente quais
-   combos (88+? 66+? AQo entra? KQs/KJs?)? Preciso da enumeração do cap.16 para tirar o PENDENTE.
-2. **Fatias de continuação** (pendência 2): a 100bb vs limp-raise, o premium (QQ+/AK) mistura
-   call/jam em que proporção, e o value_mid paga que % (hoje 0,60)? A 25bb vs limp-shove, o
-   value_mid tem call-off de quanto (hoje 0,70)?
-3. **Fronteira do regime de comprometimento** (pendência 5): "25bb = decisão de stack inteiro" é um
-   corte duro em 25bb, ou uma rampa (ex.: a partir de 30-35bb o limp-shove já pesa)? E a magnitude
-   do alargamento do iso vs station / encolhimento vs nit (pendência 3) tem número no guia?
+## Perguntas para a Camille (restantes)
+1. **Magnitudes contínuas (PENDENTE-S0)**: tens número p/ o alargamento do iso vs station, o
+   encolhimento vs nit, o tamanho da armadilha do SB vs maníaco, e o crossover do VALOR no ICM?
+   Hoje estão neutros (efeito zero) com o intent logado.
+2. **Base combo-a-combo**: a fronteira fina de `value_mid` (p.ex. 66-77 entram? AQo vs só AQs?) e
+   os pontos de continuação por combo do cap.16, p/ substituir o que hoje é derivado do solver.
