@@ -56,6 +56,20 @@ Blocos A/B/C da Camille adicionados ao mesmo módulo (a v3 vale integral):
 - Prova: `test_squeeze_policy.py` 15 passed. Constantes de magnitude (`BLUFF_EXPAND_BOT`,
   `ICM_BLUFF_MULT`) marcadas CONSTRUÇÃO/S0.
 
+## Homologação Camille (14/12) — incorporada
+
+- **QTo RATIFICADO:** roteia por call/fold via distribuição agregada; não é combo de squeeze
+  (`combo_is_bluff` só pega A2s–A5s). Sem % combo-específica inventada.
+- **Magnitudes contínuas = PENDENTE-S0, placeholder neutro + log.** `BLUFF_EXPAND_BOT=0.0`,
+  `ICM_BLUFF_MULT=1.0`, `MANIAC_BLUFF_CUT=0.0` (neutros, aplicados); os valores-hipótese ficam em
+  `*_PENDING` e só são LOGADOS em `OVERLAY_EFFECT_LOG`, nunca aplicados, até a S0 calibrar. As
+  regras DETERMINÍSTICAS seguem valendo: amigo/NVT na Suprema sem squeeze; station/fish/nit e
+  unknown no eixo do blefe → blefe zero.
+- **UNKNOWN de dois eixos (Lei do Field do Cash portada):** sem leitura, no eixo do BLEFE trata
+  como station (blefe puro OFF vs desconhecido); no eixo do VALOR trata como base (não zera). Não
+  é unknown=station inteiro. `PROFILE_UNKNOWN` novo; testado.
+- Prova: `test_squeeze_policy.py` 16 passed (inclui o unknown de dois eixos e os logs de efeito).
+
 ## Para a Camille
 As frequências da tabela-mãe foram transcritas exatamente do seu documento. Confirme antes de
 eu avançar: (a) a base combo-a-combo (passo 1) — você me passa o arquivo/transcrição do cap.15

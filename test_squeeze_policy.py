@@ -155,14 +155,20 @@ def test_bloco_c_overlay_2_lados():
     stn = sq.apply_squeeze_overlay(base, opener_profile=PR.PROFILE_REG,
                                    caller_profile=PR.PROFILE_STATION, combo='A4s')
     assert sq.total_squeeze(stn) < 1e-9
-    # bot opener overfolder -> blefe EXPANDE (maior que reg)
+    # bot opener overfolder -> magnitude NEUTRA (== reg) mas o efeito pendente é LOGADO (S0)
+    sq.OVERLAY_EFFECT_LOG.clear()
     bot = sq.apply_squeeze_overlay(base, opener_profile=PR.PROFILE_BOT,
                                    caller_profile=PR.PROFILE_REG, combo='A4s')
-    assert sq.total_squeeze(bot) > sq.total_squeeze(reg)
-    # maníaco opener -> blefe CAI (menor que reg, mas >0)
+    assert abs(sq.total_squeeze(bot) - sq.total_squeeze(reg)) < 1e-9
+    assert any(e['kind'] == 'bot_overfolder_expand' and e['boost_neutral'] == 0.0
+               and e['boost_pending'] > 0 for e in sq.OVERLAY_EFFECT_LOG)
+    # maníaco opener -> magnitude NEUTRA (== reg) + log do corte pendente
+    sq.OVERLAY_EFFECT_LOG.clear()
     man = sq.apply_squeeze_overlay(base, opener_profile=PR.PROFILE_MANIAC,
                                    caller_profile=PR.PROFILE_REG, combo='A4s')
-    assert 0.0 < sq.total_squeeze(man) < sq.total_squeeze(reg)
+    assert abs(sq.total_squeeze(man) - sq.total_squeeze(reg)) < 1e-9
+    assert any(e['kind'] == 'maniac_bluff_cut' and e['cut_neutral'] == 0.0
+               and e['cut_pending'] > 0 for e in sq.OVERLAY_EFFECT_LOG)
     # 🔴 amigo/NVT na Suprema -> NÃO existe squeeze (nem p/ valor)
     val = dict(fold=0.40, call=0.20, sized=0.20, all_in=0.20)
     fr = sq.apply_squeeze_overlay(val, opener_profile=PR.PROFILE_FRIEND,
@@ -172,12 +178,31 @@ def test_bloco_c_overlay_2_lados():
 
 def test_bloco_c_icm_corta_blefe_primeiro():
     d = dict(fold=0.70, call=0.0, sized=0.10, all_in=0.20)
-    # combo de blefe: desconto 0,5 corta ~2x -> zera o squeeze
+    # magnitude NEUTRA (ICM_BLUFF_MULT=1.0): o blefe corta na MESMA taxa do valor...
+    sq.OVERLAY_EFFECT_LOG.clear()
     bluff = sq.apply_icm_discount(d, 0.5, combo_is_bluff=True)
-    assert sq.total_squeeze(bluff) < 1e-9
-    # valor: desconto 0,5 corta pela metade (não zera)
     val = sq.apply_icm_discount(d, 0.5, combo_is_bluff=False)
+    assert abs(sq.total_squeeze(bluff) - sq.total_squeeze(val)) < 1e-9
     assert abs(sq.total_squeeze(val) - 0.15) < 1e-9
+    # ...mas o viés blefe-primeiro (mult PENDENTE 2x) é LOGADO p/ a S0, não aplicado
+    assert any(e['kind'] == 'icm_bluff_first' and e['f_pending'] > e['f_neutral']
+               for e in sq.OVERLAY_EFFECT_LOG)
+
+
+def test_unknown_dois_eixos():
+    # UNKNOWN (Lei do Field portada): no eixo do BLEFE = station -> blefe OFF vs desconhecido
+    base_bluff = dict(fold=0.70, call=0.0, sized=0.10, all_in=0.20)
+    unk_op = sq.apply_squeeze_overlay(base_bluff, opener_profile=sq.PROFILE_UNKNOWN,
+                                      caller_profile=sq.PROFILE_REG, combo='A4s')
+    assert sq.total_squeeze(unk_op) < 1e-9
+    unk_ca = sq.apply_squeeze_overlay(base_bluff, opener_profile=sq.PROFILE_REG,
+                                      caller_profile=sq.PROFILE_UNKNOWN, combo='A4s')
+    assert sq.total_squeeze(unk_ca) < 1e-9
+    # ...mas no eixo do VALOR = base (não zera nada)
+    base_val = dict(fold=0.40, call=0.20, sized=0.20, all_in=0.20)
+    unk_val = sq.apply_squeeze_overlay(base_val, opener_profile=sq.PROFILE_UNKNOWN,
+                                       caller_profile=sq.PROFILE_UNKNOWN, combo='AKs')
+    assert abs(sq.total_squeeze(unk_val) - 0.40) < 1e-9
 
 
 def test_decide_com_perfis():

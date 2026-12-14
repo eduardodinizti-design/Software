@@ -149,6 +149,11 @@ def apply_icm_discount(dist, discount, *, call_available=True, combo_is_bluff=Fa
     d = {k: float(dist.get(k, 0.0)) for k in _COLS}
     f = min(1.0, max(0.0, float(discount)))
     if combo_is_bluff:
+        # NEUTRO: ICM_BLUFF_MULT=1.0 (sem viés blefe-primeiro). Loga o que a hipótese faria.
+        _log_overlay_effect('icm_bluff_first', discount=f,
+                            f_neutral=min(1.0, f * ICM_BLUFF_MULT),
+                            f_pending=min(1.0, f * ICM_BLUFF_MULT_PENDING),
+                            mult_pending=ICM_BLUFF_MULT_PENDING)
         f = min(1.0, f * ICM_BLUFF_MULT)
     if f > 0:
         cut_s = d['sized'] * f
@@ -444,9 +449,12 @@ def squeeze_continuation(combo, stack_bb, *, raiser):
 
 # ------------------------------------------------------------------------------------
 # BLOCO C — OVERLAY HUD/TAGS de 2 LADOS (substitui o §5 simples onde conflita). Perfis do
-# OPENER e do CALLER separados. Direcional (as magnitudes finas são S0); as regras DURAS:
-# amigo/NVT na Suprema = sem squeeze; station/fish/nit no caminho => blefe zero; bot opener
-# overfolder => blefe EXPANDE; maníaco opener => blefe cai (valor continua pelo Bloco B).
+# OPENER e do CALLER separados. REGRAS DURAS (determinísticas, valem já): amigo/NVT na Suprema =
+# sem squeeze; station/fish/nit e UNKNOWN no eixo do blefe => blefe zero (Lei do Field portada).
+# MAGNITUDES CONTÍNUAS (quanto o bot EXPANDE, quanto o maníaco CORTA, a rampa de ICM) = Camille
+# 14/12: aplicadas em NEUTRO + só logadas (OVERLAY_EFFECT_LOG), PENDENTE-S0 — a direção está
+# documentada, o número vem da calibração. QTo (ratificado Camille 14/12): NÃO é combo de squeeze
+# (combo_is_bluff só pega A2s–A5s); roteia por call/fold via distribuição AGREGADA, sem % inventada.
 # ------------------------------------------------------------------------------------
 PROFILE_REG = 'reg'
 PROFILE_BOT = 'bot'                 # bot opener overfolder (fold>=55%): expande o blefe
@@ -456,8 +464,27 @@ PROFILE_NIT = 'nit'
 PROFILE_MANIAC = 'maniac'
 PROFILE_FRIEND = 'friend'           # amigo/NVT (anticolisão)
 
-BLUFF_EXPAND_BOT = 0.15             # CONSTRUÇÃO (S0): massa de fold que migra p/ jam vs bot overfolder
-ICM_BLUFF_MULT = 2.0               # o desconto de ICM corta o blefe ~2x mais rápido (bloco C)
+PROFILE_UNKNOWN = 'unknown'          # sem leitura: eixo BLEFE = station (blefe OFF), eixo VALOR = base
+
+# MAGNITUDES CONTÍNUAS de overlay/ICM — Camille 14/12: NÃO ganham número até a S0. São aplicadas
+# em NEUTRO (efeito comportamental zero); o valor-hipótese (_PENDING) é apenas LOGADO
+# (OVERLAY_EFFECT_LOG), nunca aplicado, até a S0 calibrar contra a população. As regras
+# DETERMINÍSTICAS de tag (friend off; station/fish/nit e unknown no eixo do blefe => blefe zero)
+# seguem valendo integralmente — elas não são magnitude, são chave liga/desliga.
+BLUFF_EXPAND_BOT = 0.0               # NEUTRO (aplicado)
+BLUFF_EXPAND_BOT_PENDING = 0.15      # PENDENTE-S0: massa de fold que migraria p/ jam vs bot overfolder
+ICM_BLUFF_MULT = 1.0                 # NEUTRO (aplicado): blefe corta na mesma taxa do valor
+ICM_BLUFF_MULT_PENDING = 2.0         # PENDENTE-S0: ICM cortaria o blefe ~2x mais rápido
+MANIAC_BLUFF_CUT = 0.0               # NEUTRO (aplicado): maníaco ainda não corta o blefe
+MANIAC_BLUFF_CUT_PENDING = 0.5       # PENDENTE-S0: maníaco cortaria metade do blefe
+
+# Ledger do efeito das magnitudes PENDENTES (p/ a S0 medir o que fariam, sem aplicá-las).
+OVERLAY_EFFECT_LOG = []
+
+
+def _log_overlay_effect(kind, **data):
+    """Registra o efeito que a magnitude PENDENTE teria (NÃO aplicado). Auditável pela S0."""
+    OVERLAY_EFFECT_LOG.append(dict(kind=kind, **data))
 
 
 def _migrate_squeeze(d, call_available):
@@ -489,25 +516,34 @@ def apply_squeeze_overlay(dist, *, opener_profile=PROFILE_REG, caller_profile=PR
             _migrate_squeeze(d, call_available)
             return _normalize(d)
         return _normalize(d)
-    # blefe zera: caller station/fish (paga dominado), ou opener nit/station/fish (não folda
-    # o bastante p/ o fold CONJUNTO fechar — A.1).
-    if is_bluff and (caller_profile in (PROFILE_STATION, PROFILE_FISH)
-                     or opener_profile in (PROFILE_NIT, PROFILE_STATION, PROFILE_FISH)):
+    # DETERMINÍSTICO — blefe zera: caller station/fish (paga dominado), opener nit/station/fish
+    # (não folda o bastante p/ o fold CONJUNTO fechar — A.1), ou QUALQUER assento UNKNOWN no eixo
+    # do BLEFE (Lei do Field do Cash portada: blefe puro OFF vs desconhecido). Regra dura, não
+    # magnitude. No eixo do VALOR, unknown NÃO zera nada (cai no base lá embaixo).
+    if is_bluff and (caller_profile in (PROFILE_STATION, PROFILE_FISH, PROFILE_UNKNOWN)
+                     or opener_profile in (PROFILE_NIT, PROFILE_STATION, PROFILE_FISH,
+                                           PROFILE_UNKNOWN)):
         _migrate_squeeze(d, call_available)
         return _normalize(d)
-    # 🟡 bot opener overfolder: o blefe EXPANDE (migra fold -> jam), bounded (S0).
+    # 🟡 bot opener overfolder: o blefe EXPANDIRIA (fold -> jam). MAGNITUDE PENDENTE-S0 -> aplicamos
+    # NEUTRO (BLUFF_EXPAND_BOT=0.0) e só LOGAMOS o efeito que a hipótese teria.
     if is_bluff and opener_profile == PROFILE_BOT:
-        boost = min(d['fold'], BLUFF_EXPAND_BOT)
+        boost = min(d['fold'], BLUFF_EXPAND_BOT)                      # neutro (0.0)
+        _log_overlay_effect('bot_overfolder_expand', combo=combo, boost_neutral=boost,
+                            boost_pending=min(d['fold'], BLUFF_EXPAND_BOT_PENDING))
         d['fold'] -= boost
         d['all_in'] += boost
         return _normalize(d)
-    # 🟠 maníaco opener: o blefe CAI (valor continua pelo Bloco B); corta metade do blefe.
+    # 🟠 maníaco opener: o blefe CAIRIA (valor continua pelo Bloco B). MAGNITUDE PENDENTE-S0 ->
+    # NEUTRO (MANIAC_BLUFF_CUT=0.0) + log.
     if is_bluff and opener_profile == PROFILE_MANIAC:
-        cut = 0.5
+        cut = MANIAC_BLUFF_CUT                                        # neutro (0.0)
+        _log_overlay_effect('maniac_bluff_cut', combo=combo, cut_neutral=cut,
+                            cut_pending=MANIAC_BLUFF_CUT_PENDING)
         moved = d['sized'] * cut + d['all_in'] * cut
         d['sized'] *= (1 - cut)
         d['all_in'] *= (1 - cut)
         d['fold'] += moved
         return _normalize(d)
-    # 🔵 reg / valor: base
+    # 🔵 reg / unknown no eixo do VALOR / valor: base
     return _normalize(d)
