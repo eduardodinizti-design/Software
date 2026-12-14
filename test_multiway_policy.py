@@ -178,3 +178,85 @@ def test_role_distribution_despacha():
         d = mw.role_distribution(role, mw.STREET_FLOP, mw.HAND_VALUE_STRONG,
                                  texture=mw.TEX_LOW_CONNECTED, everyone_checked=True)
         assert _soma1(d)
+
+
+# ================= ITEM2 =================
+
+# ---------------- §4 RAMOS ----------------
+def test_vs_bb_donk_nao_blefa_raise():
+    # ar folda (não ataca o donk como missed c-bet)
+    assert mw.vs_bb_donk(mw.HAND_AIR, mw.TEX_LOW_CONNECTED)['fold'] == 1.0
+    # topo faz raise, TP só call
+    strong = mw.vs_bb_donk(mw.HAND_VALUE_STRONG, mw.TEX_LOW_CONNECTED)
+    assert strong['raise'] > 0.0
+    assert mw.vs_bb_donk(mw.HAND_VALUE_TP, mw.TEX_LOW_CONNECTED)['call'] == 1.0
+
+
+def test_sanduiche_classe():
+    assert mw.sandwich_class(mw.HAND_VALUE_STRONG) == mw.SANDWICH_CONTINUE
+    assert mw.sandwich_class(mw.HAND_DRAW_STRONG) == mw.SANDWICH_CONTINUE
+    assert mw.sandwich_class(mw.HAND_VALUE_TP) == mw.SANDWICH_FOLD
+    assert mw.sandwich_class(mw.HAND_VALUE_TP, hero_ip_closing=True) == mw.SANDWICH_CONTINUE_THIN
+    # no meio nem TP boa IP continua
+    assert mw.sandwich_class(mw.HAND_VALUE_TP, hero_ip_closing=True, in_middle=True) == mw.SANDWICH_FOLD
+
+
+def test_checkraise_mw_tp_folda_blefe_nunca():
+    assert mw.vs_checkraise_mw(mw.HAND_VALUE_TP)['fold'] == 1.0          # TP folda
+    assert mw.vs_checkraise_mw(mw.HAND_AIR)['fold'] == 1.0              # blefe nunca
+    # 2P+ continua; combo draw com preço continua
+    assert mw.vs_checkraise_mw(mw.HAND_VALUE_STRONG)['fold'] == 0.0
+    assert mw.vs_checkraise_mw(mw.HAND_DRAW_STRONG, price_ok=True)['call'] == 1.0
+    assert mw.vs_checkraise_mw(mw.HAND_DRAW_STRONG, price_ok=False)['fold'] == 1.0
+
+
+def test_turn_apos_dois_calls_meio_desiste():
+    assert mw.turn_after_two_calls(mw.HAND_VALUE_TP, in_middle=True)['check'] == 1.0
+    assert mw.turn_after_two_calls(mw.HAND_VALUE_TP)['check'] == 1.0     # TP não é nuts (reg.4)
+    assert mw.turn_after_two_calls(mw.HAND_VALUE_STRONG)['bet'] > 0.0
+
+
+def test_overcall_vs_allin_bounty_disciplina():
+    v = mw.overcall_vs_allin(mw.HAND_VALUE_STRONG, is_pko=True, third_can_enter_bigger=True)
+    assert v['action'] == 'call' and v['bounty_discipline'] is True
+    assert mw.overcall_vs_allin(mw.HAND_VALUE_MED)['action'] == 'fold'
+
+
+# ---------------- §5 SIZES ----------------
+def test_sizes_faixas_e_slider():
+    assert mw.recommend_size(mw.SIZE_PROTECTION_THIN)['faixa'] == (0.25, 0.33)
+    assert mw.recommend_size(mw.SIZE_PROTECTION_THIN)['slider'] == '1/3'
+    rv = mw.recommend_size(mw.SIZE_RIVER_VALUE)
+    assert rv['faixa'] == (0.66, 1.00)
+    assert rv['slider'] in ('2/3', 'pot')
+    vd = mw.recommend_size(mw.SIZE_VALUE_DRAWS)
+    assert 0.50 <= vd['mid'] <= 0.75
+
+
+# ---------------- §6 SITUAÇÕES ----------------
+def test_situacoes_a_e():
+    a = mw.situation_profile('A')
+    assert a['hero_middle'] == 'EP' and a['beneficiado'] == 'BTN'
+    d = mw.situation_profile('D')
+    assert 0.45 <= d['co_cbet_high_dry'] <= 0.55
+    e = mw.situation_profile('E')
+    assert e['tp_is_value'] is True and 0.33 <= e['bet_freq'] <= 0.50
+
+
+# ---------------- §7 TORNEIO ----------------
+def test_torneio_curto_commit():
+    r = mw.tournament_short_commit(20, mw.HAND_VALUE_TP)
+    assert r['commit'] is True
+    assert mw.tournament_short_commit(20, mw.HAND_DRAW_WEAK)['decide_flop'] is True
+    assert mw.tournament_short_commit(100, mw.HAND_VALUE_TP)['commit'] is False
+
+
+def test_icm_prefere_check_call():
+    assert mw.icm_prefers_check_call(mw.HAND_VALUE_TP) is True
+    assert mw.icm_prefers_check_call(mw.HAND_VALUE_STRONG) is False
+    assert mw.icm_prefers_check_call(mw.HAND_DRAW_STRONG, in_middle=True) is True
+
+
+def test_pko_overcall_guard():
+    g = mw.pko_overcall_guard(third_can_enter_bigger=True)
+    assert g['pay_for_bounty_only'] is False

@@ -421,3 +421,205 @@ def role_distribution(role, street, hand_class, *, texture=TEX_MEDIUM,
     if role == ROLE_BB:
         return bb_distribution(street, texture, hand_class)
     raise KeyError('papel multiway desconhecido: %r' % (role,))
+
+
+# ====================================================================================
+# §4 OS RAMOS. source='heuristica' (regras do guia) + 'construcao' (splits). Respostas a
+# linhas específicas de multiway: donk do BB, sanduíche, check-raise MW, call de dois, overcall.
+# ====================================================================================
+
+def vs_bb_donk(hand_class, texture):
+    """DONK do BB (em opener/caller): o BB só donka board baixo conectado por VANTAGEM DE NUTS
+    (2P+/draw forte). Portanto NÃO se ataca o donk como missed c-bet (erro §9). Resposta:
+    raise SÓ o topo (2P+/set); call TP bom e draw forte (pelo preço); ar folda. Devolve dist.
+    source='heuristica' (não blefa o donk) + 'construcao' (split)."""
+    d = {k: 0.0 for k in ACTIONS}
+    if hand_class == HAND_VALUE_STRONG:
+        d['raise'] = 0.6                              # raise só topo
+        d['call'] = 0.4
+    elif hand_class in (HAND_VALUE_TP, HAND_DRAW_STRONG):
+        d['call'] = 1.0                               # call TP bom / draw forte pelo preço
+    else:
+        d['fold'] = 1.0                               # ar folda; NÃO bluff-raise o donk
+    return _normalize(d)
+
+
+SANDWICH_CONTINUE = 'continue'
+SANDWICH_CONTINUE_THIN = 'continue_thin'   # TP boa só IP fechando a ação
+SANDWICH_FOLD = 'fold'
+
+
+def sandwich_class(hand_class, *, hero_ip_closing=False, in_middle=False):
+    """SANDUÍCHE (aposta+call na frente) — regra 5. Continuar = 2P+, set, draw de nuts/combo.
+    TP boa SÓ se IP fechando a ação (continue_thin). No MEIO nem TP boa sem draw -> fold.
+    Devolve SANDWICH_CONTINUE / SANDWICH_CONTINUE_THIN / SANDWICH_FOLD. source='heuristica'."""
+    if hand_class in (HAND_VALUE_STRONG, HAND_DRAW_STRONG):
+        return SANDWICH_CONTINUE
+    if hand_class == HAND_VALUE_TP and hero_ip_closing and not in_middle:
+        return SANDWICH_CONTINUE_THIN
+    return SANDWICH_FOLD
+
+
+def vs_checkraise_mw(hand_class, *, price_ok=False):
+    """CHECK-RAISE em multiway = FORTE (dois ranges respeitados). TP folda; continuam 2P+ e
+    combo draws COM PREÇO (`price_ok`); blefe NUNCA (não existe blefar de volta aqui). Devolve
+    dist. source='heuristica'."""
+    d = {k: 0.0 for k in ACTIONS}
+    if hand_class == HAND_VALUE_STRONG:
+        d['call'] = 0.7
+        d['raise'] = 0.3                              # 2P+ continua (parte re-raise)
+    elif hand_class == HAND_DRAW_STRONG and price_ok:
+        d['call'] = 1.0                               # combo draw com preço
+    else:
+        d['fold'] = 1.0                               # TP folda; sem preço o draw folda
+    return _normalize(d)
+
+
+def turn_after_two_calls(hand_class, *, in_middle=False):
+    """Você APOSTA e tomou CALL de DOIS -> no turn o range encolhe pro VALOR FORTE e draws
+    combinados; o MEIO dá check e desiste do pote grande (regra 4: TP não é nuts). Devolve
+    dist da 2ª barrela. source='heuristica' (encolhe) + 'construcao' (split)."""
+    if in_middle:
+        return _normalize({'check': 1.0})             # o meio desiste do pote grande
+    d = {k: 0.0 for k in ACTIONS}
+    if hand_class == HAND_VALUE_STRONG:
+        d['bet'] = 0.8                                # valor forte barrela
+        d['check'] = 0.2
+    elif hand_class == HAND_DRAW_STRONG:
+        d['bet'] = 0.5                                # draw combinado (semiblefe)
+        d['check'] = 0.5
+    else:
+        d['check'] = 1.0                              # TP/par médio: desiste do barril (reg.4)
+    return _normalize(d)
+
+
+def overcall_vs_allin(hand_class, *, is_pko=False, third_can_enter_bigger=False):
+    """ALL-IN de um terceiro (OVERCALL): o preço MELHORA, mas os dois ranges são fortes ->
+    overcall pelos RANGES (não por impulso de bounty). Em PKO o bounty DIVIDE com outro
+    cobridor: se um TERCEIRO pode entrar com MAIS fichas, NÃO pague só pelo bounty. Devolve
+    dict(action, reason, bounty_discipline). source='heuristica'."""
+    overcall = hand_class in (HAND_VALUE_STRONG,)     # só valor forte faz overcall de verdade
+    if hand_class == HAND_DRAW_STRONG:
+        overcall = True                               # combo draw de nuts pelo preço melhorado
+    bounty_discipline = True
+    if is_pko and third_can_enter_bigger:
+        # não inflar o overcall pelo bounty quando há cobridor maior atrás
+        bounty_discipline = True
+        reason = 'pko: bounty divide com cobridor maior -> overcall só pelos ranges'
+    else:
+        reason = 'overcall pelos ranges do app (base PKO/overcall), nunca por impulso de bounty'
+    return dict(action=('call' if overcall else 'fold'), reason=reason,
+                bounty_discipline=bounty_discipline, source='heuristica')
+
+
+# ====================================================================================
+# §5 SIZES — FAIXAS do guia (ponto médio), amarradas ao propósito. source='heuristica'.
+# O jogo real usa o slider (1/3, 1/2, 2/3, all-in) — aqui devolvemos a FAIXA-alvo em %pote
+# p/ auditar qual botão do slider cai dentro dela. (LEI: só sizes do slider; ver memória.)
+# ====================================================================================
+SIZE_PROTECTION_THIN = 'protection_thin'   # proteção/valor fino em SECO: 25-33%
+SIZE_VALUE_DRAWS = 'value_draws'           # valor com DRAWS na mesa: 50-75%
+SIZE_SEMIBLUFF = 'semibluff'               # semiblefe (menos frequente que HU): 50-66%
+SIZE_RIVER_VALUE = 'river_value'           # river de valor (2P+ vs força média): 66-100%
+
+SIZE_FAIXAS = {
+    SIZE_PROTECTION_THIN: (0.25, 0.33),
+    SIZE_VALUE_DRAWS: (0.50, 0.75),
+    SIZE_SEMIBLUFF: (0.50, 0.66),
+    SIZE_RIVER_VALUE: (0.66, 1.00),
+}
+
+# Botões do slider (fração do pote) — LEI "sizes pós-flop = slider".
+_SLIDER = {'1/3': 1 / 3, '1/2': 0.5, '2/3': 2 / 3, 'pot': 1.0, 'all_in': None}
+
+
+def recommend_size(purpose):
+    """Faixa-alvo de size (em fração do pote) pelo PROPÓSITO (§5) + ponto médio + o botão do
+    slider mais próximo dentro da faixa. Devolve dict(faixa, mid, slider, source). Levanta se
+    o propósito for desconhecido."""
+    faixa = SIZE_FAIXAS.get(purpose)
+    if faixa is None:
+        raise KeyError('propósito de size desconhecido: %r' % (purpose,))
+    lo, hi = faixa
+    mid = _mid(lo, hi)
+    # botão do slider dentro da faixa mais perto do mid
+    cands = {k: v for k, v in _SLIDER.items() if v is not None and lo <= v <= hi}
+    if not cands:
+        slider = min((k for k in _SLIDER if _SLIDER[k] is not None),
+                     key=lambda k: abs(_SLIDER[k] - mid))
+    else:
+        slider = min(cands, key=lambda k: abs(cands[k] - mid))
+    return dict(faixa=faixa, mid=mid, slider=slider, source='heuristica')
+
+
+# ====================================================================================
+# §6 SITUAÇÕES-TIPO A-E. source='heuristica' (caracterização e números do guia) +
+# 'construcao' onde o guia dá só a direção.
+# ====================================================================================
+SITUACOES = {
+    'A': dict(
+        seats=('EP', 'BTN', 'BB'),
+        nota='EP fica no MEIO quando o BB aposta; BTN beneficiado (IP, fecha a ação).',
+        hero_middle='EP', beneficiado='BTN', source='heuristica'),
+    'B': dict(
+        seats=('EP', 'MP', 'BB'),
+        nota='Dois ranges FORTES: EP aposta ainda MENOS; MP tem os sets; BB check-fold padrão.',
+        opener_cbet_hint='menos', bb='check_fold', source='heuristica'),
+    'C': dict(
+        seats=('EP', 'MP', 'BTN', 'BB?'),
+        nota='Mão média vencedora = 2P+; MP (sanduíche) mais folda; turn/river quase sem blefe.',
+        value_threshold=HAND_VALUE_STRONG, source='heuristica'),
+    'D': dict(
+        seats=('CO', 'BTN', 'BB'),
+        nota='Ranges LARGOS: c-bet pequena do CO ainda funciona em alto/seco; BB ganha '
+             'check-raise em board baixo.',
+        co_cbet_high_dry=_mid(0.45, 0.55), bb_checkraise_low=True, source='heuristica'),
+    'E': dict(
+        seats=('limpado',),
+        nota='Pote LIMPADO: ninguém forte; TP é VALOR; 33-50% com par bom e draws.',
+        bet_freq=_mid(0.33, 0.50), tp_is_value=True, source='heuristica'),
+}
+
+
+def situation_profile(label):
+    """Caracterização da situação-tipo (§6) por rótulo 'A'..'E'. Levanta KeyError se inválido."""
+    key = str(label).strip().upper()
+    prof = SITUACOES.get(key)
+    if prof is None:
+        raise KeyError('situação-tipo desconhecida: %r' % (label,))
+    return dict(prof)
+
+
+# ====================================================================================
+# §7 TORNEIO — SPR curto / ICM / PKO. source='heuristica'.
+# ====================================================================================
+def tournament_short_commit(stack_bb, hand_class):
+    """15-25bb, SPR 2-3 (§7): TP boa/overpair APOSTA E VAI (comita no flop); draw fraco que te
+    deixa sem fichas DECIDE no flop (não floateia p/ busted). Devolve dict(commit, decide_flop,
+    spr_band, source). `commit`=True p/ TP+/overpair; `decide_flop`=True p/ draw fraco curto."""
+    s = float(stack_bb)
+    short = 15.0 <= s <= 25.0 or s < 15.0
+    commit = short and hand_class in (HAND_VALUE_TP, HAND_VALUE_STRONG)
+    decide_flop = short and hand_class == HAND_DRAW_WEAK
+    return dict(commit=commit, decide_flop=decide_flop,
+                spr_band=_SPR_SHORT_RANGE if short else None, source='heuristica')
+
+
+def icm_prefers_check_call(hand_class, *, in_middle=False):
+    """ICM (§7): tudo mais apertado; PREFIRA check-call a apostar e tomar raise; quem está no
+    MEIO sofre a pressão do chip leader. Devolve True quando a recomendação é check-call em vez
+    de aposta (valor marginal/TP, ainda mais no meio). source='heuristica'."""
+    if hand_class == HAND_VALUE_STRONG:
+        return False                                  # valor forte ainda aposta
+    if in_middle:
+        return True                                   # o meio sofre -> passivo
+    return hand_class in (HAND_VALUE_TP, HAND_VALUE_MED)
+
+
+def pko_overcall_guard(*, third_can_enter_bigger):
+    """PKO (§7): o bounty DIVIDE com outro cobridor -> NÃO pague só pelo bounty com um terceiro
+    podendo entrar com MAIS fichas. Devolve dict(pay_for_bounty_only, reason). source='heuristica'."""
+    pay_for_bounty_only = False                       # nunca pagar SÓ pelo bounty
+    reason = ('cobridor maior atrás -> bounty dividido; decide pelos ranges'
+              if third_can_enter_bigger else 'decide pelos ranges, bounty é bônus')
+    return dict(pay_for_bounty_only=pay_for_bounty_only, reason=reason, source='heuristica')
