@@ -27,6 +27,7 @@ from preflop_equity import range_from_node, equity_vs_range, required_equity
 from hud_exploit import classify_villain, shove_calloff_delta, exploit_caveats
 import preflop_exploit
 import squeeze_shadow
+import icm_pko_shadow
 import icm_rp
 from strategy.scenarios import classify as classify_scenario, from_table_state
 from preflop_tree_book import TreeBook
@@ -1099,6 +1100,18 @@ class PreflopAdvisor:
                 squeeze_shadow.log_decision(
                     r, spot=_sq_spot, table_state=table_state, hero_cards=hero_cards,
                     mode=kwargs.get('mode', 'chip_ev'), stage=kwargs.get('stage'))
+            except Exception:                       # noqa: BLE001 — sombra nunca quebra
+                pass
+            # SIDECAR DE AJUSTE ICM+PKO EM SOMBRA (Eduardo 14/12, spec Camille) — IMPACTO
+            # ZERO: em modo icm/pko/pko_icm registra a distribuição AJUSTADA (multiplicadores
+            # ICM/PKO documentados) ao lado da chipEV; `r` não é alterado. try/except próprio
+            # (defesa em profundidade; log_decision já engole exceções).
+            try:
+                _icm_spot = infer_live_spot(table_state)
+                icm_pko_shadow.log_decision(
+                    r, mode=kwargs.get('mode', 'chip_ev'), stage=kwargs.get('stage'),
+                    spot=_icm_spot, table_state=table_state, hero_cards=hero_cards,
+                    bounty_bb=kwargs.get('bounty_bb'))
             except Exception:                       # noqa: BLE001 — sombra nunca quebra
                 pass
         return r
