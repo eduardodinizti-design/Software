@@ -322,17 +322,68 @@ def build_record(result, *, mode, stage=None, spot=None, table_state=None, hero_
     }
 
 
+def _abstention_reason(result):
+    """Por que o motor NÃO produziu política amostrável neste spot ICM/PKO? Devolve a string
+    do MOTIVO, ou None se há política (não é abstenção)."""
+    if not isinstance(result, dict):
+        return None
+    status = result.get('status')
+    if status != 'ADVICE':
+        return 'status=%s' % status
+    if result.get('recommended') is None:
+        return 'recommended=None'
+    if not _normalize_mix(result.get('mix')):
+        return 'sem_mix_amostravel'
+    return None
+
+
+def build_abstention(result, *, mode, stage=None, spot=None, table_state=None, hero_cards=None,
+                     ts=None):
+    """Registro de ABSTENÇÃO do motor (kind='abstention') p/ o MAPA DE COBERTURA: o modo É
+    ICM/PKO mas o motor não tem opinião acionável. Separado do audit de política. None se o
+    modo não é ICM/PKO ou se há política."""
+    if not isinstance(result, dict) or not is_icm_pko_spot(mode):
+        return None
+    reason = _abstention_reason(result)
+    if reason is None:
+        return None
+    table_state = table_state or {}
+    positions = table_state.get('positions') or {}
+    hero_pos = positions.get('hero')
+    hero_seat = (table_state.get('seats') or {}).get('hero') or {}
+    return {
+        'ts': ts or datetime.now(timezone.utc).isoformat(),
+        'kind': 'abstention',
+        'motor': 'icm_pko',
+        'reason': reason,
+        'mode': mode,
+        'stage': stage,
+        'hero_cards': _norm_cards(hero_cards),
+        'hero_pos': hero_pos,
+        'stack_bb': hero_seat.get('stack_bb'),
+        'spot': spot.get('spot') if isinstance(spot, dict) else None,
+        'opener': spot.get('opener') if isinstance(spot, dict) else None,
+        'status': result.get('status'),
+        'recommended': result.get('recommended'),
+    }
+
+
 def log_decision(result, *, mode, stage=None, spot=None, table_state=None, hero_cards=None,
                  bounty_bb=None, field_fraction=None, path=DEFAULT_LOG, seed=None, ts=None,
                  env=None):
-    """Grava UM registro de sombra ICM/PKO (se modo ICM/PKO e houver política). Append-only.
-    Devolve o registro, ou None. NUNCA levanta e NUNCA altera `result` (sombra pura)."""
+    """Grava UM registro de sombra ICM/PKO. Em modo ICM/PKO: a POLÍTICA ajustada
+    (kind='icm_pko_shadow') quando há mix; senão a ABSTENÇÃO (kind='abstention', com motivo)
+    p/ o mapa de cobertura. Fora de ICM/PKO: nada. Devolve o registro, ou None. NUNCA levanta
+    e NUNCA altera `result` (sombra pura)."""
     try:
         if not shadow_enabled(env):
             return None
         rec = build_record(result, mode=mode, stage=stage, spot=spot, table_state=table_state,
                            hero_cards=hero_cards, bounty_bb=bounty_bb,
                            field_fraction=field_fraction, seed=seed, ts=ts)
+        if rec is None:
+            rec = build_abstention(result, mode=mode, stage=stage, spot=spot,
+                                   table_state=table_state, hero_cards=hero_cards, ts=ts)
         if rec is None:
             return None
         if path:

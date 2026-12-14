@@ -85,7 +85,10 @@ def _block(records):
 def audit(path=icm_pko_shadow.DEFAULT_LOG, records=None):
     """Audita o log ICM/PKO. Devolve overall + cortes (by_bounty, by_icm_pressure) +
     cobertura + gaps de dados nomeados + distribuição de `recommended` vivo."""
-    records = records if records is not None else icm_pko_shadow.load_records(path)
+    all_records = records if records is not None else icm_pko_shadow.load_records(path)
+    # Abstenções (kind à parte) NÃO entram no audit de política nem nos cortes.
+    abst_recs = [r for r in all_records if r.get('kind') == 'abstention']
+    records = [r for r in all_records if r.get('kind') != 'abstention']
 
     def _ctx(r):
         return r.get('context') or {}
@@ -104,6 +107,9 @@ def audit(path=icm_pko_shadow.DEFAULT_LOG, records=None):
     rec_dist = Counter(r.get('recommended') for r in records if r.get('recommended'))
     mode_dist = Counter(r.get('mode') for r in records if r.get('mode'))
 
+    abst_by_reason = Counter(r.get('reason') or 'desconhecido' for r in abst_recs)
+    abst_by_mode = Counter(r.get('mode') or 'desconhecido' for r in abst_recs)
+
     return dict(
         coverage=dict(
             n_spots=len(records), distinct_hands=len(hands),
@@ -117,6 +123,10 @@ def audit(path=icm_pko_shadow.DEFAULT_LOG, records=None):
         by_bounty=dict(com_bounty=_block(with_bounty), sem_bounty=_block(without_bounty)),
         by_icm_pressure=dict(com_pressao=_block(with_icm), sem_pressao=_block(without_icm)),
         recommended=dict(rec_dist.most_common()),
+        abstentions=dict(n=len(abst_recs), by_reason=dict(abst_by_reason.most_common()),
+                         by_mode=dict(abst_by_mode.most_common()),
+                         distinct_hands=len({r.get('hero_cards') for r in abst_recs
+                                             if r.get('hero_cards')})),
     )
 
 
@@ -157,6 +167,12 @@ def format_report(result):
            '  GAPS DE DADOS (spec §5) . %s' % (cov['data_gaps'] or '{} (nenhum)'),
            '  período ................. %s -> %s' % (cov['first_ts'], cov['last_ts']),
            '']
+    abst = result.get('abstentions') or {}
+    out.append('ABSTENÇÕES (mapa de cobertura — onde o motor NÃO opinou)')
+    out.append('  abstenções .............. %d' % abst.get('n', 0))
+    for reason, c in (abst.get('by_reason') or {}).items():
+        out.append('    %-22s %d' % (reason, c))
+    out.append('')
     if not cov['n_spots']:
         out.append('(sem spots logados ainda — rode uma sessão viva ICM/PKO com a sombra ligada)')
         return '\n'.join(out)

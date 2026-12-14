@@ -219,5 +219,68 @@ class AuditTests(unittest.TestCase):
             self.assertIn('sem spots logados', txt)
 
 
+class AbstentionTests(unittest.TestCase):
+    def test_reason_status(self):
+        rec = ips.build_abstention(_advice(status='ABSTAIN'), mode='icm', stage='bubble',
+                                   spot=SHOVE_SPOT, table_state=_table(), hero_cards=['Ah', 'Kh'])
+        self.assertEqual(rec['kind'], 'abstention')
+        self.assertEqual(rec['motor'], 'icm_pko')
+        self.assertEqual(rec['reason'], 'status=ABSTAIN')
+        self.assertEqual(rec['mode'], 'icm')
+
+    def test_reason_sem_mix(self):
+        rec = ips.build_abstention(_advice(mix=[]), mode='pko', spot=SHOVE_SPOT)
+        self.assertEqual(rec['reason'], 'sem_mix_amostravel')
+
+    def test_none_when_chip_ev(self):
+        self.assertIsNone(ips.build_abstention(_advice(status='ABSTAIN'), mode='chip_ev'))
+
+    def test_none_when_has_policy(self):
+        self.assertIsNone(ips.build_abstention(_advice(), mode='icm', spot=SHOVE_SPOT,
+                                               table_state=_table()))
+
+    def test_log_writes_abstention(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'x.jsonl')
+            rec = ips.log_decision(_advice(status='ABSTAIN'), mode='icm', stage='bubble',
+                                   spot=SHOVE_SPOT, table_state=_table(), hero_cards=['Ah', 'Kh'],
+                                   path=p)
+            self.assertEqual(rec['kind'], 'abstention')
+            with open(p, encoding='utf-8') as fh:
+                rows = [json.loads(l) for l in fh if l.strip()]
+            self.assertEqual(rows[0]['reason'], 'status=ABSTAIN')
+
+    def test_abstention_not_logged_chip_ev(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'x.jsonl')
+            out = ips.log_decision(_advice(status='ABSTAIN'), mode='chip_ev', spot=SHOVE_SPOT,
+                                   table_state=_table(), path=p)
+            self.assertIsNone(out)
+            self.assertFalse(os.path.exists(p))
+
+    def test_abstention_does_not_mutate(self):
+        adv = _advice(status='ABSTAIN')
+        snap = copy.deepcopy(adv)
+        with tempfile.TemporaryDirectory() as d:
+            ips.log_decision(adv, mode='icm', stage='bubble', spot=SHOVE_SPOT,
+                             table_state=_table(), path=os.path.join(d, 'x.jsonl'))
+        self.assertEqual(adv, snap)
+
+    def test_audit_separates_abstentions(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'x.jsonl')
+            for s in range(5):
+                ips.log_decision(_advice(), mode='pko_icm', stage='bubble', spot=SHOVE_SPOT,
+                                 table_state=_table(hero_stack=25.0, villain_stack=18.0, pot=10.0),
+                                 hero_cards=['A%d' % s, 'Kh'], bounty_bb=8.0, path=p, seed=s)
+            ips.log_decision(_advice(status='ABSTAIN'), mode='icm', stage='bubble',
+                             spot=SHOVE_SPOT, table_state=_table(), hero_cards=['Qh', 'Qd'], path=p)
+            res = ipsa.audit(p)
+            self.assertEqual(res['coverage']['n_spots'], 5)        # política intacta
+            self.assertEqual(res['abstentions']['n'], 1)
+            self.assertEqual(res['abstentions']['by_reason']['status=ABSTAIN'], 1)
+            self.assertIn('ABSTENÇÕES', ipsa.format_report(res))
+
+
 if __name__ == '__main__':
     unittest.main()
