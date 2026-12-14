@@ -80,9 +80,11 @@ def apply_aggressor_overlay(dist, caller_profile, *, combo_is_bluff=False,
     return _normalize(d)
 
 
-# Perfis em que o eixo do BLEFE da c-bet OOP vai a OFF (determinístico). unknown entra na
-# transversal (iii) — ver bloco seguinte.
-BLUFF_OFF_PROFILES = (PROFILE_STATION, PROFILE_FISH)
+# transversal (iii) — Lei do Field do Cash portada: UNKNOWN (sem dado) tem o EIXO DO BLEFE =
+# station (blefe de c-bet OOP OFF / x-raise de blefe OFF) e o EIXO DO VALOR = base (não some
+# valor, não afina). NÃO é unknown=station inteiro. Por isso unknown entra no bluff-off
+# determinístico da PARTE A, mas NÃO ganha o widen_call (eixo do valor) na PARTE B.
+BLUFF_OFF_PROFILES = (PROFILE_STATION, PROFILE_FISH, PROFILE_UNKNOWN)
 
 
 def apply_icm_aggressor(dist, discount, *, combo_is_bluff=False, log=None):
@@ -131,7 +133,12 @@ def apply_defender_overlay(dist, aggressor_profile, *, suprema=False, log=None):
              magnitude=PENDING_S0, profile=p)
         _log(log, axis='raise', effect='value_xraise_down_bluff_off', mode='continuo',
              magnitude=PENDING_S0, profile=p)
-    # bot/reg/unknown: base (perto do solve)
+    elif p == PROFILE_UNKNOWN:
+        # transversal (iii): só o EIXO DO BLEFE = station (x-raise de blefe OFF); o eixo do
+        # VALOR (widen_call) fica base. Contínuo -> NEUTRO + log.
+        _log(log, axis='raise', effect='bluff_xraise_down', mode='continuo',
+             magnitude=PENDING_S0, profile=p)
+    # bot/reg: base (perto do solve)
     return _normalize(d)
 
 

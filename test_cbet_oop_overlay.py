@@ -89,11 +89,37 @@ def test_amigo_sem_xraise_exploit_deterministico():
     assert ('exploit_xraise_off', 'deterministico') in _logged_effects(log)
 
 
-def test_bot_reg_unknown_base():
+def test_bot_reg_base():
     base = _base_low()
-    for p in (ov.PROFILE_BOT, ov.PROFILE_REG, ov.PROFILE_UNKNOWN):
+    for p in (ov.PROFILE_BOT, ov.PROFILE_REG):
         out = ov.apply_defender_overlay(base, p)
         assert out == ov._normalize(base)
+
+
+def test_unknown_defensor_eixo_blefe_station_valor_base():
+    # transversal (iii): unknown = eixo do blefe station (x-raise de blefe OFF, logado),
+    # eixo do valor base (SEM widen_call). Dist neutra.
+    base = _base_low()
+    log = []
+    out = ov.apply_defender_overlay(base, ov.PROFILE_UNKNOWN, log=log)
+    assert out == ov._normalize(base)
+    eff = _logged_effects(log)
+    assert ('bluff_xraise_down', 'continuo') in eff           # eixo do blefe = station
+    assert ('widen_call', 'continuo') not in eff              # eixo do valor = base
+
+
+def test_unknown_agressor_blefe_off_valor_base():
+    # PARTE A: unknown caller -> blefe de c-bet OOP OFF (determinístico); valor fino base
+    log = []
+    out = ov.apply_aggressor_overlay({'check': 0.3, 'bet': 0.7}, ov.PROFILE_UNKNOWN,
+                                     combo_is_bluff=True, log=log)
+    assert out['bet'] == 0.0
+    assert ('cbet_bluff_off', 'deterministico') in _logged_effects(log)
+    # valor fino vs unknown NÃO ganha thin_value_up (eixo do valor base)
+    log2 = []
+    ov.apply_aggressor_overlay({'check': 0.6, 'bet': 0.4}, ov.PROFILE_UNKNOWN,
+                               is_thin_value=True, log=log2)
+    assert ('thin_value_up', 'continuo') not in _logged_effects(log2)
 
 
 def test_icm_defensor_neutro_mas_logado():
