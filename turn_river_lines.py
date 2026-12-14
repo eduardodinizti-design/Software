@@ -591,31 +591,18 @@ def strong_hand_goes_passive(hand_class):
     return hand_class in ('strong',)
 
 
-def bluff_catch(bet_pct, *, hand_class, blocks_value=False, field_bluffs='normal',
-                is_river_raise=False):
-    """§8: decisão de bluff-catch. Devolve dist {call, fold, raise} com RAISE SEMPRE 0 (regra
-    5). Ordena pela prioridade (regras 2/3); MDF é TETO (regra 4): `field_bluffs`='low' ->
-    defende MENOS, 'high' -> mais; o size entra pelo MDF (aposta maior -> defende menos nas
-    pontas). `is_river_raise`=True (regra do ramo): encolhe pro TOPO + bloqueadores perfeitos.
-    source='construcao' (ordenação) + 'guia' (MDF/preço)."""
+def bluff_catch(bet_pct, *, hand_class, blocks_value=False, is_river_raise=False):
+    """§8: decisão de bluff-catch POR TIER (ordenação ratificada, regras 2/3). Devolve dist
+    {call, fold, raise} com RAISE SEMPRE 0 (regra 5). O call por tier é CONSTRUÇÃO; a governança
+    de SIZE/MDF (regra 4) NÃO é por combo aqui — é o TETO sobre a defesa SOMADA do range
+    (`clamp_defense_to_mdf`, decisão 3). `bet_pct` fica no contrato só p/ log/clamp a jusante.
+    `is_river_raise`=True (ramo DETERMINÍSTICO, lei do field): a linha é a MENOS blefada -> só o
+    TOPO da ordenação (prioridade>=4, já inclui o bônus de bloqueador perfeito da regra 3)
+    defende; o resto FOLDA. Sem magnitude contínua inventada (homolog. Camille / transversal i)."""
     pr = catcher_priority(hand_class, blocks_value=blocks_value)
     call = _CATCH_CALL.get(min(pr, 5), 0.0)
-    # regra 4: MDF é teto -> ajuste por tendência de blefe do field
-    if field_bluffs == 'low':
-        call *= 0.5
-    elif field_bluffs == 'high':
-        call = min(1.0, call * 1.3)
-    # size: MDF cai com o size -> defende menos vs aposta grande (normalizado em meio-pote)
-    sf = mdf(bet_pct) / mdf(50)
-    call = min(1.0, call * sf)
-    # ramo raise de river: linha MENOS blefada -> só o TOPO + bloqueador perfeito
-    if is_river_raise:
-        if pr >= 4 and blocks_value:
-            call = min(call, 0.60)              # bloqueador perfeito do topo
-        elif pr >= 4:
-            call = min(call, 0.30)
-        else:
-            call = 0.0                          # o resto folda
+    if is_river_raise and pr < 4:
+        call = 0.0                              # topo + bloqueador perfeito só; resto folda
     call = max(0.0, min(1.0, call))
     return _normalize({'call': call, 'fold': 1.0 - call, 'raise': 0.0})
 
@@ -680,6 +667,9 @@ FIELD_UNKNOWN = 'unknown'    # sem dado -> base
 
 # line_kind: 'value' (nossa linha de valor), 'bluff' (nossa linha de blefe), 'catch' (defesa).
 _BET_CALLERS = (FIELD_STATION, FIELD_MANIAC)   # pagam -> nosso blefe não passa
+# Perfis contra os quais o nosso BLEFE grande não passa (DETERMINÍSTICO). FIELD_UNKNOWN é
+# anexado pela Lei do Field (transversal iii — eixo do blefe = station vs desconhecido).
+_BLUFF_OFF_PROFILES = (FIELD_STATION, FIELD_MANIAC)
 
 
 def profile_is_caller(profile, *, population_confirmed=False):
@@ -690,65 +680,87 @@ def profile_is_caller(profile, *, population_confirmed=False):
     return False
 
 
-def apply_line_overlay(dist, *, profile, line_kind, population_confirmed=False):
-    """Overlay de perfil (§9) numa distribuição de linha de APOSTA ('value'/'bluff'). Devolve a
-    distribuição redistribuída e normalizada. friend/bot-sem-flag = no-op. source='construcao'
-    (as magnitudes finas são S0/PENDENTE)."""
+# ------------------------------------------------------------------------------------
+# HOMOLOGAÇÃO Camille / TRANSVERSAL (i): as magnitudes CONTÍNUAS de overlay/ICM NÃO ganham
+# número. Viram placeholder NEUTRO (efeito ZERO), PENDENTE-S0, e o efeito INTENCIONAL é só
+# LOGADO (p/ a S0/lab calibrar). As REGRAS DETERMINÍSTICAS seguem valendo (blefe=0 vs pagador;
+# friend sem exploit; bot no-op até confirmar; regra 5 catcher não aumenta). `_log_effect`
+# empilha o descritor do efeito pretendido num `effect_log` (lista) quando fornecido.
+# ------------------------------------------------------------------------------------
+CONTINUOUS_MAGNITUDE = 0.0      # PENDENTE-S0: efeito contínuo = ZERO até calibração de população
+
+
+def _log_effect(effect_log, *, kind, direction, deterministic, magnitude, pending=None, note=''):
+    if effect_log is not None:
+        effect_log.append(dict(kind=kind, direction=direction, deterministic=bool(deterministic),
+                               magnitude=magnitude, pending=pending, note=note))
+
+
+def apply_line_overlay(dist, *, profile, line_kind, population_confirmed=False, effect_log=None):
+    """Overlay de perfil (§9) numa linha de APOSTA ('value'/'bluff'). REGRAS DETERMINÍSTICAS
+    aplicam (blefe=0 vs pagador — station/maniac/unknown; friend/bot = no-op). As magnitudes
+    CONTÍNUAS (nit expande §§1–3; valor acelera vs pagador) viram NEUTRO (efeito zero) + LOG
+    (transversal i). Devolve a dist normalizada. source='construcao'."""
     d = {k: float(dist.get(k, 0.0)) for k in LINE_ACTIONS}
     if profile == FIELD_FRIEND:
-        return _normalize(d)                            # 🔴 sem exploit
+        _log_effect(effect_log, kind='line', direction='no_exploit', deterministic=True,
+                    magnitude=1.0, note='🔴 friend: sem linha de exploit')
+        return _normalize(d)
     if profile == FIELD_BOT and not population_confirmed:
-        return _normalize(d)                            # 🟡 nada por palpite
+        _log_effect(effect_log, kind='line', direction='measured_pending', deterministic=True,
+                    magnitude=0.0, pending='bot_population', note='🟡 nada por palpite -> no-op')
+        return _normalize(d)
     bet_mass = d['bet_small'] + d['bet_big']
     if line_kind == 'bluff':
-        if profile in _BET_CALLERS:
-            # pagam -> blefe NÃO passa: toda a aposta migra p/ check (mata blefe de barril/river)
+        if profile in _BLUFF_OFF_PROFILES:
+            # DETERMINÍSTICO: pagam/sem leitura -> blefe NÃO passa (mata barril/river bluff).
             d['bet_small'] = 0.0
             d['bet_big'] = 0.0
             d['check'] += bet_mass
+            _log_effect(effect_log, kind='line', direction='bluff_kill', deterministic=True,
+                        magnitude=1.0, note='blefe=0 vs pagador/unknown (§6/§9/Lei do Field)')
         elif profile == FIELD_NIT:
-            # folda pras nossas linhas -> §§1–3 EXPANDEM: parte do check vira aposta
-            extra = d['check'] * 0.5
-            d['check'] -= extra
-            d['bet_small'] += extra
+            # CONTÍNUO -> NEUTRO + log: nit folda pras nossas linhas -> §§1–3 EXPANDEM.
+            _log_effect(effect_log, kind='line', direction='expand', deterministic=False,
+                        magnitude=CONTINUOUS_MAGNITUDE, pending='S0',
+                        note='nit: float/probe/bet-vs-missed expandem (magnitude S0)')
     elif line_kind == 'value':
         if profile in _BET_CALLERS:
-            # valor fino em TODAS as ruas / valor ACELERA: parte do check vira aposta (no size
-            # que já domina a linha)
-            extra = d['check'] * 0.5
-            d['check'] -= extra
-            if d['bet_big'] >= d['bet_small']:
-                d['bet_big'] += extra
-            else:
-                d['bet_small'] += extra
-        # nit vs nosso valor: 'valor afina' é a nível de RANGE (PENDENTE) -> aqui no-op
+            # CONTÍNUO -> NEUTRO + log: valor fino em TODAS as ruas / valor ACELERA.
+            _log_effect(effect_log, kind='line', direction='accelerate', deterministic=False,
+                        magnitude=CONTINUOUS_MAGNITUDE, pending='S0',
+                        note='station/maniac: valor acelera (magnitude S0)')
+        # unknown no valor = base (transversal iii); nit = no-op
     return _normalize(d)
 
 
-def apply_catch_overlay(dist, *, profile, population_confirmed=False):
-    """Overlay de perfil (§9) na defesa (bluff-catch). station/maniac -> catcher LARGO (fold ->
-    call); nit -> catcher ENCOLHE (call -> fold); friend -> sem exploit; bot -> no-op até flag,
-    e com flag (bot aposta river grande SÓ de valor) encolhe ao EXTREMO (regra 4). RAISE sempre
-    0 (regra 5). Devolve dist. source='construcao'."""
+def apply_catch_overlay(dist, *, profile, population_confirmed=False, effect_log=None):
+    """Overlay de perfil (§9) na defesa (bluff-catch). ÚNICO efeito DETERMINÍSTICO = RAISE 0
+    (regra 5). As direções de perfil (station/maniac catcher LARGO; nit ENCOLHE; bot extremo)
+    são CONTÍNUAS -> NEUTRO (efeito zero) + LOG (transversal i); a magnitude virá da S0. friend
+    e bot-sem-flag = no-op. A defesa real vem da ordenação (`bluff_catch`) + teto MDF
+    (`clamp_defense_to_mdf`). Devolve dist. source='construcao'.
+    OBS: o split bet×raise do station (decisão 2) entra pelo parâmetro `villain_action`."""
     d = {k: float(dist.get(k, 0.0)) for k in LINE_ACTIONS}
+    d['raise'] = 0.0                                    # regra 5 (determinístico)
     if profile == FIELD_FRIEND:
-        d['raise'] = 0.0
+        _log_effect(effect_log, kind='catch', direction='no_exploit', deterministic=True,
+                    magnitude=1.0, note='🔴 friend: sem exploit')
+        return _normalize(d)
+    if profile == FIELD_BOT:
+        _log_effect(effect_log, kind='catch', direction='shrink_extreme', deterministic=False,
+                    magnitude=CONTINUOUS_MAGNITUDE,
+                    pending='bot_population' if not population_confirmed else 'S0',
+                    note='🟡 bot: catcher encolhe extremo SE river grande só valor (no-op até medir)')
         return _normalize(d)
     if profile in _BET_CALLERS:
-        boost = d['fold'] * 0.5
-        d['fold'] -= boost
-        d['call'] += boost                              # catcher LARGO
+        _log_effect(effect_log, kind='catch', direction='widen', deterministic=False,
+                    magnitude=CONTINUOUS_MAGNITUDE, pending='S0',
+                    note='station/maniac: catcher LARGO (magnitude S0)')
     elif profile == FIELD_NIT:
-        cut = d['call'] * 0.5
-        d['call'] -= cut
-        d['fold'] += cut                                # catcher ENCOLHE
-    elif profile == FIELD_BOT:
-        if population_confirmed:
-            cut = d['call'] * 0.8                        # [S0] extremo: só call vs valor medido
-            d['call'] -= cut
-            d['fold'] += cut
-        # sem flag -> no-op (nada por palpite)
-    d['raise'] = 0.0                                    # regra 5
+        _log_effect(effect_log, kind='catch', direction='shrink', deterministic=False,
+                    magnitude=CONTINUOUS_MAGNITUDE, pending='S0',
+                    note='nit: catcher ENCOLHE (magnitude S0)')
     return _normalize(d)
 
 
@@ -757,29 +769,21 @@ def apply_catch_overlay(dist, *, profile, population_confirmed=False):
 # de river SAI (bet -> check); o VALOR se mantém. `discount` em [0,1]. O blefe sai PRIMEIRO
 # (rampa 2*discount), espelhando a 3bet. source='construcao' (a rampa é modelo).
 # ====================================================================================
-def apply_icm_turn_river(dist, discount, *, line_kind):
-    """Aplica o ICM (§10) a uma linha. 'bluff' -> o blefe de river SAI (fração removida
-    min(1,2*discount) da massa de aposta -> check). 'catch' -> catcher ENCOLHE (call -> fold por
-    discount). 'value' -> mantém (ICM só apara leve o jam overcommit). Devolve dist."""
+def apply_icm_turn_river(dist, discount, *, line_kind, effect_log=None):
+    """ICM (§10). HOMOLOGAÇÃO Camille / transversal (i): a magnitude do ICM é CONTÍNUA -> NÃO
+    ganha número. Placeholder NEUTRO (efeito ZERO) + LOG da DIREÇÃO pretendida (blefe de river
+    SAI; catcher ENCOLHE; valor se mantém), PENDENTE-S0. NÃO altera a distribuição; a rampa
+    (quanto) virá da S0/lab. Devolve a dist normalizada inalterada."""
     d = {k: float(dist.get(k, 0.0)) for k in LINE_ACTIONS}
     f = min(1.0, max(0.0, float(discount)))
     if f <= 0:
         return _normalize(d)
-    if line_kind == 'bluff':
-        frac = min(1.0, 2.0 * f)
-        for k in _BET_KEYS:
-            cut = d[k] * frac
-            d[k] -= cut
-            d['check'] += cut
-    elif line_kind == 'catch':
-        cut = d['call'] * f
-        d['call'] -= cut
-        d['fold'] += cut
-    elif line_kind == 'value':
-        cut = d['all_in'] * f * 0.5                      # apara só metade do overcommit
-        d['all_in'] -= cut
-        d['bet_big'] += cut
-    return _normalize(d)
+    direction = {'bluff': 'bluff_exits', 'catch': 'catch_shrinks',
+                 'value': 'value_holds'}.get(line_kind, 'none')
+    _log_effect(effect_log, kind='icm', direction=direction, deterministic=False,
+                magnitude=CONTINUOUS_MAGNITUDE, pending='S0',
+                note='ICM %s: direção logada, magnitude neutra (discount=%.3f)' % (direction, f))
+    return _normalize(d)                                # NEUTRO: efeito zero até S0
 
 
 # ====================================================================================
@@ -817,15 +821,19 @@ def decide_line(line, dist, *, line_kind, profile=FIELD_REG, population_confirme
     """Fecha uma decisão de linha (SOMBRA). `dist` = distribuição-base da linha (§§1–8);
     `line_kind` in {'value','bluff','catch'}. Fluxo: overlay de perfil -> ICM -> sorteio.
     Devolve rec {distribution, action, seed, source, line, line_kind, profile,
-    population_confirmed, icm_discount}. source vem de LINE_SOURCE (fallback 'construcao')."""
+    population_confirmed, icm_discount, effect_log}. `effect_log` = efeitos de perfil/ICM
+    pretendidos (direção + magnitude; contínuos = NEUTROS/PENDENTE-S0). source vem de
+    LINE_SOURCE (fallback 'construcao')."""
+    effect_log = []
     if line_kind == 'catch':
-        d = apply_catch_overlay(dist, profile=profile, population_confirmed=population_confirmed)
+        d = apply_catch_overlay(dist, profile=profile, population_confirmed=population_confirmed,
+                                effect_log=effect_log)
     else:
         d = apply_line_overlay(dist, profile=profile, line_kind=line_kind,
-                               population_confirmed=population_confirmed)
-    d = apply_icm_turn_river(d, icm_discount, line_kind=line_kind)
+                               population_confirmed=population_confirmed, effect_log=effect_log)
+    d = apply_icm_turn_river(d, icm_discount, line_kind=line_kind, effect_log=effect_log)
     action, rec = sample_action(d, seed=seed)
     rec.update(source=LINE_SOURCE.get(line, 'construcao'), line=line, line_kind=line_kind,
                profile=profile, population_confirmed=population_confirmed,
-               icm_discount=icm_discount)
+               icm_discount=icm_discount, effect_log=effect_log)
     return rec

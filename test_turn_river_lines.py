@@ -252,19 +252,23 @@ def test_catcher_nunca_aumenta_regra5():
         assert out['raise'] == 0.0
 
 
-def test_catcher_mdf_teto_regra4():
-    # field que blefa POUCO -> defende MENOS (call cai)
-    low = trl.bluff_catch(66, hand_class='marginal', field_bluffs='low')['call']
-    normal = trl.bluff_catch(66, hand_class='marginal', field_bluffs='normal')['call']
-    high = trl.bluff_catch(66, hand_class='marginal', field_bluffs='high')['call']
-    assert low < normal < high
+def test_catcher_tier_puro_sem_magnitude_continua():
+    # homolog. Camille: bluff_catch NÃO tem mais field_bluffs (magnitude contínua removida);
+    # o call por tier é puro (ordenação ratificada). A governança de MDF/size é no range (clamp).
+    import inspect
+    sig = inspect.signature(trl.bluff_catch)
+    assert 'field_bluffs' not in sig.parameters
+    # call por tier = _CATCH_CALL (sem escala por size por combo)
+    assert trl.bluff_catch(66, hand_class='marginal')['call'] == trl._CATCH_CALL[2]
+    assert trl.bluff_catch(100, hand_class='marginal')['call'] == trl._CATCH_CALL[2]  # size não muda o combo
 
 
-def test_catcher_aposta_maior_defende_menos():
-    # aposta maior -> MDF menor -> call menor nas pontas
-    small = trl.bluff_catch(33, hand_class='marginal')['call']
-    big = trl.bluff_catch(100, hand_class='marginal')['call']
-    assert big < small
+def test_catcher_size_governado_pelo_teto_mdf():
+    # o size entra pela defesa SOMADA (decisão 3), não por combo: aposta maior -> teto menor
+    catchers = [{'weight': 1, 'call': trl.bluff_catch(33, hand_class='marginal')['call']}]
+    _, info_small = trl.clamp_defense_to_mdf(catchers, 33)
+    _, info_big = trl.clamp_defense_to_mdf(catchers, 100)
+    assert info_big['mdf_cap'] < info_small['mdf_cap']
 
 
 def test_catcher_raise_de_river_encolhe_topo():
@@ -296,11 +300,15 @@ def test_station_mata_blefe_de_barril():
     assert abs(out['check'] - 1.0) < 1e-9
 
 
-def test_station_alarga_catcher():
+def test_station_alarga_catcher_neutro_mais_log():
+    # homolog. transversal (i): magnitude NEUTRA (dist inalterada) + LOG da direção 'widen'
     catch = trl.bluff_catch(66, hand_class='marginal')
-    wide = trl.apply_catch_overlay(catch, profile=trl.FIELD_STATION)
-    assert wide['call'] > catch['call']
-    assert wide['raise'] == 0.0
+    log = []
+    wide = trl.apply_catch_overlay(catch, profile=trl.FIELD_STATION, effect_log=log)
+    assert abs(wide['call'] - catch['call']) < 1e-9       # NEUTRO (efeito zero)
+    assert wide['raise'] == 0.0                           # regra 5 (determinístico)
+    assert any(e['direction'] == 'widen' and not e['deterministic'] for e in log)
+    assert all(e['magnitude'] == trl.CONTINUOUS_MAGNITUDE for e in log if not e['deterministic'])
 
 
 def test_tres_barris_blefe_zero_vs_pagador():
@@ -312,24 +320,30 @@ def test_tres_barris_blefe_zero_vs_pagador():
 
 
 # ---------------- §9 nit ----------------
-def test_nit_encolhe_catcher():
+def test_nit_encolhe_catcher_neutro_mais_log():
     catch = trl.bluff_catch(66, hand_class='marginal')
-    tight = trl.apply_catch_overlay(catch, profile=trl.FIELD_NIT)
-    assert tight['call'] < catch['call']
+    log = []
+    tight = trl.apply_catch_overlay(catch, profile=trl.FIELD_NIT, effect_log=log)
+    assert abs(tight['call'] - catch['call']) < 1e-9      # NEUTRO
+    assert any(e['direction'] == 'shrink' and not e['deterministic'] for e in log)
 
 
-def test_nit_expande_float_probe():
-    # §§1-3 expandem vs nit: nossa linha de blefe aposta MAIS (check -> aposta)
-    probe = trl.probe_turn('air', good_turn=True)      # tem massa de check
-    over = trl.apply_line_overlay(probe, profile=trl.FIELD_NIT, line_kind='bluff')
-    assert _bet_mass(over) > _bet_mass(probe)
+def test_nit_expande_float_probe_neutro_mais_log():
+    # §§1-3 expandem vs nit: direção 'expand' LOGADA, magnitude NEUTRA (dist inalterada)
+    probe = trl.probe_turn('air', good_turn=True)
+    log = []
+    over = trl.apply_line_overlay(probe, profile=trl.FIELD_NIT, line_kind='bluff', effect_log=log)
+    assert abs(_bet_mass(over) - _bet_mass(probe)) < 1e-9  # NEUTRO
+    assert any(e['direction'] == 'expand' and not e['deterministic'] for e in log)
 
 
 # ---------------- §9 maniac ----------------
-def test_maniac_acelera_valor():
-    val = trl.river_value('thin_value', villain_showed_cap=False)   # check domina
-    over = trl.apply_line_overlay(val, profile=trl.FIELD_MANIAC, line_kind='value')
-    assert _bet_mass(over) > _bet_mass(val)
+def test_maniac_acelera_valor_neutro_mais_log():
+    val = trl.river_value('thin_value', villain_showed_cap=False)
+    log = []
+    over = trl.apply_line_overlay(val, profile=trl.FIELD_MANIAC, line_kind='value', effect_log=log)
+    assert abs(_bet_mass(over) - _bet_mass(val)) < 1e-9   # NEUTRO
+    assert any(e['direction'] == 'accelerate' and not e['deterministic'] for e in log)
 
 
 # ---------------- §9 bot MEDIDO = no-op até flag ----------------
@@ -344,10 +358,14 @@ def test_bot_sem_flag_noop():
     assert abs(co['call'] - catch['call']) < 1e-9  # no-op
 
 
-def test_bot_com_flag_encolhe_catcher_extremo():
+def test_bot_com_flag_neutro_mais_log():
+    # bot segue NO-OP (magnitude contínua = neutra) mesmo com flag; só LOGA a direção 'extremo'
     catch = trl.bluff_catch(66, hand_class='marginal')
-    co = trl.apply_catch_overlay(catch, profile=trl.FIELD_BOT, population_confirmed=True)
-    assert co['call'] < catch['call'] * 0.5        # extremo (regra 4)
+    log = []
+    co = trl.apply_catch_overlay(catch, profile=trl.FIELD_BOT, population_confirmed=True,
+                                 effect_log=log)
+    assert abs(co['call'] - catch['call']) < 1e-9          # NEUTRO (sem magnitude inventada)
+    assert any(e['direction'] == 'shrink_extreme' for e in log)
 
 
 # ---------------- §9 friend sem exploit ----------------
@@ -362,20 +380,25 @@ def test_friend_sem_exploit():
 
 
 # ---------------- §10 ICM ----------------
-def test_icm_blefe_de_river_sai():
+def test_icm_neutro_mais_log():
+    # homolog. transversal (i): ICM é magnitude CONTÍNUA -> NEUTRO (efeito zero) + LOG da direção
     bluff = {'fold': 0.0, 'check': 0.35, 'bet_big': 0.65, 'bet_small': 0.0,
              'call': 0.0, 'raise': 0.0, 'all_in': 0.0}
-    out = trl.apply_icm_turn_river(bluff, 0.5, line_kind='bluff')
-    assert _bet_mass(out) < 1e-9                    # discount 0,5 -> 2*0,5 = zera o blefe
-    same = trl.apply_icm_turn_river(bluff, 0.0, line_kind='bluff')
-    assert abs(_bet_mass(same) - 0.65) < 1e-9       # discount 0 = no-op
-
-
-def test_icm_catcher_encolhe():
+    log = []
+    out = trl.apply_icm_turn_river(bluff, 0.5, line_kind='bluff', effect_log=log)
+    assert abs(_bet_mass(out) - 0.65) < 1e-9        # NEUTRO (blefe NÃO sai de fato ainda)
+    assert any(e['direction'] == 'bluff_exits' and e['pending'] == 'S0' for e in log)
+    # catch: direção 'catch_shrinks' logada, dist inalterada
     catch = {'fold': 0.2, 'call': 0.8, 'raise': 0.0, 'check': 0.0, 'bet_small': 0.0,
              'bet_big': 0.0, 'all_in': 0.0}
-    out = trl.apply_icm_turn_river(catch, 0.5, line_kind='catch')
-    assert out['call'] < 0.8
+    log2 = []
+    out2 = trl.apply_icm_turn_river(catch, 0.5, line_kind='catch', effect_log=log2)
+    assert abs(out2['call'] - 0.8) < 1e-9
+    assert any(e['direction'] == 'catch_shrinks' for e in log2)
+    # discount 0 = no-op sem log de efeito
+    log3 = []
+    trl.apply_icm_turn_river(bluff, 0.0, line_kind='bluff', effect_log=log3)
+    assert log3 == []
 
 
 # ---------------- [S0] hipóteses ----------------
@@ -453,3 +476,29 @@ def test_decisao3_aposta_maior_teto_menor():
     _, small = trl.clamp_defense_to_mdf(catchers, 33)      # mdf 0,75
     _, big = trl.clamp_defense_to_mdf(catchers, 100)       # mdf 0,50
     assert big['defense_after'] < small['defense_after']
+
+
+# ---------------- Transversal (i): neutro + log; regras duras intactas ----------------
+def test_transversal_i_decide_line_carrega_effect_log():
+    base = trl.river_value('thin_value', villain_showed_cap=False)
+    r = trl.decide_line('river_value', base, line_kind='value', profile=trl.FIELD_MANIAC,
+                        icm_discount=0.4, seed=1)
+    assert 'effect_log' in r
+    dirs = [e['direction'] for e in r['effect_log']]
+    assert 'accelerate' in dirs           # overlay logado
+    assert 'value_holds' in dirs          # icm logado
+    # magnitudes contínuas = neutras (PENDENTE-S0)
+    for e in r['effect_log']:
+        if not e['deterministic']:
+            assert e['magnitude'] == trl.CONTINUOUS_MAGNITUDE
+
+
+def test_transversal_i_regras_duras_intactas():
+    # blefe=0 vs pagador continua DETERMINÍSTICO
+    bluff = {'fold': 0.0, 'check': 0.35, 'bet_big': 0.65, 'bet_small': 0.0,
+             'call': 0.0, 'raise': 0.0, 'all_in': 0.0}
+    out = trl.apply_line_overlay(bluff, profile=trl.FIELD_STATION, line_kind='bluff')
+    assert out['bet_big'] + out['bet_small'] < 1e-9
+    # regra 5: catcher nunca aumenta (determinístico)
+    co = trl.apply_catch_overlay({'call': 0.5, 'fold': 0.3, 'raise': 0.2}, profile=trl.FIELD_MANIAC)
+    assert co['raise'] == 0.0
