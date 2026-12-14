@@ -696,6 +696,24 @@ PROFILE_MANIAC = 'maniac'           # 🟠
 PROFILE_FRIEND = 'friend'           # 🔴 amigo/NVT
 PROFILE_UNKNOWN = 'unknown'
 
+# MAGNITUDES CONTÍNUAS do overlay — PLACEHOLDER NEUTRO (homolog. Camille 13/12, bloco i). As
+# magnitudes contínuas (boost do nit, fração fold->call do maníaco, rampa de ICM) NÃO ganham
+# número ainda: o efeito APLICADO é ZERO e cada uma fica PENDENTE-S0, com o número PRETENDIDO
+# guardado só para o LOG (meta['pending_s0']). As REGRAS DETERMINÍSTICAS seguem valendo
+# (station zera agressão de blefe; 2 stations -> semiblefe vira valor; friend sem exploit;
+# monstro no meio aperta; unknown eixo-blefe OFF). Só as magnitudes contínuas são neutralizadas.
+NIT_BOOST_WOULD = 0.15              # PENDENTE-S0: quanto o nit no meio moveria check->bet
+MANIAC_DEFEND_FRAC_WOULD = 0.5     # PENDENTE-S0: fração do fold que o maníaco moveria p/ call
+
+
+def _log_pending_s0(meta, knob, **fields):
+    """Registra em meta['pending_s0'] uma magnitude contínua NEUTRALIZADA (efeito aplicado=0),
+    com o número PRETENDIDO para auditoria/homologação na S0. Não altera a distribuição."""
+    meta.setdefault('pending_s0', [])
+    rec = dict(knob=knob, applied=0.0, status='PENDENTE-S0')
+    rec.update(fields)
+    meta['pending_s0'].append(rec)
+
 
 def _kill_aggression(d):
     """Zera a agressão (bet+raise) e migra a massa p/ check (temos iniciativa -> passar e
@@ -729,7 +747,8 @@ def apply_field_overlay(dist, villain_profiles, *, combo_is_bluff=False, is_semi
     d = {k: float(dist.get(k, 0.0)) for k in ACTIONS}
     profs = list(villain_profiles or [])
     meta = dict(value_thicken=False, semibluff_becomes_value=False,
-                value_defends_wider=False, unknown_bluff_axis_off=False, source='heuristica')
+                value_defends_wider=False, unknown_bluff_axis_off=False,
+                pending_s0=[], source='heuristica')
     n_station = profs.count(PROFILE_STATION)
     has_friend = PROFILE_FRIEND in profs
     has_maniac = PROFILE_MANIAC in profs
@@ -763,49 +782,47 @@ def apply_field_overlay(dist, villain_profiles, *, combo_is_bluff=False, is_semi
     # 🟠 maníaco: ele é um RAISE a mais, não o fold que falta.
     if has_maniac:
         if combo_is_bluff:
-            _kill_aggression(d)                       # blefe segue morto
+            _kill_aggression(d)                       # DETERMINÍSTICO: blefe segue morto
         if hero_is_value and d['fold'] > 0:
-            mv = d['fold'] * 0.5                       # valor defende mais largo vs os raises
-            d['fold'] -= mv
-            d['call'] += mv
-            meta['value_defends_wider'] = True
+            # MAGNITUDE CONTÍNUA (fold->call) = NEUTRA (PENDENTE-S0): não aplica, só loga.
+            meta['value_defends_wider'] = True        # sinal direcional (sem efeito aplicado)
+            _log_pending_s0(meta, 'maniac_value_defends_wider',
+                            would_move_fold_to_call=d['fold'] * MANIAC_DEFEND_FRAC_WOULD)
 
     # ⬜ nit no meio: sanduíche perfeito.
     if nit_in_middle:
         if nit_continues:
-            # continua no meio = MONSTRO -> aperta tudo: mata nossa agressão se não for forte
+            # DETERMINÍSTICO: continua no meio = MONSTRO -> aperta: mata agressão se não for forte
             if not hero_is_value:
                 _kill_aggression(d)
         else:
-            # aposta contra ele ganha fold extra (folda o miolo): valor/fino sobe (check->bet)
+            # MAGNITUDE CONTÍNUA (boost check->bet) = NEUTRA (PENDENTE-S0): não aplica, só loga.
             if (hero_is_value or combo_is_bluff is False) and d['check'] > 0:
-                boost = min(d['check'], 0.15)
-                d['check'] -= boost
-                d['bet'] += boost
+                _log_pending_s0(meta, 'nit_sandwich_boost',
+                                would_move_check_to_bet=min(d['check'], NIT_BOOST_WOULD))
 
     return _normalize(d), meta
 
 
 # ====================================================================================
-# ICM (§7/§8): perto de bolha/FT o share de agressão ENCOLHE e o BLEFE SAI PRIMEIRO. `discount`
-# em [0,1]. Rampa dupla (espelha 3bet): blefe some em discount<=0,5; valor só cai acima disso.
-# A massa cortada vai p/ check (iniciativa) senão call senão fold. source='construcao' (rampa).
+# ICM (§7/§8): perto de bolha/FT o share de agressão ENCOLHE e o BLEFE SAI PRIMEIRO. A RAMPA
+# (blefe some em discount<=0,5; valor só acima) é uma MAGNITUDE CONTÍNUA -> PLACEHOLDER NEUTRO
+# (homolog. Camille 13/12, bloco i): efeito APLICADO = ZERO, PENDENTE-S0, com o corte PRETENDIDO
+# só no LOG. A direção qualitativa de ICM (§7 'prefira check-call', 'tudo mais apertado') segue
+# viva nas regras discretas (icm_prefers_check_call); a RAMPA numérica é que fica neutra.
 # ====================================================================================
-def apply_icm_discount(dist, discount, *, combo_is_bluff):
-    """Encolhe a agressão (bet+raise) por ICM, BLEFE primeiro. Blefe: frac=min(1,2*discount);
-    valor: frac=max(0,2*discount-1). A massa cortada vira check (temos iniciativa; §7 'prefira
-    check-call'). Clampa discount em [0,1]."""
+def apply_icm_discount(dist, discount, *, combo_is_bluff, log=None):
+    """NEUTRO (PENDENTE-S0): NÃO encolhe a agressão (a rampa não tem número homologado). Devolve
+    a distribuição INALTERADA. Se `log` (lista) for dado, registra o corte PRETENDIDO pela rampa
+    dupla (blefe: frac=min(1,2*discount); valor: frac=max(0,2*discount-1)) para auditoria da S0."""
     d = {k: float(dist.get(k, 0.0)) for k in ACTIONS}
     f = min(1.0, max(0.0, float(discount)))
-    if f <= 0:
-        return _normalize(d)
-    frac = min(1.0, 2.0 * f) if combo_is_bluff else max(0.0, 2.0 * f - 1.0)
-    cut_b = d['bet'] * frac
-    cut_r = d['raise'] * frac
-    d['bet'] -= cut_b
-    d['raise'] -= cut_r
-    d['check'] += cut_b + cut_r                        # prefere check-call sob ICM
-    return _normalize(d)
+    if f > 0 and log is not None:
+        frac = min(1.0, 2.0 * f) if combo_is_bluff else max(0.0, 2.0 * f - 1.0)
+        log.append(dict(knob='icm_ramp', discount=f, combo_is_bluff=bool(combo_is_bluff),
+                        would_cut_aggression=(d['bet'] + d['raise']) * frac,
+                        applied=0.0, status='PENDENTE-S0'))
+    return _normalize(d)                               # inalterado
 
 
 # ====================================================================================
@@ -896,7 +913,9 @@ def decide_multiway(role, street, hand_class, *, texture=TEX_MEDIUM, combo=None,
                                   combo_is_bluff=combo_is_bluff, is_semibluff=is_semibluff,
                                   hero_is_value=hero_is_value, suprema=suprema,
                                   nit_in_middle=nit_in_middle, nit_continues=nit_continues)
-    d = apply_icm_discount(d, icm_discount, combo_is_bluff=combo_is_bluff)
+    # ICM NEUTRO (PENDENTE-S0): não altera a dist; o corte pretendido vai p/ meta['pending_s0'].
+    d = apply_icm_discount(d, icm_discount, combo_is_bluff=combo_is_bluff,
+                           log=meta.setdefault('pending_s0', []))
     errors = forbidden_errors(audit_context) if audit_context else []
     action, rec = sample_action(d, seed=seed)
     rec.update(role=role, street=street, hand_class=hand_class, texture=texture,

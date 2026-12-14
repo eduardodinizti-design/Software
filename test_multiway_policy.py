@@ -319,26 +319,31 @@ def test_um_station_mata_semiblefe_dois_vira_valor():
     assert abs(two['bet'] - 0.5) < 1e-9                    # mantém a aposta (como valor)
 
 
-# ---------------- §8 OVERLAY: MANÍACO ----------------
-def test_maniaco_blefe_morto_valor_mais_largo():
+# ---------------- §8 OVERLAY: MANÍACO (bloco i: magnitude neutra + regra dura) ----------------
+def test_maniaco_blefe_morto_e_magnitude_neutra():
     base = _dist_bet(0.4)
     d, meta = mw.apply_field_overlay(base, [mw.PROFILE_MANIAC], combo_is_bluff=True)
-    assert d['bet'] == 0.0                                # blefe segue morto
-    # valor defende mais largo vs os raises dele (fold->call)
+    assert d['bet'] == 0.0                                # REGRA DURA: blefe segue morto
+    # valor defende mais largo = MAGNITUDE CONTÍNUA -> NEUTRA (efeito 0) + LOG PENDENTE-S0
     face = {'fold': 0.6, 'check': 0.0, 'call': 0.4, 'bet': 0.0, 'raise': 0.0}
     d2, m2 = mw.apply_field_overlay(face, [mw.PROFILE_MANIAC], hero_is_value=True)
-    assert d2['call'] > 0.4 and d2['fold'] < 0.6
-    assert m2['value_defends_wider'] is True
+    assert abs(d2['call'] - 0.4) < 1e-9 and abs(d2['fold'] - 0.6) < 1e-9   # efeito ZERO
+    assert m2['value_defends_wider'] is True              # sinal direcional mantido
+    logs = [p for p in m2['pending_s0'] if p['knob'] == 'maniac_value_defends_wider']
+    assert logs and logs[0]['applied'] == 0.0 and logs[0]['status'] == 'PENDENTE-S0'
+    assert logs[0]['would_move_fold_to_call'] > 0.0
 
 
-# ---------------- §8 OVERLAY: NIT NO MEIO ----------------
-def test_nit_no_meio_sanduiche_e_monstro():
+# ---------------- §8 OVERLAY: NIT NO MEIO (bloco i) ----------------
+def test_nit_no_meio_magnitude_neutra_e_monstro_duro():
     base = _dist_bet(0.3)
-    # nit no meio que NÃO continua: aposta de valor ganha fold extra (sobe)
-    up, _ = mw.apply_field_overlay(base, [mw.PROFILE_NIT], hero_is_value=True,
-                                   nit_in_middle=True, nit_continues=False)
-    assert up['bet'] > 0.3
-    # nit que CONTINUA no meio = monstro: aperta (mata agressão não-forte)
+    # nit no meio que NÃO continua: boost = MAGNITUDE CONTÍNUA -> NEUTRA (efeito 0) + LOG
+    up, m_up = mw.apply_field_overlay(base, [mw.PROFILE_NIT], hero_is_value=True,
+                                      nit_in_middle=True, nit_continues=False)
+    assert abs(up['bet'] - 0.3) < 1e-9                    # efeito ZERO
+    logs = [p for p in m_up['pending_s0'] if p['knob'] == 'nit_sandwich_boost']
+    assert logs and logs[0]['applied'] == 0.0 and logs[0]['would_move_check_to_bet'] > 0.0
+    # nit que CONTINUA no meio = monstro: REGRA DURA -> aperta (mata agressão não-forte)
     tight, _ = mw.apply_field_overlay(base, [mw.PROFILE_NIT], hero_is_value=False,
                                       nit_in_middle=True, nit_continues=True)
     assert tight['bet'] == 0.0
@@ -385,15 +390,21 @@ def test_blefe_puro_so_se_produto_folds_fecha():
     assert d['bet'] == 0.0
 
 
-# ---------------- ICM ----------------
-def test_icm_blefe_sai_primeiro_mw():
+# ---------------- ICM (bloco i: rampa neutra + log) ----------------
+def test_icm_rampa_neutra_com_log():
     bluff = _dist_bet(0.4)
-    val = _dist_bet(0.4)
+    # NEUTRO: a dist NÃO muda (rampa sem número homologado)
     b = mw.apply_icm_discount(bluff, 0.25, combo_is_bluff=True)
-    v = mw.apply_icm_discount(val, 0.25, combo_is_bluff=False)
-    assert b['bet'] < 0.4                                 # blefe cai já em discount 0,25
-    assert abs(v['bet'] - 0.4) < 1e-9                     # valor intacto
-    assert mw.apply_icm_discount(val, 0.75, combo_is_bluff=False)['bet'] < 0.4
+    assert abs(b['bet'] - 0.4) < 1e-9
+    # mas o corte PRETENDIDO é logado quando se passa um sink
+    log = []
+    mw.apply_icm_discount(bluff, 0.25, combo_is_bluff=True, log=log)
+    assert log and log[0]['knob'] == 'icm_ramp' and log[0]['applied'] == 0.0
+    assert log[0]['status'] == 'PENDENTE-S0' and log[0]['would_cut_aggression'] > 0.0
+    # discount 0 não loga nada
+    log2 = []
+    mw.apply_icm_discount(bluff, 0.0, combo_is_bluff=True, log=log2)
+    assert log2 == []
 
 
 # ---------------- §9 ERROS PROIBIDOS ----------------
@@ -436,6 +447,16 @@ def test_decide_multiway_station_mata_blefe():
                            villain_profiles=[mw.PROFILE_STATION, mw.PROFILE_STATION],
                            combo_is_bluff=True)
     assert r['distribution']['bet'] == 0.0
+
+
+def test_decide_multiway_icm_log_pendente_s0():
+    # ICM neutro no contrato: não muda a dist, mas registra o pendente-S0 em meta
+    r = mw.decide_multiway(mw.ROLE_OPENER, mw.STREET_FLOP, mw.HAND_VALUE_STRONG,
+                           texture=mw.TEX_HIGH_DRY, combo='AA', seed=1,
+                           villain_profiles=[mw.PROFILE_REG], combo_is_bluff=True,
+                           icm_discount=0.5)
+    icm = [p for p in r['meta']['pending_s0'] if p['knob'] == 'icm_ramp']
+    assert icm and icm[0]['applied'] == 0.0 and icm[0]['status'] == 'PENDENTE-S0'
 
 
 # ---------------- convergência do sampler sobre dist pós-overlay ----------------

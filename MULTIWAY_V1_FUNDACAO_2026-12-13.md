@@ -9,6 +9,29 @@ vivo (`preflop_advisor`, `operar_mesa`, `table_advisor`, `*_exploit`, `postflop_
 
 Branch: `next/multiway-v1-1213` (worktree `C:\NVT_NEXT\wt-multiway-v1`, de `origin/main`).
 
+## Homologação Camille (13/12) — ajustes incorporados (COMPLEMENTO, vale integral)
+- **Bloco 1 — faixas do opener médio/baixo CONFIRMADAS**: 15-30% (médio) e 10-25% (baixo)
+  ficam como **construção dentro da faixa do guia** ("check muito"). `OPENER_CBET_FREQ_SOURCE`
+  documenta a proveniência por textura (alto/seco=heuristica; demais=construcao).
+- **Bloco 2 — monotonicidade dos splits de defesa (INVARIANTE)**: os splits ficam construção,
+  mas sob invariante — classe mais forte / posição melhor continuam (não foldam) ≥ classe mais
+  fraca / posição pior. `continuation_freq(classe, posição)` = produto de dois fatores ordenados;
+  `_defense_split(facing_bet=True)` o usa. Teste dedicado: `test_continuation_freq_monotonicidade`
+  (+ `test_defense_split_respeita_monotonicidade_enfrentando_aposta`).
+- **Bloco 3 — UNKNOWN de DOIS EIXOS (casa CANÔNICA — Lei do Field do Cash portada)**: no eixo do
+  BLEFE, desconhecido = station (blefe puro OFF); no eixo do VALOR, desconhecido = base (joga
+  normal). **NÃO é unknown=station inteiro.** Esta é a **regra geral** — as outras famílias
+  (squeeze/3bet) estão adotando a MESMA. Em `apply_field_overlay`: `has_unknown and combo_is_bluff`
+  zera a agressão (determinístico) e marca `meta['unknown_bluff_axis_off']`; valor é no-op.
+- **Transversal (i) — magnitudes CONTÍNUAS neutralizadas (PENDENTE-S0 + LOG)**: o boost do nit
+  (0,15), a fração fold→call do maníaco (0,5) e a rampa de ICM **NÃO ganham número**: efeito
+  APLICADO = ZERO, número PRETENDIDO guardado só no LOG (`meta['pending_s0']` / `apply_icm_discount(log=...)`),
+  status `PENDENTE-S0`. As **regras DETERMINÍSTICAS seguem valendo** (station zera agressão de
+  blefe; 2 stations → semiblefe vira valor; friend sem exploit; monstro no meio aperta; unknown
+  eixo-blefe OFF). Testes de magnitude atualizados para neutro + regra dura.
+- **Transversal (ii)**: sem solver aqui — a regra do 0,99 não se aplica; tudo segue
+  heurística/construção.
+
 ## Doutrina (por que tudo é HEURÍSTICA, nunca solver)
 O **Guia Multiway NVT é HEURÍSTICO**: não existe solver 3-way. As frequências foram construídas
 dos **solves HU + ranges HRC + cap.18**. Portanto as frequências são **FAIXAS**, e NADA aqui é
@@ -25,8 +48,8 @@ semente (`sample_action`).
 ## Arquivos
 | Arquivo | Papel | Testes |
 |---|---|---|
-| `multiway_policy.py` | §0 matemática, §1 as 5 regras, §2 perfis de range HRC, §3 distribuições por papel/rua, §4 ramos, §5 sizes, §6 situações A-E, §7 torneio, §8 overlay HUD/tags + ICM, §9 erros proibidos + contrato `decide_multiway` + primitivas | `test_multiway_policy.py` — 45 |
-| **Total** | | **45 verdes** |
+| `multiway_policy.py` | §0 matemática, §1 as 5 regras, §2 perfis de range HRC, §3 distribuições por papel/rua, §4 ramos, §5 sizes, §6 situações A-E, §7 torneio, §8 overlay HUD/tags + ICM, §9 erros proibidos + contrato `decide_multiway` + primitivas + homologação Camille (monotonicidade, unknown 2-eixos, magnitudes neutras) | `test_multiway_policy.py` — 50 |
+| **Total** | | **50 verdes** |
 
 ## Mapa §0–§9 → código
 - **§0 Matemática (o fold conjunto governa)** → `joint_fold` (produto dos folds),
@@ -95,22 +118,27 @@ auditável). Isso mantém a base fiel ao guia e a adaptação ao field explícit
   do fold→call do maníaco) e a rampa de ICM.
 - **NUNCA `source='solver'`** — não existe solver 3-way.
 
-## Divergências/escolhas que tive de fazer (= PENDENTE p/ a Camille)
-1. **Freqs de textura médio/baixo do opener** (`OPENER_CBET_FREQ`): a spec diz "check MUITO"
-   sem número. Usei 15-30% (médio) e 10-25% (baixo) como **construção dentro do 'muito'**.
-   **PENDENTE.**
-2. **Splits de defesa** (`_defense_split`): a spec dá a direção (valor forte pode raise; TP/par
-   bom paga; ar folda/checa), não as frações. Usei 50/50, 70/30, 60/40 como construção. **PENDENTE.**
-3. **Magnitudes do overlay** (boost do nit 0,15; maníaco corta 50% do fold→call): bounded por
-   julgamento, não número do guia. **PENDENTE.**
-4. **Rampa de ICM "blefe primeiro"** (frac blefe = 2·discount; valor = 2·discount−1): modelo de
-   construção espelhado do 3bet, não número da spec. **PENDENTE.**
+## Divergências/escolhas — estado após homologação Camille (13/12)
+1. **Freqs de textura médio/baixo do opener** — **RESOLVIDO (bloco 1)**: CONFIRMADO 15-30% /
+   10-25% como construção dentro da faixa do guia.
+2. **Splits de defesa** — **RESOLVIDO (bloco 2)**: ficam construção SOB INVARIANTE DE
+   MONOTONICIDADE (`continuation_freq`), com teste que verifica o invariante.
+3. **Magnitudes contínuas do overlay** (boost do nit 0,15; maníaco 50% fold→call) — **NEUTRO,
+   PENDENTE-S0 (bloco i)**: efeito aplicado = 0, número pretendido só no LOG.
+4. **Rampa de ICM "blefe primeiro"** — **NEUTRO, PENDENTE-S0 (bloco i)**: `apply_icm_discount`
+   não altera a dist; corte pretendido só no LOG.
 5. **Classe de mão discreta** (`HAND_*`): o guia fala em "TP boa", "draw forte 8+ outs", "2P+" —
-   discretizei em 6 classes. A fronteira exata (ex.: o que é "TP boa" vs "TP kicker fraco") fica
-   a cargo do classificador de mão a montante; aqui recebo a classe pronta.
-6. **`unknown` = base** (como o 3bet, diferente do squeeze onde unknown=station). No multiway o
-   §0 já mata o blefe puro sem precisar assumir station; mas no field do Eduardo talvez `unknown`
-   deva ser tratado como station (conservador). Deixei `unknown` como base — **ver pergunta 3.**
+   discretizei em 6 classes. A fronteira exata ("TP boa" vs "TP kicker fraco") fica a cargo do
+   classificador de mão a montante; aqui recebo a classe pronta. **PENDENTE (a montante).**
+6. **`unknown`** — **RESOLVIDO (bloco 3)**: unknown de DOIS EIXOS (blefe=station, valor=base).
+   Casa canônica da regra.
+
+### PENDENTE restante (pós-homologação)
+- **S0 — número das 3 magnitudes contínuas** (nit boost, maníaco fold→call, rampa de ICM):
+  hoje NEUTRAS+logadas; a S0 homologa os números e liga o efeito.
+- **Classificador de mão/textura multiway a montante** (pendência 5): mapear (hole, board) →
+  `HAND_*`/`TEX_*` consistente com o guia.
+- **Base combo-a-combo** (116 pág / corpus): trocar faixas-médias por freq por combo.
 
 ## O que falta (roadmap)
 - **Base combo-a-combo**: trocar as faixas-médias por frequências por combo quando a base do guia
@@ -128,13 +156,13 @@ auditável). Isso mantém a base fiel ao guia e a adaptação ao field explícit
 - **Costura com o pré-flop**: o `3bet_shove` já EXCLUI multiway — ele é a versão pré-flop desta
   mesma lei. Confirmar que a fronteira pré→pós não deixa buraco (pote 3-way que vira SRP multiway).
 
-## Perguntas para a Camille
-1. **Freqs de textura médio/baixo do opener** (pendência 1): "check muito" = qual faixa de
-   c-bet em board médio e em board baixo multiway? Confirma ~15-30% / ~10-25%, ou tens os
-   números do guia?
-2. **Splits de defesa por classe** (pendência 2): quando o opener NÃO barrela (ou quando pagamos),
-   qual a repartição call/check/fold por classe (TP boa, par médio, draw forte) no guia, para eu
-   trocar os 70/30 / 60/40 de construção?
-3. **`unknown` no field do Eduardo**: um assento sem leitura (≥100 mãos) deve ser tratado como
-   **station** (borda conservadora, blefe zero) por default, ou como **reg/base** (como está)?
-   No field recheado de stations, o conservador seria `unknown=station`.
+## Perguntas para a Camille — RESPONDIDAS na homologação 13/12
+1. Freqs de textura médio/baixo do opener → **CONFIRMADO** 15-30% / 10-25% (construção, bloco 1).
+2. Splits de defesa por classe → **ficam construção sob INVARIANTE DE MONOTONICIDADE** (bloco 2);
+   o número fino por combo entra com a base combo-a-combo.
+3. `unknown` no field do Eduardo → **DOIS EIXOS** (bloco 3): blefe=station, valor=base (casa
+   canônica da regra; demais famílias adotam igual).
+
+### Aberto p/ a S0 (não bloqueia a fundação)
+- Homologar os números das 3 magnitudes contínuas hoje NEUTRAS+logadas (nit boost, maníaco
+  fold→call, rampa de ICM) e ligar o efeito.
