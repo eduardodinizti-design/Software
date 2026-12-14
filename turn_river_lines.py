@@ -188,6 +188,15 @@ LINE_SOURCE = {
     'probe_response': 'construcao',
     'delayed_cbet_turn': 'construcao',
     'delayed_cbet_response': 'construcao',
+    # ITEM2
+    'bet_check_bet_turn': 'construcao',
+    'bet_check_bet_river': 'construcao',
+    'three_barrel_value': 'guia',          # os SPR (4 / 6–7 / 13+) são da spec
+    'three_barrel_bluff': 'construcao',
+    'three_barrel_vs_raise': 'construcao',
+    'river_value': 'guia',                 # sizes 66–100% da spec
+    'river_bluff': 'construcao',
+    'bluff_catch': 'construcao',           # ordenação construída; o MDF/preço são guia
 }
 
 
@@ -387,3 +396,218 @@ def delayed_cbet_response(villain_action, hero_hand_class):
     else:
         d['check'] = 1.0
     return _normalize(d)
+
+
+# ====================================================================================
+# §5 BET-CHECK-BET (cap.11) — a linha da mão MÉDIA. Aposta flop, CHECK turn (controle), valor
+# fino no river; extrai 2 ruas de TP kicker fraco sem inchar o pote. Ramo: ele aposta o turn
+# após nosso check -> pagamos com a mão média (era o plano), river check-call/fold pelo size;
+# ele checa atrás -> river de valor fino a 33–50%.
+# ====================================================================================
+def bet_check_bet_turn(hero_hand_class='thin_value'):
+    """§5: no TURN, a mão média CONTROLA -> CHECK (apostou o flop, checa o turn). Valor claro/
+    strong pode seguir apostando (não é a linha B-C-B). Devolve dist. source='construcao'."""
+    d = {k: 0.0 for k in LINE_ACTIONS}
+    if hero_hand_class in ('thin_value', 'marginal'):
+        d['check'], d['bet_small'] = 0.85, 0.15       # controle (plano B-C-B)
+    elif hero_hand_class in ('value', 'strong'):
+        d['bet_small'], d['check'] = 0.60, 0.40       # segue apostando (não é B-C-B)
+    else:
+        d['check'] = 1.0
+    return _normalize(d)
+
+
+def bet_check_bet_river(villain_turn_action, hero_hand_class):
+    """§5 ramo no RIVER. `villain_turn_action`='check' (checou atrás no turn) -> valor fino a
+    33–50% (bet_small) com a mão média; ='bet' (apostou o turn, pagamos com a média — era o
+    plano) -> river CHECK, e a decisão call/fold pelo size delega ao `bluff_catch`. Devolve
+    dist. source='construcao'."""
+    d = {k: 0.0 for k in LINE_ACTIONS}
+    if villain_turn_action == 'check':
+        if hero_hand_class in ('thin_value', 'value', 'strong'):
+            d['bet_small'], d['check'] = 0.70, 0.30    # valor fino
+        else:
+            d['check'] = 1.0
+    elif villain_turn_action == 'bet':
+        d['check'] = 1.0        # check-call/fold pelo size -> ver bluff_catch
+    else:
+        d['check'] = 1.0
+    return _normalize(d)
+
+
+# ====================================================================================
+# §6 TRÊS BARRIS (cap.12) — valor pelo SPR. SPR 4 = 2 ruas + all-in; 6–7 = TP aguenta 2
+# grandes; 13+ = TP vira CATCHER (não barril de valor). Blefe só com bloqueador/equity real e
+# NUNCA contra pagador [S0: WTSD>35% = zero blefe grande]. Ramo: ele aumenta qualquer rua ->
+# valor decide pelo SPR/preço; blefe folda.
+# ====================================================================================
+def tp_barrel_role(spr):
+    """Papel do TOP PAIR no 3º barril conforme SPR (§6). source='guia' (os SPR da spec):
+    <=4 -> 'value_jam' (2 ruas + all-in); <=7 -> 'value_two_big' (aguenta 2 grandes);
+    >=13 -> 'catcher' (TP não é barril de valor); 7<SPR<13 -> 'marginal' (zona de julgamento)."""
+    s = float(spr)
+    if s <= 4:
+        return 'value_jam'
+    if s <= 7:
+        return 'value_two_big'
+    if s >= 13:
+        return 'catcher'
+    return 'marginal'
+
+
+def three_barrel_value(spr, hero_hand_class):
+    """§6: decisão do 3º barril de VALOR conforme SPR. strong (2P+/set) sempre barrilha grande;
+    TP (value) segue o papel do SPR (`tp_barrel_role`): jam/2 grandes = barril, catcher =
+    CHECK; thin_value quase não dispara 3º barril. Devolve dist. source='guia' (SPR da spec)."""
+    d = {k: 0.0 for k in LINE_ACTIONS}
+    role = tp_barrel_role(spr)
+    if hero_hand_class == 'strong':
+        if float(spr) <= 4:
+            d['all_in'], d['bet_big'] = 0.55, 0.45
+        else:
+            d['bet_big'], d['check'] = 0.85, 0.15
+    elif hero_hand_class == 'value':          # TOP PAIR
+        if role == 'value_jam':
+            d['all_in'], d['bet_big'] = 0.45, 0.55
+        elif role == 'value_two_big':
+            d['bet_big'], d['check'] = 0.70, 0.30
+        elif role == 'marginal':
+            d['bet_small'], d['check'] = 0.45, 0.55
+        else:  # catcher: TP vira catcher, NÃO barril de valor
+            d['check'] = 1.0
+    elif hero_hand_class == 'thin_value':
+        d['check'], d['bet_small'] = 0.80, 0.20
+    else:
+        d['check'] = 1.0
+    return _normalize(d)
+
+
+def three_barrel_bluff(*, has_blocker=False, has_real_equity=False, villain_is_caller=False):
+    """§6: 3º barril de BLEFE. NUNCA contra pagador (villain_is_caller -> check) [S0: WTSD>35%
+    = zero blefe grande — o gate `villain_is_caller` é ligado pelo overlay §9/ITEM3]. Fora
+    disso, precisa de BLOQUEADOR ou EQUITY real. Devolve dist. source='construcao'."""
+    d = {k: 0.0 for k in LINE_ACTIONS}
+    if villain_is_caller:
+        d['check'] = 1.0                       # NUNCA blefa vs pagador
+    elif has_blocker or has_real_equity:
+        d['bet_big'], d['check'] = 0.65, 0.35
+    else:
+        d['check'] = 1.0                       # sem bloqueador/equity -> não blefa
+    return _normalize(d)
+
+
+def three_barrel_vs_raise(hero_hand_class, spr):
+    """§6 ramo: ele AUMENTA qualquer rua. Valor decide pelo SPR/preço (strong continua; TP
+    pelo papel do SPR); BLEFE (air) folda. Devolve dist {call, fold, all_in}.
+    source='construcao'."""
+    d = {k: 0.0 for k in LINE_ACTIONS}
+    if hero_hand_class == 'strong':
+        d['call'], d['all_in'] = 0.55, 0.45
+    elif hero_hand_class == 'value':
+        role = tp_barrel_role(spr)
+        if role in ('value_jam', 'value_two_big'):
+            d['call'], d['fold'] = 0.55, 0.45
+        else:                                   # catcher/marginal vs raise -> pende a foldar
+            d['call'], d['fold'] = 0.25, 0.75
+    elif hero_hand_class == 'draw':
+        d['call'], d['fold'] = 0.35, 0.65       # combo draw pelo preço
+    else:
+        d['fold'] = 1.0                         # blefe folda
+    return _normalize(d)
+
+
+# ====================================================================================
+# §7 RIVER / WWSF (cap.13) — valor fino ONDE o check dele mostrou teto; blefe com mão SEM
+# showdown e bloqueador do draw que falhou. Sizes: valor 66–100% quando mostrou força média;
+# blefe no size que a história pede = MESMA escada do valor (blefe em size que o valor não usa
+# é legível).
+# ====================================================================================
+def river_value(hero_hand_class, *, villain_showed_cap=False):
+    """§7: valor no river. value/strong apostam grande (66–100% = bet_big). thin_value = valor
+    FINO: aposta mais quando o check dele mostrou TETO (`villain_showed_cap`), senão check.
+    Devolve dist. source='guia' (os sizes 66–100% são da spec)."""
+    d = {k: 0.0 for k in LINE_ACTIONS}
+    if hero_hand_class in ('value', 'strong'):
+        d['bet_big'], d['check'] = 0.80, 0.20
+    elif hero_hand_class == 'thin_value':
+        if villain_showed_cap:
+            d['bet_small'], d['check'] = 0.60, 0.40
+        else:
+            d['check'], d['bet_small'] = 0.70, 0.30
+    else:
+        d['check'] = 1.0
+    return _normalize(d)
+
+
+def river_bluff(*, no_showdown=False, has_failed_draw_blocker=False):
+    """§7: blefe de river. SÓ com mão SEM showdown E bloqueador do draw que falhou. Size =
+    MESMA escada do valor (bet_big 66–100%; blefe em size que o valor não usa é legível).
+    Devolve dist. source='construcao'."""
+    d = {k: 0.0 for k in LINE_ACTIONS}
+    if no_showdown and has_failed_draw_blocker:
+        d['bet_big'], d['check'] = 0.65, 0.35      # escada do valor
+    else:
+        d['check'] = 1.0
+    return _normalize(d)
+
+
+# ====================================================================================
+# §8 BLUFF CATCHER (cap.14 — 5 regras).
+#  1) deixe mãos fortes nas linhas PASSIVAS (protege o range de catch);
+#  2) ORDENE os catchers (pague os melhores primeiro: TP antes de 2º par; kicker que bloqueia
+#     valor paga antes);
+#  3) BLOQUEADORES mandam;
+#  4) MDF é TETO, não meta — vs field que blefa pouco (size grande/raise) folde MAIS;
+#  5) bluff catcher NÃO aumenta.
+# Ramo do RAISE de river dele = linha MENOS blefada do field -> catcher encolhe pro TOPO da
+# ordenação (regra 2) + bloqueadores perfeitos (regra 3); o resto folda.
+# ====================================================================================
+# Prioridade-base do catcher (regra 2): maior = paga primeiro. source='construcao'.
+_CATCHER_BASE = {'strong': 5, 'value': 4, 'thin_value': 3, 'marginal': 2, 'draw': 1, 'air': 0}
+# Frequência de call por prioridade (field NORMAL). source='construcao' (PENDENTE calibrar S0).
+_CATCH_CALL = {5: 1.00, 4: 0.90, 3: 0.70, 2: 0.45, 1: 0.15, 0: 0.0}
+
+
+def catcher_priority(hand_class, *, blocks_value=False):
+    """Prioridade de bluff-catch do combo (regra 2 + regra 3): base pela classe + bônus se o
+    combo BLOQUEIA o valor do vilão. Maior = pago primeiro. source='construcao'."""
+    base = _CATCHER_BASE.get(hand_class, 0)
+    if blocks_value:
+        base += 1                               # regra 3: bloqueadores mandam
+    return base
+
+
+def strong_hand_goes_passive(hand_class):
+    """Regra 1: mãos FORTES (strong/value de topo) moram nas linhas PASSIVAS (trap), não no
+    range de raise — protege o range que paga. Devolve True p/ mãos que não devem liderar
+    agressão de catch. source='construcao'."""
+    return hand_class in ('strong',)
+
+
+def bluff_catch(bet_pct, *, hand_class, blocks_value=False, field_bluffs='normal',
+                is_river_raise=False):
+    """§8: decisão de bluff-catch. Devolve dist {call, fold, raise} com RAISE SEMPRE 0 (regra
+    5). Ordena pela prioridade (regras 2/3); MDF é TETO (regra 4): `field_bluffs`='low' ->
+    defende MENOS, 'high' -> mais; o size entra pelo MDF (aposta maior -> defende menos nas
+    pontas). `is_river_raise`=True (regra do ramo): encolhe pro TOPO + bloqueadores perfeitos.
+    source='construcao' (ordenação) + 'guia' (MDF/preço)."""
+    pr = catcher_priority(hand_class, blocks_value=blocks_value)
+    call = _CATCH_CALL.get(min(pr, 5), 0.0)
+    # regra 4: MDF é teto -> ajuste por tendência de blefe do field
+    if field_bluffs == 'low':
+        call *= 0.5
+    elif field_bluffs == 'high':
+        call = min(1.0, call * 1.3)
+    # size: MDF cai com o size -> defende menos vs aposta grande (normalizado em meio-pote)
+    sf = mdf(bet_pct) / mdf(50)
+    call = min(1.0, call * sf)
+    # ramo raise de river: linha MENOS blefada -> só o TOPO + bloqueador perfeito
+    if is_river_raise:
+        if pr >= 4 and blocks_value:
+            call = min(call, 0.60)              # bloqueador perfeito do topo
+        elif pr >= 4:
+            call = min(call, 0.30)
+        else:
+            call = 0.0                          # o resto folda
+    call = max(0.0, min(1.0, call))
+    return _normalize({'call': call, 'fold': 1.0 - call, 'raise': 0.0})

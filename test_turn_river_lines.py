@@ -162,3 +162,119 @@ def test_delayed_response():
 def test_todas_linhas_item1_tem_source():
     for ln in ('float_flop', 'bet_vs_missed_cbet', 'probe_turn', 'delayed_cbet_turn'):
         assert trl.LINE_SOURCE[ln] in ('guia', 'construcao', 'heuristica')
+
+
+# ============================= ITEM2 =============================
+
+# ---------------- §5 BET-CHECK-BET ----------------
+def test_bet_check_bet_turn_controla():
+    # mão média CONTROLA (check domina) no turn
+    d = trl.bet_check_bet_turn('thin_value')
+    assert d['check'] > 0.7
+    # valor claro segue apostando (não é B-C-B)
+    assert trl.bet_check_bet_turn('value')['bet_small'] > 0.5
+
+
+def test_bet_check_bet_river():
+    # ele checou atrás -> valor fino 33-50%
+    assert trl.bet_check_bet_river('check', 'thin_value')['bet_small'] > 0.5
+    # ele apostou turn -> river check (call/fold delega ao bluff_catch)
+    assert trl.bet_check_bet_river('bet', 'thin_value')['check'] == 1.0
+
+
+# ---------------- §6 TRÊS BARRIS ----------------
+def test_spr_governa_papel_tp():
+    assert trl.tp_barrel_role(4) == 'value_jam'
+    assert trl.tp_barrel_role(6.5) == 'value_two_big'
+    assert trl.tp_barrel_role(13) == 'catcher'
+    assert trl.tp_barrel_role(10) == 'marginal'
+
+
+def test_three_barrel_value_por_spr():
+    # SPR baixo: TP barrilha (jam/big); SPR 13+: TP vira catcher (CHECK)
+    low = trl.three_barrel_value(4, 'value')
+    assert low['all_in'] + low['bet_big'] > 0.8
+    high = trl.three_barrel_value(15, 'value')
+    assert high['check'] == 1.0
+    # strong sempre barrilha grande
+    assert trl.three_barrel_value(10, 'strong')['bet_big'] > 0.5
+
+
+def test_three_barrel_bluff_nunca_vs_pagador():
+    # NUNCA blefa vs pagador [S0 gate]
+    assert trl.three_barrel_bluff(has_blocker=True, villain_is_caller=True)['check'] == 1.0
+    # com bloqueador e vilão não-pagador -> blefa
+    assert trl.three_barrel_bluff(has_blocker=True, villain_is_caller=False)['bet_big'] > 0.5
+    # sem bloqueador/equity -> não blefa
+    assert trl.three_barrel_bluff(villain_is_caller=False)['check'] == 1.0
+
+
+def test_three_barrel_vs_raise():
+    # blefe folda; valor decide pelo SPR
+    assert trl.three_barrel_vs_raise('air', 10)['fold'] == 1.0
+    assert trl.three_barrel_vs_raise('strong', 10)['call'] + \
+        trl.three_barrel_vs_raise('strong', 10)['all_in'] > 0.9
+    # TP com SPR de valor continua mais que TP catcher
+    cont_val = trl.three_barrel_vs_raise('value', 4)['call']
+    cont_cat = trl.three_barrel_vs_raise('value', 15)['call']
+    assert cont_val > cont_cat
+
+
+# ---------------- §7 RIVER / WWSF ----------------
+def test_river_value_sizes():
+    # value aposta grande (66-100% = bet_big)
+    assert trl.river_value('value')['bet_big'] > 0.7
+    # valor fino aposta MAIS quando o check dele mostrou teto
+    com = trl.river_value('thin_value', villain_showed_cap=True)['bet_small']
+    sem = trl.river_value('thin_value', villain_showed_cap=False)['bet_small']
+    assert com > sem
+
+
+def test_river_bluff_gate():
+    # blefe só com mão sem showdown + bloqueador do draw que falhou; size = escada do valor
+    assert trl.river_bluff(no_showdown=True, has_failed_draw_blocker=True)['bet_big'] > 0.5
+    # sem os requisitos -> check
+    assert trl.river_bluff(no_showdown=True, has_failed_draw_blocker=False)['check'] == 1.0
+    assert trl.river_bluff(no_showdown=False, has_failed_draw_blocker=True)['check'] == 1.0
+
+
+# ---------------- §8 BLUFF CATCHER (5 regras) ----------------
+def test_catcher_ordenacao_regra2_3():
+    # TP (value) paga antes de 2º par (marginal)
+    assert trl.catcher_priority('value') > trl.catcher_priority('marginal')
+    # bloqueador de valor sobe a prioridade (regra 3)
+    assert trl.catcher_priority('marginal', blocks_value=True) > trl.catcher_priority('marginal')
+
+
+def test_catcher_nunca_aumenta_regra5():
+    for hc in trl.HAND_CLASSES:
+        out = trl.bluff_catch(66, hand_class=hc)
+        assert out['raise'] == 0.0
+
+
+def test_catcher_mdf_teto_regra4():
+    # field que blefa POUCO -> defende MENOS (call cai)
+    low = trl.bluff_catch(66, hand_class='marginal', field_bluffs='low')['call']
+    normal = trl.bluff_catch(66, hand_class='marginal', field_bluffs='normal')['call']
+    high = trl.bluff_catch(66, hand_class='marginal', field_bluffs='high')['call']
+    assert low < normal < high
+
+
+def test_catcher_aposta_maior_defende_menos():
+    # aposta maior -> MDF menor -> call menor nas pontas
+    small = trl.bluff_catch(33, hand_class='marginal')['call']
+    big = trl.bluff_catch(100, hand_class='marginal')['call']
+    assert big < small
+
+
+def test_catcher_raise_de_river_encolhe_topo():
+    # ramo raise de river: só o TOPO + bloqueador perfeito paga; resto folda
+    assert trl.bluff_catch(66, hand_class='marginal', is_river_raise=True)['fold'] == 1.0
+    topo = trl.bluff_catch(66, hand_class='value', blocks_value=True, is_river_raise=True)['call']
+    topo_sem_bloq = trl.bluff_catch(66, hand_class='value', is_river_raise=True)['call']
+    assert topo > topo_sem_bloq > 0.0
+
+
+def test_regra1_forte_passivo():
+    assert trl.strong_hand_goes_passive('strong') is True
+    assert trl.strong_hand_goes_passive('marginal') is False
