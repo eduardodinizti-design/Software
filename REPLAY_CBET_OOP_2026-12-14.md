@@ -46,9 +46,17 @@ Frequência realizada × política por (nó × ação), passa se |realizada − 
 binomial (z·√(p(1−p)/N)). Orçamento de falso-positivo (múltiplas comparações) =
 ⌈(1−conf)·células⌉.
 
+> **Conserto de instrumento (14/12, propagado no núcleo canônico).** A versão anterior semeava
+> os sorteios com seeds sequenciais `0..N−1`. O 1º sorteio de sementes inteiras consecutivas do
+> Mersenne-Twister NÃO é uma amostra aleatória própria (introduz viés/estrutura) e não reflete a
+> produção, onde o seed por decisão é um HASH do estado. O núcleo agora usa um **RNG-mestre**
+> (`CONVERGENCE_SEED=20261214`) para gerar seeds bem distribuídos. **O LIMIAR é o mesmo** (N,
+> IC, orçamento) — a correção é só do aparelho. Esta família já passava a N=50000 com a
+> semeadura antiga (0 outliers); os números abaixo são com o RNG-mestre.
+
 - **Nós: 117** = PARTE B (6 texturas × 2 sizes 35/55 = 12) + PARTE A (7 texturas × 5 classes ×
   3 stacks = 105). **Células (nó×ação): 585** (ACTIONS = união fold/call/raise/check/bet, 5).
-- **Pior |realizada − política|: 0,00484.**
+- **Pior |realizada − política|: 0,00254.**
 - **Outliers (fora do IC 99%): 0** | **orçamento de FP: 6** → **ok = True** (0 ≤ 6).
 
 ## (3) LEDGER PENDENTE-S0 (reconstruível p/ a calibração S0)
