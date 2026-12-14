@@ -23,11 +23,11 @@ desta branch).
 §9 — PROVENIÊNCIA (o que NÃO inventamos):
   - `source='guia'`    : número exato da spec (MDF/equity do §1, cap.1).
   - `source='solver'`  : ponto resolvido do solver (cap.6) — raro na PARTE A (ver PARTE B).
-  - `source='construcao'` : papel do combo pela construção (classes que apostam/checam, §A).
-  - `source='heuristica'` : frequência numérica obtida ao QUANTIZAR as palavras da spec
-    (cap.3: "freq. alta/média/baixa"). O ponto médio é construção de julgamento e está
-    marcado PENDENTE no doc — o overlay de perfil é o verdadeiro controle.
-  Onde a spec NÃO deu número (ex.: river da PARTE A = cap.13/14), o ponto fica PENDENTE.
+  - `source='construcao'` : papel do combo pela construção (classes que apostam/checam, §A)
+    E a freq agregada de c-bet = freq IP do solver (cap.2) x 0,8 (homolog. Camille 13/12,
+    decisão 1 — substitui a quantização palavra->número da v1).
+  Onde a spec NÃO deu número, o ponto fica PENDENTE. O turn/river da PARTE A (ramo A3) NÃO é
+  modelado aqui: pertence à família turn/river (homolog. Camille, decisão 3) — ver o stub.
 
 [[nvt-henrique-hud-tags-iniciativa-1312]] [[nvt-cobertura-referencia-autoridade]]
 [[nvt-regra-sem-donk-bet]] [[nvt-posflop-cobertura-sem-gap]]
@@ -129,21 +129,54 @@ TEX_PAIRED_HIGH = 'paired_high'    # pareado alto
 TEX_PAIRED_LOW = 'paired_low'      # pareado baixo
 TEX_MONOTONE = 'monotone'          # monótono
 
-# freq = fração agregada de c-bet (HEURÍSTICA: palavra -> número, PENDENTE); size em %pote.
-TEXTURE_CBET = {
-    TEX_AKQ_DRY:     dict(bet_freq=0.85, size_pct=33, freq_word='alta',  source='heuristica'),
-    TEX_HIGH_DRAWS:  dict(bet_freq=0.55, size_pct=70, freq_word='media', source='heuristica'),
-    TEX_JT_HIGH:     dict(bet_freq=0.55, size_pct=66, freq_word='media', source='heuristica'),
-    TEX_LOW:         dict(bet_freq=0.25, size_pct=70, freq_word='baixa', source='heuristica'),
-    TEX_PAIRED_HIGH: dict(bet_freq=0.80, size_pct=33, freq_word='alta',  source='heuristica'),
-    TEX_PAIRED_LOW:  dict(bet_freq=0.40, size_pct=50, freq_word='misto', source='heuristica'),
-    TEX_MONOTONE:    dict(bet_freq=0.12, size_pct=33, freq_word='baixa', source='heuristica'),
+# freq AGREGADA de c-bet OOP = freq IP do SOLVER (cap.2) x 0,8 ["OOP aposta menos", cap.3].
+# HOMOLOGAÇÃO Camille 13/12 (decisão 1): a quantização palavra->número foi SUBSTITUÍDA por
+# isto. A freq IP vem de `wt-guia-base/guia_base/tabelas_solver.json` ::
+# cap2_cbet_em_posicao/40bb_cbet_BTN_por_textura (c-bet% IP = 1 - check% do solve). size em
+# %pote (da spec PARTE A). source='construcao' (solver IP x 0,8).
+_CAP2_IP_CBET = {    # c-bet% do solver IP (BTN 40bb) = 1 - check% (cap.2)
+    'A-alto': 0.97, 'K/Q-alto': 0.80, 'J/T-alto': 0.76,
+    'Baixo': 0.73, 'Pareado': 0.72, 'Monotone': 0.81,
+}
+OOP_CBET_FACTOR = 0.80   # "OOP aposta menos" (cap.3): freq OOP = freq IP (cap.2) x 0,8
+
+# mapa textura da PARTE A -> textura(s) do cap.2 p/ a freq IP de base. Onde a PARTE A separa
+# uma textura que o cap.2 agrega (A/K/Q seco; pareado alto/baixo) usamos a textura cap.2
+# correspondente (A/K/Q seco = média A-alto + K/Q-alto; alto c/ draws = K/Q-alto). CONSTRUÇÃO.
+_TEX_TO_CAP2 = {
+    TEX_AKQ_DRY:     ('A-alto', 'K/Q-alto'),
+    TEX_HIGH_DRAWS:  ('K/Q-alto',),
+    TEX_JT_HIGH:     ('J/T-alto',),
+    TEX_LOW:         ('Baixo',),
+    TEX_PAIRED_HIGH: ('Pareado',),
+    TEX_PAIRED_LOW:  ('Pareado',),
+    TEX_MONOTONE:    ('Monotone',),
+}
+_TEX_SIZE = {       # size da aposta (%pote) por textura — da spec PARTE A (inalterado)
+    TEX_AKQ_DRY: 33, TEX_HIGH_DRAWS: 70, TEX_JT_HIGH: 66, TEX_LOW: 70,
+    TEX_PAIRED_HIGH: 33, TEX_PAIRED_LOW: 50, TEX_MONOTONE: 33,
 }
 
 
+def _oop_cbet_freq(texture):
+    """freq OOP = média da freq IP (cap.2) das texturas-fonte x OOP_CBET_FACTOR."""
+    srcs = _TEX_TO_CAP2[texture]
+    ip = sum(_CAP2_IP_CBET[s] for s in srcs) / len(srcs)
+    return ip, ip * OOP_CBET_FACTOR
+
+
+TEXTURE_CBET = {}
+for _t in _TEX_TO_CAP2:
+    _ip, _oop = _oop_cbet_freq(_t)
+    TEXTURE_CBET[_t] = dict(bet_freq=round(_oop, 4), size_pct=_TEX_SIZE[_t],
+                            ip_freq_cap2=round(_ip, 4), cap2_src=_TEX_TO_CAP2[_t],
+                            source='construcao')
+del _t, _ip, _oop
+
+
 def texture_cbet(texture):
-    """Freq agregada de c-bet + size (%pote) da textura (§A). Levanta KeyError se a textura
-    não existe. source: ver 'source' do dict (heuristica)."""
+    """Freq agregada de c-bet OOP (solver IP cap.2 x 0,8) + size (%pote) da textura (§A).
+    Levanta KeyError se a textura não existe. source='construcao'."""
     t = TEXTURE_CBET.get(texture)
     if t is None:
         raise KeyError('textura sem tabela de c-bet OOP: %r' % (texture,))
@@ -282,8 +315,9 @@ def cbet_distribution(texture, hand_class, stack_bb, *, bet_freq_override=None):
         (resto = check); classes de valor puro (overpair/set/2P) apostam a freq=1,0 do seu
         papel (o agregado é diluído por blefes — o valor não divide).
       - classe que CHECA (x/call, x/fold, x/raise): bet=0.
-    Devolve (dist, meta) com meta = {role, role_adj, size_pct, freq_word, source}. Marca
-    `check_subtype` quando a mão checa (para o ramo A2/A3). source='heuristica'/'construcao'."""
+    Devolve (dist, meta) com meta = {role, role_adj, size_pct, source}. Marca
+    `check_subtype` quando a mão checa (para o ramo A2). A freq agregada vem do solver IP
+    (cap.2) x 0,8 (homolog. Camille). source='construcao'."""
     base = texture_cbet(texture)
     role = class_role(texture, hand_class)
     role_adj = adjust_role_for_stack(role, hand_class, stack_bb)
@@ -299,7 +333,7 @@ def cbet_distribution(texture, hand_class, stack_bb, *, bet_freq_override=None):
         dist = {'check': 1.0, 'bet': 0.0}
         subtype = role_adj   # check_call/check_fold/check_raise
     meta = dict(role=role, role_adj=role_adj, size_pct=base['size_pct'],
-                freq_word=base['freq_word'], check_subtype=subtype, source=base['source'])
+                check_subtype=subtype, source=base['source'])
     return dist, meta
 
 

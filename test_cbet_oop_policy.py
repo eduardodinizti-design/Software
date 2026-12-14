@@ -41,17 +41,20 @@ def test_spr_role():
 
 # ---------------- §A tabela por textura ----------------
 def test_texture_cbet_size_e_freq():
-    # A/K/Q seco: size 33% (spec), freq alta
+    # HOMOLOG. Camille (decisão 1): freq = freq IP do solver (cap.2) x 0,8.
     akq = cp.texture_cbet(cp.TEX_AKQ_DRY)
-    assert akq['size_pct'] == 33 and akq['bet_freq'] >= 0.7
-    # alto c/ draws: size 66-75 (modelado 70)
+    assert akq['size_pct'] == 33                      # size da spec (inalterado)
+    # A/K/Q seco = média A-alto(0,97)+K/Q-alto(0,80) x 0,8 = 0,708
+    assert abs(akq['bet_freq'] - 0.708) < 1e-6
+    assert akq['source'] == 'construcao'              # não é mais 'heuristica'
+    # cada freq OOP = freq IP (cap.2) x 0,8
+    for t in (cp.TEX_JT_HIGH, cp.TEX_LOW, cp.TEX_MONOTONE, cp.TEX_PAIRED_HIGH):
+        d = cp.texture_cbet(t)
+        assert abs(d['bet_freq'] - d['ip_freq_cap2'] * cp.OOP_CBET_FACTOR) < 1e-6
+    # J/T-alto: 0,76 x 0,8 = 0,608; monótono: 0,81 x 0,8 = 0,648
+    assert abs(cp.texture_cbet(cp.TEX_JT_HIGH)['bet_freq'] - 0.608) < 1e-6
+    assert abs(cp.texture_cbet(cp.TEX_MONOTONE)['bet_freq'] - 0.648) < 1e-6
     assert cp.texture_cbet(cp.TEX_HIGH_DRAWS)['size_pct'] == 70
-    # baixo: freq baixa (check na maior parte)
-    assert cp.texture_cbet(cp.TEX_LOW)['bet_freq'] <= 0.3
-    # monótono: freq muito baixa (check quase sempre)
-    assert cp.texture_cbet(cp.TEX_MONOTONE)['bet_freq'] <= 0.2
-    # fonte heurística (palavra -> número)
-    assert akq['source'] == 'heuristica'
 
 
 # ---------------- §A papéis das classes ----------------
@@ -174,7 +177,7 @@ def test_decide_base_registra():
     assert r['texture'] == cp.TEX_AKQ_DRY and r['hand_class'] == cp.C_SET
     assert r['size_pct'] == 33
     assert abs(r['mdf_cap'] - 0.75) < 1e-9
-    assert r['source'] == 'heuristica'
+    assert r['source'] == 'construcao'
 
 
 def test_decide_air_checa():
