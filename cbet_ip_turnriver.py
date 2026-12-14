@@ -115,8 +115,12 @@ def river_bet(hand_class, *, draw_failed_blocker=False, seed=0):
 # ====================================================================================
 _XRT_ACTIONS = ('fold', 'call', 'raise')
 
-# Equity estimada grossa do TP como bluff catcher no river/turn vs o check-raise (cap.14).
-TP_BLUFFCATCH_EQUITY = 0.30         # heurística: TP ~30% vs o range de check-raise do turn
+# Equity do TP como bluff catcher no turn vs o check-raise (cap.14). HOMOLOGAÇÃO Camille 14/12
+# (decisão 3): SEM número ratificado -> PENDENTE-lab. NÃO afirmamos 0,30 como válido. Default
+# None = a decisão de bluff-catch fica PENDENTE (role 'bluffcatch_pending', distribuição neutra
+# 50/50, flag pending) até o lab medir a equity. Se o chamador passa `tp_equity` explícito
+# (uma HIPÓTESE de teste), aí sim decidimos pelo preço — mas isso é hipótese, não ratificado.
+TP_BLUFFCATCH_EQUITY = None         # PENDENTE-lab (S3): sem equity ratificada
 _XRT_CONTINUE = {'straight_plus', 'set', 'two_pair', 'overpair'}
 
 
@@ -130,24 +134,35 @@ def price_to_continue(to_call_bb, pot_before_call_bb):
 def turn_checkraise_response(hand_class, *, price=None, to_call_bb=None,
                              pot_before_call_bb=None, tp_equity=TP_BLUFFCATCH_EQUITY, seed=0):
     """Resposta ao check-raise do BB no TURN (§6, sem solve -> construção forte). Ações:
-    fold/call/raise. 2P+ continua (call-lean, com algum raise); TP = bluff catcher: paga se a
-    equity estimada (`tp_equity`) >= preço, senão folda. Dá `price` direto OU
+    fold/call/raise. 2P+ continua (call-lean, com algum raise). TP = bluff catcher: a equity
+    NÃO é ratificada (decisão 3) -> se `tp_equity` é None (default), a decisão fica PENDENTE
+    (role 'bluffcatch_pending', distribuição NEUTRA 50/50 call/fold, flag pending=True, LOG). Só
+    decide pelo preço se o chamador passar uma HIPÓTESE `tp_equity`. Dá `price` direto OU
     (to_call_bb, pot_before_call_bb). Demais classes foldam. source='heuristica'."""
     if price is None and to_call_bb is not None and pot_before_call_bb is not None:
         price = price_to_continue(to_call_bb, pot_before_call_bb)
+    pending = False
+    pending_tag = None
     if hand_class in _XRT_CONTINUE:
         role = 'continue'
         d = {'fold': 0.0, 'call': 0.70, 'raise': 0.30}
     elif hand_class in ('tp_good_kicker', 'tp_weak_kicker'):
-        role = 'bluffcatch'
-        if price is not None and float(tp_equity) >= float(price):
-            d = {'fold': 0.0, 'call': 1.0, 'raise': 0.0}
+        if tp_equity is None:
+            role = 'bluffcatch_pending'
+            pending = True
+            pending_tag = 'S3_lab_TP_equity'
+            d = {'fold': 0.5, 'call': 0.5, 'raise': 0.0}   # NEUTRO (indeciso) — não afirma
         else:
-            d = {'fold': 1.0, 'call': 0.0, 'raise': 0.0}
+            role = 'bluffcatch'
+            if price is not None and float(tp_equity) >= float(price):
+                d = {'fold': 0.0, 'call': 1.0, 'raise': 0.0}
+            else:
+                d = {'fold': 1.0, 'call': 0.0, 'raise': 0.0}
     else:
         role = 'fold'
         d = {'fold': 1.0, 'call': 0.0, 'raise': 0.0}
     action, rec = _sample(d, seed=seed, actions=_XRT_ACTIONS)
-    rec.update(role=role, hand_class=hand_class, price=price, tp_equity=float(tp_equity),
-               source='heuristica')
+    rec.update(role=role, hand_class=hand_class, price=price,
+               tp_equity=(None if tp_equity is None else float(tp_equity)),
+               pending=pending, pending_tag=pending_tag, source='heuristica')
     return rec

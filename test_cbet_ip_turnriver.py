@@ -78,17 +78,28 @@ def test_xr_turn_valor_continua():
     assert r['distribution']['call'] + r['distribution']['raise'] == 1.0
 
 
-def test_xr_turn_tp_bluffcatch_pelo_preco():
-    # preço barato (<=equity do TP 0,30) -> paga; preço caro -> folda
-    barato = tr.turn_checkraise_response('tp_good_kicker', price=0.25, seed=0)
-    caro = tr.turn_checkraise_response('tp_good_kicker', price=0.45, seed=0)
+def test_xr_turn_tp_equity_pendente_sem_numero_ratificado():
+    # DECISÃO 3 (Camille): equity do TP NÃO ratificada -> default None -> PENDENTE (neutro 50/50)
+    assert tr.TP_BLUFFCATCH_EQUITY is None
+    r = tr.turn_checkraise_response('tp_good_kicker', price=0.25, seed=0)
+    assert r['role'] == 'bluffcatch_pending'
+    assert r['pending'] is True and r['pending_tag'] == 'S3_lab_TP_equity'
+    assert r['tp_equity'] is None
+    assert r['distribution']['call'] == 0.5 and r['distribution']['fold'] == 0.5
+
+
+def test_xr_turn_tp_pelo_preco_so_com_hipotese_explicita():
+    # só decide pelo preço se o chamador passa uma HIPÓTESE de equity (não é ratificado)
+    barato = tr.turn_checkraise_response('tp_good_kicker', price=0.25, tp_equity=0.30, seed=0)
+    caro = tr.turn_checkraise_response('tp_good_kicker', price=0.45, tp_equity=0.30, seed=0)
     assert barato['role'] == 'bluffcatch' and barato['distribution']['call'] == 1.0
     assert caro['distribution']['fold'] == 1.0
 
 
 def test_xr_turn_preco_derivado_de_pote():
-    # to_call 3 em pote 9 -> preço 0,25 <= 0,30 -> TP paga
-    r = tr.turn_checkraise_response('tp_good_kicker', to_call_bb=3, pot_before_call_bb=9, seed=0)
+    # com hipótese de equity 0,30: to_call 3 em pote 9 -> preço 0,25 <= 0,30 -> TP paga
+    r = tr.turn_checkraise_response('tp_good_kicker', to_call_bb=3, pot_before_call_bb=9,
+                                    tp_equity=0.30, seed=0)
     assert abs(r['price'] - 0.25) < 1e-9
     assert r['distribution']['call'] == 1.0
 

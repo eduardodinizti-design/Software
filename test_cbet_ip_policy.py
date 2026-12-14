@@ -420,3 +420,17 @@ def test_25bb_classe_sem_cobertura_usa_transform():
 def test_25bb_cobertura_contagem():
     covered = [c for c in cp.CLASS_TABLE_40 if cp.stack25_source(c)[0] == 'guia_empirico']
     assert len(covered) == 12
+
+
+# ================= COMPLEMENTO Camille — DECISÃO 3 (100bb) =================
+def test_100bb_size_grande_75_ratificado():
+    assert cp.SIZE_PCT_BY_STACK[100]['big'] == 75
+    assert cp.size_pct(100, 'big') == 75
+
+
+def test_100bb_meio_check_placeholder_mantido():
+    # placeholder de construção mantido e marcado (nao ratificado), efeito segue presente
+    assert cp.MID_TO_CHECK_100 == 0.30
+    pm40 = cp.class_distribution('mid_pair', 40)
+    pm100 = cp.class_distribution('mid_pair', 100)
+    assert pm100['check'] > pm40['check']

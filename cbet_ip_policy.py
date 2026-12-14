@@ -146,13 +146,17 @@ def _normalize(dist, actions=_ACTIONS):
 #     passa a representar 75%); blefe precisa de backdoor. Movemos massa do MEIO p/ check.
 # ====================================================================================
 BIG_TO_SMALL_25 = 0.80       # construção: fração do `big` que vira `small` a 25bb (quase 33%)
-MID_TO_CHECK_100 = 0.30      # heurística: fração da aposta do MEIO que vira check a 100bb
+                             # (fallback — DECISÃO 2 cobre 12/15 classes com empírico da base)
+# DECISÃO 3 (Camille 14/12): o size GRANDE de 75% a 100bb está RATIFICADO (SIZE_PCT_BY_STACK).
+# Já MID_TO_CHECK_100 (meio->check a 100bb) é PLACEHOLDER de construção, PENDENTE-lab — mantido
+# e marcado; não é número ratificado.
+MID_TO_CHECK_100 = 0.30      # PLACEHOLDER construção (PENDENTE-lab): meio->check a 100bb
 
 # Size em %pote por stack (o `big` muda de 55% a 40bb p/ 75% a 100bb — §3). source: solver/spec.
 SIZE_PCT_BY_STACK = {
     25:  dict(small=33, big=55),
     40:  dict(small=33, big=55),
-    100: dict(small=33, big=75),
+    100: dict(small=33, big=75),      # 75% a 100bb = RATIFICADO (Camille, decisão 3)
 }
 
 # §3 Resposta do BB a uma c-bet de 33% a 25bb (SOLVER): paga 39% / aumenta 4% / folda 57%.
