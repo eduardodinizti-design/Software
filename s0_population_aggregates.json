@@ -1,0 +1,142 @@
+{
+  "fonte": "C:/Meus Projetos/Aplicativos/_repo_software/logs/exploit_db.json",
+  "inventario": {
+    "n_vilioes": 2658,
+    "total_maos_somadas": 1469585,
+    "amostra_minima_para_stats": 30,
+    "vilioes_por_tier_de_maos": {
+      ">=30": 2658,
+      ">=50": 2658,
+      ">=100": 2658,
+      ">=500": 591
+    },
+    "nota": "exploit_db.json agrega stats por VILÃO (não por posição, não por size, não por street/showdown). VPIP/PFR/3bet/fold3bet/steal/cbet/foldcbet são os únicos campos presentes."
+  },
+  "distribuicao_por_stat": {
+    "vpip": {
+      "n_villains": 2658,
+      "media_simples": 26.47,
+      "media_ponderada_por_maos": 25.5,
+      "mediana": 24.9,
+      "p25": 20.9,
+      "p75": 30.1
+    },
+    "pfr": {
+      "n_villains": 2658,
+      "media_simples": 15.33,
+      "media_ponderada_por_maos": 15.64,
+      "mediana": 15.0,
+      "p25": 12.5,
+      "p75": 17.9
+    },
+    "threebet": {
+      "n_villains": 2658,
+      "media_simples": 7.4,
+      "media_ponderada_por_maos": 7.67,
+      "mediana": 7.1,
+      "p25": 5.3,
+      "p75": 9.1
+    },
+    "af": {
+      "n_villains": 2658,
+      "media_simples": 2.39,
+      "media_ponderada_por_maos": 2.42,
+      "mediana": 2.08,
+      "p25": 1.5,
+      "p75": 2.8
+    },
+    "steal": {
+      "n_villains": 2658,
+      "media_simples": 34.68,
+      "media_ponderada_por_maos": 36.0,
+      "mediana": 34.5,
+      "p25": 26.1,
+      "p75": 42.9
+    },
+    "fold3bet": {
+      "n_villains": 2646,
+      "media_simples": 39.93,
+      "media_ponderada_por_maos": 42.18,
+      "mediana": 40.0,
+      "p25": 27.3,
+      "p75": 52.6
+    },
+    "cbet": {
+      "n_villains": 2657,
+      "media_simples": 45.43,
+      "media_ponderada_por_maos": 46.19,
+      "mediana": 45.5,
+      "p25": 35.7,
+      "p75": 55.2
+    },
+    "foldcbet": {
+      "n_villains": 2656,
+      "media_simples": 50.81,
+      "media_ponderada_por_maos": 50.67,
+      "mediana": 50.0,
+      "p25": 40.9,
+      "p75": 60.0
+    }
+  },
+  "fracao_populacao_por_gate": {
+    "fold3bet>=55 (FOLD3BET_HIGH)": {
+      "frac_populacao_%": 22.0,
+      "n": 584,
+      "calibra": "THREEBET_BLUFF_VS_FOLD3BET — alarga 3bet-blefe vs quem folda muito a 3bet"
+    },
+    "fold3bet<30 (station pré)": {
+      "frac_populacao_%": 28.4,
+      "n": 756,
+      "calibra": "NO_3BET_BLUFF_VS_STATION — vira 3bet-blefe em call vs station"
+    },
+    "foldcbet>=55 (station tag)": {
+      "frac_populacao_%": 38.4,
+      "n": 1021,
+      "calibra": "tag station (hud_exploit) — não blefa; aposta valor fino"
+    },
+    "cbet>=65 (cbet_heavy)": {
+      "frac_populacao_%": 8.7,
+      "n": 232,
+      "calibra": "tag cbet pesado — check-raise/float mais"
+    },
+    "cbet<=45 (cbet_light)": {
+      "frac_populacao_%": 48.8,
+      "n": 1296,
+      "calibra": "tag cbet_light — o check dele é fraqueza; apostar quando passa"
+    },
+    "fold3bet>=60 (fold3bet_alto)": {
+      "frac_populacao_%": 16.4,
+      "n": 437,
+      "calibra": "tag fold3bet alto (hud_exploit)"
+    },
+    "threebet>=10 (3bettor)": {
+      "frac_populacao_%": 18.1,
+      "n": 481,
+      "calibra": "defesa vs 3bet mais larga / 4bet-blefe (campo 3beta muito)"
+    }
+  },
+  "categorias": {
+    "reg": 2096,
+    "fish": 464,
+    "nit": 80,
+    "lag": 18
+  },
+  "tags_frequentes": {
+    "cbet_light": 1296,
+    "defends_3bet": 1066,
+    "folds_to_cbet": 1021,
+    "steal_wide": 883,
+    "3bet_happy": 712,
+    "folds_to_3bet": 437,
+    "station": 377,
+    "cbet_heavy": 232,
+    "3bet_nit": 160
+  },
+  "GAPS_declarados": [
+    "SEM split por POSIÇÃO (exploit_db é agregado por vilão) -> VPIP/PFR/3bet \"por posição\" não computável.",
+    "SEM distribuições de SIZE (open/3bet/c-bet por textura/donk/check-raise/probe/barris) -> não há dado de size no DB nem hands reais.",
+    "SEM linhas de ataque × força no SHOWDOWN (WSD, 2º/3º barril, WWSF/WTSD/W$SD) -> maos_h2n são ESQUELETOS (jogadores \"0\",\"1\"…, 0 fichas, sem ações/showdown).",
+    "SEM fold-to-squeeze (não é campo do DB).",
+    "PKO: 0 captura real (mtt_capture ws_frames=[]; bounty=0) -> PKO_BOUNTY_OVERLAY_10BB NÃO calibrável hoje."
+  ]
+}
