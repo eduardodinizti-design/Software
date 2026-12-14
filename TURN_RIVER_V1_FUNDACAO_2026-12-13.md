@@ -126,3 +126,68 @@ OFF, a adaptação que depende da hipótese é **no-op** (ex.: perfil `bot` = no
    thin_value > marginal(2º par) > draw > air`, com +1 por bloqueador de valor. Os cortes de
    call por tier (`_CATCH_CALL`: 1,00/0,90/0,70/0,45/0,15) são construção. Tens as frequências de
    defesa por tier (ou o mapa de quais combos entram no "topo da ordenação") para fechar isso?
+
+---
+
+## COMPLEMENTO — Homologação Camille (2026-12-13)
+
+A fundação foi homologada **com ajustes**, incorporados como complemento na mesma branch
+`next/turn-river-v1-1213` (vale integral — não recomeça). Um commit por bloco.
+
+### Decisão 1 — Desconto do limite da árvore = CONSTRUÇÃO (não 'guia')
+O fator `TREE_LIMIT_DISCOUNT=0.5` **não tem âncora no material** → reclassificado para
+`construcao` (`TREE_LIMIT_DISCOUNT_SOURCE`), **mantendo o fator** e marcando **PENDENTE-S0**.
+A calibração virá da S0/lab contra as **frequências reais de raise no turn** (stacks 60/100bb
+têm raise no turn; o solve de 40bb não).
+
+### Decisão 2 — Catcher vs station SEPARADO por bet × raise
+`apply_catch_overlay` ganhou `villain_action`:
+- **vs APOSTA** do station/maniac → catcher **LARGO** (range de aposta dele é largo e fraco:
+  valor fino e draws) → direção `widen`.
+- **vs RAISE** do passivo (station/nit) → **raise de passivo = VALOR** (lei do field) → catcher
+  **ENCOLHE pro TOPO** → direção `shrink_to_top`.
+O encolhimento real pro topo vs raise é **determinístico** e vive em
+`bluff_catch(is_river_raise=True)` (prioridade≥4 = topo + bloqueador perfeito; resto folda);
+o overlay §9 loga a **direção**, a magnitude extra é S0.
+
+### Decisão 3 — Teto MDF sobre a defesa SOMADA por size (clamp verificável)
+Ordenação de tiers (cap.14 regra 2) **ratificada**; os cortes por tier ficam construção
+**governados pelo teto**. `summed_defense` + `clamp_defense_to_mdf(catchers, bet_pct)`: se a
+defesa **somada** do range passa do `mdf(bet_pct)`, escala todos os `call` por `mdf/defesa`
+(ordenação relativa mantida); fica **abaixo** do teto onde o field sub-blefa (no-op). Clamp
+**verificável**: `defense_after <= mdf_cap`. O size agora governa a defesa por aqui (removido o
+fator de size por combo do `bluff_catch`).
+
+### Transversal (i) — Magnitudes contínuas de overlay/ICM = NEUTRO + PENDENTE-S0 + LOG
+Nenhuma magnitude contínua ganha número: `CONTINUOUS_MAGNITUDE=0.0` (efeito zero) e o efeito
+pretendido (direção) é **logado** via `_log_effect`/`effect_log` (fica no registro do
+`decide_line`). Afetados: `apply_line_overlay` (nit expande; valor acelera), `apply_catch_overlay`
+(widen/shrink/shrink_to_top/shrink_extreme), `apply_icm_turn_river` (bluff_exits/catch_shrinks/
+value_holds — ICM inteiro virou neutro+log). `bluff_catch` perdeu `field_bluffs` e o fator de
+size por combo (call por tier puro).
+**Regras DETERMINÍSTICAS mantidas** (bitem de verdade): blefe=0 vs pagador; friend sem exploit;
+bot no-op até confirmar; regra 5 (catcher não aumenta, `raise=0`); teto MDF (decisão 3);
+`is_river_raise` (topo + bloqueador perfeito). As 9 flags [S0] seguem OFF até população.
+
+### Transversal (ii) — Linha de solver 0,99 VERBATIM
+`verbatim_solver_line` guarda a linha publicada tal-e-qual (soma 0,99); `sample_action`
+normaliza no sorteio. Não pré-normalizamos (preserva proveniência do número).
+
+### Transversal (iii) — UNKNOWN pela Lei do Field (Cash portada)
+Desconhecido **não** é station inteiro: **eixo do BLEFE = station** (blefe de barril/river OFF
+vs unknown — `FIELD_UNKNOWN` em `_BLUFF_OFF_PROFILES`, determinístico); **eixo do VALOR = base**
+(unknown fora de `_BET_CALLERS` → não acelera valor); **defesa** vs raise de desconhecido **não
+encolhe** por falta de leitura → regra geral (base), log `no_read`.
+
+### Estado dos testes
+`test_turn_river_lines.py` — **61 verdes** (eram 48; +13 do complemento, com os testes de
+magnitude convertidos para **neutro + log** e as regras duras cobertas).
+
+### PENDENTE restante (S0/lab)
+- Fator do desconto da árvore (0,5) — calibrar vs freq. real de raise no turn (60/100bb).
+- Todas as magnitudes contínuas de overlay/ICM (widen/shrink/accelerate/expand/ICM) — hoje
+  neutras+logadas; a S0 fixa o "quanto" por perfil × linha.
+- Cortes por tier `_CATCH_CALL` (ratificados como ordenação, mas os valores são construção) —
+  a S0/lab pode afinar sob o teto MDF.
+- As 9 hipóteses [S0] + perfil `bot` — OFF/NO-OP até a população do Eduardo confirmar.
+- Enumeração board×hole → classe de mão; fiação em sombra; auditor de replay.
