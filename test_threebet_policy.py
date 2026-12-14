@@ -132,6 +132,22 @@ def test_papeis_deep_oop_linear():
     assert tp.combo_role_3bet(100, 'CO', False, 'KQs') == 'value'
 
 
+def test_corte_de_valor_vs_utg():
+    # HOMOLOG Camille 13/12 (dec. 3): TT e AJs deep OOP viram call vs UTG; QQ+/AK intocados
+    assert tp.combo_role_3bet(100, 'UTG', False, 'TT') == 'call'
+    assert tp.combo_role_3bet(100, 'UTG', False, 'AJs') == 'call'
+    assert tp.combo_role_3bet(100, 'UTG', False, 'JJ') == 'value'      # JJ+ intocado
+    assert tp.combo_role_3bet(100, 'UTG', False, 'AKo') == 'value'     # AK intocado
+    assert tp.combo_role_3bet(100, 'UTG', False, 'AQs') == 'value'     # AQs intocado deep
+    # AQ sai da classe jam a 40bb vs UTG -> call; AK intocado
+    assert tp.combo_role_3bet(40, 'UTG', False, 'AQs') == 'call'
+    assert tp.combo_role_3bet(40, 'UTG', False, 'AQo') == 'call'
+    assert tp.combo_role_3bet(40, 'UTG', False, 'AKo') == 'value'
+    # vs CO (não-UTG) nada muda
+    assert tp.combo_role_3bet(100, 'CO', False, 'TT') == 'value'
+    assert tp.combo_role_3bet(40, 'CO', False, 'AQo') == 'value'
+
+
 # ---------------- primitivas: sampler ----------------
 def test_sample_deterministico_e_registro():
     dist = {'fold': 0.5, 'call': 0.0, 'sized': 0.0, 'all_in': 0.5}

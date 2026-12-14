@@ -202,6 +202,9 @@ OPENER_BLUFF_GATE = {
 
 _BLUFF_AXS = {'A2s', 'A3s', 'A4s', 'A5s'}
 
+# §3 (HOMOLOG Camille 13/12, decisão 3) openers EP para o CORTE DE VALOR vs UTG.
+_UTG_OPENERS = ('UTG', 'UTG1', 'UTG2')
+
 CONSTRUCTION_NOTE = {
     20: '3bet = all-in; range premium (55+/AJo+/ATs+/KQs/AQ), multiway fora',
     30: 'jam domina ~70-85%; sized residual AA/KK (induzir) + parte dos Axs',
@@ -269,9 +272,14 @@ def combo_role_3bet(stack_bb, opener, hero_ip, combo):
     Faixas: <35 (curto), 35-60 (médio), >=60 (deep IP polarizada / OOP linear). source='construcao'.
 
     OBS (§9 PENDENTE): o range EXATO de ≤20bb não é enumerado pela spec; usamos um núcleo
-    premium (55+/AJo+/ATs+/KQs/AQ) como construção — ver doc."""
+    premium (55+/AJo+/ATs+/KQs/AQ) como construção — ver doc.
+
+    HOMOLOG Camille 13/12 (decisão 3) — CORTE DE VALOR vs UTG: TT e AJs saem do valor linear
+    deep (viram call por preço); AQ sai da classe jam a 40bb (vira call); blefe=0 (gate);
+    QQ+/AK intocados."""
     hi, lo, suited, is_pair = parse_combo(combo)
     s = float(stack_bb)
+    utg = opener in _UTG_OPENERS
     if combo_is_bluff(combo, hero_ip=hero_ip, stack_bb=s):
         return 'bluff'
     if s < 35:                                   # curto: núcleo premium, quase tudo jam
@@ -288,7 +296,11 @@ def combo_role_3bet(stack_bb, opener, hero_ip, combo):
         if is_pair:
             return 'value' if _rank_i(hi) >= _rank_i('9') else None   # 99+
         if hi == 'A':
-            return 'value' if _rank_i(lo) >= _rank_i('Q') else None   # AQ+/AK (s ou o)
+            if _rank_i(lo) >= _rank_i('K'):
+                return 'value'                   # AK (s ou o) intocado
+            if _rank_i(lo) == _rank_i('Q'):      # AQ: vs UTG sai da classe jam -> call (dec. 3)
+                return 'call' if utg else 'value'
+            return None
         return None
     # deep >= 60
     if hero_ip:                                  # POLARIZADA: topo value, miolo call, resto fold
@@ -307,12 +319,20 @@ def combo_role_3bet(stack_bb, opener, hero_ip, combo):
         if suited and _rank_i(hi) >= _rank_i('T') and _rank_i(lo) >= _rank_i('9'):
             return 'call'                        # suited jogáveis (T9s+/JTs/QJs...) flat
         return None
-    # deep OOP: LINEAR -> value TT+/AQ+/AJs/KQs
+    # deep OOP: LINEAR -> value TT+/AQ+/AJs/KQs. Dec. 3: vs UTG, TT e AJs viram call.
     if is_pair:
-        return 'value' if _rank_i(hi) >= _rank_i('T') else None       # TT+
+        if _rank_i(hi) >= _rank_i('J'):
+            return 'value'                       # JJ+ intocado
+        if _rank_i(hi) == _rank_i('T'):          # TT: vs UTG sai do valor linear -> call
+            return 'call' if utg else 'value'
+        return None
     if hi == 'A':
         if suited:
-            return 'value' if _rank_i(lo) >= _rank_i('J') else None   # AJs+
+            if _rank_i(lo) >= _rank_i('Q'):
+                return 'value'                   # AQs+ intocado
+            if _rank_i(lo) == _rank_i('J'):      # AJs: vs UTG sai do valor linear -> call
+                return 'call' if utg else 'value'
+            return None
         return 'value' if _rank_i(lo) >= _rank_i('Q') else None       # AQo+
     if hi == 'K':
         return 'value' if (suited and _rank_i(lo) >= _rank_i('Q')) else None  # KQs
