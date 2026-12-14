@@ -623,3 +623,219 @@ def pko_overcall_guard(*, third_can_enter_bigger):
     reason = ('cobridor maior atrás -> bounty dividido; decide pelos ranges'
               if third_can_enter_bigger else 'decide pelos ranges, bounty é bônus')
     return dict(pay_for_bounty_only=pay_for_bounty_only, reason=reason, source='heuristica')
+
+
+# ====================================================================================
+# §8 OVERLAY HUD/TAGS (lei do Eduardo). Perfis dos VILÕES no pote. Redistribui a DISTRIBUIÇÃO
+# (não vira veredito). source='heuristica' (regras/cores) + 'construcao' (magnitudes bounded).
+#  Station no pote (qq assento): fold conjunto desaba -> blefe/semiblefe-de-blefe MORREM;
+#    valor engrossa. DOIS stations: até o semiblefe vira valor puro.
+#  🟡 bot caller: range capado + linhas medidas (os sets no board médio são reais).
+#  ⬜ nit no meio: sanduíche perfeito -> aposta ganha fold extra; se CONTINUA = monstro -> aperta.
+#  🟠 maníaco: aumenta em multiway -> valor mais largo vs os raises dele; blefe segue morto.
+#  🔴 amigo no pote (Suprema): anticolisão -> sem blefe/iso que o atinja.
+# ====================================================================================
+PROFILE_REG = 'reg'
+PROFILE_BOT = 'bot'                 # 🟡 bot caller: range capado, linhas medidas
+PROFILE_STATION = 'station'
+PROFILE_NIT = 'nit'                 # ⬜
+PROFILE_MANIAC = 'maniac'           # 🟠
+PROFILE_FRIEND = 'friend'           # 🔴 amigo/NVT
+PROFILE_UNKNOWN = 'unknown'
+
+
+def _kill_aggression(d):
+    """Zera a agressão (bet+raise) e migra a massa p/ check (temos iniciativa -> passar e
+    realizar). Se não houver massa de check (enfrentando aposta), vai p/ fold."""
+    mv = d['bet'] + d['raise']
+    d['bet'] = 0.0
+    d['raise'] = 0.0
+    # com iniciativa a passividade é CHECK; enfrentando aposta vira fold (não paga de blefe)
+    if 'check' in d:
+        d['check'] += mv
+    else:
+        d['fold'] += mv
+
+
+def apply_field_overlay(dist, villain_profiles, *, combo_is_bluff=False, is_semibluff=False,
+                        hero_is_value=False, suprema=False, nit_in_middle=False,
+                        nit_continues=False):
+    """Overlay §8. `villain_profiles`: lista dos perfis dos vilões NO POTE. Devolve
+    (dist_redistribuida, meta) com meta sinalizando value_thicken / semibluff_becomes_value /
+    value_defends_wider (as peças qualitativas de 'engrossa valor' que são de RANGE/size, não
+    de ação). Regras duras:
+      - 🔴 amigo no pote + Suprema: anticolisão -> blefe/semiblefe-de-blefe não existem.
+      - station(s): blefe puro morre; 1 station mata o semiblefe-de-blefe (realiza no check);
+        2+ stations o semiblefe vira valor puro (mantém a aposta, flag value); valor engrossa.
+      - 🟠 maníaco: blefe segue morto; valor defende mais largo vs os raises (fold->call).
+      - ⬜ nit no meio: sanduíche -> se NÃO continua, a aposta de valor/fino ganha fold extra
+        (check->bet boost); se CONTINUA no meio = monstro -> aperta (mata agressão não-forte).
+    """
+    d = {k: float(dist.get(k, 0.0)) for k in ACTIONS}
+    profs = list(villain_profiles or [])
+    meta = dict(value_thicken=False, semibluff_becomes_value=False,
+                value_defends_wider=False, source='heuristica')
+    n_station = profs.count(PROFILE_STATION)
+    has_friend = PROFILE_FRIEND in profs
+    has_maniac = PROFILE_MANIAC in profs
+
+    # 🔴 amigo/NVT na Suprema: anticolisão — sobrepõe tudo. Não atacamos o amigo com blefe.
+    if has_friend and suprema:
+        if combo_is_bluff or (is_semibluff and not hero_is_value):
+            _kill_aggression(d)
+        return _normalize(d), meta
+
+    # station(s) no pote: o fold conjunto desaba (§0).
+    if n_station >= 1:
+        if combo_is_bluff:
+            _kill_aggression(d)                       # blefe puro morre no pote inteiro
+        if is_semibluff:
+            if n_station >= 2:
+                meta['semibluff_becomes_value'] = True  # vira valor puro: mantém a aposta
+            else:
+                _kill_aggression(d)                   # 1 station: semiblefe-de-blefe morre (realiza)
+        if hero_is_value:
+            meta['value_thicken'] = True              # valor engrossa (size up — §5)
+
+    # 🟠 maníaco: ele é um RAISE a mais, não o fold que falta.
+    if has_maniac:
+        if combo_is_bluff:
+            _kill_aggression(d)                       # blefe segue morto
+        if hero_is_value and d['fold'] > 0:
+            mv = d['fold'] * 0.5                       # valor defende mais largo vs os raises
+            d['fold'] -= mv
+            d['call'] += mv
+            meta['value_defends_wider'] = True
+
+    # ⬜ nit no meio: sanduíche perfeito.
+    if nit_in_middle:
+        if nit_continues:
+            # continua no meio = MONSTRO -> aperta tudo: mata nossa agressão se não for forte
+            if not hero_is_value:
+                _kill_aggression(d)
+        else:
+            # aposta contra ele ganha fold extra (folda o miolo): valor/fino sobe (check->bet)
+            if (hero_is_value or combo_is_bluff is False) and d['check'] > 0:
+                boost = min(d['check'], 0.15)
+                d['check'] -= boost
+                d['bet'] += boost
+
+    return _normalize(d), meta
+
+
+# ====================================================================================
+# ICM (§7/§8): perto de bolha/FT o share de agressão ENCOLHE e o BLEFE SAI PRIMEIRO. `discount`
+# em [0,1]. Rampa dupla (espelha 3bet): blefe some em discount<=0,5; valor só cai acima disso.
+# A massa cortada vai p/ check (iniciativa) senão call senão fold. source='construcao' (rampa).
+# ====================================================================================
+def apply_icm_discount(dist, discount, *, combo_is_bluff):
+    """Encolhe a agressão (bet+raise) por ICM, BLEFE primeiro. Blefe: frac=min(1,2*discount);
+    valor: frac=max(0,2*discount-1). A massa cortada vira check (temos iniciativa; §7 'prefira
+    check-call'). Clampa discount em [0,1]."""
+    d = {k: float(dist.get(k, 0.0)) for k in ACTIONS}
+    f = min(1.0, max(0.0, float(discount)))
+    if f <= 0:
+        return _normalize(d)
+    frac = min(1.0, 2.0 * f) if combo_is_bluff else max(0.0, 2.0 * f - 1.0)
+    cut_b = d['bet'] * frac
+    cut_r = d['raise'] * frac
+    d['bet'] -= cut_b
+    d['raise'] -= cut_r
+    d['check'] += cut_b + cut_r                        # prefere check-call sob ICM
+    return _normalize(d)
+
+
+# ====================================================================================
+# §9 ERROS PROIBIDOS — como GUARDAS (True = a linha é um erro proibido). source='heuristica'.
+# c-bet automática de HU · TP kicker fraco por 3 ruas · pagar no sanduíche com 2º par/gutshot ·
+# blefar o river contra dois · ignorar os sets do cold caller em board médio · donk "pra ver".
+# ====================================================================================
+def err_auto_cbet_hu(*, is_multiway, bet_at_hu_freq):
+    """ERRO: c-bet AUTOMÁTICA de HU num pote multiway (apostar na freq de HU, ~80%)."""
+    return bool(is_multiway) and bool(bet_at_hu_freq)
+
+
+def err_tp_weak_kicker_three_streets(hand_class, streets_bet):
+    """ERRO: TP de kicker fraco apostando/pagando por 3 ruas (TP não é nuts, reg.4)."""
+    return hand_class == HAND_VALUE_TP and int(streets_bet) >= 3
+
+
+def err_call_sandwich_weak(hand_class, *, in_sandwich):
+    """ERRO: pagar no SANDUÍCHE com 2º par/gutshot (par médio/draw fraco)."""
+    return bool(in_sandwich) and hand_class in (HAND_VALUE_MED, HAND_DRAW_WEAK)
+
+
+def err_bluff_river_vs_two(*, n_opponents, is_bluff, street):
+    """ERRO: blefar o RIVER contra DOIS (ou mais) — o fold conjunto não fecha (§0)."""
+    return street == STREET_RIVER and bool(is_bluff) and int(n_opponents) >= 2
+
+
+def err_ignore_caller_sets_medium(combo, texture, *, barreling_big):
+    """ERRO: ignorar os sets do cold caller em board MÉDIO (barrelar grande sem respeitar o
+    range capado que tem sets)."""
+    return bool(barreling_big) and caller_has_nuts_potential(combo, texture)
+
+
+def err_donk_to_see(*, is_donk, hand_class):
+    """ERRO: donk 'pra ver onde está' (donk sem ser 2P+/draw forte; o donk é por nuts)."""
+    return bool(is_donk) and hand_class not in (HAND_VALUE_STRONG, HAND_DRAW_STRONG)
+
+
+def forbidden_errors(context):
+    """Varre os erros proibidos (§9) dado um `context` (dict). Devolve a lista de códigos
+    disparados. Chaves usadas (todas opcionais): is_multiway, bet_at_hu_freq, hand_class,
+    streets_bet, in_sandwich, n_opponents, is_bluff, street, combo, texture, barreling_big,
+    is_donk. É a AUDITORIA do §9 — não decide, só sinaliza."""
+    c = context
+    out = []
+    if err_auto_cbet_hu(is_multiway=c.get('is_multiway', False),
+                        bet_at_hu_freq=c.get('bet_at_hu_freq', False)):
+        out.append('auto_cbet_hu')
+    if 'hand_class' in c and err_tp_weak_kicker_three_streets(c['hand_class'],
+                                                              c.get('streets_bet', 0)):
+        out.append('tp_weak_kicker_3streets')
+    if 'hand_class' in c and err_call_sandwich_weak(c['hand_class'],
+                                                    in_sandwich=c.get('in_sandwich', False)):
+        out.append('call_sandwich_weak')
+    if err_bluff_river_vs_two(n_opponents=c.get('n_opponents', 0),
+                              is_bluff=c.get('is_bluff', False),
+                              street=c.get('street')):
+        out.append('bluff_river_vs_two')
+    if 'combo' in c and 'texture' in c and err_ignore_caller_sets_medium(
+            c['combo'], c['texture'], barreling_big=c.get('barreling_big', False)):
+        out.append('ignore_caller_sets_medium')
+    if 'hand_class' in c and err_donk_to_see(is_donk=c.get('is_donk', False),
+                                             hand_class=c['hand_class']):
+        out.append('donk_to_see')
+    return out
+
+
+# ====================================================================================
+# §9 CONTRATO/MOTOR: distribuição(§3/§4) -> overlay(§8) -> ICM -> auditoria de erros(§9) ->
+# sorteio(semente) -> log. SOMBRA. Devolve o registro p/ o auditor por papel/textura.
+# ====================================================================================
+def decide_multiway(role, street, hand_class, *, texture=TEX_MEDIUM, combo=None,
+                    villain_profiles=None, everyone_checked=False, has_player_behind=True,
+                    combo_is_bluff=False, is_semibluff=False, hero_is_value=False,
+                    suprema=False, nit_in_middle=False, nit_continues=False,
+                    icm_discount=0.0, seed=0, audit_context=None):
+    """Decisão multiway (SOMBRA) p/ papel/rua/classe. Fluxo (§9):
+      1) distribuição-base pela construção §3 (role_distribution).
+      2) overlay §8 (perfis dos vilões) -> ICM.
+      3) auditoria §9 (erros proibidos, se `audit_context`).
+      4) sorteia (semente) e registra.
+    Devolve dict: {distribution, action, seed, role, street, hand_class, texture, meta,
+    errors, source}. source='heuristica'/'construcao' (nunca solver)."""
+    base = role_distribution(role, street, hand_class, texture=texture,
+                             everyone_checked=everyone_checked,
+                             has_player_behind=has_player_behind)
+    d, meta = apply_field_overlay(base, villain_profiles or [],
+                                  combo_is_bluff=combo_is_bluff, is_semibluff=is_semibluff,
+                                  hero_is_value=hero_is_value, suprema=suprema,
+                                  nit_in_middle=nit_in_middle, nit_continues=nit_continues)
+    d = apply_icm_discount(d, icm_discount, combo_is_bluff=combo_is_bluff)
+    errors = forbidden_errors(audit_context) if audit_context else []
+    action, rec = sample_action(d, seed=seed)
+    rec.update(role=role, street=street, hand_class=hand_class, texture=texture,
+               combo=combo, meta=meta, errors=errors, source='heuristica')
+    return rec

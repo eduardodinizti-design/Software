@@ -260,3 +260,138 @@ def test_icm_prefere_check_call():
 def test_pko_overcall_guard():
     g = mw.pko_overcall_guard(third_can_enter_bigger=True)
     assert g['pay_for_bounty_only'] is False
+
+
+# ================= ITEM3 =================
+
+def _dist_bet(f):
+    return {'fold': 0.0, 'check': 1.0 - f, 'call': 0.0, 'bet': f, 'raise': 0.0}
+
+
+# ---------------- §8 OVERLAY: STATION ----------------
+def test_station_mata_blefe_valor_engrossa():
+    base = _dist_bet(0.5)
+    # blefe puro vs station: agressão morre, vira check
+    d, meta = mw.apply_field_overlay(base, [mw.PROFILE_STATION], combo_is_bluff=True)
+    assert d['bet'] == 0.0 and d['raise'] == 0.0
+    assert d['check'] > 0.0
+    # valor vs station: distribuição mantida mas valor engrossa (flag de size)
+    d2, meta2 = mw.apply_field_overlay(base, [mw.PROFILE_STATION], hero_is_value=True)
+    assert meta2['value_thicken'] is True
+    assert abs(d2['bet'] - 0.5) < 1e-9
+
+
+def test_um_station_mata_semiblefe_dois_vira_valor():
+    base = _dist_bet(0.5)
+    one, m1 = mw.apply_field_overlay(base, [mw.PROFILE_STATION], is_semibluff=True)
+    assert one['bet'] == 0.0                              # 1 station: semiblefe-de-blefe morre
+    assert m1['semibluff_becomes_value'] is False
+    two, m2 = mw.apply_field_overlay(base, [mw.PROFILE_STATION, mw.PROFILE_STATION],
+                                     is_semibluff=True)
+    assert m2['semibluff_becomes_value'] is True          # 2 stations: vira valor puro
+    assert abs(two['bet'] - 0.5) < 1e-9                    # mantém a aposta (como valor)
+
+
+# ---------------- §8 OVERLAY: MANÍACO ----------------
+def test_maniaco_blefe_morto_valor_mais_largo():
+    base = _dist_bet(0.4)
+    d, meta = mw.apply_field_overlay(base, [mw.PROFILE_MANIAC], combo_is_bluff=True)
+    assert d['bet'] == 0.0                                # blefe segue morto
+    # valor defende mais largo vs os raises dele (fold->call)
+    face = {'fold': 0.6, 'check': 0.0, 'call': 0.4, 'bet': 0.0, 'raise': 0.0}
+    d2, m2 = mw.apply_field_overlay(face, [mw.PROFILE_MANIAC], hero_is_value=True)
+    assert d2['call'] > 0.4 and d2['fold'] < 0.6
+    assert m2['value_defends_wider'] is True
+
+
+# ---------------- §8 OVERLAY: NIT NO MEIO ----------------
+def test_nit_no_meio_sanduiche_e_monstro():
+    base = _dist_bet(0.3)
+    # nit no meio que NÃO continua: aposta de valor ganha fold extra (sobe)
+    up, _ = mw.apply_field_overlay(base, [mw.PROFILE_NIT], hero_is_value=True,
+                                   nit_in_middle=True, nit_continues=False)
+    assert up['bet'] > 0.3
+    # nit que CONTINUA no meio = monstro: aperta (mata agressão não-forte)
+    tight, _ = mw.apply_field_overlay(base, [mw.PROFILE_NIT], hero_is_value=False,
+                                      nit_in_middle=True, nit_continues=True)
+    assert tight['bet'] == 0.0
+
+
+# ---------------- §8 OVERLAY: AMIGO ----------------
+def test_amigo_suprema_anticolisao():
+    base = _dist_bet(0.5)
+    d, _ = mw.apply_field_overlay(base, [mw.PROFILE_FRIEND], combo_is_bluff=True, suprema=True)
+    assert d['bet'] == 0.0 and d['raise'] == 0.0          # não ataca o amigo com blefe
+
+
+# ---------------- §0/§8: blefe puro só se produto dos folds >= breakeven ----------------
+def test_blefe_puro_so_se_produto_folds_fecha():
+    # dois stations ~ folds ~0 -> produto << breakeven -> blefe inviável
+    viavel, _, _ = mw.pure_bluff_viable([0.05, 0.05], 0.5)
+    assert viavel is False
+    # e o overlay confirma matando a agressão de blefe
+    d, _ = mw.apply_field_overlay(_dist_bet(0.5), [mw.PROFILE_STATION, mw.PROFILE_STATION],
+                                  combo_is_bluff=True)
+    assert d['bet'] == 0.0
+
+
+# ---------------- ICM ----------------
+def test_icm_blefe_sai_primeiro_mw():
+    bluff = _dist_bet(0.4)
+    val = _dist_bet(0.4)
+    b = mw.apply_icm_discount(bluff, 0.25, combo_is_bluff=True)
+    v = mw.apply_icm_discount(val, 0.25, combo_is_bluff=False)
+    assert b['bet'] < 0.4                                 # blefe cai já em discount 0,25
+    assert abs(v['bet'] - 0.4) < 1e-9                     # valor intacto
+    assert mw.apply_icm_discount(val, 0.75, combo_is_bluff=False)['bet'] < 0.4
+
+
+# ---------------- §9 ERROS PROIBIDOS ----------------
+def test_erros_proibidos_guardas():
+    assert mw.err_auto_cbet_hu(is_multiway=True, bet_at_hu_freq=True) is True
+    assert mw.err_tp_weak_kicker_three_streets(mw.HAND_VALUE_TP, 3) is True
+    assert mw.err_call_sandwich_weak(mw.HAND_DRAW_WEAK, in_sandwich=True) is True
+    assert mw.err_bluff_river_vs_two(n_opponents=2, is_bluff=True, street=mw.STREET_RIVER) is True
+    assert mw.err_donk_to_see(is_donk=True, hand_class=mw.HAND_VALUE_TP) is True
+    # não dispara quando legítimo
+    assert mw.err_bluff_river_vs_two(n_opponents=1, is_bluff=True, street=mw.STREET_RIVER) is False
+    assert mw.err_donk_to_see(is_donk=True, hand_class=mw.HAND_VALUE_STRONG) is False
+
+
+def test_forbidden_errors_varre():
+    ctx = dict(is_multiway=True, bet_at_hu_freq=True, hand_class=mw.HAND_VALUE_TP,
+               streets_bet=3, in_sandwich=True, n_opponents=2, is_bluff=True,
+               street=mw.STREET_RIVER, combo='88', texture=mw.TEX_MEDIUM, barreling_big=True,
+               is_donk=False)
+    errs = mw.forbidden_errors(ctx)
+    for code in ('auto_cbet_hu', 'tp_weak_kicker_3streets', 'bluff_river_vs_two',
+                 'ignore_caller_sets_medium'):
+        assert code in errs
+
+
+# ---------------- §9 CONTRATO decide_multiway ----------------
+def test_decide_multiway_registro_e_sombra():
+    r = mw.decide_multiway(mw.ROLE_OPENER, mw.STREET_FLOP, mw.HAND_VALUE_STRONG,
+                           texture=mw.TEX_HIGH_DRY, combo='AA', seed=1,
+                           villain_profiles=[mw.PROFILE_REG], hero_is_value=True)
+    assert r['action'] in mw.ACTIONS
+    assert r['source'] == 'heuristica'
+    assert abs(sum(r['distribution'].values()) - 1.0) < 1e-9
+    assert 'meta' in r and 'errors' in r
+
+
+def test_decide_multiway_station_mata_blefe():
+    r = mw.decide_multiway(mw.ROLE_OPENER, mw.STREET_FLOP, mw.HAND_DRAW_STRONG,
+                           texture=mw.TEX_HIGH_DRY, combo='A4s', seed=2,
+                           villain_profiles=[mw.PROFILE_STATION, mw.PROFILE_STATION],
+                           combo_is_bluff=True)
+    assert r['distribution']['bet'] == 0.0
+
+
+# ---------------- convergência do sampler sobre dist pós-overlay ----------------
+def test_sampler_convergencia_pos_overlay():
+    base = _dist_bet(0.6)
+    d, _ = mw.apply_field_overlay(base, [mw.PROFILE_REG], hero_is_value=True)
+    n = 30000
+    hits = sum(1 for i in range(n) if mw.sample_action(d, seed=i)[0] == 'bet')
+    assert abs(hits / n - d['bet']) < 0.02
