@@ -289,23 +289,29 @@ def sample_action(dist, *, seed, actions=_ACTIONS):
     return chosen, dict(distribution=norm, action=chosen, seed=seed)
 
 
-def decide_cbet(hand_class, stack_bb, *, texture=None, seed=0):
-    """Decisão de c-bet IP (SOMBRA) p/ classe/stack (e, opcional, mistura com a textura). Fluxo:
+def decide_cbet(hand_class, stack_bb, *, texture=None, seed=0, profile='reg',
+                icm_discount=0.0, texture_dry_high=False):
+    """Decisão de c-bet IP (SOMBRA) p/ classe/stack. Fluxo (§8 contrato):
       1) distribuição da CLASSE (§2) ajustada por stack (§3);
       2) se `texture` dado, mistura 50/50 com a distribuição da textura (ponderação de construção
          — a spec dá os dois eixos mas não a regra de combinação; ver doc/PENDENTE);
-      3) sorteia (semente) e registra.
+      3) overlay de perfil do field (§7) -> desconto de ICM (§8);
+      4) sorteia (semente) e registra.
     Devolve dict {distribution, action, seed, source, role, hand_class, texture, stack_bb,
-    is_bluff, size_pct}. (Overlay de perfil §7 e ICM §8 entram no ITEM4.)"""
+    is_bluff, size_pct, profile, icm_discount}."""
+    role = class_role(hand_class)
+    is_bluff = class_is_bluff(hand_class)
     dist = class_distribution(hand_class, stack_bb)
     if texture is not None:
         tx = texture_distribution(texture, stack_bb)
-        dist = {k: 0.5 * dist[k] + 0.5 * tx[k] for k in _ACTIONS}
-        dist = _normalize(dist)
+        dist = _normalize({k: 0.5 * dist[k] + 0.5 * tx[k] for k in _ACTIONS})
+    dist = apply_profile_overlay(dist, profile, class_is_bluff=is_bluff, class_role=role,
+                                 texture_dry_high=texture_dry_high)
+    dist = apply_icm_discount(dist, icm_discount, class_is_bluff=is_bluff)
     action, rec = sample_action(dist, seed=seed)
-    rec.update(source=source_for_stack(stack_bb), role=class_role(hand_class),
+    rec.update(source=source_for_stack(stack_bb), role=role,
                hand_class=hand_class, texture=texture, stack_bb=stack_bb,
-               is_bluff=class_is_bluff(hand_class),
+               is_bluff=is_bluff, profile=profile, icm_discount=float(icm_discount),
                size_pct=(size_pct(stack_bb, action) if action in ('small', 'big') else 0.0))
     return rec
 
@@ -353,26 +359,37 @@ def _value_xr_mix(stack_bb):
     return dict(jam=_interp_table(tbl_jam, stack_bb), call=_interp_table(tbl_call, stack_bb))
 
 
-def role_vs_checkraise(hand_class, *, board='wet'):
-    """PAPEL da classe vs check-raise (§4): 'value' (continua jam/call), 'call_once' (paga uma
-    vez), 'fold'. `board`='wet'|'dry'. Em board SECO o TP fraco folda (regra da spec); em board
-    MOLHADO o TP fraco paga uma vez. source='construcao'."""
+def role_vs_checkraise(hand_class, *, board='wet', profile='reg'):
+    """PAPEL da classe vs check-raise (§4) com overlay de perfil (§7): 'value' (continua
+    jam/call), 'call_once' (paga uma vez), 'fold'. `board`='wet'|'dry'. Regras:
+      base: TP fraco folda em board seco / paga uma vez em molhado (regra da spec);
+      STATION (§7): o check-raise dele é VALOR PURO -> aperta pro FOLD (call_once vira fold);
+      MANIAC (§7): ele check-raisa light -> AMPLIA call (fold marginal vira call_once).
+    source='construcao'."""
     if hand_class in _XR_VALUE:
         return 'value'
-    if hand_class in _XR_CALL_ONCE:
-        return 'call_once'
-    if hand_class == 'tp_weak_kicker':
-        return 'fold' if board == 'dry' else 'call_once'
-    if hand_class in _XR_FOLD:
+    base = 'call_once' if hand_class in _XR_CALL_ONCE else None
+    if base is None:
+        if hand_class == 'tp_weak_kicker':
+            base = 'fold' if board == 'dry' else 'call_once'
+        elif hand_class in _XR_FOLD:
+            base = 'fold'
+        else:
+            raise KeyError('classe desconhecida: %r' % (hand_class,))
+    # §7 overlay: station aperta (call_once -> fold); maniac amplia call (fold marginal -> call)
+    if profile == PROFILE_STATION and base == 'call_once':
         return 'fold'
-    raise KeyError('classe desconhecida: %r' % (hand_class,))
+    if profile == PROFILE_MANIAC and base == 'fold' and \
+            hand_class in ('tp_weak_kicker', 'flush_draw', 'gutshot'):
+        return 'call_once'
+    return base
 
 
-def facing_checkraise(hand_class, stack_bb, *, board='wet', seed=0):
-    """Distribuição da nossa CONTINUAÇÃO vs check-raise do BB (§4) + sorteio. Devolve dict
-    {distribution, action, seed, role, hand_class, stack_bb, board, source}. Ações: fold/call/jam.
-    A 25bb o valor só CALL-off (jam=0). source='construcao'."""
-    role = role_vs_checkraise(hand_class, board=board)
+def facing_checkraise(hand_class, stack_bb, *, board='wet', profile='reg', seed=0):
+    """Distribuição da nossa CONTINUAÇÃO vs check-raise do BB (§4) + overlay de perfil (§7) +
+    sorteio. Devolve dict {distribution, action, seed, role, hand_class, stack_bb, board,
+    profile, source}. Ações: fold/call/jam. A 25bb o valor só CALL-off (jam=0)."""
+    role = role_vs_checkraise(hand_class, board=board, profile=profile)
     d = {k: 0.0 for k in _XR_ACTIONS}
     if role == 'value':
         mix = _value_xr_mix(stack_bb)
@@ -384,7 +401,7 @@ def facing_checkraise(hand_class, stack_bb, *, board='wet', seed=0):
         d['fold'] = 1.0
     action, rec = sample_action(d, seed=seed, actions=_XR_ACTIONS)
     rec.update(role=role, hand_class=hand_class, stack_bb=stack_bb, board=board,
-               source='construcao')
+               profile=profile, source='construcao')
     return rec
 
 
@@ -425,3 +442,93 @@ def facing_donk(hand_class, stack_bb, *, seed=0):
     action, rec = sample_action(d, seed=seed, actions=_DONK_ACTIONS)
     rec.update(role=role, hand_class=hand_class, stack_bb=stack_bb, source='construcao')
     return rec
+
+
+# ====================================================================================
+# §7 OVERLAY DO FIELD (lei do Eduardo) — redistribui a DISTRIBUIÇÃO de c-bet (check/small/big),
+# não vira veredito. Perfis alinhados a `hud_exploit.classify_villain` + rótulos da spec:
+#   STATION (WTSD alto, fold-to-cbet baixo): blefe de AR CORTADO (aposta -> check). O "valor
+#     mais grosso e mais fino" é a nível de RANGE (quais combos), PENDENTE — aqui freq no-op.
+#     O check-raise dele é valor puro -> §4 aperta pro fold (ver role_vs_checkraise).
+#   BOT 🟡: perto do solve -> distribuição-base (no-op). Desvios de LINHA = ajuste fino quando
+#     o playbook MEDIR pelo banco, não por palpite (PENDENTE).
+#   NIT ⬜ (fold-to-cbet alto): c-bet de BLEFE EXPANDE em textura SECA/ALTA (folda 54% em
+#     A-alto) -> move check -> aposta (33%); valor afina (nível de range, PENDENTE).
+#   MANIAC 🟠 (check-raise/donk sobem): o MEIO aposta MENOS (aposta -> check = mais check-call);
+#     blefe de c-bet CAI; valor continua mais largo vs os raises dele (ver §4 amplia call).
+#   FRIEND 🔴 (amigo/NVT): SEM c-bet de exploit -> distribuição-base (nenhum delta de exploit);
+#     anticolisão da Suprema (give-up/pot-control total) fica PENDENTE de fiação — ver doc.
+#   UNKNOWN: base (a c-bet-base já é definida; conservador = não expandir blefe sem dado).
+# ====================================================================================
+PROFILE_REG = 'reg'
+PROFILE_BOT = 'bot'
+PROFILE_STATION = 'station'
+PROFILE_NIT = 'nit'
+PROFILE_MANIAC = 'maniac'
+PROFILE_FRIEND = 'friend'
+PROFILE_UNKNOWN = 'unknown'
+
+_BASE_PROFILES = (PROFILE_REG, PROFILE_BOT, PROFILE_FRIEND, PROFILE_UNKNOWN, None)
+
+NIT_BLUFF_EXPAND = 1.0        # construção: fração do check que vira aposta (33%) vs nit em seco/alto
+MANIAC_MID_TO_CHECK = 0.40    # construção: fração da aposta do MEIO que vira check vs maníaco
+
+
+def _cut_bet_to_check(d):
+    """Zera a aposta (small+big) e joga a massa no check (blefe cortado)."""
+    d['check'] += d['small'] + d['big']
+    d['small'] = 0.0
+    d['big'] = 0.0
+
+
+def apply_profile_overlay(dist, profile, *, class_is_bluff, class_role,
+                          texture_dry_high=False):
+    """Overlay do field (§7) sobre a distribuição de c-bet. Devolve normalizada. Para valor sem
+    perfil extremo é no-op (o núcleo não muda). `texture_dry_high` liga a expansão do nit."""
+    d = {k: float(dist.get(k, 0.0)) for k in _ACTIONS}
+    if profile in _BASE_PROFILES:
+        return _normalize(d)              # reg/bot/friend/unknown: distribuição-base
+    if profile == PROFILE_STATION:
+        if class_is_bluff:
+            _cut_bet_to_check(d)          # blefe de ar cortado
+        return _normalize(d)
+    if profile == PROFILE_NIT:
+        if class_is_bluff and texture_dry_high:
+            mv = d['check'] * NIT_BLUFF_EXPAND
+            d['check'] -= mv
+            d['small'] += mv              # expande c-bet de blefe (size pequeno)
+        return _normalize(d)
+    if profile == PROFILE_MANIAC:
+        if class_is_bluff:
+            _cut_bet_to_check(d)          # blefe de c-bet cai
+        elif class_role == 'middle':
+            bet = d['small'] + d['big']
+            mv = bet * MANIAC_MID_TO_CHECK
+            if bet > 0:
+                d['small'] -= mv * (d['small'] / bet)
+                d['big'] -= mv * (d['big'] / bet)
+            d['check'] += mv              # o meio aposta menos (mais check-call)
+        return _normalize(d)
+    return _normalize(d)
+
+
+# ====================================================================================
+# §8 ICM (S3): as tabelas são chipEV. Perto da bolha/FT o c-bet de BLEFE e o 2º barril fino
+# ENCOLHEM PRIMEIRO; o valor cai depois. `discount` em [0,1]. Rampa dupla (como no 3bet):
+# blefe perde min(1,2*disc); valor perde max(0,2*disc-1). A massa cortada vai p/ o check.
+# (O "2º barril fino encolhe primeiro" vive no módulo turn/river; aqui o eixo é a c-bet do flop.)
+# ====================================================================================
+def apply_icm_discount(dist, discount, *, class_is_bluff):
+    """Encolhe a fatia de c-bet (small+big) por ICM, blefe PRIMEIRO (§8). A massa cortada vai
+    p/ o check. Clampa discount em [0,1]. source='construcao' (modelo de rampa)."""
+    d = {k: float(dist.get(k, 0.0)) for k in _ACTIONS}
+    f = min(1.0, max(0.0, float(discount)))
+    if f <= 0:
+        return _normalize(d)
+    frac = min(1.0, 2.0 * f) if class_is_bluff else max(0.0, 2.0 * f - 1.0)
+    cut_s = d['small'] * frac
+    cut_b = d['big'] * frac
+    d['small'] -= cut_s
+    d['big'] -= cut_b
+    d['check'] += cut_s + cut_b
+    return _normalize(d)

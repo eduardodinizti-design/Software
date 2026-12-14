@@ -241,3 +241,115 @@ def test_facing_distribuicoes_somam_1():
         dk = cp.facing_donk(cls, 40, seed=0)
         assert abs(sum(xr['distribution'].values()) - 1.0) < 1e-9, cls
         assert abs(sum(dk['distribution'].values()) - 1.0) < 1e-9, cls
+
+
+# ---------------- §7 OVERLAY DO FIELD ----------------
+def test_overlay_station_corta_blefe_de_ar():
+    base = cp.class_distribution('air', 40)
+    out = cp.apply_profile_overlay(base, cp.PROFILE_STATION,
+                                   class_is_bluff=True, class_role='middle')
+    assert out['small'] == 0.0 and out['big'] == 0.0
+    assert abs(out['check'] - 1.0) < 1e-9
+    assert cp.total_cbet(out) < cp.total_cbet(base)       # c-bet de ar cai
+
+
+def test_overlay_nit_expande_blefe_seco_alto():
+    base = cp.class_distribution('air', 40)
+    nit = cp.apply_profile_overlay(base, cp.PROFILE_NIT, class_is_bluff=True,
+                                   class_role='middle', texture_dry_high=True)
+    assert cp.total_cbet(nit) > cp.total_cbet(base)       # expande em seco/alto
+    # sem seco/alto nao expande
+    nit_molhado = cp.apply_profile_overlay(base, cp.PROFILE_NIT, class_is_bluff=True,
+                                           class_role='middle', texture_dry_high=False)
+    assert abs(cp.total_cbet(nit_molhado) - cp.total_cbet(base)) < 1e-9
+
+
+def test_overlay_maniac_reduz_blefe_e_amplia_call():
+    # reduz blefe de c-bet
+    base = cp.class_distribution('air', 40)
+    man = cp.apply_profile_overlay(base, cp.PROFILE_MANIAC, class_is_bluff=True,
+                                   class_role='middle')
+    assert cp.total_cbet(man) < cp.total_cbet(base)
+    # o meio aposta menos
+    pm = cp.class_distribution('mid_pair', 40)
+    man_pm = cp.apply_profile_overlay(pm, cp.PROFILE_MANIAC, class_is_bluff=False,
+                                      class_role='middle')
+    assert man_pm['check'] > pm['check']
+    # amplia call vs check-raise (fold marginal -> call_once)
+    base_xr = cp.facing_checkraise('tp_weak_kicker', 40, board='dry', profile=cp.PROFILE_REG)
+    man_xr = cp.facing_checkraise('tp_weak_kicker', 40, board='dry', profile=cp.PROFILE_MANIAC)
+    assert base_xr['role'] == 'fold'
+    assert man_xr['role'] == 'call_once' and man_xr['distribution']['call'] == 1.0
+
+
+def test_overlay_station_aperta_vs_checkraise():
+    # station check-raise = valor puro -> call_once vira fold
+    st = cp.facing_checkraise('tp_good_kicker', 40, board='wet', profile=cp.PROFILE_STATION)
+    assert st['role'] == 'fold' and st['distribution']['fold'] == 1.0
+
+
+def test_overlay_friend_sem_exploit():
+    # friend = distribuição-base (nenhum delta); nao expande nem corta blefe
+    base = cp.class_distribution('air', 40)
+    fr = cp.apply_profile_overlay(base, cp.PROFILE_FRIEND, class_is_bluff=True,
+                                  class_role='middle', texture_dry_high=True)
+    assert abs(cp.total_cbet(fr) - cp.total_cbet(base)) < 1e-9
+    for k in cp._ACTIONS:
+        assert abs(fr[k] - base[k]) < 1e-9
+
+
+def test_overlay_valor_noop():
+    base = cp.class_distribution('set', 40)
+    for prof in (cp.PROFILE_STATION, cp.PROFILE_NIT, cp.PROFILE_MANIAC, cp.PROFILE_BOT):
+        out = cp.apply_profile_overlay(base, prof, class_is_bluff=False, class_role='value')
+        for k in cp._ACTIONS:
+            assert abs(out[k] - base[k]) < 1e-9, prof
+
+
+# ---------------- §8 ICM ----------------
+def test_icm_blefe_sai_primeiro():
+    bluff = {'check': 0.20, 'small': 0.30, 'big': 0.50}
+    val = {'check': 0.0, 'small': 0.10, 'big': 0.90}
+    # discount 0,25: blefe perde metade; valor intacto (2*0,25-1<0)
+    b = cp.apply_icm_discount(bluff, 0.25, class_is_bluff=True)
+    v = cp.apply_icm_discount(val, 0.25, class_is_bluff=False)
+    assert cp.total_cbet(b) < cp.total_cbet(bluff)
+    assert abs(cp.total_cbet(v) - cp.total_cbet(val)) < 1e-9
+    # discount alto corta valor
+    v2 = cp.apply_icm_discount(val, 0.75, class_is_bluff=False)
+    assert cp.total_cbet(v2) < cp.total_cbet(val)
+
+
+def test_icm_zero_noop():
+    base = cp.class_distribution('air', 40)
+    out = cp.apply_icm_discount(base, 0.0, class_is_bluff=True)
+    for k in cp._ACTIONS:
+        assert abs(out[k] - base[k]) < 1e-9
+
+
+# ---------------- CONVERGÊNCIA DO SAMPLER ~30k ±0,02 ----------------
+def test_sampler_convergencia_30k_distribuicao_real():
+    # roda o contrato e confere a freq observada bate a distribuição-alvo (±0,02)
+    dist = cp.class_distribution('mid_pair', 40)      # tem massa nas 3 ações
+    n = 30000
+    counts = {'check': 0, 'small': 0, 'big': 0}
+    for i in range(n):
+        a, _ = cp.sample_action(dist, seed=i)
+        counts[a] += 1
+    for k in cp._ACTIONS:
+        assert abs(counts[k] / n - dist[k]) < 0.02, k
+
+
+# ---------------- decide_cbet com overlay + ICM ----------------
+def test_decide_com_perfil_station_corta_blefe():
+    reg = cp.decide_cbet('air', 40, profile=cp.PROFILE_REG, seed=0)
+    st = cp.decide_cbet('air', 40, profile=cp.PROFILE_STATION, seed=0)
+    assert cp.total_cbet(st['distribution']) < cp.total_cbet(reg['distribution'])
+    assert st['profile'] == 'station'
+
+
+def test_decide_com_icm_encolhe_blefe():
+    base = cp.decide_cbet('air', 40, icm_discount=0.0, seed=0)
+    icm = cp.decide_cbet('air', 40, icm_discount=0.5, seed=0)
+    assert cp.total_cbet(icm['distribution']) < cp.total_cbet(base['distribution'])
+    assert icm['icm_discount'] == 0.5
