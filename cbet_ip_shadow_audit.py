@@ -42,6 +42,42 @@ def _dist(records):
             'counts': dict(cnt.most_common())}
 
 
+def _v2_motor_action(node):
+    """Ação que o NÓ PRÓPRIO v2 DO MOTOR recomenda p/ este nó (lê a política do próprio motor
+    — é o auditor RE-RODADO sobre o motor, não uma cópia). None se o nó não é próprio."""
+    try:
+        import postflop_advisor
+        pol = postflop_advisor._CBET_IP_V2_POLICY.get(node)
+        return pol[0] if pol else None
+    except Exception:   # noqa: BLE001
+        return None
+
+
+def _v2_node_rerun(decis):
+    """RE-RODA o motor sobre os spots logados: por nó próprio v2, compara a ação do motor
+    SEM os nós (base `recommended` do registro) × COM os nós (política v2 do MOTOR) e mede a
+    DIVERGÊNCIA. Carimbado com proveniência. n=0 num nó = nó não observado nestes spots
+    (ver GAP do par_baixo_mais_draw no flop — made='low_pair' não ocorre com 3 cartas)."""
+    nodes = {}
+    for node in ('par_baixo_mais_draw', 'oesd'):
+        recs = [r for r in decis if r.get('v2_node') == node and r.get('recommended')]
+        v2_action = _v2_motor_action(node)
+        base = Counter(r.get('recommended') for r in recs)
+        n = len(recs)
+        diverge = sum(c for a, c in base.items() if a != v2_action)
+        nodes[node] = {'n': n, 'motor_v2_action': v2_action,
+                       'base_sem_v2': dict(base.most_common()),
+                       'diverge_vs_base': diverge,
+                       'diverge_rate': round(diverge / n, 4) if n else None}
+    return {'proveniencia': 'REGRA (pendente calibracao solver cap2)',
+            'flag': 'NVT_CBET_IP_V2_NODES (default OFF)',
+            'gap': 'par_baixo_mais_draw inalcançável no flop (classify_v2_node exige '
+                   "made=='low_pair', que postflop_eval só emite com >=4 cartas) — qual "
+                   'categoria de par baixo do flop (third_pair/second_pair/underpair) conta '
+                   'é decisão da Camille, NÃO improvisada.',
+            'nodes': nodes}
+
+
 def audit(path=cbet_ip_shadow.DEFAULT_LOG, records=None):
     records = records if records is not None else cbet_ip_shadow.load_records(path)
     decis, erros, absten = _split(records)
@@ -64,6 +100,7 @@ def audit(path=cbet_ip_shadow.DEFAULT_LOG, records=None):
         'by_texture': {k: _dist(v) for k, v in sorted(by_tex.items())},
         'by_v2_node': {k: _dist(v) for k, v in sorted(by_node.items())},
         'abstention': _abstention_map(absten),
+        'v2_node_rerun': _v2_node_rerun(decis),
     }
 
 
@@ -84,6 +121,20 @@ def _fmt_abstention(amap):
            '  por textura ........ ' + (', '.join('%s=%d' % (k, v) for k, v in amap['by_texture'].items()) or '-'),
            '  por nó v2 .......... ' + (', '.join('%s=%d' % (k, v) for k, v in amap['by_v2_node'].items()) or '-'),
            '']
+    return out
+
+
+def _fmt_v2_rerun(rr):
+    """Seção AUDITOR RE-RODADO: nós próprios v2 no motor (COM v2 × SEM v2), por nó."""
+    out = ['', 'AUDITOR RE-RODADO — NÓS PRÓPRIOS v2 NO MOTOR (COM v2 × SEM v2)',
+           '  flag ............... %s' % rr['flag'],
+           '  proveniência ....... %s' % rr['proveniencia']]
+    for node, d in rr['nodes'].items():
+        base = ', '.join('%s=%d' % (a, c) for a, c in d['base_sem_v2'].items()) or '-'
+        rate = ('%.0f%%' % (100 * d['diverge_rate'])) if d['diverge_rate'] is not None else '-'
+        out += ['  [%s] n=%d  motor_v2=%s  base(sem v2): %s  divergência=%d (%s)'
+                % (node, d['n'], d['motor_v2_action'], base, d['diverge_vs_base'], rate)]
+    out += ['  GAP: %s' % rr['gap']]
     return out
 
 
@@ -111,6 +162,7 @@ def format_report(res):
     out += ['', 'POR NÓ v2 (SEPARADO — freqs diferem; não dobrar)']
     for node, d in res['by_v2_node'].items():
         out += ['  [%s] n=%d' % (node, d['n']), _fmt_dist(d)]
+    out += _fmt_v2_rerun(res['v2_node_rerun'])
     out += ['', 'LEITURA: a sombra mede a frequência de c-bet IP do motor por grupo. Os nós v2',
             '(par_baixo_mais_draw / oesd) ficam SEPARADOS p/ a homologação da Camille decidir',
             'se o motor precisa de nós próprios. Política = massa pontual (motor determinístico).']

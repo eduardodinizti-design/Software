@@ -206,5 +206,86 @@ class AuditTests(unittest.TestCase):
             self.assertIn('sem spots logados', txt)
 
 
+class V2MotorNodeTests(unittest.TestCase):
+    """NÓS PRÓPRIOS v2 no MOTOR (Camille D2b), atrás de flag NVT_CBET_IP_V2_NODES (default OFF)."""
+    FLAG = 'NVT_CBET_IP_V2_NODES'
+    # oesd c-bet IP no flop: 8h7h em 9h6s2c (OESD sem par), BTN IP, to_call 0.
+    OESD = dict(ts=_ts_ip(), hero=['8h', '7h'], board=['9h', '6s', '2c'])
+
+    def _run(self, flag=None):
+        old = os.environ.get(self.FLAG)
+        try:
+            if flag is None:
+                os.environ.pop(self.FLAG, None)
+            else:
+                os.environ[self.FLAG] = flag
+            import postflop_advisor as pa
+            return pa.advise_postflop(self.OESD['ts'], self.OESD['hero'], self.OESD['board'],
+                                      street='FLOP', aggressor='hero')
+        finally:
+            if old is None:
+                os.environ.pop(self.FLAG, None)
+            else:
+                os.environ[self.FLAG] = old
+
+    def test_flag_off_default_untouched(self):
+        # DEFAULT OFF: o bloco v2 nem roda -> sem metadado/caveat do nó (invariância estrutural).
+        r = self._run(flag=None)
+        self.assertNotIn('cbet_ip_v2_node', r)
+        self.assertFalse(any('CBET_IP_V2' in c for c in (r.get('caveats') or [])))
+
+    def test_flag_off_explicit_zero_equals_unset(self):
+        self.assertEqual(self._run(flag=None), self._run(flag='0'))
+
+    def test_flag_on_oesd_node_distinct_from_generic(self):
+        off, on = self._run(flag=None), self._run(flag='1')
+        self.assertNotEqual(off, on)                                   # o nó MUDA o result
+        self.assertIn('cbet_ip_v2_node', on)
+        self.assertEqual(on['cbet_ip_v2_node']['node'], 'oesd')
+        self.assertIn('CBET_IP_V2_OESD_SEMIBLUFF', on.get('caveats') or [])
+        self.assertIn('OESD', (on.get('sizing') or {}).get('basis', ''))
+
+    def test_flag_on_leaves_non_cbet_ip_intact(self):
+        # OOP não é c-bet IP: o nó não age nem com a flag ON.
+        old = os.environ.get(self.FLAG)
+        try:
+            import postflop_advisor as pa
+            os.environ.pop(self.FLAG, None)
+            off = pa.advise_postflop(_ts_oop(), ['8h', '7h'], ['9h', '6s', '2c'],
+                                     street='FLOP', aggressor='hero')
+            os.environ[self.FLAG] = '1'
+            on = pa.advise_postflop(_ts_oop(), ['8h', '7h'], ['9h', '6s', '2c'],
+                                    street='FLOP', aggressor='hero')
+            self.assertEqual(off, on)
+            self.assertNotIn('cbet_ip_v2_node', on)
+        finally:
+            if old is None:
+                os.environ.pop(self.FLAG, None)
+            else:
+                os.environ[self.FLAG] = old
+
+    def test_par_baixo_unreachable_on_flop_is_named_gap(self):
+        # GAP nomeado: no FLOP (3 cartas) o par baixo é 'third_pair'; 'low_pair' (gatilho do nó)
+        # só surge com >=4 cartas -> par_baixo_mais_draw é inalcançável no spot de c-bet IP.
+        flops = [['9h', '6s', '2c'], ['Kd', '8c', '3h'], ['Qs', '7d', '4c'], ['Ah', '9c', '5d']]
+        for b in flops:
+            for h in (['6h', '5h'], ['3h', '2h'], ['5c', '4c'], ['7h', '6d']):
+                self.assertNotEqual(cs.classify_v2_node(h, b), 'par_baixo_mais_draw')
+        # e o auditor carrega o GAP explicitamente
+        self.assertIn('par_baixo_mais_draw', ca.audit(records=[])['v2_node_rerun']['gap'])
+
+    def test_auditor_rerun_measures_divergence_per_node(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'c.jsonl')
+            cs.log_decision(_advice('check'), table_state=_ts_ip(), hero=['8h', '7h'],
+                            board=['9h', '6s', '2c'], street='FLOP', aggressor='hero', path=p)  # oesd base=check
+            rr = ca.audit(p)['v2_node_rerun']
+            self.assertEqual(rr['nodes']['oesd']['motor_v2_action'], 'bet')
+            self.assertEqual(rr['nodes']['oesd']['n'], 1)
+            self.assertEqual(rr['nodes']['oesd']['diverge_vs_base'], 1)      # base=check != v2=bet
+            self.assertEqual(rr['nodes']['par_baixo_mais_draw']['n'], 0)     # inalcançável (gap)
+            self.assertIn('AUDITOR RE-RODADO', ca.format_report(ca.audit(p)))
+
+
 if __name__ == '__main__':
     unittest.main()

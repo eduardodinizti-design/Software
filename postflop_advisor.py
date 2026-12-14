@@ -383,6 +383,57 @@ def _apply_postflop_overrides(info, *, hero, board, aggressor, to_call, hero_sta
     return info
 
 
+def _cbet_ip_v2_enabled(env=None):
+    """Flag de SOMBRA dos NÓS PRÓPRIOS v2 do c-bet IP (Camille D2b 17:11). DEFAULT OFF:
+    sem a flag, a camada nem é chamada e a decisão viva é IDÊNTICA ao motor atual."""
+    env = env if env is not None else os.environ
+    return str(env.get('NVT_CBET_IP_V2_NODES', '0')).strip().lower() in ('1', 'true', 'on', 'yes')
+
+
+# Nós próprios v2 do c-bet IP -> (ação, fração de pote, base do sizing, caveat). POLÍTICA POR
+# REGRA (principiada), NÃO solver: 'par baixo + draw' aposta 1/3 (proteção + equidade + fold
+# equity); 'OESD' sem par é semi-blefe 1/2 (8 outs, polar). GAP NOMEADO: as frequências de
+# solver desses sub-nós vivem em guia_base cap2 (na main, fora desta base) — a regra fica
+# PENDENTE de calibração contra essa tabela.
+_CBET_IP_V2_POLICY = {
+    'par_baixo_mais_draw': ('bet', postflop_texture.SMALL,
+                            'c-bet IP v2: par baixo + draw (protecao+equidade)',
+                            'CBET_IP_V2_PAR_BAIXO_DRAW'),
+    'oesd': ('bet', postflop_texture.MEDIUM,
+             'c-bet IP v2: OESD semi-blefe (8 outs)',
+             'CBET_IP_V2_OESD_SEMIBLUFF'),
+}
+
+
+def _apply_cbet_ip_v2_node(result, *, table_state, hero, board, street, aggressor):
+    """NÓ PRÓPRIO v2 do c-bet IP (Camille D2b), em SOMBRA. Só age se o spot é c-bet IP (flop,
+    iniciativa, EM POSIÇÃO, to_call=0) E a mão cai em 'par_baixo_mais_draw'/'oesd'; aí
+    SUBSTITUI a recomendação da classe genérica pela do nó (NÃO dobra). 'base', dúvida e
+    não-c-bet-IP passam INTACTOS. Nunca levanta. (Com a flag OFF não é chamado -> idêntico.)"""
+    if not isinstance(result, dict):
+        return result
+    if not cbet_ip_shadow.is_cbet_ip_spot(table_state=table_state, board=board,
+                                          street=street, aggressor=aggressor):
+        return result
+    node = cbet_ip_shadow.classify_v2_node(hero, board)
+    pol = _CBET_IP_V2_POLICY.get(node)
+    if pol is None:                      # 'base' / dúvida -> a classe genérica decide
+        return result
+    pot = (table_state.get('pot') or {}).get('pot_bb') if isinstance(table_state, dict) else None
+    if not isinstance(pot, (int, float)) or pot <= 0:
+        return result                    # sem pote confiável, o nó não mexe
+    cap = (((table_state.get('seats') or {}).get('hero') or {}).get('stack_bb')
+           if isinstance(table_state, dict) else None)
+    action, frac, basis, caveat = pol
+    out = dict(result)
+    out['recommended'] = action
+    out['sizing'] = _size(pot, frac, cap if isinstance(cap, (int, float)) else None, basis)
+    out['caveats'] = list(result.get('caveats') or []) + [caveat]
+    out['cbet_ip_v2_node'] = dict(node=node, base_recommended=result.get('recommended'),
+                                  proveniencia='REGRA (pendente calibracao solver cap2)')
+    return out
+
+
 def advise_postflop(*a, **k):
     """ARMADO (Eduardo 03/12): calcula o conselho base (`_advise_postflop_impl`) e aplica os
     overrides pós-flop (anti-spew + range-bet). Mesma assinatura do núcleo. Kill-switch
@@ -400,6 +451,18 @@ def advise_postflop(*a, **k):
                                            to_call=tc, hero_stack=stk, hero_pos=pos, street=st)
     except Exception:
         result = info
+    # NÓS PRÓPRIOS v2 DO C-BET IP (Camille D2b 17:11) — EM SOMBRA, atrás de flag DEFAULT OFF.
+    # Flag OFF (default) => este bloco é PULADO e `result` fica byte-idêntico ao motor atual
+    # (invariância ESTRUTURAL, não só testada). Flag ON (só teste/replay) => os nós próprios
+    # 'par_baixo_mais_draw'/'oesd' produzem a recomendação v2 (substitui a da classe genérica).
+    # NÃO ARMADO. A camada nunca derruba a decisão (erro -> devolve o `result` base).
+    if _cbet_ip_v2_enabled():
+        try:
+            result = _apply_cbet_ip_v2_node(result, table_state=ts, hero=hero, board=board,
+                                            street=(k.get('street') or _street(board)),
+                                            aggressor=k.get('aggressor'))
+        except Exception:   # noqa: BLE001 — camada em sombra nunca quebra a decisão viva
+            pass
     # SIDECAR DE LOG EM SOMBRA do C-BET IP (Camille 14/12) — IMPACTO ZERO: só observa spots
     # reais de c-bet em posição e registra a decisão (massa pontual)/nós v2/textura. FAIL-CLOSED
     # (log_decision engole e conta exceções) + guard de pytest (fixtures não poluem o log de
