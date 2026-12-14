@@ -162,3 +162,44 @@ os 6 (ver `nota_erros` no JSON). Não inventei um sétimo.
 - 0 divergência de capítulo contra o índice.
 - Únicos nulos = colunas que a fonte realmente não tem (108 pré-flop sem board/classe; frequência só
   nos 70 mixes).
+
+## Conferência dos 16 incertos da Camille
+
+A extração anterior (Camille) marcou 16 registros como `incerto`; a nossa saiu com 0. Conferência
+NOMINAL desses 16 contra a nossa base (`exemplos_posflop.jsonl`), checando board/mão/classe/jogada/
+motivo: campo preenchido onde a fonte tem a coluna, mão/classe não fundidas, board completo, jogada
+e motivo plausíveis para o board.
+
+**Descoberta importante:** os **16 são todos pós-flop** e têm board completo na nossa base — inclusive
+os de cap15/16. Em cap15, só os exemplos 1–72 são pré-flop; 73–122 são a sub-tabela "pós-flop em pote
+de squeeze (heurística)". Em cap16, 1–36 são pré-flop; 37–126 são "pós-flop no blind war". **11 dos 16
+flagged caem justamente nessas faixas pós-flop** (cap15 #73,#74,#77,#81,#89,#95,#96,#101,#104; cap16
+#61), e na nossa base saíram com board/mão/classe corretamente preenchidos — não são o trecho de nulos
+fiéis do pré-flop.
+
+| cap#num | Resultado na nossa base | Observação |
+|---|:--|:--|
+| cap5 #38 | OK | board A♥A♦T♦ · 9♠9♥ · "par de mão baixo" · Check-fold · motivo coerente |
+| cap8 #31 | OK | board 7♥7♣5♦ · A♠J♠ · "A-high + 2 overcards" · Check · coerente |
+| cap9 #62 | OK | board 8♥2♥2♣K♣ (turn) · A♦9♣ · "A-high + 1 overcard" · Check · coerente |
+| cap11 #22 | OK | board A♥A♦8♦J♣Q♠ (river) · Q♦7♦ · "segundo par" · Aposta 33% · coerente¹ |
+| cap15 #73 | OK | pós-flop: K♣T♣2♠ · A♠Q♥ · "A-high + gutshot" · "Aposta 25% e paga all-in" (SPR ~1,2) |
+| cap15 #74 | OK | pós-flop: 9♥9♣5♥ · A♠A♦ · "overpair alto" · "Aposta 25% e all-in no turn" |
+| cap15 #77 | OK | pós-flop: T♦6♦2♥ · Q♠Q♣ · "overpair alto" · plano de all-in |
+| cap15 #81 | OK | pós-flop: A♥5♦2♦ · A♣K♦ · "top pair, kicker bom + backdoor de flush" |
+| cap15 #89 | OK | pós-flop: A♥9♠3♣ · A♦3♦ · "dois pares" · coerente |
+| cap15 #95 | OK | pós-flop: 7♠4♥4♦ · Q♥Q♦ · "overpair alto" (SPR ~1,5) |
+| cap15 #96 | OK | pós-flop: A♥9♣6♥ · K♥Q♥ · "K-high + flush draw de nuts" |
+| cap15 #101 | OK | pós-flop: A♠7♣3♦ · A♥T♥ · "top pair, kicker médio" · Call |
+| cap15 #104 | OK | pós-flop: K♦2♠2♥ · K♠K♣ · "full house" · coerente |
+| cap16 #61 | OK | pós-flop: 7♦5♣4♦ · 7♠4♣ · "dois pares" · Aposta 66% · coerente |
+| cap17 #77 | OK | board Q♣4♠4♦5♣8♣ (river) · T♣4♣ · "flush" · Aposta 100% · coerente |
+| cap18 #4 | OK | board A♦9♣2♥ · 6♥6♦ · "par de mão baixo" · Fold · coerente |
+
+**Resultado: 16/16 OK na nossa base. Nenhuma divergência real.** Todos têm board completo, mão e
+classe íntegras (não fundidas), jogada com verbo e motivo plausível. As jogadas compostas de low-SPR
+("Aposta 25% e all-in no turn", "Aposta 25% e paga all-in") são transcrição fiel do plano de rua que
+o guia imprime nesses spots de squeeze, não truncamento.
+
+¹ Único detalhe cosmético: o motivo do cap11 #22 traz "bet- check-bet" — a palavra "bet-check-bet"
+quebrou de linha e foi unida com um espaço. Conteúdo íntegro e legível; não é divergência de dado.
