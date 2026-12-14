@@ -1,0 +1,310 @@
+"""C-BET EM POSIÇÃO (BTN×BB) — POLÍTICA EM FREQUÊNCIA (fundação v1) — spec Henrique MTT 13/12.
+
+DOUTRINA (§8/§9 da spec): a política é uma DISTRIBUIÇÃO de ações por (textura × classe × SPR),
+nunca veredito puro. O motor AMOSTRA a distribuição e REGISTRA {distribution, action, seed}
+para auditoria de frequência por TEXTURA no replay. Ação pura só onde o solve é puro.
+
+ESTE MÓDULO É SOMBRA e STANDALONE: NÃO está fiado no cérebro vivo (`preflop_advisor`,
+`operar_mesa`, `table_advisor`, `postflop_*`, `sizing`, `tag_live`, `*_exploit`). IMPACTO EM
+DECISÃO = ZERO. É a fundação auditável (tabela-mãe do solve + ajustes por stack + ramos de
+defesa + turn/river + overlay do field + ICM + amostrador). A integração no cérebro e o auditor
+de replay (§8) são passos seguintes, sob homologação — lei do projeto: "nunca armar até green".
+
+ESPELHA o padrão de `squeeze_policy.py` e `threebet_policy.py`. As primitivas puras
+(`sample_action`, `apply_profile_overlay`, `apply_icm_discount`) são DUPLICADAS de propósito —
+a refatoração para um `freq_policy.py` comum é dívida técnica declarada (ver doc de fundação).
+
+§9 — PROVENIÊNCIA (o que marcamos / o que NÃO inventamos):
+  - `source='solver'` : número veio do SOLVER (cap.2: tabela-mãe de 40bb por classe/textura;
+    resposta do BB a 33% a 25bb; cap.6 defesa do BB).
+  - `source='guia'`   : número da matemática/SPR (cap.1: breakeven por size, SPR por stack).
+  - `source='construcao'` : faixa/ramo marcado pela construção (ex.: transform de 25bb a partir
+    do solve de 40bb; papéis das classes vs check-raise/donk).
+  - `source='heuristica'` : o próprio spec declara heurística (100bb; turn/river caps.12/14).
+  NÃO inventamos frequência que a spec não deu; o ambíguo vira PENDENTE no doc, não número.
+
+[[nvt-henrique-hud-tags-iniciativa-1312]] [[nvt-cobertura-referencia-autoridade]]
+[[henrique-guia-posflop]] [[nvt-teoria-cbet-vs-bb-implementada]]
+"""
+from __future__ import annotations
+
+import random
+
+# ====================================================================================
+# §1 MATEMÁTICA / SPR (cap.1)
+# ====================================================================================
+
+# §1 SPR do pote single-raised por stack efetivo (source='guia'). O plano de ruas nasce do SPR:
+# ~4 a 25bb (flop+turn colocam o stack -> TP bom/overpair não foldam depois de apostar),
+# ~6-7 a 40bb (mid 6,5), ~14 a 100bb (TP sozinho vira bluff catcher).
+SPR_SINGLE_RAISED = {25: 4.0, 40: 6.5, 100: 14.0}
+
+# §1 BREAKEVEN do blefe de c-bet por SIZE (% do pote) -> fração de FOLD que o blefe precisa p/
+# ser 0-EV (source='guia'). 33% precisa de ~25% de fold; 66% precisa de ~40%. Autoriza o blefe
+# de ar POR TEXTURA (textura seca/alta folda mais).
+CBET_BLUFF_BREAKEVEN = {33: 0.25, 66: 0.40}
+
+_STACK_COLS = (25, 40, 100)
+
+
+def _interp(a, b, t):
+    return a + (b - a) * t
+
+
+def _interp_table(table, x, key=None):
+    """Interpola linearmente numa tabela {x_col: valor} (ou {x_col: {key: valor}}). Clampa."""
+    cols = sorted(table)
+    xv = float(x)
+
+    def val(c):
+        return float(table[c][key]) if key is not None else float(table[c])
+
+    if xv <= cols[0]:
+        return val(cols[0])
+    if xv >= cols[-1]:
+        return val(cols[-1])
+    lo = max(c for c in cols if c <= xv)
+    hi = min(c for c in cols if c >= xv)
+    if lo == hi:
+        return val(lo)
+    t = (xv - lo) / (hi - lo)
+    return _interp(val(lo), val(hi), t)
+
+
+def spr_single_raised(stack_bb):
+    """SPR aproximado do pote single-raised por stack efetivo (§1). Interpola 25/40/100 e
+    clampa nas bordas. source='guia'."""
+    return _interp_table(SPR_SINGLE_RAISED, stack_bb)
+
+
+def cbet_bluff_breakeven(size_pct):
+    """Fração de fold que o blefe de c-bet precisa p/ ser 0-EV, dado o size como %pote (§1).
+    Interpola entre 33 e 66; clampa. source='guia'."""
+    return _interp_table(CBET_BLUFF_BREAKEVEN, size_pct)
+
+
+# ====================================================================================
+# §2 REGRA-MÃE (SOLVER 40bb) — distribuição check / 35% (small) / 55% (big).
+# Valor e draws quase nunca dão check; quem dá check é o MEIO. O ar aposta MAIS que o par médio;
+# blefe bom tem overcard ou backdoor. Números EXATOS do solve a 40bb (source='solver').
+# ====================================================================================
+_ACTIONS = ('check', 'small', 'big')          # small=33% (35% na spec), big=55% do pote a 40bb
+
+# Por CLASSE de mão (check / small / big). Transcrição literal do solve de 40bb.
+CLASS_TABLE_40 = {
+    'straight_plus':   dict(check=0.00, small=0.12, big=0.88),   # Sequência+
+    'set':             dict(check=0.00, small=0.32, big=0.68),   # Set/trinca
+    'two_pair':        dict(check=0.00, small=0.06, big=0.94),   # Dois pares
+    'overpair':        dict(check=0.05, small=0.44, big=0.52),   # Overpair
+    'tp_good_kicker':  dict(check=0.02, small=0.30, big=0.68),   # TP kicker bom
+    'tp_weak_kicker':  dict(check=0.10, small=0.27, big=0.63),   # TP kicker fraco
+    'mid_pair_draw':   dict(check=0.03, small=0.09, big=0.88),   # Par médio+draw
+    'mid_pair':        dict(check=0.36, small=0.18, big=0.45),   # Par médio
+    'low_pair':        dict(check=0.31, small=0.28, big=0.41),   # Par baixo
+    'combo_draw':      dict(check=0.05, small=0.12, big=0.83),   # Combo draw
+    'flush_draw':      dict(check=0.17, small=0.16, big=0.67),   # Flush draw
+    'gutshot':         dict(check=0.23, small=0.17, big=0.59),   # Gutshot
+    'a_high':          dict(check=0.27, small=0.34, big=0.39),   # A-high
+    'two_overcards':   dict(check=0.31, small=0.23, big=0.46),   # 2 overcards
+    'air':             dict(check=0.18, small=0.31, big=0.51),   # Ar puro
+}
+
+# Por TEXTURA do board (check / small / big). Transcrição literal do solve de 40bb.
+TEXTURE_TABLE_40 = {
+    'a_high':    dict(check=0.03, small=0.26, big=0.71),   # A-alto
+    'k_q':       dict(check=0.20, small=0.28, big=0.52),   # K/Q
+    'j_t':       dict(check=0.24, small=0.19, big=0.56),   # J/T
+    'low':       dict(check=0.27, small=0.21, big=0.52),   # baixo
+    'paired':    dict(check=0.28, small=0.52, big=0.20),   # pareado (board do size pequeno)
+    'monotone':  dict(check=0.19, small=0.02, big=0.79),   # monotone
+}
+
+# Classes de VALOR e de DRAW (quase nunca dão check); o resto é o MEIO (quem dá check). §2.
+VALUE_CLASSES = {'straight_plus', 'set', 'two_pair', 'overpair',
+                 'tp_good_kicker', 'tp_weak_kicker'}
+DRAW_CLASSES = {'mid_pair_draw', 'combo_draw', 'flush_draw', 'gutshot'}
+# MEIO: marginais que vão "muito mais pro check" deep (§3 100bb).
+MIDDLE_CLASSES = {'mid_pair', 'low_pair', 'a_high', 'two_overcards', 'air'}
+
+# Classes de BLEFE puro (ar / overcards sem feito) — alvo do overlay do field (§7).
+BLUFF_CLASSES = {'a_high', 'two_overcards', 'air', 'gutshot'}
+
+
+def _normalize(dist, actions=_ACTIONS):
+    d = {k: max(0.0, float(dist.get(k, 0.0))) for k in actions}
+    s = sum(d.values())
+    return {k: (v / s if s > 0 else 0.0) for k, v in d.items()}
+
+
+# ====================================================================================
+# §3 AJUSTES POR STACK — a tabela-mãe é 40bb (solver). 25bb e 100bb são TRANSFORMS documentados
+# dela (não há tabela-mãe publicada por classe nessas pontas):
+#   25bb (source='construcao'): c-bet quase sempre 33% ("deixa all-in natural no turn") -> a
+#     massa de `big` migra p/ `small`. (A spec dá o AGREGADO ~77% de c-bet, capturado só
+#     direcionalmente; não forçamos 77% por classe p/ não inventar.)
+#   100bb (source='heuristica'): o MEIO vai muito mais pro check; dois sizes 33% e 75% (o `big`
+#     passa a representar 75%); blefe precisa de backdoor. Movemos massa do MEIO p/ check.
+# ====================================================================================
+BIG_TO_SMALL_25 = 0.80       # construção: fração do `big` que vira `small` a 25bb (quase 33%)
+MID_TO_CHECK_100 = 0.30      # heurística: fração da aposta do MEIO que vira check a 100bb
+
+# Size em %pote por stack (o `big` muda de 55% a 40bb p/ 75% a 100bb — §3). source: solver/spec.
+SIZE_PCT_BY_STACK = {
+    25:  dict(small=33, big=55),
+    40:  dict(small=33, big=55),
+    100: dict(small=33, big=75),
+}
+
+# §3 Resposta do BB a uma c-bet de 33% a 25bb (SOLVER): paga 39% / aumenta 4% / folda 57%.
+BB_RESPONSE_TO_33_AT_25 = {'call': 0.39, 'raise': 0.04, 'fold': 0.57, 'source': 'solver'}
+
+
+def source_for_stack(stack_bb):
+    """Proveniência da distribuição por ponta de stack (§9): 40bb=solver; <=25bb=construcao
+    (transform); >=~70bb=heuristica (100bb heurístico)."""
+    s = float(stack_bb)
+    if abs(s - 40) < 1e-9:
+        return 'solver'
+    if s <= 40:
+        return 'construcao'       # ponta curta = transform do solve de 40
+    return 'heuristica'           # ponta deep = heurística declarada
+
+
+def _transform_25(cls, base):
+    """25bb: migra `big` -> `small` ("quase sempre 33%"). O VALOR/DRAW não folda depois de
+    apostar (§3) — isso é regra de continuação (§4/turn), aqui só move o SIZE da aposta."""
+    d = dict(base)
+    mv = d['big'] * BIG_TO_SMALL_25
+    d['big'] -= mv
+    d['small'] += mv
+    return d
+
+
+def _transform_100(cls, base, is_class=True):
+    """100bb: o MEIO vai muito mais pro check (§3). Para classes do MEIO move uma fração da
+    aposta (small+big) p/ check; valor/draw ficam. Para TEXTURA aplica o mesmo empurrão suave
+    (board deep favorece check do range marginal)."""
+    d = dict(base)
+    if (is_class and cls in MIDDLE_CLASSES) or (not is_class):
+        bet = d['small'] + d['big']
+        mv = bet * MID_TO_CHECK_100
+        # tira proporcionalmente de small/big, joga no check
+        if bet > 0:
+            d['small'] -= mv * (d['small'] / bet)
+            d['big'] -= mv * (d['big'] / bet)
+        d['check'] += mv
+    return d
+
+
+def _build_stack_table(base_table, is_class):
+    out = {25: {}, 40: {}, 100: {}}
+    for cls, base in base_table.items():
+        out[40][cls] = dict(base)
+        out[25][cls] = _transform_25(cls, base)
+        out[100][cls] = _transform_100(cls, base, is_class=is_class)
+    return out
+
+# Tabelas por stack derivadas (25/40/100) — base 40 = solver; 25/100 = transforms documentados.
+CLASS_TABLE = _build_stack_table(CLASS_TABLE_40, is_class=True)
+TEXTURE_TABLE = _build_stack_table(TEXTURE_TABLE_40, is_class=False)
+
+
+def _interp_dist(table_by_stack, key, stack_bb):
+    """Interpola a distribuição check/small/big de `key` entre as colunas 25/40/100. Clampa."""
+    s = float(stack_bb)
+    if s <= _STACK_COLS[0]:
+        return dict(table_by_stack[_STACK_COLS[0]][key])
+    if s >= _STACK_COLS[-1]:
+        return dict(table_by_stack[_STACK_COLS[-1]][key])
+    lo = max(c for c in _STACK_COLS if c <= s)
+    hi = min(c for c in _STACK_COLS if c >= s)
+    if lo == hi:
+        return dict(table_by_stack[lo][key])
+    t = (s - lo) / (hi - lo)
+    return {k: _interp(table_by_stack[lo][key][k], table_by_stack[hi][key][k], t)
+            for k in _ACTIONS}
+
+
+def class_distribution(hand_class, stack_bb):
+    """Distribuição check/small/big da CLASSE de mão (§2) p/ o stack (§3). Interpola 25/40/100.
+    Levanta KeyError se a classe não existir. source via `source_for_stack`."""
+    if hand_class not in CLASS_TABLE_40:
+        raise KeyError('classe sem solve na tabela-mãe: %r' % (hand_class,))
+    return _normalize(_interp_dist(CLASS_TABLE, hand_class, stack_bb))
+
+
+def texture_distribution(texture, stack_bb):
+    """Distribuição check/small/big da TEXTURA do board (§2) p/ o stack (§3). Interpola.
+    Levanta KeyError se a textura não existir."""
+    if texture not in TEXTURE_TABLE_40:
+        raise KeyError('textura sem solve na tabela-mãe: %r' % (texture,))
+    return _normalize(_interp_dist(TEXTURE_TABLE, texture, stack_bb))
+
+
+def size_pct(stack_bb, which):
+    """%pote do size `which` ('small'|'big') por stack (§3). Interpola 33/55/75. source='solver'."""
+    tbl = {s: SIZE_PCT_BY_STACK[s][which] for s in SIZE_PCT_BY_STACK}
+    return _interp_table(tbl, stack_bb)
+
+
+def total_cbet(dist):
+    """Fatia TOTAL de c-bet (small + big) = 1 - check."""
+    return float(dist.get('small', 0.0)) + float(dist.get('big', 0.0))
+
+
+def class_role(hand_class):
+    """PAPEL da classe (§2): 'value' | 'draw' | 'middle'. 'middle' é quem dá check. Levanta se
+    a classe for desconhecida."""
+    if hand_class in VALUE_CLASSES:
+        return 'value'
+    if hand_class in DRAW_CLASSES:
+        return 'draw'
+    if hand_class in MIDDLE_CLASSES:
+        return 'middle'
+    raise KeyError('classe desconhecida: %r' % (hand_class,))
+
+
+def class_is_bluff(hand_class):
+    """A classe é de BLEFE de c-bet (ar/overcards/gutshot) — alvo do overlay do field (§7)."""
+    return hand_class in BLUFF_CLASSES
+
+
+# ====================================================================================
+# §8.2 AMOSTRADOR (duplicado de propósito): distribuição -> ação sorteada + registro.
+# Determinístico por semente (auditável). Normaliza antes de sortear.
+# ====================================================================================
+def sample_action(dist, *, seed, actions=_ACTIONS):
+    """Sorteia uma ação da distribuição (determinístico por `seed`). Devolve (acao, registro)
+    com registro = {distribution, action, seed}. `actions` permite reusar nos ramos §4/§5."""
+    norm = _normalize(dist, actions)
+    rng = random.Random(seed)
+    x = rng.random()
+    acc = 0.0
+    chosen = actions[0]
+    for k in actions:
+        acc += norm.get(k, 0.0)
+        if x < acc:
+            chosen = k
+            break
+    return chosen, dict(distribution=norm, action=chosen, seed=seed)
+
+
+def decide_cbet(hand_class, stack_bb, *, texture=None, seed=0):
+    """Decisão de c-bet IP (SOMBRA) p/ classe/stack (e, opcional, mistura com a textura). Fluxo:
+      1) distribuição da CLASSE (§2) ajustada por stack (§3);
+      2) se `texture` dado, mistura 50/50 com a distribuição da textura (ponderação de construção
+         — a spec dá os dois eixos mas não a regra de combinação; ver doc/PENDENTE);
+      3) sorteia (semente) e registra.
+    Devolve dict {distribution, action, seed, source, role, hand_class, texture, stack_bb,
+    is_bluff, size_pct}. (Overlay de perfil §7 e ICM §8 entram no ITEM4.)"""
+    dist = class_distribution(hand_class, stack_bb)
+    if texture is not None:
+        tx = texture_distribution(texture, stack_bb)
+        dist = {k: 0.5 * dist[k] + 0.5 * tx[k] for k in _ACTIONS}
+        dist = _normalize(dist)
+    action, rec = sample_action(dist, seed=seed)
+    rec.update(source=source_for_stack(stack_bb), role=class_role(hand_class),
+               hand_class=hand_class, texture=texture, stack_bb=stack_bb,
+               is_bluff=class_is_bluff(hand_class),
+               size_pct=(size_pct(stack_bb, action) if action in ('small', 'big') else 0.0))
+    return rec
