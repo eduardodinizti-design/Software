@@ -36,22 +36,24 @@ def test_linhas_extra_s0_sem_contraparte_preservadas():
 
 # ---------------- (2) CONVERGÊNCIA ----------------
 def test_convergencia_com_N_e_IC_declarados():
+    # o núcleo semeia por RNG-MESTRE (CONVERGENCE_SEED), não por seeds sequenciais (conserto de
+    # instrumento). N e IC fazem parte do laudo (critério 2).
+    assert hasattr(ra, 'CONVERGENCE_SEED')
     c = ra.audit_convergence(list(adp.convergence_nodes()), adp.sampler, adp.ACTIONS,
                              n=8000, conf=0.99)
-    assert c['n'] == 8000 and c['conf'] == 0.99   # N e IC fazem parte do laudo (critério 2)
+    assert c['n'] == 8000 and c['conf'] == 0.99
     assert c['cells'] == (15 + 6) * 3 * len(adp.ACTIONS)
+    assert c['budget'] == __import__('math').ceil((1 - 0.99) * c['cells'])
     assert c['ok'] is True                         # outliers dentro do orçamento de falso-positivo
 
 
-def test_convergencia_default_N_diagnostico():
-    # N default declarado (50k): IC aperta e a semeadura determinística (seeds 0..N-1) produz
-    # alguns outliers NEGLIGÍVEIS (dev < 0,007) acima do orçamento estrito de FP — não é falha de
-    # convergência da política. Verificamos a MAQUINARIA do critério (N/IC/orçamento/worst pequeno),
-    # não o veredito binário (o aceite é a tol larga de n=8000, como no squeeze).
+def test_convergencia_N_declarado_passa():
+    # N DECLARADO do núcleo (50000), SEM reduzir: com a semeadura por RNG-mestre, ok=True
+    # (os 7 outliers do instrumento antigo some; agora <= orçamento). Laudo principal = N=50000.
     c = ra.audit_convergence(list(adp.convergence_nodes()), adp.sampler, adp.ACTIONS)
     assert c['n'] == ra.CONVERGENCE_N and c['conf'] == ra.CONVERGENCE_CONF
-    assert c['budget'] == __import__('math').ceil((1 - ra.CONVERGENCE_CONF) * c['cells'])
-    assert c['worst'] < 0.01                       # pior desvio negligível (política converge)
+    assert c['ok'] is True
+    assert c['worst'] < 0.01
 
 
 # ---------------- (3) LEDGER PENDENTE-S0 ----------------
