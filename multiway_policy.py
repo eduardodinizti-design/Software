@@ -290,11 +290,21 @@ STREET_RIVER = 'river'
 # §3 OPENER — c-bet 25-33% size em alto/seco; FREQ ~40-55% (vs ~80% HU); check muito em
 # médio/baixo. Turn 2ª barrela só TP boa+/overpair/2P+/draws 8+. River valor com 2P+; blefe
 # raro só c/ bloqueador do draw falhado.
+# HOMOLOG. Camille 13/12 (bloco 1): as faixas de board MÉDIO (15-30%) e BAIXO (10-25%) estão
+# CONFIRMADAS como construção DENTRO da faixa do guia ("check muito") — permanecem marcadas
+# source='construcao' (não viram número do guia; o guia não publica o ponto, só a direção).
 OPENER_CBET_FREQ = {
-    TEX_HIGH_DRY: _mid(0.40, 0.55),      # faixa publicada (vs ~80% HU)
-    TEX_MEDIUM: _mid(0.15, 0.30),        # "check muito" -> freq baixa (construção dentro do "muito")
-    TEX_LOW_CONNECTED: _mid(0.10, 0.25),  # idem, favorece BB
-    TEX_WET: _mid(0.20, 0.35),
+    TEX_HIGH_DRY: _mid(0.40, 0.55),      # faixa publicada (vs ~80% HU) — heuristica
+    TEX_MEDIUM: _mid(0.15, 0.30),        # CONFIRMADO Camille 13/12 — construção (dentro do "muito")
+    TEX_LOW_CONNECTED: _mid(0.10, 0.25),  # CONFIRMADO Camille 13/12 — construção (favorece BB)
+    TEX_WET: _mid(0.20, 0.35),           # construção
+}
+# Proveniência por textura (bloco 1): alto/seco = heuristica (faixa publicada); demais = construcao.
+OPENER_CBET_FREQ_SOURCE = {
+    TEX_HIGH_DRY: 'heuristica',
+    TEX_MEDIUM: 'construcao',
+    TEX_LOW_CONNECTED: 'construcao',
+    TEX_WET: 'construcao',
 }
 
 # §3 CALLER IP — ataca quando TODOS checam (33-50%); vs aposta paga par bom/draw, raise=set/2P;
