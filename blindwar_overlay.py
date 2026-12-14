@@ -55,6 +55,15 @@ OVERLAY_INTENT = {
 ICM_INTENT = ('o VALOR (premium) encolheria num segundo estágio (crossover) '
               '[PENDENTE-S0: só o blefe/limp-shove encolhe por ora]')
 
+# LEDGER PENDENTE-S0 (critério 3 do auditor genérico): toda vez que um caminho de magnitude
+# NEUTRA é exercido, registramos aqui a entrada estruturada (kind, const, magnitude=0.0, intent)
+# — reconstruível p/ a calibração S0. Efeito ZERO na distribuição; só acumula o log.
+OVERLAY_EFFECT_LOG = []
+
+
+def _log_effect(kind, **data):
+    OVERLAY_EFFECT_LOG.append(dict(kind=kind, **data))
+
 
 # ====================================================================================
 # §7 OVERLAY DA DECISÃO DO BB (BB_VS_LIMP) — o iso do BB por perfil do SB.
@@ -95,12 +104,16 @@ def apply_bb_iso_overlay(dist, sb_profile, combo, *, suprema=False):
 
     if sb_profile == PROFILE_STATION:
         move = d['check'] * ISO_WIDEN_STATION        # neutro (0.0) — PENDENTE-S0
+        _log_effect('iso_widen', profile=PROFILE_STATION, const='ISO_WIDEN_STATION',
+                    magnitude=ISO_WIDEN_STATION, moved=move, intent=OVERLAY_INTENT[PROFILE_STATION])
         d['check'] -= move
         d['iso'] += move
         return bw._normalize(d, acts)
 
     if sb_profile == PROFILE_NIT:
         move = d['iso'] * ISO_SHRINK_NIT             # neutro (0.0) — PENDENTE-S0
+        _log_effect('iso_shrink', profile=PROFILE_NIT, const='ISO_SHRINK_NIT',
+                    magnitude=ISO_SHRINK_NIT, moved=move, intent=OVERLAY_INTENT[PROFILE_NIT])
         d['iso'] -= move
         d['check'] += move
         return bw._normalize(d, acts)
@@ -126,6 +139,10 @@ def apply_sb_response_overlay(dist, bb_profile, *, suprema=False):
     if bb_profile == PROFILE_MANIAC:
         # defende mais largo (magnitude neutra 0.0 — PENDENTE-S0)
         widen = d['limp_fold'] * TRAP_FROM_FOLD_MANIAC
+        _log_effect('trap', profile=PROFILE_MANIAC,
+                    const='TRAP_FROM_FOLD_MANIAC/TRAP_TO_AGGRO_MANIAC',
+                    magnitude=(TRAP_FROM_FOLD_MANIAC, TRAP_TO_AGGRO_MANIAC),
+                    moved=widen, intent=OVERLAY_INTENT[PROFILE_MANIAC])
         d['limp_fold'] -= widen
         d['limp_call'] += widen
         # arma: parte do call vira agressão (raise se há ramo, senão shove) — neutra 0.0
@@ -170,6 +187,8 @@ def apply_bubble_icm(dist, spot, discount, combo=None):
         is_value = combo is not None and bw.continuation_class(combo) in ('premium', 'value_mid')
         d = {k: float(dist.get(k, 0.0)) for k in acts}
         if is_value:
+            _log_effect('icm_value_crossover', profile='icm_bubble', const='<crossover>',
+                        magnitude=0.0, discount=f, intent=ICM_INTENT)
             return bw._normalize(d, acts)            # iso de VALOR intacto (PENDENTE-S0)
         mv_iso = d['iso'] * f                         # iso de BLEFE encolhe — linear
         mv_all = d['all_in'] * f

@@ -1,186 +1,114 @@
-"""AUDITOR DE REPLAY — blind war (passo S1, pré-requisito de qualquer arme).
+"""AUDITOR DE REPLAY — NÚCLEO GENÉRICO (critérios Camille 14/12). Standalone/offline/sombra:
+não toca o cérebro vivo nem arma nada. Os 7 motores passam pelo MESMO auditor; cada motor entra
+por um ADAPTER (módulo com NAME, ACTIONS, sampler, fidelity_cells(), convergence_nodes(),
+ledger_entries()). Este arquivo é IDÊNTICO entre as branches — só o adapter muda.
 
-OFFLINE / STANDALONE / SOMBRA: não toca o cérebro vivo nem arma nada. Faz dois tipos de
-auditoria sobre o motor `blindwar_policy`:
-
-  (A) FIDELIDADE DE FONTE — compara as tabelas-mãe SOLVER do blind war (§2 SB abre /
-      §3 BB vs limp / §4 SB vs iso), transcritas da spec da Camille, contra a base do guia
-      extraída INDEPENDENTEMENTE do PDF pela S0 (`guia_base/tabelas_solver.json` ::
-      cap16_blind_war). Se baterem célula a célula, é prova dupla (duas rotas independentes ->
-      os mesmos números). Qualquer divergência é uma DISCREPÂNCIA real a REPORTAR (nunca
-      "corrigir" sozinho um número de solver).
-
-  (B) CONVERGÊNCIA DO AMOSTRADOR — frequência REALIZADA × frequência da POLÍTICA (doutrina §8):
-      sorteia N vezes por (spot × stack) e confere que a frequência empírica converge p/ a
-      distribuição da política dentro de uma tolerância. Critério de aceite por volume.
-
-Espelha o padrão de `C:\\NVT_NEXT\\wt-squeeze-v3\\replay_auditor.py` (lido SÓ p/ template).
-
-Uso: `python replay_auditor.py` imprime o laudo. `audit_all()` devolve o dicionário do laudo
-(consumido pelo teste e pelo relatório). Passe `guia_path=` p/ fixar a base do guia.
-
-[[nvt-stack-efetivo-blindwar]] [[nvt-cobertura-referencia-autoridade]]
+Critérios de aceite (DECLARADOS ANTES do resultado — não ajustáveis depois):
+ (1) FIDELIDADE DE FONTE: distribuição do motor × base/tabela de onde ela deriva, célula a
+     célula, com TOLERÂNCIA declarada (`FIDELITY_TOL`); divergência fora da tolerância é uma
+     CÉLULA NOMEADA, nunca média escondida.
+ (2) CONVERGÊNCIA: frequência realizada × política sobre N declarado (`CONVERGENCE_N`), dentro
+     do INTERVALO DE CONFIANÇA declarado (`CONVERGENCE_CONF`, binomial z·√(p(1-p)/N)). N, o
+     intervalo e o orçamento de falso-positivo (múltiplas comparações) fazem parte do laudo.
+ (3) LEDGER AUDITÁVEL: os efeitos PENDENTE-S0 logados (magnitudes neutras) são coletados e
+     devolvidos estruturados, RECONSTRUÍVEIS a partir deste laudo — é deles que a calibração nasce.
 """
 from __future__ import annotations
 
-import json
-import os
+import math
 
-import blindwar_policy as bw
-
-# Onde a base do guia (S0) pode estar — worktree da S0 ou já mergeada no repo.
-_GUIA_CANDIDATES = (
-    r"C:\NVT_NEXT\wt-guia-base\guia_base\tabelas_solver.json",
-    os.path.join(os.path.dirname(__file__), "guia_base", "tabelas_solver.json"),
-    os.path.join(os.path.dirname(__file__), "..", "wt-guia-base", "guia_base",
-                 "tabelas_solver.json"),
-)
-
-# grupo do guia (coluna 'no') -> chave do spot nas tabelas-mãe.
-_GROUP_MAP = {
-    'SB abre a acao': 'sb_open',
-    'BB contra o limp': 'bb_vs_limp',
-    'SB contra o isolamento': 'sb_vs_iso',
-}
-# O guia traz um 4º grupo ('BB contra o raise do SB') que a política NÃO transcreve como tabela
-# SOLVER — o §5 roteia essa defesa p/ BB×open (sb_raise_defense). Registrado como observação de
-# cobertura, não auditado célula a célula (não há tabela correspondente).
-_GROUP_NOT_TRANSCRIBED = 'BB contra o raise do SB'
-
-# ação do guia (coluna 'acao') -> chave do dict da tabela-mãe, por spot.
-_ACTION_MAP = {
-    'sb_open':    {'Fold': 'fold', 'Limp': 'limp', 'Raise': 'raise', 'All-in': 'all_in'},
-    'bb_vs_limp': {'Check': 'check', 'Isola': 'iso', 'All-in': 'all_in'},
-    'sb_vs_iso':  {'Limp-fold': 'limp_fold', 'Limp-call': 'limp_call',
-                   'Limp-raise': 'limp_raise', 'Limp-shove': 'limp_shove'},
-}
-_STACKS = (25, 40, 100)
+# --- PARÂMETROS DE ACEITE, DECLARADOS ANTES (critérios 1 e 2) ---
+FIDELITY_TOL = 5e-4          # tolerância de fidelidade (fração); 5e-4 = meio ponto-milesimal
+CONVERGENCE_N = 50000        # N de sorteios por nó
+CONVERGENCE_CONF = 0.99      # nível do intervalo de confiança binomial
+_Z = {0.90: 1.644854, 0.95: 1.959964, 0.99: 2.575829}
 
 
-def find_guia(guia_path=None):
-    for p in ((guia_path,) if guia_path else _GUIA_CANDIDATES):
-        if p and os.path.isfile(p):
-            return p
-    return None
-
-
-def _num(s):
-    """'60%' -> 0.60 ; '1%' -> 0.01 ; '—'/'\\ufffd'/'' -> 0.0 (frequência, já em fração).
-    ATENÇÃO À UNIDADE (instrução S1): as colunas de frequência do guia vêm em % -> /100."""
-    s = (s or '').strip().replace('%', '').replace(',', '.').strip()
-    if s in ('', '\ufffd', '—', '-'):
-        return 0.0
-    try:
-        return float(s) / 100.0
-    except ValueError:
-        return 0.0
-
-
-def load_guia_cap16(guia_path=None):
-    """Lê a tabela cap16 (SOLVER SB×BB) da base da S0 -> {spot: {stack: {acao: fração}}}.
-    Percentuais convertidos p/ fração; '—'/'\\ufffd' viram 0.0. Ignora o grupo não transcrito.
-    None se a base não for encontrada. `extra` guarda o grupo 'BB contra o raise do SB' p/ nota."""
-    path = find_guia(guia_path)
-    if not path:
-        return None
-    t = json.load(open(path, encoding='utf-8'))
-    tbl = t['cap16_blind_war']['solver_preflop_SB_vs_BB_pct_das_maos']
-    cols = tbl['colunas']
-    idx = {c: i for i, c in enumerate(cols)}
-    out, extra = {}, []
-    for row in tbl['linhas']:
-        grp = row[idx['no']]
-        act = row[idx['acao']]
-        if grp == _GROUP_NOT_TRANSCRIBED:
-            extra.append(act)
+def audit_fidelity(cells, *, tol=FIDELITY_TOL):
+    """cells: iterável de dict(id, ours, base[, note]). base=None => 'sem contraparte' (pulado,
+    não é discrepância). Devolve tol declarada, nº conferido e as CÉLULAS fora da tolerância."""
+    checked, mism, skipped = 0, [], 0
+    for c in cells:
+        if c.get('base') is None:
+            skipped += 1
             continue
-        spot = _GROUP_MAP.get(grp)
-        if spot is None:
-            continue
-        key = _ACTION_MAP[spot].get(act)
-        if key is None:
-            continue
-        for st in _STACKS:
-            v = _num(row[idx['%dbb' % st]])
-            out.setdefault(spot, {}).setdefault(st, {})[key] = v
-    return dict(tables=out, extra_group=_GROUP_NOT_TRANSCRIBED, extra_actions=extra)
+        checked += 1
+        d = float(c['ours']) - float(c['base'])
+        if abs(d) > tol:
+            mism.append(dict(id=c['id'], ours=c['ours'], base=c['base'], delta=round(d, 6)))
+    return dict(tol=tol, checked=checked, skipped=skipped, mismatches=mism)
 
 
-def audit_source_fidelity(*, tol=5e-4, guia_path=None):
-    """Compara as tabelas-mãe SOLVER × base do guia (S0, cap16), célula a célula. Devolve dict
-    com 'checked', 'mismatches', 'available' (False se a base não foi encontrada) e a nota do
-    grupo não transcrito."""
-    guia = load_guia_cap16(guia_path)
-    if guia is None:
-        return dict(available=False, checked=0, mismatches=[])
-    gt = guia['tables']
-    checked, mism = 0, []
-    for spot in ('sb_open', 'bb_vs_limp', 'sb_vs_iso'):
-        table, actions = bw.SPOTS[spot]
-        for st in _STACKS:
-            g = gt.get(spot, {}).get(st, {})
-            for key in _ACTION_MAP[spot].values():
-                ours = float(table[st].get(key, 0.0))
-                theirs = float(g.get(key, 0.0))
-                checked += 1
-                if abs(ours - theirs) > tol:
-                    mism.append(dict(spot=spot, stack=st, field=key, ours=ours,
-                                     guia=theirs, delta=round(ours - theirs, 6)))
-    return dict(available=True, checked=checked, mismatches=mism, source=find_guia(guia_path),
-                not_transcribed=dict(group=guia['extra_group'], actions=guia['extra_actions']))
+def _ci_halfwidth(p, n, conf):
+    return _Z[conf] * math.sqrt(max(p * (1.0 - p), 0.0) / n)
 
 
-def audit_sampler_convergence(*, n=30000, tol=0.02):
-    """Frequência REALIZADA × POLÍTICA (§8) por spot×stack das tabelas-mãe. Devolve a pior
-    diferença e a lista dos que passam/estouram a tolerância."""
-    worst = 0.0
-    rows = []
-    for spot in ('sb_open', 'bb_vs_limp', 'sb_vs_iso'):
-        table, actions = bw.SPOTS[spot]
-        for st in _STACKS:
-            dist = bw._normalize(table[st], actions)
-            tally = {k: 0 for k in actions}
-            for seed in range(n):
-                acao, _rec = bw.sample_action(dist, actions, seed=seed)
-                tally[acao] += 1
-            realized = {k: tally[k] / n for k in actions}
-            dmax = max(abs(realized[k] - dist[k]) for k in actions)
-            worst = max(worst, dmax)
-            rows.append(dict(spot=spot, stack=st, max_delta=round(dmax, 4), ok=dmax <= tol))
-    return dict(n=n, tol=tol, worst=round(worst, 4), rows=rows,
-                all_ok=all(r['ok'] for r in rows))
+def audit_convergence(nodes, sampler, actions, *, n=CONVERGENCE_N, conf=CONVERGENCE_CONF):
+    """nodes: iterável de dict(id, dist={ação: p}). sampler: fn(dist, seed) -> ação.
+    Cada (nó × ação) passa se |realizada - p| <= meia-largura do IC binomial. O orçamento de
+    falso-positivo por múltiplas comparações = ceil((1-conf)·nº de células); ok se nº de
+    outliers <= orçamento. Todos os outliers são NOMEADOS."""
+    total, outliers, worst = 0, [], 0.0
+    for nd in nodes:
+        dist = nd['dist']
+        tally = {a: 0 for a in actions}
+        for seed in range(n):
+            tally[sampler(dist, seed)] += 1
+        for a in actions:
+            p = float(dist.get(a, 0.0))
+            realized = tally[a] / n
+            dev = abs(realized - p)
+            worst = max(worst, dev)
+            hw = _ci_halfwidth(p, n, conf)
+            total += 1
+            if dev > hw:
+                outliers.append(dict(node=nd['id'], action=a, p=round(p, 5),
+                                     realized=round(realized, 5), dev=round(dev, 5),
+                                     ci=round(hw, 5)))
+    budget = math.ceil((1.0 - conf) * total)
+    return dict(n=n, conf=conf, z=_Z[conf], cells=total, worst=round(worst, 5),
+                outliers=outliers, budget=budget, ok=len(outliers) <= budget)
 
 
-def audit_all(*, guia_path=None, sampler_n=30000):
+def audit_ledger(entries):
+    """entries: lista dos efeitos PENDENTE-S0 logados pelo overlay/ICM (magnitudes neutras).
+    Devolve-os estruturados por tipo + a lista bruta, p/ a S0 reconstruir as magnitudes."""
+    by_kind = {}
+    for e in entries:
+        by_kind.setdefault(e.get('kind', '?'), []).append(e)
+    return dict(count=len(entries), kinds={k: len(v) for k, v in by_kind.items()},
+                entries=list(entries))
+
+
+def run(adapter):
+    """Roda o MESMO auditor sobre qualquer motor, via seu adapter (módulo ou objeto)."""
     return dict(
-        fidelity=audit_source_fidelity(guia_path=guia_path),
-        convergence=audit_sampler_convergence(n=sampler_n),
+        motor=adapter.NAME,
+        fidelity=audit_fidelity(adapter.fidelity_cells()),
+        convergence=audit_convergence(adapter.convergence_nodes(), adapter.sampler,
+                                      adapter.ACTIONS),
+        ledger=audit_ledger(adapter.ledger_entries()),
     )
 
 
-def _fmt(report):
-    out = []
-    f = report['fidelity']
-    out.append("== FIDELIDADE DE FONTE (tabelas-mãe × base do guia S0, cap.16) ==")
-    if not f['available']:
-        out.append("  base do guia NÃO encontrada — auditoria de fidelidade PULADA.")
-    else:
-        out.append("  fonte: %s" % f['source'])
-        out.append("  células conferidas: %d | discrepâncias: %d"
-                   % (f['checked'], len(f['mismatches'])))
-        for m in f['mismatches']:
-            out.append("  ! %s" % (m,))
-        if not f['mismatches']:
-            out.append("  -> TODAS as células batem (prova dupla: spec == extração do PDF).")
-        nt = f.get('not_transcribed')
-        if nt:
-            out.append("  (obs: grupo '%s' do guia %s NÃO é transcrito como tabela — §5 roteia "
-                       "à defesa BB×open)" % (nt['group'], nt['actions']))
-    c = report['convergence']
-    out.append("== CONVERGÊNCIA DO AMOSTRADOR (n=%d, tol=%s) ==" % (c['n'], c['tol']))
-    out.append("  pior |realizada - política|: %s | todos ok: %s" % (c['worst'], c['all_ok']))
-    return "\n".join(out)
-
-
-if __name__ == '__main__':
-    print(_fmt(audit_all()))
+def format_report(rep):
+    o = [f"== AUDITOR DE REPLAY — motor '{rep['motor']}' =="]
+    f = rep['fidelity']
+    o.append(f"(1) FIDELIDADE — tolerância DECLARADA = {f['tol']} (fixada antes do resultado)")
+    o.append(f"    células conferidas: {f['checked']} | sem contraparte: {f['skipped']} "
+             f"| discrepâncias: {len(f['mismatches'])}")
+    for m in f['mismatches']:
+        o.append(f"    ! {m}")
+    if f['checked'] and not f['mismatches']:
+        o.append("    -> TODAS as células batem dentro da tolerância.")
+    c = rep['convergence']
+    o.append(f"(2) CONVERGÊNCIA — N DECLARADO = {c['n']} | IC = {int(c['conf']*100)}% "
+             f"(z={c['z']:.3f}) | células = {c['cells']}")
+    o.append(f"    pior |realizada - política| = {c['worst']} | outliers = {len(c['outliers'])} "
+             f"| orçamento FP = {c['budget']} | ok = {c['ok']}")
+    for ot in c['outliers']:
+        o.append(f"    ~ {ot}")
+    lg = rep['ledger']
+    o.append(f"(3) LEDGER PENDENTE-S0 — entradas logadas = {lg['count']} | tipos = {lg['kinds']}")
+    o.append("    (efeitos neutros reconstruíveis a partir destas entradas; base da calibração S0)")
+    return "\n".join(o)

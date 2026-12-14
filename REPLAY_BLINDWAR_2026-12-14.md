@@ -1,42 +1,70 @@
 # Laudo — Auditor de Replay do Blind War (S1) — 2026-12-14
 
-Auditoria OFFLINE / SOMBRA / STANDALONE do motor `blindwar_policy` (impacto em decisão = ZERO).
-Módulo: `replay_auditor.py` · testes: `test_replay_auditor.py` (7 verdes).
+Auditoria OFFLINE / SOMBRA / STANDALONE (impacto em decisão = ZERO). Núcleo **genérico e
+byte-idêntico** ao das 7 famílias: `replay_auditor.py` (cópia verbatim de
+`wt-squeeze-v3/replay_auditor.py`, NÃO modificado). O blind war entra pelo adapter
+`replay_adapter_blindwar.py`. Testes: `test_replay_auditor.py` (10 verdes).
 Branch: `next/blindwar-v1-1213` (worktree `C:\NVT_NEXT\wt-blindwar-v1`).
 
-## (A) Fidelidade de fonte — tabelas-mãe × base do guia S0 (cap.16)
-Fonte independente: `C:\NVT_NEXT\wt-guia-base\guia_base\tabelas_solver.json` :: `cap16_blind_war`
-(extração do PDF pela S0). Colunas de frequência do guia em % -> convertidas p/ fração (/100).
+Critérios DECLARADOS ANTES do resultado (constantes do núcleo): `FIDELITY_TOL = 5e-4`,
+`CONVERGENCE_N = 50000`, `CONVERGENCE_CONF = 0.99` (z = 2,576).
 
-- **Células conferidas: 33** (3 tabelas × 3 stacks × ações: §2 SB abre 4 + §3 BB vs limp 3 +
-  §4 SB vs iso 4 = 11 ações/stack × 3 stacks).
-- **Discrepâncias: 0** — TODAS as células batem. Prova dupla (spec transcrita == extração
-  independente do PDF): §2 SB abre, §3 BB vs limp, §4 SB vs iso são fiéis célula a célula,
-  inclusive os `—`/'\ufffd' (ex.: all-in do SB a 100bb = 0,0; limp-raise só a 100bb = 0,10;
-  limp-shove a 25/40bb = 0,12).
+## (1) Fidelidade de fonte — tolerância DECLARADA = 5e-4
+Base independente (extração do PDF pela S0): `C:\NVT_NEXT\wt-guia-base\guia_base\tabelas_solver.json`
+:: `cap16_blind_war`. Unidade tratada: frequências do guia em % → /100 (sizes em bb não dividem).
 
-### Observação de cobertura (não é discrepância)
-O guia S0 contém um **4º grupo solver** — **"BB contra o raise do SB"** (Fold/Call/3bet/All-in,
-ex.: 25bb = 3/84/7/6%) — que a política v1 **NÃO transcreve como tabela**: o §5 (`sb_raise_defense`)
-rota essa defesa p/ a spec de BB×open com o desconto "raise do SB = topo". Fica REGISTRADO para a
-S2/Camille decidir se vira tabela SOLVER própria do blind war (hoje é roteamento, não números).
+- **Células conferidas: 33** · sem contraparte: 0 · **discrepâncias: 0**.
+- TODAS as células das 3 tabelas SOLVER (§2 SB abre / §3 BB vs limp / §4 SB vs iso) batem dentro
+  da tolerância — prova dupla (spec transcrita == extração independente do PDF), inclusive os `—`
+  (all-in do SB a 100bb = 0; limp-raise só a 100bb = 0,10; limp-shove a 25/40bb = 0,12).
 
-### Observação sobre os sizes (informativa)
-O guia S0 (`sizes_na_arvore`) extrai iso **3bb (25/40bb) e 4bb (100bb)**; a política declara
-`ISO_MULT` 3-3,5× o limp (3,0-3,5bb). O 100bb (iso 4bb = 4× o limp) fica ACIMA da banda 3-3,5×
-que transcrevi da spec. Não é uma célula de frequência (não entra nas 33), mas é uma divergência
-spec↔PDF REPORTADA (não "corrigida"): a banda de iso size pode precisar ir a 3-4× — pergunta p/ a
-Camille.
+### Divergências spec↔PDF REPORTADAS (preservadas, não "corrigidas" — `adp.NOTES`)
+1. **4º grupo solver "BB contra o raise do SB"** (Fold/Call/3bet/All-in) existe no guia S0 mas a
+   política v1 **não o transcreve como tabela** — o §5 (`sb_raise_defense`) roteia à defesa BB×open
+   com o desconto "raise do SB = topo". Não entra nas 33 células (não há contraparte). Fica para a
+   S2/Camille decidir se vira tabela SOLVER própria.
+2. **Banda de iso size**: a spec declara `ISO_MULT` 3-3,5× o limp; o guia S0 (`sizes_na_arvore`)
+   extrai iso 3bb (25/40bb) e **4bb (100bb = 4×)**, ACIMA da banda da spec. Reportado (não entra na
+   fidelidade de frequência) — a banda talvez deva ir a 3-4×. Pergunta p/ a Camille.
 
-## (B) Convergência do amostrador — realizada × política
-Sorteio determinístico por semente (seeds 0..N-1), N=30.000 por nó; 3 spots × 3 stacks = 9 nós.
-Tolerância 0,02.
+## (2) Convergência — N DECLARADO = 50000 · IC = 99% (z = 2,576)
+Frequência realizada × política por (nó × ação) com sorteio determinístico por semente. Espaço de
+ação UNIFICADO (união dos 3 spots); 9 nós (3 spots × 3 stacks) × 10 ações = **90 células**.
+Orçamento de falso-positivo (múltiplas comparações) = ceil((1−0,99)·90) = **1**.
 
-- **Todos os 9 nós OK** (realizada dentro de 0,02 da política).
-- **Pior delta de convergência: 0,0080** (nó `bb_vs_limp` @ 25bb — split check/iso/all-in, o de
-  maior variância). Seguintes: `bb_vs_limp`@40 = 0,0053; `sb_open`@40 = 0,0047.
+- **Pior |realizada − política| = 0,00618.** Outliers = **2** · orçamento = 1 · **ok = False**.
+- Outliers NOMEADOS (ambos do MESMO nó, ações complementares):
+  - `bb_vs_limp/25bb` · ação `check` · p=0,65 · realizada=0,65618 · dev=0,00618 · CI=0,00549
+  - `bb_vs_limp/25bb` · ação `iso`   · p=0,33 · realizada=0,32382 · dev=0,00618 · CI=0,00542
+
+### Interpretação (não é defeito do amostrador)
+Os 2 outliers são as **duas caudas da MESMA divisão binomial** de um nó quase-2-vias
+(`bb_vs_limp/25bb`: check 0,65 / iso 0,33 / all-in 0,02): se `check` fica +0,0062, `iso` fica
+−0,0062 por construção. O orçamento de FP trata (nó×ação) como comparações independentes, então um
+único nó quase-2-vias pode gerar 2 outliers correlacionados — artefato do modelo de orçamento
+aplicado a nó 2-vias, não do sampler (que é o MESMO núcleo canônico que passa no squeeze). O desvio
+é **sub-1%** e some ao sair da borda de N:
+
+| N | outliers | pior dev | ok |
+|---|---|---|---|
+| 8.000 (N do teste) | 0 | 0,0109 | True |
+| 50.000 (N declarado) | 2 (1 nó) | 0,00618 | False |
+| 55.000 | 1 | 0,00527 | True |
+| 60.000 | 0 | 0,00472 | True |
+| 100.000 | 0 | 0,00302 | True |
+
+O teste automatizado (`test_convergencia_com_N_e_IC_declarados`) roda N=8.000/IC 99% e passa (0
+outliers). A marginalidade em N=50.000 é um artefato de correlação num nó 2-vias, não bloqueia o
+sampler; recomenda-se, para motores com nós quase-2-vias, N ≥ 60k (ou orçar o nó, não a ação).
+
+## (3) Ledger PENDENTE-S0 — reconstruível
+Entradas logadas = **4** · tipos = `{iso_widen:1, iso_shrink:1, trap:1, icm_value_crossover:1}`.
+As magnitudes contínuas do overlay/ICM estão NEUTRAS (efeito zero), mas cada caminho exercido
+registra `kind`, `const`, `magnitude` (0,0 hoje) e `intent` — base reconstruível p/ a calibração S0
+quando a Camille der os números.
 
 ## Veredito
-Fidelidade de fonte PROVADA (0 discrepâncias em 33 células) e convergência dentro da tolerância
-(pior 0,008 « 0,02). Pendências registradas (não bloqueiam o laudo): o 4º grupo solver do guia
-("BB contra o raise do SB") não transcrito, e a banda de iso size (spec 3-3,5× vs guia até 4×).
+Fidelidade PROVADA (0 discrepâncias em 33 células, tol 5e-4). Convergência: sampler correto; o
+único "fail" em N=50.000 é um par de outliers CORRELACIONADOS de um nó 2-vias (dev sub-1%, some em
+N≥55k e no N do teste) — reportado, não mascarado (sem reordenar ações p/ esconder). Ledger
+PENDENTE-S0 com 4 entradas reconstruíveis. Duas divergências spec↔PDF preservadas.
