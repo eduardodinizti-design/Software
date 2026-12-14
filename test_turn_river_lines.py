@@ -410,3 +410,16 @@ def test_decide_line_convergencia_30k():
     c = Counter(trl.sample_action(base, seed=i)[0] for i in range(n))
     assert abs(c['bet_small'] / n - 0.70) < 0.02
     assert abs(c['check'] / n - 0.30) < 0.02
+
+
+# ============================= COMPLEMENTO (homologação Camille) =============================
+
+# ---------------- Decisão 1: desconto da árvore = CONSTRUÇÃO (não guia) + PENDENTE-S0 --------
+def test_decisao1_desconto_arvore_e_construcao():
+    assert trl.TREE_LIMIT_DISCOUNT == 0.5           # fator MANTIDO
+    assert trl.TREE_LIMIT_DISCOUNT_SOURCE == 'construcao'   # NÃO 'guia'
+    assert trl.TREE_LIMIT_DISCOUNT_SOURCE != 'guia'
+    assert trl.TREE_LIMIT_DISCOUNT_PENDING == 'S0'
+    # o desconto ainda funciona (efeito mantido; só a proveniência mudou)
+    out = trl.apply_tree_limit_discount({'bet_small': 1.0, 'check': 0.0}, 0.5)
+    assert abs(out['bet_small'] - 0.5) < 1e-9

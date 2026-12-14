@@ -155,14 +155,21 @@ def wwsf_pressure(line):
 # LIMITE DA ÁRVORE — DESCONTO (declarado na doutrina). Solve de 40bb não tem raise no turn ->
 # barril/probe/delayed inflam pra ~100%. O desconto REMOVE parte da massa de aposta e devolve
 # ao check (é linha do range MÉDIO, não de tudo — §4). `factor` = fração da massa de aposta
-# removida. source='construcao' (o ponto médio do desconto é julgamento, PENDENTE calibrar S0).
+# removida.
+#
+# HOMOLOGAÇÃO Camille (decisão 1): o fator 0,5 NÃO tem âncora no material — é CONSTRUÇÃO
+# (NÃO 'guia'). Mantém-se o fator; a calibração virá da S0/lab contra as FREQUÊNCIAS REAIS de
+# raise no turn (stacks 60/100bb têm raise no turn; o solve de 40bb não). PENDENTE-S0.
 # ====================================================================================
-TREE_LIMIT_DISCOUNT = 0.5    # construcao/PENDENTE: metade da inflação do solve 40bb
+TREE_LIMIT_DISCOUNT = 0.5    # construcao/PENDENTE-S0: metade da inflação do solve 40bb (sem âncora)
+TREE_LIMIT_DISCOUNT_SOURCE = 'construcao'   # homolog. Camille: NÃO é 'guia'
+TREE_LIMIT_DISCOUNT_PENDING = 'S0'          # calibrar vs freq. real de raise no turn
 
 
 def apply_tree_limit_discount(dist, factor=TREE_LIMIT_DISCOUNT, *, bet_keys=_BET_KEYS):
     """Desconta a inflação do solve 40bb (sem raise no turn): remove `factor` da massa de
-    aposta (bet_small+bet_big) e devolve ao `check`. Normaliza. Não mexe em fold/call/raise."""
+    aposta (bet_small+bet_big) e devolve ao `check`. Normaliza. Não mexe em fold/call/raise.
+    source=TREE_LIMIT_DISCOUNT_SOURCE ('construcao', homolog. Camille — NÃO 'guia'); PENDENTE-S0."""
     d = {k: float(dist.get(k, 0.0)) for k in LINE_ACTIONS}
     f = min(1.0, max(0.0, float(factor)))
     moved = 0.0
