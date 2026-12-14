@@ -14,9 +14,21 @@ import cbet_oop_shadow
 
 
 def _split(records):
-    decis = [r for r in records if r.get('event') != 'hook_exception']
+    decis = [r for r in records if r.get('event') not in ('hook_exception', 'abstention')]
     erros = [r for r in records if r.get('event') == 'hook_exception']
-    return decis, erros
+    absten = [r for r in records if r.get('event') == 'abstention']
+    return decis, erros, absten
+
+
+def _abstention_map(absten):
+    """MAPA DE COBERTURA: onde o motor NÃO opinou, por motivo/textura/classe de mão.
+    SEPARADO da política — não polui a frequência realizada."""
+    return {
+        'n': len(absten),
+        'by_reason': dict(Counter(r.get('reason') or '?' for r in absten).most_common()),
+        'by_texture': dict(Counter((r.get('board_texture') or 'desconhecida') for r in absten).most_common()),
+        'by_hand_class': dict(Counter((r.get('hand_class') or 'desconhecida') for r in absten).most_common()),
+    }
 
 
 def _dist(records):
@@ -28,7 +40,7 @@ def _dist(records):
 
 def audit(path=cbet_oop_shadow.DEFAULT_LOG, records=None):
     records = records if records is not None else cbet_oop_shadow.load_records(path)
-    decis, erros = _split(records)
+    decis, erros, absten = _split(records)
 
     by_tex = defaultdict(list)
     by_hand = defaultdict(list)
@@ -41,11 +53,13 @@ def audit(path=cbet_oop_shadow.DEFAULT_LOG, records=None):
     ts = sorted(r.get('ts') for r in decis if r.get('ts'))
     return {
         'coverage': {'n_spots': len(decis), 'hook_exceptions': len(erros),
+                     'abstentions': len(absten),
                      'distinct_hands': len(hands), 'distinct_boards': len(boards),
                      'first_ts': ts[0] if ts else None, 'last_ts': ts[-1] if ts else None},
         'overall': _dist(decis),
         'by_texture': {k: _dist(v) for k, v in sorted(by_tex.items())},
         'by_hand_class': {k: _dist(v) for k, v in sorted(by_hand.items())},
+        'abstention': _abstention_map(absten),
     }
 
 
@@ -56,6 +70,18 @@ def _fmt_dist(d):
                                 for a, f in d['freq'].items())
 
 
+def _fmt_abstention(amap):
+    """Seção MAPA DE COBERTURA (abstenções). Vazia se não houve abstenção."""
+    if not amap['n']:
+        return []
+    return ['MAPA DE COBERTURA — ABSTENÇÕES (motor sem opinião; SEPARADO da política)',
+            '  total .............. %d' % amap['n'],
+            '  por motivo ......... ' + (', '.join('%s=%d' % (k, v) for k, v in amap['by_reason'].items()) or '-'),
+            '  por textura ........ ' + (', '.join('%s=%d' % (k, v) for k, v in amap['by_texture'].items()) or '-'),
+            '  por classe de mão .. ' + (', '.join('%s=%d' % (k, v) for k, v in amap['by_hand_class'].items()) or '-'),
+            '']
+
+
 def format_report(res):
     cov = res['coverage']
     out = ['=' * 66,
@@ -64,11 +90,14 @@ def format_report(res):
            '=' * 66, '',
            'COBERTURA',
            '  spots logados ...... %d' % cov['n_spots'],
+           '  abstenções ......... %d  (motor sem opinião — mapa de cobertura)' % cov.get('abstentions', 0),
            '  exceções do hook ... %d  (fail-closed: contadas, nunca propagadas)' % cov['hook_exceptions'],
            '  mãos / boards ...... %d / %d' % (cov['distinct_hands'], cov['distinct_boards']),
            '  período ............ %s -> %s' % (cov['first_ts'], cov['last_ts']), '']
+    out += _fmt_abstention(res['abstention'])
     if not cov['n_spots']:
-        out.append('(sem spots logados — rode uma sessão viva com a sombra ligada)')
+        if not res['abstention']['n']:
+            out.append('(sem spots logados — rode uma sessão viva com a sombra ligada)')
         return '\n'.join(out)
     out += ['GERAL (distribuição de c-bet)', _fmt_dist(res['overall']), '',
             'POR TEXTURA DE BOARD']

@@ -155,6 +155,33 @@ def build_record(result, *, table_state=None, hero=None, board=None, street=None
     }
 
 
+def build_abstention_record(result, *, table_state=None, hero=None, board=None, street=None,
+                            aggressor=None, mode=None, stage=None, reason=None, ts=None):
+    """Registro de ABSTENÇÃO (Camille 14/12): o spot É c-bet OOP, mas o motor NÃO opinou
+    (recommended vazio). MAPA DE COBERTURA — onde o motor não tem opinião — insumo da
+    integração. SEPARADO da política (massa pontual), não polui o auditor."""
+    table_state = table_state or {}
+    positions = table_state.get('positions') or {}
+    rd = result if isinstance(result, dict) else {}
+    return {
+        'ts': ts or datetime.now(timezone.utc).isoformat(),
+        'kind': 'cbet_oop_shadow',
+        'event': 'abstention',
+        'reason': reason or 'recommended=None',
+        'mode': mode,
+        'stage': stage,
+        'hero_cards': _norm_cards(hero),
+        'board': _norm_cards(board),
+        'hero_pos': positions.get('hero'),
+        'street': (street or 'FLOP'),
+        'aggressor': aggressor,
+        'board_texture': _board_texture(board),
+        'hand_class': hand_class(hero, board),
+        'status': rd.get('status'),
+        'caveats': [c for c in (rd.get('caveats') or []) if isinstance(c, str)],
+    }
+
+
 def _write(path, rec):
     if not path:
         return
@@ -174,6 +201,16 @@ def log_decision(result, *, table_state=None, hero=None, board=None, street=None
     try:
         if not shadow_enabled(env):
             return None
+        # ABSTENÇÃO (mapa de cobertura): o spot É c-bet OOP mas o motor não opinou.
+        is_spot = is_cbet_oop_spot(table_state=table_state, board=board, street=street,
+                                   aggressor=aggressor)
+        rec_val = result.get('recommended') if isinstance(result, dict) else None
+        if is_spot and isinstance(result, dict) and not rec_val:
+            arec = build_abstention_record(result, table_state=table_state, hero=hero, board=board,
+                                           street=street, aggressor=aggressor, mode=mode,
+                                           stage=stage, reason='recommended=None', ts=ts)
+            _write(path, arec)
+            return arec
         rec = build_record(result, table_state=table_state, hero=hero, board=board,
                            street=street, aggressor=aggressor, mode=mode, stage=stage,
                            seed=seed, ts=ts)
