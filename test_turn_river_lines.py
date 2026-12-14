@@ -539,3 +539,44 @@ def test_decisao2_decide_line_passa_villain_action():
     r = trl.decide_line('bluff_catch', base, line_kind='catch', profile=trl.FIELD_STATION,
                         villain_action='raise', seed=0)
     assert any(e['direction'] == 'shrink_to_top' for e in r['effect_log'])
+
+
+# ---------------- Transversal (ii): linha de solver 0,99 VERBATIM ----------------
+def test_transversal_ii_solver_099_verbatim():
+    # a linha do solver soma 0,99 -> fica VERBATIM (não pré-normalizada)
+    line = {'bet_big': 0.59, 'check': 0.40}      # soma 0,99
+    v = trl.verbatim_solver_line(line)
+    assert abs(sum(v.values()) - 0.99) < 1e-9     # preservada tal-e-qual
+    # o amostrador NORMALIZA no sorteio -> proporções corretas (±0,02 em 30k)
+    n = 30000
+    hits = sum(1 for i in range(n) if trl.sample_action(line, seed=i)[0] == 'bet_big')
+    assert abs(hits / n - 0.59 / 0.99) < 0.02
+
+
+# ---------------- Transversal (iii): UNKNOWN = Lei do Field (eixo blefe / eixo valor) ----------
+def test_transversal_iii_unknown_blefe_off():
+    # eixo do BLEFE = station -> blefe de barril/river OFF vs desconhecido (determinístico)
+    bluff = {'fold': 0.0, 'check': 0.35, 'bet_big': 0.65, 'bet_small': 0.0,
+             'call': 0.0, 'raise': 0.0, 'all_in': 0.0}
+    out = trl.apply_line_overlay(bluff, profile=trl.FIELD_UNKNOWN, line_kind='bluff')
+    assert _bet_mass(out) < 1e-9                   # blefe morto vs unknown
+
+
+def test_transversal_iii_unknown_valor_base():
+    # eixo do VALOR = base -> unknown NÃO acelera valor (dist inalterada; sem 'accelerate')
+    val = trl.river_value('thin_value', villain_showed_cap=False)
+    log = []
+    out = trl.apply_line_overlay(val, profile=trl.FIELD_UNKNOWN, line_kind='value', effect_log=log)
+    assert abs(_bet_mass(out) - _bet_mass(val)) < 1e-9
+    assert not any(e['direction'] == 'accelerate' for e in log)
+
+
+def test_transversal_iii_unknown_catch_nao_encolhe_por_raise():
+    # vs desconhecido o catcher NÃO encolhe por raise sem leitura -> regra geral (base), log 'no_read'
+    catch = trl.bluff_catch(66, hand_class='marginal')
+    log = []
+    out = trl.apply_catch_overlay(catch, profile=trl.FIELD_UNKNOWN, villain_action='raise',
+                                  effect_log=log)
+    assert abs(out['call'] - catch['call']) < 1e-9
+    assert any(e['direction'] == 'no_read' for e in log)
+    assert not any(e['direction'] == 'shrink_to_top' for e in log)

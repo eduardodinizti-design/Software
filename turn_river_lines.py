@@ -85,10 +85,18 @@ def _normalize(dist, actions=LINE_ACTIONS):
     return {k: (v / s if s > 0 else 0.0) for k, v in d.items()}
 
 
+def verbatim_solver_line(dist):
+    """Transversal (ii): uma linha de SOLVER que soma 0,99 (ou != 1 por arredondamento publicado)
+    fica VERBATIM — NÃO a pré-normalizamos. Devolve uma cópia tal-e-qual; o amostrador
+    (`sample_action`) normaliza no sorteio. Preserva a proveniência do número publicado."""
+    return dict(dist)
+
+
 def sample_action(dist, *, seed, actions=LINE_ACTIONS):
     """Sorteia uma ação da distribuição (determinístico por `seed`). Devolve
     (acao, registro) com registro = {distribution, action, seed} p/ o log de auditoria.
-    Itera na ordem canônica FIXA `actions` -> reprodutível."""
+    Itera na ordem canônica FIXA `actions` -> reprodutível. NORMALIZA a dist no sorteio, então
+    uma linha de solver VERBATIM (soma 0,99) é tratada corretamente sem pré-normalizar (ii)."""
     norm = _normalize(dist, actions)
     rng = random.Random(seed)
     x = rng.random()
@@ -663,13 +671,14 @@ FIELD_NIT = 'nit'
 FIELD_MANIAC = 'maniac'
 FIELD_BOT = 'bot'            # 🟡 MEDIDO — no-op até population_confirmed (nada por palpite)
 FIELD_FRIEND = 'friend'      # 🔴 amigo/NVT — sem exploit
-FIELD_UNKNOWN = 'unknown'    # sem dado -> base
+FIELD_UNKNOWN = 'unknown'    # Lei do Field (Cash portada): eixo BLEFE=station; eixo VALOR=base
 
 # line_kind: 'value' (nossa linha de valor), 'bluff' (nossa linha de blefe), 'catch' (defesa).
 _BET_CALLERS = (FIELD_STATION, FIELD_MANIAC)   # pagam -> nosso blefe não passa
-# Perfis contra os quais o nosso BLEFE grande não passa (DETERMINÍSTICO). FIELD_UNKNOWN é
-# anexado pela Lei do Field (transversal iii — eixo do blefe = station vs desconhecido).
-_BLUFF_OFF_PROFILES = (FIELD_STATION, FIELD_MANIAC)
+# Perfis contra os quais o nosso BLEFE grande não passa (DETERMINÍSTICO). FIELD_UNKNOWN entra
+# pela Lei do Field (transversal iii — eixo do BLEFE = station vs desconhecido: blefe de
+# barril/river OFF; mas o eixo do VALOR fica BASE, logo unknown NÃO entra em _BET_CALLERS).
+_BLUFF_OFF_PROFILES = (FIELD_STATION, FIELD_MANIAC, FIELD_UNKNOWN)
 
 
 def profile_is_caller(profile, *, population_confirmed=False):
@@ -777,6 +786,11 @@ def apply_catch_overlay(dist, *, profile, villain_action='bet', population_confi
                     magnitude=CONTINUOUS_MAGNITUDE, pending='S0',
                     note='nit: catcher ENCOLHE (raise de passivo = valor)' if is_raise
                     else 'nit: catcher ENCOLHE (magnitude S0)')
+    elif profile == FIELD_UNKNOWN:
+        # Transversal (iii): vs DESCONHECIDO o catcher NÃO encolhe por raise sem leitura ->
+        # segue a regra GERAL (base). Só o eixo do BLEFE é station (tratado em apply_line_overlay).
+        _log_effect(effect_log, kind='catch', direction='no_read', deterministic=True,
+                    magnitude=1.0, note='unknown: sem leitura -> defesa segue a regra geral (base)')
     return _normalize(d)
 
 
