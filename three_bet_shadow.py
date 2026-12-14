@@ -167,6 +167,52 @@ def build_record(result, *, spot, table_state=None, hero_cards=None, mode=None,
     }
 
 
+def _abstention_reason(result):
+    """Por que o motor NÃO produziu política amostrável neste vs_3bet? MOTIVO, ou None se há
+    política (não é abstenção)."""
+    if not isinstance(result, dict):
+        return None
+    status = result.get('status')
+    if status != 'ADVICE':
+        return 'status=%s' % status
+    if result.get('recommended') is None:
+        return 'recommended=None'
+    if not _normalize_mix(result.get('mix')):
+        return 'sem_mix_amostravel'
+    return None
+
+
+def build_abstention(result, *, spot, table_state=None, hero_cards=None, mode=None,
+                     stage=None, ts=None):
+    """Registro de ABSTENÇÃO do motor (kind='abstention') p/ o MAPA DE COBERTURA: o spot É
+    vs_3bet mas o motor não tem opinião acionável. Separado do audit de política. None se não
+    é vs_3bet ou se há política."""
+    if not isinstance(result, dict) or not is_3bet_spot(spot):
+        return None
+    reason = _abstention_reason(result)
+    if reason is None:
+        return None
+    table_state = table_state or {}
+    positions = table_state.get('positions') or {}
+    hero_seat = (table_state.get('seats') or {}).get('hero') or {}
+    return {
+        'ts': ts or datetime.now(timezone.utc).isoformat(),
+        'kind': 'abstention',
+        'motor': '3bet',
+        'reason': reason,
+        'mode': mode,
+        'stage': stage,
+        'hero_cards': _norm_cards(hero_cards),
+        'hero_pos': positions.get('hero'),
+        'stack_bb': hero_seat.get('stack_bb'),
+        'spot': spot.get('spot'),
+        'opener': spot.get('opener'),
+        'allin': bool(spot.get('allin')),
+        'status': result.get('status'),
+        'recommended': result.get('recommended'),
+    }
+
+
 def _append(path, rec):
     if not path:
         return
@@ -186,6 +232,9 @@ def log_decision(result, *, spot, table_state=None, hero_cards=None, mode=None,
             return None
         rec = build_record(result, spot=spot, table_state=table_state,
                            hero_cards=hero_cards, mode=mode, stage=stage, seed=seed, ts=ts)
+        if rec is None:
+            rec = build_abstention(result, spot=spot, table_state=table_state,
+                                   hero_cards=hero_cards, mode=mode, stage=stage, ts=ts)
         if rec is None:
             return None
         _append(path, rec)

@@ -153,5 +153,58 @@ class AuditTests(unittest.TestCase):
             self.assertIn('3BET', tba.format_report(res))
 
 
+class AbstentionTests(unittest.TestCase):
+    def test_reason_status(self):
+        rec = tb.build_abstention(_advice(status='ABSTAIN'), spot=SPOT, table_state=_table(),
+                                  hero_cards=['Ah', 'Kh'])
+        self.assertEqual(rec['kind'], 'abstention')
+        self.assertEqual(rec['motor'], '3bet')
+        self.assertEqual(rec['reason'], 'status=ABSTAIN')
+        self.assertEqual(rec['spot'], 'vs_3bet')
+
+    def test_reason_sem_mix(self):
+        self.assertEqual(tb.build_abstention(_advice(mix=[]), spot=SPOT)['reason'],
+                         'sem_mix_amostravel')
+
+    def test_none_when_not_3bet(self):
+        self.assertIsNone(tb.build_abstention(_advice(status='ABSTAIN'),
+                                              spot=dict(spot='vs_open', callers=1)))
+
+    def test_none_when_has_policy(self):
+        self.assertIsNone(tb.build_abstention(_advice(), spot=SPOT, table_state=_table()))
+
+    def test_log_writes_abstention(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 't.jsonl')
+            rec = tb.log_decision(_advice(status='ABSTAIN'), spot=SPOT, table_state=_table(),
+                                  hero_cards=['Ah', 'Kh'], path=p)
+            self.assertEqual(rec['kind'], 'abstention')
+            with open(p, encoding='utf-8') as fh:
+                rows = [json.loads(l) for l in fh if l.strip()]
+            self.assertEqual(rows[0]['reason'], 'status=ABSTAIN')
+
+    def test_not_logged_off_family(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 't.jsonl')
+            out = tb.log_decision(_advice(status='ABSTAIN'), spot=dict(spot='vs_open', callers=1),
+                                  table_state=_table(), path=p)
+            self.assertIsNone(out)
+            self.assertFalse(os.path.exists(p))
+
+    def test_audit_separates_abstentions(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 't.jsonl')
+            for s in range(4):
+                tb.log_decision(_advice(), spot=SPOT, table_state=_table(),
+                                hero_cards=['A%d' % s, 'Kh'], path=p, seed=s)
+            tb.log_decision(_advice(status='ABSTAIN'), spot=SPOT, table_state=_table(),
+                            hero_cards=['Qh', 'Qd'], path=p)
+            res = tba.audit(p)
+            self.assertEqual(res['coverage']['n_spots'], 4)
+            self.assertEqual(res['abstentions']['n'], 1)
+            self.assertEqual(res['abstentions']['by_reason']['status=ABSTAIN'], 1)
+            self.assertIn('ABSTENÇÕES', tba.format_report(res))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -53,6 +53,7 @@ def _compare(records):
 def audit(path=three_bet_shadow.DEFAULT_LOG, records=None):
     rows = records if records is not None else three_bet_shadow.load_records(path)
     errors = [r for r in rows if r.get('kind') == '3bet_shadow_error']
+    absts = [r for r in rows if r.get('kind') == 'abstention']
     records = [r for r in rows if r.get('kind') == '3bet_shadow']
     by_allin = {}
     buckets = defaultdict(list)
@@ -62,10 +63,12 @@ def audit(path=three_bet_shadow.DEFAULT_LOG, records=None):
         by_allin[k] = _compare(recs)
     hands = {r.get('hero_cards') for r in records if r.get('hero_cards')}
     ts = sorted(r.get('ts') for r in records if r.get('ts'))
+    abst_reason = Counter(r.get('reason') or 'desconhecido' for r in absts)
     return {'overall': _compare(records), 'by_allin': by_allin,
             'coverage': {'n_spots': len(records), 'distinct_hands': len(hands),
                          'errors_persisted': len(errors),
                          'first_ts': ts[0] if ts else None, 'last_ts': ts[-1] if ts else None},
+            'abstentions': {'n': len(absts), 'by_reason': dict(abst_reason.most_common())},
             'recommended': dict(Counter(r.get('recommended') for r in records if r.get('recommended')).most_common())}
 
 
@@ -86,6 +89,12 @@ def format_report(res):
            '  mãos distintas ..... %d' % cov['distinct_hands'],
            '  erros fail-closed .. %d (persistidos no log; a decisão viva nunca quebrou)' % cov['errors_persisted'],
            '  período ............ %s -> %s' % (cov['first_ts'], cov['last_ts']), '']
+    abst = res.get('abstentions') or {}
+    out.append('ABSTENÇÕES (mapa de cobertura — onde o motor NÃO opinou)')
+    out.append('  abstenções ......... %d' % abst.get('n', 0))
+    for reason, c in (abst.get('by_reason') or {}).items():
+        out.append('    %-22s %d' % (reason, c))
+    out.append('')
     if not cov['n_spots']:
         out.append('(sem spots logados ainda — rode uma sessão viva com a sombra ligada)')
         return '\n'.join(out)
