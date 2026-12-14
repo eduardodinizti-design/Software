@@ -353,22 +353,36 @@ FIELD_FRIEND = 'friend'                # 🔴 amigo/NVT -> NÃO EXISTE 3bet (sob
 FIELD_UNKNOWN = 'unknown'              # sem dado -> trata como base (blefe já é baixo)
 
 _NO_3BET_FIELDS = (FIELD_FRIEND,)
+# Regras DETERMINÍSTICAS de tag (seguem valendo — TRANSVERSAL i).
 _ZERO_BLUFF_FIELDS = (FIELD_STATION, FIELD_FISH)
+# Perfis cujo efeito é uma MAGNITUDE CONTÍNUA (quanto expande) -> neutralizado p/ a S0
+# calibrar (TRANSVERSAL i). Efeito comportamental ZERO; o would-be é LOGADO.
+_MAGNITUDE_BLUFF_FIELDS = (FIELD_BOT_OVERFOLDER,)
+
+
+def _log_effect(effect_log, kind, **info):
+    """Registra o efeito que uma MAGNITUDE suprimida (PENDENTE-S0) teria tido, p/ a S0
+    calibrar depois. `effect_log` = lista mutável (ou None = não loga)."""
+    if effect_log is not None:
+        effect_log.append(dict(kind=kind, **info))
 
 
 def apply_field_overlay(dist, field, *, combo_is_bluff, combo_is_value=False,
-                        call_available=True):
-    """Aplica o overlay de perfil (§7) numa distribuição de COMBO sobre `_ACTIONS`. Regras:
-      - friend/NVT: sem 3bet -> toda a massa vai p/ fold (ou call se disponível? NÃO: a lei da
-        anticolisão é foldar vs agressão / check de graça -> fold). Sobrepõe qualquer stat.
-      - combo de BLEFE:
-          station/fish: blefe -> 0 (massa p/ fold).
-          bot_overfolder: EXPANDE o blefe ao máximo (a massa de fold do blefe volta p/ 3bet).
-          demais: no-op.
-      - combo de VALOR: no-op nesta v1 (o afinar de valor do nit e o 'valor desce um degrau'
-        do overfolder/maniac são a nível de RANGE, PENDENTE — ver doc). Normaliza no fim."""
+                        call_available=True, effect_log=None):
+    """Aplica o overlay de perfil (§7) numa distribuição de COMBO sobre `_ACTIONS`.
+
+    REGRAS DETERMINÍSTICAS de tag (valem — TRANSVERSAL i):
+      - friend/NVT: sem 3bet -> toda a massa vai p/ fold (anticolisão). Sobrepõe qualquer stat.
+      - combo de BLEFE vs station/fish: blefe -> 0 (massa p/ fold).
+
+    MAGNITUDES CONTÍNUAS (TRANSVERSAL i) -> NEUTRO (efeito comportamental ZERO), PENDENTE-S0:
+      - bot_overfolder EXPANDE o blefe: NÃO aplicamos número; a distribuição fica intacta e o
+        efeito que TERIA (massa de fold que viraria 3bet) é LOGADO em `effect_log`.
+
+    Combo de VALOR: no-op (o afinar de valor do nit/overfolder/maniac é magnitude -> S0)."""
     d = {k: float(dist.get(k, 0.0)) for k in _ACTIONS}
     if field in _NO_3BET_FIELDS:
+        _log_effect(effect_log, 'no_3bet', field=field, rule='deterministica')
         return {'fold': 1.0, 'call': 0.0, 'sized': 0.0, 'all_in': 0.0}
     if combo_is_bluff:
         tb = d['sized'] + d['all_in']
@@ -376,41 +390,34 @@ def apply_field_overlay(dist, field, *, combo_is_bluff, combo_is_value=False,
             d['sized'] = 0.0
             d['all_in'] = 0.0
             d['fold'] += tb
-        elif field == FIELD_BOT_OVERFOLDER:
-            if tb > 0:
-                r_s, r_a = d['sized'] / tb, d['all_in'] / tb
-            else:
-                r_s, r_a = 0.0, 1.0
-            mass = d['fold'] + tb            # toda a massa não-call do blefe passa a 3betar
-            d['sized'] = mass * r_s
-            d['all_in'] = mass * r_a
-            d['fold'] = 0.0
+            _log_effect(effect_log, 'bluff_off', field=field, rule='deterministica',
+                        removed_3bet=tb)
+        elif field in _MAGNITUDE_BLUFF_FIELDS:
+            # TRANSVERSAL (i): magnitude contínua -> NEUTRO. Loga o would-be (não aplica).
+            _log_effect(effect_log, 'bluff_expand_suppressed', field=field,
+                        would_add_to_3bet=d['fold'], status='PENDENTE-S0')
     return _normalize(d)
 
 
 # ====================================================================================
 # §8 ICM: as tabelas são chipEV. Perto de bolha/FT o share de 3bet ENCOLHE e o BLEFE SAI
-# PRIMEIRO. `discount` em [0,1]. Modelamos "blefe primeiro": rampa dupla (blefe some em
-# discount<=0,5; valor só começa a cair acima disso). O modelo da rampa é construção.
+# PRIMEIRO. A DIREÇÃO (blefe primeiro) é a regra; a MAGNITUDE da rampa é contínua ->
+# NEUTRA nesta fundação (TRANSVERSAL i), PENDENTE-S0. Efeito comportamental ZERO; o que a
+# rampa TERIA cortado é LOGADO p/ a S0 calibrar.
 # ====================================================================================
-def apply_icm_discount(dist, discount, *, combo_is_bluff, call_available=True):
-    """Encolhe a fatia de 3bet (sized+all_in) por ICM, com o BLEFE saindo PRIMEIRO (§8).
-    Blefe: fração removida = min(1, 2*discount). Valor: fração = max(0, 2*discount - 1).
-    A massa cortada vai p/ call (se houver) senão fold. Clampa discount em [0,1]. source='construcao'."""
+def apply_icm_discount(dist, discount, *, combo_is_bluff, call_available=True,
+                       effect_log=None):
+    """NEUTRO por desenho (TRANSVERSAL i): não altera a distribuição. Apenas LOGA o would-be
+    corte de ICM (blefe sai primeiro: rampa de referência blefe=min(1,2*disc),
+    valor=max(0,2*disc-1)). Clampa discount em [0,1]. status='PENDENTE-S0'."""
     d = {k: float(dist.get(k, 0.0)) for k in _ACTIONS}
     f = min(1.0, max(0.0, float(discount)))
-    if f <= 0:
-        return _normalize(d)
-    frac = min(1.0, 2.0 * f) if combo_is_bluff else max(0.0, 2.0 * f - 1.0)
-    cut_s = d['sized'] * frac
-    cut_a = d['all_in'] * frac
-    d['sized'] -= cut_s
-    d['all_in'] -= cut_a
-    moved = cut_s + cut_a
-    if call_available and d['call'] > 0:
-        d['call'] += moved
-    else:
-        d['fold'] += moved
+    if f > 0:
+        would_frac = min(1.0, 2.0 * f) if combo_is_bluff else max(0.0, 2.0 * f - 1.0)
+        would_cut = (d['sized'] + d['all_in']) * would_frac
+        _log_effect(effect_log, 'icm_cut_suppressed', discount=f,
+                    would_cut=would_cut, bluff_first=bool(combo_is_bluff),
+                    status='PENDENTE-S0')
     return _normalize(d)
 
 
@@ -419,7 +426,10 @@ def apply_icm_discount(dist, discount, *, combo_is_bluff, call_available=True):
 # ====================================================================================
 def sample_action(dist, *, seed):
     """Sorteia uma ação da distribuição (determinístico por `seed`). Devolve
-    (acao, registro) com registro = {distribution, action, seed}."""
+    (acao, registro) com registro = {distribution, action, seed}.
+
+    TRANSVERSAL (ii): uma linha de solver que soma 0,99 (ou 1,01) fica VERBATIM na origem;
+    é AQUI, no sorteio, que `_normalize` reescala — nunca se "corrige" a linha de dados."""
     norm = _normalize(dist)
     rng = random.Random(seed)
     x = rng.random()
@@ -479,10 +489,12 @@ def decide_3bet(opener, hero_ip, stack_bb, combo, *, field=FIELD_REG, seed=0,
     # §3 deep IP miolo flata -> call disponível; curto/médio/OOP fecham sem flat (só blinds flat)
     call_av = (role == 'call') or (hero_ip and float(stack_bb) >= 60)
 
+    effects = []
     d = apply_field_overlay(d, field, combo_is_bluff=is_bluff,
-                            combo_is_value=(role == 'value'), call_available=call_av)
+                            combo_is_value=(role == 'value'), call_available=call_av,
+                            effect_log=effects)
     d = apply_icm_discount(d, icm_discount, combo_is_bluff=is_bluff,
-                           call_available=call_av)
+                           call_available=call_av, effect_log=effects)
 
     # §1.2 comprometimento: se o SIZED de referência compromete, colapsa sized -> all_in.
     commitment_jam = False
@@ -496,7 +508,7 @@ def decide_3bet(opener, hero_ip, stack_bb, combo, *, field=FIELD_REG, seed=0,
     action, rec = sample_action(d, seed=seed)
     rec.update(source='construcao', role=role, spot=spot, stack_bb=stack_bb,
                combo=combo, is_bluff=is_bluff, commitment_jam=commitment_jam,
-               field=field)
+               field=field, overlay_effects=effects)
     return rec
 
 

@@ -110,11 +110,12 @@ def test_vs4bet_blefe_folda_com_excecao():
 
 
 # ---------------- §7 OVERLAY de construção (vive em threebet_policy) ----------------
-def test_overlay_bot_overfolder_expande_vs_reg():
+def test_overlay_bot_overfolder_neutro_vs_reg():
+    # TRANSVERSAL (i): magnitude de expansão NEUTRA -> overfolder == reg (regra dura segue)
     base = {'fold': 0.85, 'call': 0.0, 'sized': 0.05, 'all_in': 0.10}
     reg = tp.apply_field_overlay(base, tp.FIELD_REG, combo_is_bluff=True)
     over = tp.apply_field_overlay(base, tp.FIELD_BOT_OVERFOLDER, combo_is_bluff=True)
-    assert (over['sized'] + over['all_in']) > (reg['sized'] + reg['all_in'])
+    assert abs((over['sized'] + over['all_in']) - (reg['sized'] + reg['all_in'])) < 1e-9
 
 
 def test_overlay_station_blefe_zero():

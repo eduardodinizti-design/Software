@@ -174,15 +174,20 @@ def test_overlay_station_zera_blefe():
     assert abs(out['fold'] - 1.0) < 1e-9
 
 
-def test_overlay_bot_overfolder_expande_blefe():
+def test_overlay_bot_overfolder_NEUTRO_e_loga():
+    # TRANSVERSAL (i): a EXPANSÃO do blefe é magnitude contínua -> NEUTRA (efeito zero).
+    # bot_overfolder == reg na distribuição; o would-be é LOGADO (PENDENTE-S0).
     base = {'fold': 0.85, 'call': 0.0, 'sized': 0.05, 'all_in': 0.10}
     reg = tp.apply_field_overlay(base, tp.FIELD_REG, combo_is_bluff=True)
-    over = tp.apply_field_overlay(base, tp.FIELD_BOT_OVERFOLDER, combo_is_bluff=True)
-    tb_reg = reg['sized'] + reg['all_in']
-    tb_over = over['sized'] + over['all_in']
-    assert tb_over > tb_reg                      # overfolder 3beta MAIS blefe que reg
-    assert abs(tb_over - 1.0) < 1e-9             # blefe ao máximo
-    assert over['fold'] == 0.0
+    log = []
+    over = tp.apply_field_overlay(base, tp.FIELD_BOT_OVERFOLDER, combo_is_bluff=True,
+                                  effect_log=log)
+    assert abs((over['sized'] + over['all_in']) - (reg['sized'] + reg['all_in'])) < 1e-9
+    assert any(e['kind'] == 'bluff_expand_suppressed' and e['status'] == 'PENDENTE-S0'
+               for e in log)
+    # regra DURA segue valendo mesmo com magnitude neutra:
+    out = tp.apply_field_overlay(base, tp.FIELD_STATION, combo_is_bluff=True)
+    assert out['sized'] + out['all_in'] == 0.0
 
 
 def test_overlay_friend_sem_3bet():
@@ -200,18 +205,27 @@ def test_overlay_valor_noop_reg():
     assert abs(out['sized'] - 0.4) < 1e-9 and abs(out['all_in'] - 0.6) < 1e-9
 
 
-# ---------------- §8 ICM ----------------
-def test_icm_blefe_sai_primeiro():
+# ---------------- §8 ICM (TRANSVERSAL i: NEUTRO + loga) ----------------
+def test_icm_neutro_e_loga_would_be():
     bluff = {'fold': 0.85, 'call': 0.0, 'sized': 0.0, 'all_in': 0.15}
     val = {'fold': 0.0, 'call': 0.0, 'sized': 0.0, 'all_in': 1.0}
-    # discount 0,25: blefe perde metade (2*0,25=0,5); valor intacto (2*0,25-1<0)
-    b = tp.apply_icm_discount(bluff, 0.25, combo_is_bluff=True, call_available=False)
-    v = tp.apply_icm_discount(val, 0.25, combo_is_bluff=False, call_available=False)
-    assert b['all_in'] < 0.15
-    assert abs(v['all_in'] - 1.0) < 1e-9        # valor ainda não caiu
-    # discount alto corta valor também
-    v2 = tp.apply_icm_discount(val, 0.75, combo_is_bluff=False, call_available=False)
-    assert v2['all_in'] < 1.0
+    # NEUTRO: a distribuição NÃO muda (magnitude da rampa -> S0)
+    lb, lv = [], []
+    b = tp.apply_icm_discount(bluff, 0.25, combo_is_bluff=True, call_available=False,
+                              effect_log=lb)
+    v = tp.apply_icm_discount(val, 0.25, combo_is_bluff=False, call_available=False,
+                              effect_log=lv)
+    assert abs(b['all_in'] - 0.15) < 1e-9        # intacto
+    assert abs(v['all_in'] - 1.0) < 1e-9         # intacto
+    # mas LOGA o would-be: blefe sai primeiro (would_cut>0 a 0,25); valor ainda não (=0)
+    assert lb[0]['kind'] == 'icm_cut_suppressed' and lb[0]['would_cut'] > 0
+    assert lv[0]['would_cut'] == 0.0
+    # discount alto: o would-be de valor passa a ser >0 (loga), distribuição segue intacta
+    lv2 = []
+    v2 = tp.apply_icm_discount(val, 0.75, combo_is_bluff=False, call_available=False,
+                               effect_log=lv2)
+    assert abs(v2['all_in'] - 1.0) < 1e-9
+    assert lv2[0]['would_cut'] > 0
 
 
 # ---------------- CONTRATO decide_3bet ----------------
@@ -229,14 +243,16 @@ def test_decide_bluff_vs_utg_some():
     assert r['is_bluff'] is True
 
 
-def test_decide_bluff_overfolder_vs_reg():
+def test_decide_bluff_overfolder_neutro_mas_loga():
+    # TRANSVERSAL (i): overfolder NÃO muda a distribuição (neutro) mas registra o efeito
     reg = tp.decide_3bet('CO', False, 100, 'A4s', field=tp.FIELD_REG, seed=0,
                          eff_stack_bb=100)
     over = tp.decide_3bet('CO', False, 100, 'A4s', field=tp.FIELD_BOT_OVERFOLDER,
                           seed=0, eff_stack_bb=100)
     tb_reg = reg['distribution']['sized'] + reg['distribution']['all_in']
     tb_over = over['distribution']['sized'] + over['distribution']['all_in']
-    assert tb_over > tb_reg
+    assert abs(tb_over - tb_reg) < 1e-9
+    assert any(e['kind'] == 'bluff_expand_suppressed' for e in over['overlay_effects'])
 
 
 def test_decide_friend_nunca_3beta():
