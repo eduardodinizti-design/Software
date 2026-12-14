@@ -27,6 +27,7 @@ from preflop_equity import range_from_node, equity_vs_range, required_equity
 from hud_exploit import classify_villain, shove_calloff_delta, exploit_caveats
 import preflop_exploit
 import squeeze_shadow
+import squeeze_takeover
 import icm_rp
 from strategy.scenarios import classify as classify_scenario, from_table_state
 from preflop_tree_book import TreeBook
@@ -1096,10 +1097,24 @@ class PreflopAdvisor:
         if not os.environ.get('PYTEST_CURRENT_TEST'):
             try:
                 _sq_spot = infer_live_spot(table_state)
+            except Exception:                       # noqa: BLE001
+                _sq_spot = None
+            try:
                 squeeze_shadow.log_decision(
                     r, spot=_sq_spot, table_state=table_state, hero_cards=hero_cards,
                     mode=kwargs.get('mode', 'chip_ev'), stage=kwargs.get('stage'))
             except Exception:                       # noqa: BLE001 — sombra nunca quebra
+                pass
+            # TAKEOVER DO PILOTO squeeze (D3) — CONSTRUÍDO atrás da flag, DEFAULT OFF.
+            # Em produção (flag off), é NO-OP: `r` fica idêntico (final == base). Só assume a
+            # família quando armed+homologado (contrato §2/§7). Fail-closed: engole+conta
+            # exceções e devolve `r` ao cérebro antigo. Camada SEPARADA da sombra (que segue
+            # logando por baixo); reusa a MESMA semente/amostragem.
+            try:
+                squeeze_takeover.apply(
+                    r, spot=_sq_spot, table_state=table_state, hero_cards=hero_cards,
+                    mode=kwargs.get('mode', 'chip_ev'), stage=kwargs.get('stage'))
+            except Exception:                       # noqa: BLE001 — takeover nunca quebra
                 pass
         return r
 
