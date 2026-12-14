@@ -1,4 +1,5 @@
 # C-bet fora de posição + Defesa do BB do Henrique — Fundação v1 (2026-12-13)
+## + COMPLEMENTO homologado pela Camille (13/12)
 
 Motor da **c-bet OOP (PARTE A)** e da **defesa do BB vs c-bet (PARTE B)** construído como
 **módulo de frequência EM SOMBRA e STANDALONE**, espelhando os motores de squeeze v3 e 3bet v1.
@@ -9,13 +10,29 @@ homologação — lei do projeto: "nunca armar até green".
 
 Branch: `next/cbet-oop-v1-1213` (worktree `C:\NVT_NEXT\wt-cbet-oop-v1`, de `origin/main`).
 
+## Homologação Camille 13/12 (incorporada como complemento — não recomeça a v1)
+1. **Freq de c-bet OOP por textura** = freq IP do solver (cap.2) × 0,8 ("OOP aposta menos",
+   cap.3) — SUBSTITUIU a quantização palavra→número. Fonte IP: `wt-guia-base/guia_base/
+   tabelas_solver.json :: cap2_cbet_em_posicao/40bb_cbet_BTN_por_textura` (c-bet% = 1−check%).
+   `source='construcao'` (solver IP × 0,8).
+2. **Defesa vs 55% pela razão de tetos de MDF**: RATIFICADA como construção (mantida).
+3. **Ramo A3 (turn/river da PARTE A)**: FORA — família turn/river; `turn_after_cbet_called`
+   virou STUB que DELEGA ao módulo `turn_river` (não modela aqui). nit/maníaco na PARTE A em
+   base: aceito na v1.
+4. **(transversal i)** Magnitudes CONTÍNUAS do overlay/ICM = placeholder NEUTRO (efeito zero)
+   + **LOG** (`overlay_log`, magnitude `PENDENTE-S0`). Regras DETERMINÍSTICAS seguem (amigo sem
+   x/raise de exploit; blefe de c-bet OOP OFF vs station/fish). "MDF é TETO" mantido.
+5. **(transversal ii)** K/Q-alto 38/17/44 = 0,99 fica VERBATIM (sampler normaliza).
+6. **(transversal iii)** UNKNOWN = eixo do BLEFE como station (blefe OOP / x-raise de blefe OFF),
+   eixo do VALOR base — não é unknown=station inteiro.
+
 ## Arquivos
 | Arquivo | Papel | Testes |
 |---|---|---|
-| `cbet_oop_policy.py` | PARTE A: §1 (MDF/SPR), §A (tabela por textura, papéis das classes, ajustes por stack), ramos A1/A2/A3, contrato `decide_cbet_oop` | `test_cbet_oop_policy.py` — 21 |
+| `cbet_oop_policy.py` | PARTE A: §1 (MDF/SPR), §A (tabela por textura = solver IP×0,8, papéis das classes, ajustes por stack), ramos A1/A2, A3 delegado, contrato `decide_cbet_oop` | `test_cbet_oop_policy.py` — 21 |
 | `bb_defense_policy.py` | PARTE B: §B (defesa solver vs 35%, construída vs 55%, sizes, composição do raise), ramos B1/B2, contrato `decide_bb_defense` | `test_bb_defense_policy.py` — 15 |
-| `cbet_oop_overlay.py` | Overlay HUD/tags (as duas pontas) + ICM | `test_cbet_oop_overlay.py` — 14 |
-| **Total** | | **50 verdes** |
+| `cbet_oop_overlay.py` | Overlay HUD/tags (as duas pontas) + ICM — contínuos NEUTRO+log; determinísticos ativos | `test_cbet_oop_overlay.py` — 17 |
+| **Total** | | **53 verdes** |
 
 ## Doutrina
 Política = **distribuição** de ações por (textura × classe/size × stack × perfil), nunca
@@ -38,7 +55,9 @@ o check com força.**
 ### PARTE A — C-bet OOP — `cbet_oop_policy`
 - `TEXTURE_CBET`: por textura (A/K/Q seco; alto c/ draws; J/T-alto; baixo; pareado alto;
   pareado baixo; monótono) → freq. agregada de c-bet + size (%pote). O **size** é da spec; a
-  **freq numérica** é `heuristica` (quantização das palavras "alta/média/baixa", PENDENTE).
+  **freq** = freq IP do solver (cap.2, `tabelas_solver.json`) × 0,8 (`OOP_CBET_FACTOR`) —
+  homolog. Camille (decisão 1). `source='construcao'` (solver IP × 0,8). Guarda `ip_freq_cap2`
+  e `cap2_src` por textura para auditoria.
 - `TEXTURE_ROLES` / `class_role(texture, hand_class)`: quais CLASSES apostam / checam (e o
   subtipo do check: x/call, x/fold, x/raise). Isto é publicado pela spec → `construcao`.
 - `adjust_role_for_stack(role, class, stack)`: 25bb (TP fraco já é valor/aposta; combo draw
@@ -49,8 +68,9 @@ o check com força.**
   só em board com draw; resto folda; curto paga all-in). `construcao`.
 - **Ramo A2** `turn_check_vs_float`: vs float, o check de turn inclui TP bom/overpair (x/call
   planejado); o ar que checou folda. `construcao`.
-- **Ramo A3** `turn_after_cbet_called`: barrela valor+draws com equity; meio = x/call ou
-  x/fold pela textura. **River = cap.13/14 = PENDENTE** (não modelado).
+- **Ramo A3** `turn_after_cbet_called`: **DELEGADO** à família turn/river (homolog. Camille,
+  decisão 3) — STUB que chama o módulo `turn_river` se existir, senão devolve marcador de
+  delegação. NÃO modelado aqui (evita duplicar turn/river).
 
 ### PARTE B — Defesa do BB vs c-bet — `bb_defense_policy`
 - `DEFENSE_35` (SOLVER 40bb, nosso raise 4×): Call/Raise/Fold por textura. Mantidos
@@ -68,67 +88,63 @@ o check com força.**
 - **Ramo B2** `after_checkraise_called` + `jam_build_size_pct(spr)`: barrela valor construindo
   o jam pelo SPR; blefe de x/raise só continua se o turn trouxer equity. `construcao`.
 
-### Overlay HUD/tags + ICM — `cbet_oop_overlay`
-- PARTE A `apply_aggressor_overlay`: station/fish → blefe OOP morre + valor fino aposta mais;
-  amigo → base (sem exploit); nit/maniac na ponta A = base (não publicado, PENDENTE).
-- PARTE B `apply_defender_overlay`: **station** (defesa alarga no call + x/raise de blefe cai),
-  **nit** (defesa encolhe/fold sobe + x/raise de valor mais largo), **maníaco** (catcher largo +
-  x/raise um degrau abaixo + blefe some), **amigo** (sem x/raise de exploit; Suprema =
-  anticolisão), **bot/reg/unknown** (base, perto do solve).
-- ICM: `apply_icm_aggressor` (blefe sai primeiro, mult 2×); `apply_icm_defender` (encolhe pelo
-  MIOLO de catcher — corta o CALL primeiro; o valor/raise só cai acima de discount 0,5 — S3).
-- **A DIREÇÃO de cada ajuste é publicada (lei); as MAGNITUDES são construção S0/S3 PENDENTE.**
+### Overlay HUD/tags + ICM — `cbet_oop_overlay` (homolog. Camille, transversal i/iii)
+As magnitudes CONTÍNUAS NÃO têm número: placeholder **NEUTRO** (efeito zero na distribuição)
++ **LOG** (`overlay_log`, cada efeito com `mode='continuo'` e `magnitude='PENDENTE-S0'`). As
+regras DETERMINÍSTICAS (`mode='deterministico'`) seguem ativas.
+- PARTE A `apply_aggressor_overlay`: **DETERMIN.** blefe de c-bet OOP OFF vs station/fish/unknown
+  (`BLUFF_OFF_PROFILES`). **CONTÍNUO→neutro+log** valor fino vs station. amigo/bot/nit/maníaco = base.
+- PARTE B `apply_defender_overlay`: **DETERMIN.** amigo/NVT = SEM x/raise de exploit (raise→call;
+  Suprema=anticolisão). **CONTÍNUO→neutro+log**: station (widen_call + bluff_xraise_down),
+  nit (shrink_defense + value_xraise_wider), maníaco (wide_catcher + value_xraise_down), **unknown**
+  (só bluff_xraise_down — eixo do blefe=station; valor base). bot/reg = base.
+- ICM: `apply_icm_aggressor` (direção blefe-primeiro) e `apply_icm_defender` (direção folda o
+  MIOLO de catcher primeiro) — ambos **neutro+log** (magnitude PENDENTE-S0).
+- **A DIREÇÃO de cada ajuste é lei (logada); as MAGNITUDES contínuas são PENDENTE-S0 (efeito 0).**
 
 ## Proveniência (§9)
 - `source='guia'`: MDF/equity do §1; sizes do raise (4×/3,3×); sequência+ raise 91–100%.
 - `source='solver'`: a tabela de defesa vs 35% (cap.6, 40bb), por textura — mantida verbatim.
-- `source='construcao'`: papéis das classes (PARTE A), ajustes por stack, defesa vs 55% por
-  textura, composição combo-a-combo do raise, ramos A1/A2/A3 e B1/B2, magnitudes do overlay/ICM.
-- `source='heuristica'`: a freq numérica de c-bet por textura (PARTE A), obtida ao quantizar as
-  palavras "freq. alta/média/baixa" da spec (cap.3).
+- `source='construcao'`: freq de c-bet OOP por textura (= **solver IP cap.2 × 0,8**, homolog.
+  Camille — substitui a antiga `heuristica`), papéis das classes (PARTE A), ajustes por stack,
+  defesa vs 55% por textura, composição combo-a-combo do raise, ramos A1/A2 e B1/B2.
+- `source='delegado'`: ramo A3 (família turn/river, não modelado aqui).
+- **Magnitudes contínuas do overlay/ICM**: NÃO têm `source` de número — são NEUTRAS (efeito 0) +
+  `overlay_log` com `PENDENTE-S0`.
 - **NÃO inventamos** frequência que a spec não deu (ver Pendências).
 
-## Divergências que tive de decidir (registradas para a Camille)
-1. **Freq numérica de c-bet por textura** (`TEXTURE_CBET.bet_freq`): a spec dá palavras
-   ("alta/média/baixa") + o SIZE em %. Quantizei para números (ex.: A/K/Q seco 0,85; baixo
-   0,25; monótono 0,12) como ponto de partida — **marcado `heuristica` e PENDENTE**. O overlay
-   de perfil é o verdadeiro controle; os sizes vêm direto da spec.
-2. **Defesa vs c-bet 55% por textura** (`defense_55`): a spec só dá o size (3,3×) e que a
-   sequência+ sobe a 91–100%. Modelei encolhendo o solve-35 pela razão dos tetos de MDF,
-   mantendo a proporção call:raise. **Marcado `construcao`/PENDENTE.**
-3. **K/Q-alto 38/17/44 = 0,99**: mantive o número do solve VERBATIM (não "corrigi" para somar
-   1); o sampler normaliza. Confirmar se é arredondamento ou se falta ~1% em algum ramo.
-4. **Classes de mão**: usei um vocabulário de classes (overpair alto/médio, TP bom/fraco, 2º
-   par, set, 2P, combo draw, nut FD, draw seco, ar/ar-backdoor, flush feito, A do naipe) para
-   mapear a tabela. A fronteira exata entre "TP bom" e "TP fraco" e entre "overpair alto (QQ+)"
-   e "médio" é construção.
-5. **Ajustes por stack**: a spec fala de 25bb e 100bb; apliquei as bandas em ≤30bb e ≥80bb.
-   Confirmar os cortes.
-6. **Magnitudes do overlay** (station/nit/maníaco/amigo) e **rampa de ICM**: só a DIREÇÃO é
-   lei; os números (ex.: maníaco fold→call 0,22; station raise-cut 0,50; ICM corta o call
-   primeiro) são construção S0/S3 PENDENTE.
-7. **nit/maníaco na PARTE A** (c-bet OOP): a spec só detalha esses perfis na defesa (PARTE B);
-   na ponta de agressão deixei base. Pendente se há ajuste de c-bet OOP vs nit/maníaco caller.
+## Divergências / PENDENTE após a homologação
+1. ~~Freq numérica de c-bet por textura~~ **RESOLVIDO (decisão 1)**: agora = solver IP cap.2 ×
+   0,8. Resta confirmar o **mapa textura PARTE A → textura cap.2** (A/K/Q seco = média A-alto +
+   K/Q-alto; alto c/ draws = K/Q-alto) — escolha de construção.
+2. **Defesa vs c-bet 55% por textura** (`defense_55`): RATIFICADA como construção (razão de
+   tetos de MDF). PENDENTE a dist por textura do solve, se/quando houver.
+3. ~~K/Q-alto 0,99~~ **RATIFICADO (transversal ii)**: fica VERBATIM; o sampler normaliza.
+4. **Classes de mão**: fronteiras "TP bom/fraco" e "overpair alto (QQ+)/médio" = construção.
+5. **Ajustes por stack**: bandas ≤30bb e ≥80bb (a spec fala 25/100bb). Confirmar os cortes.
+6. ~~Magnitudes do overlay / rampa de ICM~~ **RESOLVIDO (transversal i)**: contínuas = NEUTRO
+   (efeito 0) + LOG `PENDENTE-S0`. Falta a **calibração S0/S3** das magnitudes-alvo.
+7. **nit/maníaco na PARTE A** (c-bet OOP): base na v1 — ACEITO (decisão 3). Pendente se há
+   ajuste de c-bet OOP vs nit/maníaco caller numa v2.
+8. **A3 delegado**: o módulo `turn_river` ainda não existe nesta árvore; o stub devolve o
+   marcador de delegação. Ligar quando a família turn/river publicar `after_cbet_called`.
 
 ## O que falta (roadmap)
-- **Base combo-a-combo**: substituir a freq heurística (pend. 1) e a composição por combo pelas
-  frequências publicadas quando a base do guia (116 pág / corpus) for ingerida.
-- **Dist de defesa vs 55% por textura** (pend. 2): número do solve por textura para o size 55%.
-- **River da PARTE A (A3)**: cap.13/14 — não modelado; é o próximo bloco.
+- **Calibração S0/S3**: preencher as magnitudes contínuas do overlay/ICM (hoje neutras + log).
+- **Base combo-a-combo**: composição por combo quando a base do guia (116 pág / corpus) for
+  ingerida; confirmar o mapa textura PARTE A → cap.2 (pend. 1).
+- **Dist de defesa vs 55% por textura** (pend. 2): número do solve por textura, se houver.
+- **Família turn/river**: o A3 (turn/river da PARTE A) vive lá; ligar o stub ao `turn_river`.
 - **Integração em sombra**: ligar `decide_cbet_oop`/`decide_bb_defense` ao replay sem tocar a
-  decisão viva (sidecar de log).
+  decisão viva (sidecar de log; o `overlay_log` já alimenta o auditor).
 - **Auditor de replay**: conferir a frequência observada por (textura × classe × perfil)
   contra a distribuição-alvo.
 - **Refatorar as primitivas** (`sample_action`, overlay, ICM) para um `freq_policy.py` comum
   entre squeeze / 3bet / c-bet (hoje duplicadas de propósito — dívida técnica declarada).
 
 ## Perguntas para a Camille
-1. **Freq numérica de c-bet por textura** (pend. 1): confirma os pontos quantizados (A/K/Q seco
-   ~0,85; alto-draws/J-T ~0,55; baixo ~0,25; pareado alto ~0,80; pareado baixo ~0,40; monótono
-   ~0,12), ou tens a freq publicada por textura do guia?
-2. **Defesa vs c-bet 55% por textura** (pend. 2): tens a tabela Call/Raise/Fold do solve para o
-   size 55% (como a de 35%), ou o encolhimento proporcional pela razão de MDF é aceitável como
-   construção até ingerir?
-3. **Magnitudes do overlay e rampa de ICM** (pend. 6): as direções estão certas (station alarga
-   o call; nit encolhe mas x/raise largo; maníaco catcher largo; ICM folda o miolo de catcher
-   primeiro) — quais magnitudes-alvo queres para a S0/S3 (ou deixo como input calibrável)?
+1. **Mapa textura PARTE A → cap.2** (pend. 1): confirma A/K/Q seco = média(A-alto, K/Q-alto) e
+   alto-c/-draws = K/Q-alto, ou queres outro casamento (ex.: A/K/Q seco = só A-alto)?
+2. **Calibração S0/S3** (pend. 6): quais magnitudes-alvo para station/nit/maníaco/ICM, ou
+   deixo como input calibrável até medir ≥100 mãos por perfil?
+3. **Defesa vs c-bet 55% por textura** (pend. 2): manter a razão de MDF, ou há tabela do solve?
