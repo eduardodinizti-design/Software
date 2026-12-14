@@ -12,12 +12,18 @@ Fail-closed por construção: QUALQUER dúvida/exceção → cérebro antigo (ba
 altera. Size/sizing continua vindo do cérebro (LEI: nunca chutar size) — o takeover escolhe
 só a AÇÃO da família.
 
-Flags (lidas uma vez por decisão):
+Controles de RUNTIME (env, lidos uma vez por decisão):
 - `NVT_TAKEOVER_KILL` (global): ligado → TODO takeover volta ao cérebro antigo. Verificado
   ANTES da flag por família. Precedência: kill > flag-família > homologação > amostragem.
 - `NVT_TAKEOVER_SQUEEZE`: off (default) | shadow | armed. Por FAMÍLIA (não liga outras).
-- `NVT_TAKEOVER_SQUEEZE_HOMOLOG`: sem isto, `armed` é REJEITADO → cai p/ shadow com caveat
-  `TAKEOVER_NAO_HOMOLOGADO` (porta de homologação do contrato §7).
+
+Porta de HOMOLOGAÇÃO (§7) — NÃO é env var; é ARTEFATO AUDITÁVEL versionado:
+- `takeover_homolog.json` (commitado no repo): registro por família
+  {homologado, data, por, evidencia, nota}. `armed` sem homologação registrada — arquivo
+  ausente, família ausente, ou `homologado:false` — é REJEITADO → cai p/ shadow com caveat
+  `TAKEOVER_NAO_HOMOLOGADO`. Nasce com squeeze `homologado:false`: homologar é ato da Camille
+  após o replay do auditor, e fica registrado (quem/quando/evidência), não numa variável de
+  ambiente efêmera.
 
 Log base×final em `logs/shadow/squeeze_takeover.jsonl` (append-only) p/ o auditor medir
 frequência de takeover, motivos de fallback e "zero surpresa".
@@ -28,6 +34,8 @@ import squeeze_shadow
 from datetime import datetime, timezone
 
 DEFAULT_LOG = os.path.join('logs', 'shadow', 'squeeze_takeover.jsonl')
+# Registro de homologação VERSIONADO (commitado no repo, ao lado deste módulo).
+DEFAULT_HOMOLOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'takeover_homolog.json')
 FAMILY = 'squeeze'
 
 _TRUE = frozenset({'1', 'on', 'true', 'yes', 'sim', 's', 'y', 'armed', 'arm', 'armado'})
@@ -66,10 +74,25 @@ def flag_state(env=None):
     return 'off'
 
 
-def is_homologated(env=None):
-    """O nó do squeeze foi homologado p/ takeover? (porta do contrato §7). Default: NÃO."""
-    env = env if env is not None else os.environ
-    return _truthy(env.get('NVT_TAKEOVER_SQUEEZE_HOMOLOG'))
+def load_homolog(path=DEFAULT_HOMOLOG):
+    """Lê o registro de homologação versionado. Fail-closed: qualquer problema → {}."""
+    try:
+        with open(path, encoding='utf-8') as fh:
+            data = json.load(fh)
+        fams = data.get('familias') if isinstance(data, dict) else None
+        return fams if isinstance(fams, dict) else {}
+    except Exception:   # noqa: BLE001 — arquivo ausente/ilegível ⇒ nada homologado
+        return {}
+
+
+def is_homologated(family=FAMILY, path=DEFAULT_HOMOLOG):
+    """A família foi homologada p/ takeover? (porta §7 do contrato). NÃO é env var: lê o
+    REGISTRO VERSIONADO `takeover_homolog.json`. Default: NÃO (arquivo ausente, família
+    ausente, ou `homologado:false` ⇒ False). Fail-closed por construção."""
+    entry = load_homolog(path).get(family)
+    if not isinstance(entry, dict):
+        return False
+    return entry.get('homologado') is True
 
 
 def _seed_for(spot, table_state, hero_cards):
@@ -83,7 +106,8 @@ def _seed_for(spot, table_state, hero_cards):
                                      stack_bb=stack_bb, spot=spot)
 
 
-def decide(r, *, spot, table_state=None, hero_cards=None, mode=None, stage=None, env=None):
+def decide(r, *, spot, table_state=None, hero_cards=None, mode=None, stage=None, env=None,
+           homolog_path=DEFAULT_HOMOLOG):
     """Decide PURAMENTE (sem gravar, sem mutar `r`) o veredito do takeover. Devolve o
     DecisionRecord base×final: {familia, flag_estado, base, final, tomou_controle,
     motivo_fallback, seed, policy, ...}. `final == base` sempre que NÃO assume o controle.
@@ -114,8 +138,9 @@ def decide(r, *, spot, table_state=None, hero_cards=None, mode=None, stage=None,
     if state != 'armed':
         rec['motivo_fallback'] = 'flag_%s' % state   # flag_off (default) | flag_shadow
         return rec
-    # 3) homologação (porta §7): armed sem homologação é REJEITADO -> shadow + caveat
-    if not is_homologated(env):
+    # 3) homologação (porta §7): armed sem homologação REGISTRADA (arquivo versionado) é
+    #    REJEITADO -> shadow + caveat. A homologação é artefato auditável, não env var.
+    if not is_homologated(FAMILY, homolog_path):
         rec['motivo_fallback'] = 'nao_homologado'
         rec['rejeitado_armed'] = True
         return rec
@@ -153,7 +178,7 @@ def _write(rec, path):
 
 
 def apply(r, *, spot, table_state=None, hero_cards=None, mode=None, stage=None,
-          env=None, path=DEFAULT_LOG, log=True):
+          env=None, path=DEFAULT_LOG, log=True, homolog_path=DEFAULT_HOMOLOG):
     """Aplica o takeover sobre `r` (a decisão viva) conforme o contrato. Devolve `r`.
 
     - Default OFF (produção): NO-OP — `r` fica IDÊNTICO (recommended/mix/sizing intactos).
@@ -166,7 +191,7 @@ def apply(r, *, spot, table_state=None, hero_cards=None, mode=None, stage=None,
     global _exception_count
     try:
         rec = decide(r, spot=spot, table_state=table_state, hero_cards=hero_cards,
-                     mode=mode, stage=stage, env=env)
+                     mode=mode, stage=stage, env=env, homolog_path=homolog_path)
         if isinstance(r, dict):
             if rec.get('tomou_controle'):
                 r['recommended'] = rec['final']

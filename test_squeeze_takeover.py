@@ -1,15 +1,39 @@
 """TAKEOVER do piloto squeeze (Despacho D3) — flags/precedência, PROVA DE REPLAY
 (OFF/shadow ⇒ final==base em 100%), amostragem armada, fallback total em toda borda,
-fail-closed CONTADO, e log base×final. Env sempre explícito (não depende do ambiente)."""
+fail-closed CONTADO, e log base×final. Env sempre explícito (não depende do ambiente).
+
+Porta §7 (decisão Camille 14/12): homologação é ARTEFATO AUDITÁVEL VERSIONADO
+(`takeover_homolog.json`), NÃO env var — aqui injetada por arquivos temporários."""
 import copy
 import json
 import os
+import shutil
 import tempfile
 import unittest
 
 import squeeze_shadow as ss
 import squeeze_takeover as tk
 import squeeze_takeover_audit as tka
+
+
+def _write_homolog(path, homologado):
+    with open(path, 'w', encoding='utf-8') as fh:
+        json.dump({'familias': {'squeeze': {'homologado': homologado, 'data': None,
+                   'por': 'teste', 'evidencia': None, 'nota': ''}}}, fh)
+
+
+def setUpModule():
+    global _TMP, HOMOLOG_OK, HOMOLOG_NO, HOMOLOG_MISSING
+    _TMP = tempfile.mkdtemp(prefix='tk_homolog_')
+    HOMOLOG_OK = os.path.join(_TMP, 'ok.json')        # squeeze homologado:true
+    HOMOLOG_NO = os.path.join(_TMP, 'no.json')        # squeeze homologado:false
+    HOMOLOG_MISSING = os.path.join(_TMP, 'nope.json')  # nunca criado (arquivo ausente)
+    _write_homolog(HOMOLOG_OK, True)
+    _write_homolog(HOMOLOG_NO, False)
+
+
+def tearDownModule():
+    shutil.rmtree(_TMP, ignore_errors=True)
 
 
 def _advice(**over):
@@ -29,13 +53,16 @@ def _table(stack=40.0, hero_pos='BTN'):
 
 
 SQ = dict(spot='vs_open', opener='CO', callers=1)
-ARMADO = {'NVT_TAKEOVER_SQUEEZE': 'armed', 'NVT_TAKEOVER_SQUEEZE_HOMOLOG': '1'}
+# Arme = env (runtime). Homologação = arquivo (passado via homolog_path nos helpers).
+ARMADO = {'NVT_TAKEOVER_SQUEEZE': 'armed'}
 
 
-def _ap(r, *, env, spot=SQ, table=None, cards='AsKs', **kw):
-    """apply() isolado: env explícito, SEM gravar log (log=False), sobre cópia de r."""
+def _ap(r, *, env, spot=SQ, table=None, cards='AsKs', homolog_path=None, **kw):
+    """apply() isolado: env explícito, SEM gravar log (log=False), sobre cópia de r.
+    homolog_path default = registro HOMOLOGADO (p/ exercitar o caminho armado)."""
     return tk.apply(copy.deepcopy(r) if isinstance(r, dict) else r, spot=spot,
-                    table_state=table or _table(), hero_cards=cards, env=env, log=False, **kw)
+                    table_state=table or _table(), hero_cards=cards, env=env, log=False,
+                    homolog_path=homolog_path or HOMOLOG_OK, **kw)
 
 
 # ----- corpus de spots variados p/ o replay -----
@@ -63,9 +90,14 @@ class FlagTests(unittest.TestCase):
         self.assertEqual(tk.flag_state({'NVT_TAKEOVER_SQUEEZE': 'armed'}), 'armed')
         self.assertEqual(tk.flag_state({'NVT_TAKEOVER_SQUEEZE': 'on'}), 'armed')
 
-    def test_homolog_default_false(self):
-        self.assertFalse(tk.is_homologated({}))
-        self.assertTrue(tk.is_homologated({'NVT_TAKEOVER_SQUEEZE_HOMOLOG': 'yes'}))
+    def test_homolog_file_gate(self):
+        # porta §7 lê ARQUIVO versionado, não env:
+        self.assertFalse(tk.is_homologated('squeeze', HOMOLOG_MISSING))   # arquivo ausente
+        self.assertFalse(tk.is_homologated('squeeze', HOMOLOG_NO))        # homologado:false
+        self.assertTrue(tk.is_homologated('squeeze', HOMOLOG_OK))         # homologado:true
+        self.assertFalse(tk.is_homologated('outra', HOMOLOG_OK))          # família ausente
+        # o registro VERSIONADO commitado NASCE com squeeze NÃO homologado:
+        self.assertFalse(tk.is_homologated('squeeze', tk.DEFAULT_HOMOLOG))
 
     def test_kill_default_false(self):
         self.assertFalse(tk.kill_active({}))
@@ -73,7 +105,8 @@ class FlagTests(unittest.TestCase):
 
 
 class ReplayInvarianceTests(unittest.TestCase):
-    """O CORAÇÃO do D3: instalado mas OFF/shadow ⇒ decisão viva IDÊNTICA (final==base 100%)."""
+    """O CORAÇÃO do D3: instalado mas OFF/shadow ⇒ decisão viva IDÊNTICA (final==base 100%).
+    Default OFF + registro commitado (squeeze NÃO homologado) ⇒ takeover inerte."""
 
     def test_off_final_equals_base_100pct(self):
         n = taken = 0
@@ -99,6 +132,16 @@ class ReplayInvarianceTests(unittest.TestCase):
             self.assertEqual(rec['final'], rec['base'])
             self.assertFalse(rec['tomou_controle'])
 
+    def test_armed_but_committed_registry_not_homologated_is_inert(self):
+        """Mesmo ARMED, o registro VERSIONADO commitado (squeeze false) ⇒ final==base."""
+        for r, t, c in _corpus():
+            base = r['recommended']
+            rec = tk.decide(r, spot=SQ, table_state=t, hero_cards=c, env=ARMADO,
+                            homolog_path=tk.DEFAULT_HOMOLOG)
+            self.assertFalse(rec['tomou_controle'])
+            self.assertEqual(rec['motivo_fallback'], 'nao_homologado')
+            self.assertEqual(rec['final'], base)
+
     def test_off_does_not_mutate_mix_or_caveats(self):
         r = _advice()
         snap = copy.deepcopy(r)
@@ -110,7 +153,8 @@ class ArmedTakeoverTests(unittest.TestCase):
     def test_armed_homolog_takes_control_and_matches_shadow_sample(self):
         r = _advice()
         t = _table()
-        rec = tk.decide(r, spot=SQ, table_state=t, hero_cards='AsKs', env=ARMADO)
+        rec = tk.decide(r, spot=SQ, table_state=t, hero_cards='AsKs', env=ARMADO,
+                        homolog_path=HOMOLOG_OK)
         self.assertTrue(rec['tomou_controle'])
         # final casa com a amostra da SOMBRA (mesma semente por spot)
         seed = ss._spot_seed(hero_cards='AsKs', hero_pos='BTN', stack_bb=40.0, spot=SQ)
@@ -119,36 +163,44 @@ class ArmedTakeoverTests(unittest.TestCase):
 
     def test_armed_mutates_recommended_and_marks_caveat(self):
         r = _advice()
-        out = _ap(r, env=ARMADO)
+        out = _ap(r, env=ARMADO)   # homolog_path default = HOMOLOG_OK
         seed = ss._spot_seed(hero_cards='AsKs', hero_pos='BTN', stack_bb=40.0, spot=SQ)
         self.assertEqual(out['recommended'], ss.sample_action(_advice()['mix'], seed))
         self.assertIn('TAKEOVER_SQUEEZE_ARMADO', out['caveats'])
 
     def test_sampling_is_stable_per_spot(self):
         r1, r2 = _advice(), _advice()
-        a = tk.decide(r1, spot=SQ, table_state=_table(), hero_cards='AsKs', env=ARMADO)
-        b = tk.decide(r2, spot=SQ, table_state=_table(), hero_cards='AsKs', env=ARMADO)
+        a = tk.decide(r1, spot=SQ, table_state=_table(), hero_cards='AsKs', env=ARMADO,
+                      homolog_path=HOMOLOG_OK)
+        b = tk.decide(r2, spot=SQ, table_state=_table(), hero_cards='AsKs', env=ARMADO,
+                      homolog_path=HOMOLOG_OK)
         self.assertEqual(a['final'], b['final'])   # reusa a semente -> não oscila
 
 
 class FallbackTests(unittest.TestCase):
-    def _mot(self, r, env, **kw):
+    def _mot(self, r, env, homolog_path=None, **kw):
         return tk.decide(r, spot=kw.pop('spot', SQ), table_state=_table(),
-                         hero_cards='AsKs', env=env, **kw)
+                         hero_cards='AsKs', env=env,
+                         homolog_path=homolog_path or HOMOLOG_OK, **kw)
 
     def test_armed_without_homolog_rejected_to_shadow(self):
         r = _advice()
-        rec = self._mot(r, {'NVT_TAKEOVER_SQUEEZE': 'armed'})   # sem HOMOLOG
+        rec = self._mot(r, ARMADO, homolog_path=HOMOLOG_NO)   # registro homologado:false
         self.assertFalse(rec['tomou_controle'])
         self.assertEqual(rec['motivo_fallback'], 'nao_homologado')
         self.assertEqual(rec['final'], rec['base'])
-        out = _ap(r, env={'NVT_TAKEOVER_SQUEEZE': 'armed'})
+        out = _ap(r, env=ARMADO, homolog_path=HOMOLOG_NO)
         self.assertIn('TAKEOVER_NAO_HOMOLOGADO', out['caveats'])
         self.assertEqual(out['recommended'], 'three_bet')       # base intacta
 
+    def test_armed_missing_registry_rejected(self):
+        rec = self._mot(_advice(), ARMADO, homolog_path=HOMOLOG_MISSING)  # arquivo ausente
+        self.assertEqual(rec['motivo_fallback'], 'nao_homologado')
+        self.assertEqual(rec['final'], rec['base'])
+
     def test_kill_overrides_armed(self):
         env = dict(ARMADO); env['NVT_TAKEOVER_KILL'] = '1'
-        rec = self._mot(_advice(), env)
+        rec = self._mot(_advice(), env)   # homologado, mas kill vem antes
         self.assertEqual(rec['motivo_fallback'], 'kill_switch')
         self.assertFalse(rec['tomou_controle'])
         self.assertEqual(rec['final'], rec['base'])
@@ -191,7 +243,7 @@ class FailClosedTests(unittest.TestCase):
         r = _advice()
         try:
             out = tk.apply(r, spot=SQ, table_state=_table(), hero_cards='AsKs',
-                           env=ARMADO, log=False)
+                           env=ARMADO, log=False, homolog_path=HOMOLOG_OK)
         finally:
             ss.sample_action = orig
         self.assertEqual(out['recommended'], 'three_bet')   # base: fail-closed
@@ -200,19 +252,20 @@ class FailClosedTests(unittest.TestCase):
     def test_never_raises_on_garbage(self):
         self.assertIsNone(tk.apply(None, spot=SQ, env={}, log=False))
         self.assertEqual(tk.apply('x', spot=SQ, env={}, log=False), 'x')
-        self.assertIsNotNone(tk.apply(_advice(), spot=None, env=ARMADO, log=False))
+        self.assertIsNotNone(tk.apply(_advice(), spot=None, env=ARMADO, log=False,
+                                      homolog_path=HOMOLOG_OK))
 
 
 class LogAndAuditTests(unittest.TestCase):
     def test_log_base_final_and_audit_zero_surpresa(self):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, 'tk.jsonl')
-            # mistura: armados (takeover) + um não-homologado (fallback)
+            # mistura: armados+homologados (takeover) + um não-homologado (fallback)
             for r, t, c in _corpus():
                 tk.apply(copy.deepcopy(r), spot=SQ, table_state=t, hero_cards=c,
-                         env=ARMADO, path=p)
+                         env=ARMADO, path=p, homolog_path=HOMOLOG_OK)
             tk.apply(_advice(), spot=SQ, table_state=_table(), hero_cards='AsKs',
-                     env={'NVT_TAKEOVER_SQUEEZE': 'armed'}, path=p)   # nao_homologado
+                     env=ARMADO, path=p, homolog_path=HOMOLOG_NO)   # nao_homologado
             rows = tk.load_records(p)
             self.assertTrue(all('base' in x and 'final' in x and 'tomou_controle' in x
                                 and x.get('familia') == 'squeeze' for x in rows))

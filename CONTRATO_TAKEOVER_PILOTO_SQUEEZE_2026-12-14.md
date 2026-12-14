@@ -83,6 +83,16 @@ Ordem imutável (espelha a disciplina do projeto: sombra → homologação → a
    enquanto `off`/`shadow`);
 3. só então a Camille homologa `armed` para a família squeeze — e só para ela.
 
+**Mecanismo da porta (decisão Camille 14/12): a homologação é um ARTEFATO AUDITÁVEL
+VERSIONADO, não uma variável de ambiente.** Vive em `takeover_homolog.json` (commitado), com um
+registro por família `{homologado, data, por, evidencia, nota}`. `is_homologated(familia)` lê
+esse arquivo; arquivo ausente, família ausente ou `homologado:false` ⇒ `armed` REJEITADO → cai
+para `shadow` com o caveat `TAKEOVER_NAO_HOMOLOGADO` (fail-closed). O arquivo nasce com squeeze
+`homologado:false`. Homologar é um commit que preenche quem/quando/evidência — auditável e
+reversível por histórico de git, ao contrário de uma env var efêmera. Os controles de runtime
+(arme `NVT_TAKEOVER_SQUEEZE`, kill `NVT_TAKEOVER_KILL`) seguem em ambiente; só a homologação é
+arquivo.
+
 ## 8. O que este contrato NÃO faz (fronteiras)
 
 - Não implementa o takeover (isto é spec).
