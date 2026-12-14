@@ -145,6 +145,45 @@ class InvarianceTests(unittest.TestCase):
         self.assertEqual(r2, r1_snap)                          # motor determinístico, inalterado
 
 
+class AbstentionTests(unittest.TestCase):
+    """Camille 14/12: abstenção do motor logada com MOTIVO (mapa de cobertura),
+    SEPARADA da política, só quando o spot É da família."""
+
+    def test_abstention_logged_with_reason(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'c.jsonl')
+            out = cs.log_decision({'status': 'ABSTAIN', 'recommended': None, 'caveats': ['NO_RULE']},
+                                  table_state=_ts_ip(), hero=['As', 'Ks'], board=FLOP,
+                                  street='FLOP', aggressor='hero', path=p)
+            self.assertIsNotNone(out)
+            self.assertEqual(out['event'], 'abstention')
+            self.assertEqual(out['reason'], 'recommended=None')
+            self.assertEqual(out['status'], 'ABSTAIN')
+            res = ca.audit(p)
+            self.assertEqual(res['coverage']['n_spots'], 0)         # não conta como decisão
+            self.assertEqual(res['coverage']['abstentions'], 1)
+            self.assertEqual(res['abstention']['n'], 1)
+            self.assertIn('recommended=None', res['abstention']['by_reason'])
+            self.assertIn('ABSTENÇÕES', ca.format_report(res))      # some no relatório
+
+    def test_abstention_not_logged_when_not_family(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'c.jsonl')
+            out = cs.log_decision({'status': 'ABSTAIN', 'recommended': None},
+                                  table_state=_ts_oop(), hero=['As', 'Ks'], board=FLOP,
+                                  street='FLOP', aggressor='hero', path=p)   # OOP: não é c-bet IP
+            self.assertIsNone(out)
+            self.assertFalse(os.path.exists(p))
+
+    def test_decision_not_marked_abstention(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'c.jsonl')
+            out = cs.log_decision(_advice('bet'), table_state=_ts_ip(), hero=['As', 'Ks'],
+                                  board=FLOP, street='FLOP', aggressor='hero', path=p)
+            self.assertNotEqual(out.get('event'), 'abstention')
+            self.assertEqual(ca.audit(p)['coverage']['abstentions'], 0)
+
+
 class AuditTests(unittest.TestCase):
     def test_audit_separates_nodes_and_counts_exceptions(self):
         with tempfile.TemporaryDirectory() as d:
