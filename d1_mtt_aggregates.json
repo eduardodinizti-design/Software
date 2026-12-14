@@ -1,0 +1,177 @@
+{
+ "carimbo": {
+  "fonte": "logs/suprema_raw/*.jsonl (captura de wire Suprema MTT, decodificada)",
+  "arquivos": 27,
+  "datas": [
+   "2026-11-21",
+   "2026-11-23",
+   "2026-11-24",
+   "2026-11-25",
+   "2026-11-26",
+   "2026-11-29",
+   "2026-11-30",
+   "2026-12-01",
+   "2026-12-02",
+   "2026-12-03",
+   "2026-12-04"
+  ],
+  "metodo": "streaming; eventos auto-contidos"
+ },
+ "censo_eventos": {
+  "gameinfo": 23019,
+  "moveturn": 50928,
+  "gameover": 3056,
+  "updateseat": 29154,
+  "prompt": 14664,
+  "gamestart": 12388,
+  "KOdata": 243
+ },
+ "maos_completas_gameover": 3056,
+ "maos_showdown_contestado": 1241,
+ "maos_nao_contestadas": 1815,
+ "showdown_holecards_reveladas": 2732,
+ "players_per_hand": {
+  "n": 3056,
+  "min": 1,
+  "p25": 1,
+  "mediana": 1.0,
+  "p75": 2,
+  "max": 5,
+  "media": 1.488
+ },
+ "playerCount_torneio": {
+  "n": 23019,
+  "min": 4,
+  "p25": 209,
+  "mediana": 374,
+  "p75": 1034,
+  "max": 2211,
+  "media": 673.249
+ },
+ "niveis_blind_vistos": {
+  "1": 19,
+  "2": 118,
+  "3": 278,
+  "4": 381,
+  "5": 815,
+  "6": 545,
+  "7": 515,
+  "8": 704,
+  "9": 1241,
+  "10": 855,
+  "11": 1156,
+  "12": 799,
+  "13": 770,
+  "14": 995,
+  "15": 1978,
+  "16": 4452,
+  "17": 1299,
+  "18": 1319,
+  "19": 983,
+  "20": 799,
+  "21": 742,
+  "22": 494,
+  "23": 381,
+  "24": 180,
+  "25": 205,
+  "26": 231,
+  "27": 249,
+  "28": 187,
+  "29": 70,
+  "30": 49,
+  "31": 70,
+  "32": 31,
+  "33": 33,
+  "34": 17,
+  "35": 16,
+  "36": 18,
+  "37": 18,
+  "38": 7
+ },
+ "board_sizes": {
+  "5": 1241
+ },
+ "PKO": {
+  "ko_eventos_reais": 285,
+  "reward_dist": {
+   "n": 285,
+   "min": 0.15,
+   "p25": 1.12,
+   "mediana": 2.25,
+   "p75": 2.7,
+   "max": 158.28,
+   "media": 3.254
+  },
+  "bounty_winner_dist": {
+   "n": 285,
+   "min": 0,
+   "p25": 0,
+   "mediana": 2.24,
+   "p75": 6.75,
+   "max": 54.07,
+   "media": 5.39
+  },
+  "bountyTmp_dist": {
+   "n": 285,
+   "min": 0,
+   "p25": 1.8,
+   "mediana": 2.25,
+   "p75": 2.7,
+   "max": 27.37,
+   "media": 2.825
+  },
+  "seat_bounty_dist_amostra": {
+   "n": 20000,
+   "min": 0,
+   "p25": 0,
+   "mediana": 0.0,
+   "p75": 0,
+   "max": 6.6,
+   "media": 0.486
+  },
+  "seat_ko_amostras": 114779
+ },
+ "populacao_best_effort": {
+  "MP": {
+   "invest": 1129,
+   "adjust": 985
+  },
+  "MP1": {
+   "invest": 1171,
+   "adjust": 1081
+  },
+  "BTN": {
+   "invest": 1075,
+   "adjust": 1039
+  },
+  "SB": {
+   "invest": 1587,
+   "adjust": 2826
+  },
+  "BB": {
+   "invest": 1615,
+   "adjust": 2899
+  },
+  "LJ": {
+   "invest": 829,
+   "adjust": 750
+  },
+  "UTG1": {
+   "invest": 1132,
+   "adjust": 976
+  },
+  "UTG": {
+   "invest": 1255,
+   "adjust": 1025
+  },
+  "desc": {
+   "invest": 2761,
+   "adjust": 4774
+  },
+  "HJ": {
+   "invest": 203,
+   "adjust": 182
+  }
+ },
+ "populacao_confianca": "MEDIA — acao inferida por delta de chips_round entre snapshots moveturn; nao distingue limp/call perfeitamente; carimbo explicito"
+}
