@@ -40,6 +40,22 @@ resolvido (source='solve') senão agregado+papel (source='construcao') → overl
    política; desvio = defeito. Reaproveitar o `shadow_mode`/replay existente.
 4. **§6 contra o squeeze** e **§7 pós-flop de pote de squeeze**: fases próprias.
 
+## Complemento v3 (incorporado, não recomeçado)
+
+Blocos A/B/C da Camille adicionados ao mesmo módulo (a v3 vale integral):
+- **A — matemática:** `squeeze_bluff_breakeven` (fold CONJUNTO ≈63% no ex. da spec),
+  `joint_fold`, `squeeze_commitment_is_jam` (lei dos ~40% pelo stack MAIS CURTO entre quem
+  pode aumentar), `price_to_continue` (os DOIS preços: vs 4bet do opener, vs jam do caller).
+- **B — enfrentar 4bet/jam pós-squeeze:** `squeeze_continuation(combo, stack, raiser)` —
+  valor topo continua, valor médio pelo preço (mais largo vs jam do caller/range capado que
+  vs 4bet do opener), blefe sempre folda, AA nunca folda. CONSTRUÇÃO (faixas a calibrar S0).
+- **C — overlay HUD/tag de 2 LADOS** (substitui o §5 simples): `apply_squeeze_overlay`
+  (opener × caller); amigo/NVT na Suprema = sem squeeze; station/fish/nit → blefe zero; bot
+  opener overfolder → blefe EXPANDE; maníaco → blefe cai. ICM corta o blefe primeiro
+  (`ICM_BLUFF_MULT`). `decide(...)` aceita `opener_profile`/`caller_profile`/`suprema`.
+- Prova: `test_squeeze_policy.py` 15 passed. Constantes de magnitude (`BLUFF_EXPAND_BOT`,
+  `ICM_BLUFF_MULT`) marcadas CONSTRUÇÃO/S0.
+
 ## Para a Camille
 As frequências da tabela-mãe foram transcritas exatamente do seu documento. Confirme antes de
 eu avançar: (a) a base combo-a-combo (passo 1) — você me passa o arquivo/transcrição do cap.15

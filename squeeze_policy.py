@@ -140,11 +140,16 @@ def apply_field_overlay(dist, field, *, combo_is_bluff, call_available=True):
 # ENCOLHE (desconto); NUNCA cresce. `discount` em [0,1] = fração da fatia de squeeze cortada
 # e devolvida a fold/call.
 # ------------------------------------------------------------------------------------
-def apply_icm_discount(dist, discount, *, call_available=True):
+def apply_icm_discount(dist, discount, *, call_available=True, combo_is_bluff=False):
     """Encolhe a fatia de squeeze (sized+all_in) por `discount` (0=sem ICM; 1=zera squeeze);
-    a massa cortada vai p/ call (se houver) senão fold. Clampa discount em [0,1]. §8.4."""
+    a massa cortada vai p/ call (se houver) senão fold. Clampa discount em [0,1]. §8.4.
+    COMPLEMENTO bloco C: o desconto de ICM incide PRIMEIRO sobre a fatia de BLEFE — p/ um
+    combo de blefe o corte é acelerado (ICM_BLUFF_MULT), de modo que o blefe sai antes do
+    valor conforme a bolha/FT aperta."""
     d = {k: float(dist.get(k, 0.0)) for k in _COLS}
     f = min(1.0, max(0.0, float(discount)))
+    if combo_is_bluff:
+        f = min(1.0, f * ICM_BLUFF_MULT)
     if f > 0:
         cut_s = d['sized'] * f
         cut_a = d['all_in'] * f
@@ -284,7 +289,8 @@ def combo_role(stack_bb, combo):
     return None
 
 
-def decide(opener, caller, hero, stack_bb, combo, *, field=FIELD_SOLVE, seed=0,
+def decide(opener, caller, hero, stack_bb, combo, *, field=FIELD_SOLVE,
+           opener_profile=None, caller_profile=None, suprema=False, seed=0,
            icm_discount=0.0):
     """Decisão de squeeze v3 p/ um spot/stack/combo. Fluxo (§8.2):
       1) distribuição do COMBO: exemplo resolvido (source='solve') se houver; senão a
@@ -301,13 +307,23 @@ def decide(opener, caller, hero, stack_bb, combo, *, field=FIELD_SOLVE, seed=0,
         dist = interpolate_distribution(spot, stack_bb)   # KeyError se spot sem solve
         source = 'construcao'
     role = combo_role(stack_bb, combo)
+    bluff = combo_is_bluff(combo)
     call_av = MOTHER_TABLE.get(spot, {}).get(_nearest_col(stack_bb), {}).get('call', 0.0) > 0 \
         if spot in MOTHER_TABLE else (dist.get('call', 0.0) > 0)
-    dist = apply_field_overlay(dist, field, combo_is_bluff=combo_is_bluff(combo),
-                               call_available=call_av)
-    dist = apply_icm_discount(dist, icm_discount, call_available=call_av)
+    if opener_profile is not None or caller_profile is not None:
+        # COMPLEMENTO bloco C: overlay HUD/tag de 2 LADOS (opener × caller) — substitui o §5
+        # simples quando há perfil medido/tag.
+        dist = apply_squeeze_overlay(dist, opener_profile=opener_profile or PROFILE_REG,
+                                     caller_profile=caller_profile or PROFILE_REG,
+                                     combo=combo, suprema=suprema, call_available=call_av)
+        prof_rec = dict(opener_profile=opener_profile or PROFILE_REG,
+                        caller_profile=caller_profile or PROFILE_REG, suprema=suprema)
+    else:
+        dist = apply_field_overlay(dist, field, combo_is_bluff=bluff, call_available=call_av)
+        prof_rec = dict(field=field)
+    dist = apply_icm_discount(dist, icm_discount, call_available=call_av, combo_is_bluff=bluff)
     action, rec = sample_action(dist, seed=seed)
-    rec.update(source=source, role=role, spot=spot, stack_bb=stack_bb, combo=combo)
+    rec.update(source=source, role=role, spot=spot, stack_bb=stack_bb, combo=combo, **prof_rec)
     return rec
 
 
@@ -320,3 +336,178 @@ def ip_base_mult(hero):
     """Base do size de JOGO (§3): IP (BTN) 3x o open; OOP (SB/BB) 4x. (+1 open por caller é
     aplicado pelo `sizing.recommend_size`.) Aqui só o base, p/ referência/documentação."""
     return 3 if hero in _HERO_IP else 4
+
+
+# ====================================================================================
+# COMPLEMENTO v3 (Eduardo 13/12) — NÃO recomeça a v3; incorpora 3 blocos como seções novas.
+# ====================================================================================
+
+# ------------------------------------------------------------------------------------
+# BLOCO A — MATEMÁTICA DO SQUEEZE
+# A.1 O blefe passa por DOIS folds (opener E caller). Breakeven é sobre o fold CONJUNTO.
+# A.2 Lei do comprometimento versão squeeze: contra os DOIS que podem aumentar (4bet do
+#     opener / jam do caller), pelo stack efetivo MAIS CURTO; size > ~40% desse stack => o
+#     ramo sized não existe (jam ou call/fold). Os DOIS preços são calculados antes do sized.
+# ------------------------------------------------------------------------------------
+SQUEEZE_COMMIT_FRAC = 0.40          # size acima disso (do stack efetivo curto) => sem ramo sized
+
+
+def dead_money_bb(open_bb, call_bb, blinds_bb=1.5):
+    """Dinheiro morto que o squeeze-blefe ganha se os dois foldam: open + call + blinds."""
+    return float(open_bb) + float(call_bb) + float(blinds_bb)
+
+
+def squeeze_bluff_breakeven(size_bb, hero_in_bb, dead_bb):
+    """Fold CONJUNTO (opener×caller) que o blefe de squeeze precisa, PURO (sem equity de
+    reserva): risco/(risco+morto). Ex. da spec: size 11, hero já tem 1 (BB), morto 5,9 ->
+    ~0,63 (≈63%)."""
+    risk = float(size_bb) - float(hero_in_bb)
+    tot = risk + float(dead_bb)
+    return risk / tot if tot > 0 else 1.0
+
+
+def joint_fold(opener_fold, caller_fold):
+    """Probabilidade dos DOIS foldarem (independência aproximada). Ex. spec: 0,60×0,70≈0,42."""
+    return float(opener_fold) * float(caller_fold)
+
+
+def squeeze_commitment_is_jam(size_bb, raiser_stacks_bb):
+    """Lei do comprometimento (A.2): True se o size sized passa de ~40% do stack efetivo MAIS
+    CURTO entre os que podem aumentar (opener/caller) -> o ramo sized não existe (é jam ou
+    call/fold). `raiser_stacks_bb`: stacks de quem ainda pode 4betar/jamar."""
+    stks = [float(s) for s in raiser_stacks_bb if s is not None]
+    if not stks:
+        return False
+    return float(size_bb) >= SQUEEZE_COMMIT_FRAC * min(stks)
+
+
+def price_to_continue(to_call_bb, pot_before_call_bb):
+    """Preço (equity mínima) p/ pagar um aumento: to_call/(pote+to_call). Usado p/ calcular os
+    DOIS preços (vs 4bet do opener, vs jam do caller) antes de 3betar sized (A.2 / Bloco B)."""
+    tc = float(to_call_bb)
+    pot = float(pot_before_call_bb)
+    return tc / (pot + tc) if (pot + tc) > 0 else 1.0
+
+
+# ------------------------------------------------------------------------------------
+# BLOCO B — ENFRENTAR 4BET/JAM DEPOIS DO SQUEEZE (ramo novo). Distribuições CONSTRUÇÃO
+# (faixas-alvo a calibrar na S0): valor topo continua; valor médio pelo preço (mais largo
+# vs jam do caller, range capado, que vs 4bet do opener); blefe sempre folda; AA nunca folda.
+# ------------------------------------------------------------------------------------
+RAISER_OPENER_4BET = 'opener_4bet'
+RAISER_CALLER_JAM = 'caller_jam'
+
+
+def squeeze_continuation_class(stack_bb, combo):
+    """Classe da NOSSA mão de squeeze p/ o Bloco B: 'value_core' (QQ+/AK; deep TT+/AQ+),
+    'value_mid' (99-JJ/AQs/AJs/KQs), 'bluff' (Axs baixo) ou None."""
+    hi, lo, suited, is_pair = parse_combo(combo)
+    if combo_is_bluff(combo):
+        return 'bluff'
+    s = float(stack_bb)
+    if is_pair:
+        p = _rank_i(hi)
+        if p >= _rank_i('Q'):
+            return 'value_core'                       # QQ+
+        if s >= 60 and p >= _rank_i('T'):
+            return 'value_core'                       # deep: TT/JJ no núcleo
+        if p >= _rank_i('9'):
+            return 'value_mid'                        # 99-JJ (curto/médio)
+        return None
+    if combo in ('AKs', 'AKo'):
+        return 'value_core'
+    if combo in ('AQs', 'AQo'):
+        return 'value_core' if s >= 60 else 'value_mid'
+    if combo in ('AJs', 'KQs'):
+        return 'value_mid'
+    return None
+
+
+def squeeze_continuation(combo, stack_bb, *, raiser):
+    """Distribuição da NOSSA continuação vs 4bet/jam DEPOIS do squeeze (Bloco B). `raiser` =
+    RAISER_OPENER_4BET ou RAISER_CALLER_JAM. CONSTRUÇÃO. Regras duras da spec: AA nunca folda;
+    blefe (Axs) sempre folda; valor médio continua MAIS LARGO vs jam do caller (range capado)
+    que vs 4bet do opener (onde, OOP com o caller fora, o padrão é fold salvo o topo)."""
+    cls = squeeze_continuation_class(stack_bb, combo)
+    if cls == 'bluff':
+        return dict(fold=1.0)                         # o lucro era o fold duplo; não continua
+    if combo == 'AA':
+        return dict(all_in=0.70, call=0.30)           # nunca folda
+    if cls == 'value_core':
+        return dict(all_in=0.55, call=0.45)           # QQ+/AK misturam jam/call
+    if cls == 'value_mid':
+        if raiser == RAISER_CALLER_JAM:
+            return dict(all_in=0.25, call=0.30, fold=0.45)   # range capado -> mais largo
+        return dict(call=0.25, fold=0.75)             # vs 4bet do opener: só o topo da classe
+    return dict(fold=1.0)
+
+
+# ------------------------------------------------------------------------------------
+# BLOCO C — OVERLAY HUD/TAGS de 2 LADOS (substitui o §5 simples onde conflita). Perfis do
+# OPENER e do CALLER separados. Direcional (as magnitudes finas são S0); as regras DURAS:
+# amigo/NVT na Suprema = sem squeeze; station/fish/nit no caminho => blefe zero; bot opener
+# overfolder => blefe EXPANDE; maníaco opener => blefe cai (valor continua pelo Bloco B).
+# ------------------------------------------------------------------------------------
+PROFILE_REG = 'reg'
+PROFILE_BOT = 'bot'                 # bot opener overfolder (fold>=55%): expande o blefe
+PROFILE_STATION = 'station'
+PROFILE_FISH = 'fish'
+PROFILE_NIT = 'nit'
+PROFILE_MANIAC = 'maniac'
+PROFILE_FRIEND = 'friend'           # amigo/NVT (anticolisão)
+
+BLUFF_EXPAND_BOT = 0.15             # CONSTRUÇÃO (S0): massa de fold que migra p/ jam vs bot overfolder
+ICM_BLUFF_MULT = 2.0               # o desconto de ICM corta o blefe ~2x mais rápido (bloco C)
+
+
+def _migrate_squeeze(d, call_available):
+    """Zera a fatia de squeeze (sized+all_in) e migra a massa p/ call (se houver) senão fold."""
+    mv = d['sized'] + d['all_in']
+    d['sized'] = 0.0
+    d['all_in'] = 0.0
+    if call_available:
+        d['call'] += mv
+    else:
+        d['fold'] += mv
+
+
+def apply_squeeze_overlay(dist, *, opener_profile=PROFILE_REG, caller_profile=PROFILE_REG,
+                          combo, suprema=False, call_available=True):
+    """Overlay de 2 lados (Bloco C). Devolve a distribuição redistribuída e normalizada.
+    Para combo de VALOR, sem perfil extremo, é no-op (o núcleo não muda); as magnitudes de
+    'valor desce um degrau / size up' vivem na construção/§2, não aqui."""
+    d = {k: float(dist.get(k, 0.0)) for k in _COLS}
+    is_bluff = combo_is_bluff(combo)
+    profs = (opener_profile, caller_profile)
+    # 🔴 amigo/NVT: na Suprema NÃO existe squeeze (nem opener nem caller amigo); a tag vermelha
+    # sobrepõe qualquer stat. Fora da Suprema: só o topo -> o blefe zera.
+    if PROFILE_FRIEND in profs:
+        if suprema:
+            _migrate_squeeze(d, call_available)
+            return _normalize(d)
+        if is_bluff:
+            _migrate_squeeze(d, call_available)
+            return _normalize(d)
+        return _normalize(d)
+    # blefe zera: caller station/fish (paga dominado), ou opener nit/station/fish (não folda
+    # o bastante p/ o fold CONJUNTO fechar — A.1).
+    if is_bluff and (caller_profile in (PROFILE_STATION, PROFILE_FISH)
+                     or opener_profile in (PROFILE_NIT, PROFILE_STATION, PROFILE_FISH)):
+        _migrate_squeeze(d, call_available)
+        return _normalize(d)
+    # 🟡 bot opener overfolder: o blefe EXPANDE (migra fold -> jam), bounded (S0).
+    if is_bluff and opener_profile == PROFILE_BOT:
+        boost = min(d['fold'], BLUFF_EXPAND_BOT)
+        d['fold'] -= boost
+        d['all_in'] += boost
+        return _normalize(d)
+    # 🟠 maníaco opener: o blefe CAI (valor continua pelo Bloco B); corta metade do blefe.
+    if is_bluff and opener_profile == PROFILE_MANIAC:
+        cut = 0.5
+        moved = d['sized'] * cut + d['all_in'] * cut
+        d['sized'] *= (1 - cut)
+        d['all_in'] *= (1 - cut)
+        d['fold'] += moved
+        return _normalize(d)
+    # 🔵 reg / valor: base
+    return _normalize(d)

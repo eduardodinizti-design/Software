@@ -119,3 +119,70 @@ def test_size_base_jogo_real():
     assert sq.ip_base_mult('BTN') == 3        # IP
     assert sq.ip_base_mult('BB') == 4         # OOP
     assert sq.ip_base_mult('SB') == 4
+
+
+# ===== COMPLEMENTO v3 — blocos A/B/C =====
+
+def test_bloco_a_matematica():
+    # A.1 breakeven do fold CONJUNTO: size 11, hero já tem 1 (BB), morto 5,9 -> ~0,63
+    be = sq.squeeze_bluff_breakeven(11, 1, sq.dead_money_bb(2.2, 2.2, 1.5))
+    assert abs(be - 0.629) < 0.01
+    assert abs(sq.joint_fold(0.60, 0.70) - 0.42) < 1e-9
+    # A.2 lei do comprometimento: usa o stack MAIS CURTO entre quem pode aumentar
+    assert sq.squeeze_commitment_is_jam(9.0, [40, 20]) is True     # 9 >= 40% de 20
+    assert sq.squeeze_commitment_is_jam(7.0, [40, 20]) is False    # 7 < 8
+    assert abs(sq.price_to_continue(10, 20) - (10 / 30)) < 1e-9
+
+
+def test_bloco_b_enfrentar_4bet_jam():
+    assert sq.squeeze_continuation('A4s', 40, raiser=sq.RAISER_OPENER_4BET) == dict(fold=1.0)
+    assert sq.squeeze_continuation('AA', 40, raiser=sq.RAISER_OPENER_4BET).get('fold', 0.0) == 0.0
+    # valor médio continua MAIS LARGO vs jam do caller (range capado) que vs 4bet do opener
+    mid_vs_jam = sq.squeeze_continuation('99', 40, raiser=sq.RAISER_CALLER_JAM)
+    mid_vs_4b = sq.squeeze_continuation('99', 40, raiser=sq.RAISER_OPENER_4BET)
+    cont = lambda d: d.get('all_in', 0.0) + d.get('call', 0.0)
+    assert cont(mid_vs_jam) > cont(mid_vs_4b)
+
+
+def test_bloco_c_overlay_2_lados():
+    base = dict(fold=0.70, call=0.0, sized=0.10, all_in=0.20)   # combo de blefe (A4s)
+    PR = sq
+    # reg/reg -> base (blefe mantém)
+    reg = sq.apply_squeeze_overlay(base, opener_profile=PR.PROFILE_REG,
+                                   caller_profile=PR.PROFILE_REG, combo='A4s')
+    assert abs(sq.total_squeeze(reg) - 0.30) < 1e-9
+    # caller station -> blefe ZERA
+    stn = sq.apply_squeeze_overlay(base, opener_profile=PR.PROFILE_REG,
+                                   caller_profile=PR.PROFILE_STATION, combo='A4s')
+    assert sq.total_squeeze(stn) < 1e-9
+    # bot opener overfolder -> blefe EXPANDE (maior que reg)
+    bot = sq.apply_squeeze_overlay(base, opener_profile=PR.PROFILE_BOT,
+                                   caller_profile=PR.PROFILE_REG, combo='A4s')
+    assert sq.total_squeeze(bot) > sq.total_squeeze(reg)
+    # maníaco opener -> blefe CAI (menor que reg, mas >0)
+    man = sq.apply_squeeze_overlay(base, opener_profile=PR.PROFILE_MANIAC,
+                                   caller_profile=PR.PROFILE_REG, combo='A4s')
+    assert 0.0 < sq.total_squeeze(man) < sq.total_squeeze(reg)
+    # 🔴 amigo/NVT na Suprema -> NÃO existe squeeze (nem p/ valor)
+    val = dict(fold=0.40, call=0.20, sized=0.20, all_in=0.20)
+    fr = sq.apply_squeeze_overlay(val, opener_profile=PR.PROFILE_FRIEND,
+                                  caller_profile=PR.PROFILE_REG, combo='AKs', suprema=True)
+    assert sq.total_squeeze(fr) < 1e-9
+
+
+def test_bloco_c_icm_corta_blefe_primeiro():
+    d = dict(fold=0.70, call=0.0, sized=0.10, all_in=0.20)
+    # combo de blefe: desconto 0,5 corta ~2x -> zera o squeeze
+    bluff = sq.apply_icm_discount(d, 0.5, combo_is_bluff=True)
+    assert sq.total_squeeze(bluff) < 1e-9
+    # valor: desconto 0,5 corta pela metade (não zera)
+    val = sq.apply_icm_discount(d, 0.5, combo_is_bluff=False)
+    assert abs(sq.total_squeeze(val) - 0.15) < 1e-9
+
+
+def test_decide_com_perfis():
+    # decide roteando pelo overlay de 2 lados; registra os perfis
+    r = sq.decide('CO', 'BTN', 'BB', 40, 'A4s', opener_profile=sq.PROFILE_STATION,
+                  caller_profile=sq.PROFILE_STATION, seed=3)
+    assert r['opener_profile'] == 'station'
+    assert r['distribution']['sized'] == 0.0 and r['distribution']['all_in'] == 0.0
