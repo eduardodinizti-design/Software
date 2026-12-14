@@ -394,3 +394,29 @@ def test_decide_registra_cell_source_e_logs():
     assert 'overlay_log' in r and 'icm_log' in r
     r2 = cp.decide_cbet('set', 40, texture='monotone', seed=1)
     assert r2['cell_source'] == 'fallback_5050'
+
+
+# ================= COMPLEMENTO Camille — DECISÃO 2 (25bb por classe empírico) =================
+def test_25bb_empirico_substitui_coluna():
+    # classe coberta: a coluna 25bb agora é o empírico (nao o transform big->small)
+    assert cp.stack25_source('tp_good_kicker') == ('guia_empirico', 6)
+    d25 = cp.class_distribution('tp_good_kicker', 25)
+    emp = cp.CBET_25_EMPIRICAL['tp_good_kicker']
+    tot = sum(emp[k] for k in cp._ACTIONS)
+    for k in cp._ACTIONS:
+        assert abs(d25[k] - emp[k] / tot) < 1e-6
+
+
+def test_25bb_classe_sem_cobertura_usa_transform():
+    # two_pair/flush_draw/mid_pair_draw sem cobertura -> fallback transform (nao empírico)
+    for cls in ('two_pair', 'flush_draw', 'mid_pair_draw'):
+        assert cp.stack25_source(cls) == ('construcao_transform', 0)
+    # transform big->small preserva a c-bet total da classe a 25bb
+    base40 = cp.class_distribution('two_pair', 40)
+    d25 = cp.class_distribution('two_pair', 25)
+    assert d25['small'] >= base40['small']       # big migrou p/ small
+
+
+def test_25bb_cobertura_contagem():
+    covered = [c for c in cp.CLASS_TABLE_40 if cp.stack25_source(c)[0] == 'guia_empirico']
+    assert len(covered) == 12

@@ -641,3 +641,48 @@ def combined_distribution(hand_class, texture, stack_bb):
     tx = texture_distribution(texture, stack_bb)
     d = _normalize({k: 0.5 * cl[k] + 0.5 * tx[k] for k in _ACTIONS})
     return d, 'fallback_5050', 0
+
+
+# ------------------------------------------------------------------------------------
+# DECISÃO 2 — 25bb POR CLASSE empírico da base. Mesmo princípio: onde a classe tem cobertura
+# nos exemplos de 25bb do cap.2, a coluna de 25bb da tabela-mãe passa a usar a FREQUÊNCIA
+# EMPÍRICA (source='guia_empirico', `n`); classe SEM cobertura mantém o transform big->small
+# (fallback construção). A interpolação 25->40 segue usando a coluna substituída. Classes
+# cobertas: 12 de 15 (faltam two_pair, flush_draw, mid_pair_draw -> ficam no transform).
+# ------------------------------------------------------------------------------------
+CBET_25_EMPIRICAL = {
+    'a_high': dict(check=0.052, small=0.823, big=0.125, n=4),
+    'air': dict(check=0.000, small=0.808, big=0.192, n=4),
+    'combo_draw': dict(check=0.420, small=0.247, big=0.333, n=3),
+    'gutshot': dict(check=0.345, small=0.269, big=0.386, n=5),
+    'low_pair': dict(check=0.000, small=0.201, big=0.799, n=3),
+    'mid_pair': dict(check=0.000, small=0.569, big=0.431, n=4),
+    'overpair': dict(check=0.000, small=0.773, big=0.227, n=3),
+    'set': dict(check=0.000, small=1.000, big=0.000, n=1),
+    'straight_plus': dict(check=1.000, small=0.000, big=0.000, n=1),   # n=1 (slowplay) — baixa confiança
+    'tp_good_kicker': dict(check=0.000, small=0.422, big=0.578, n=6),
+    'tp_weak_kicker': dict(check=0.443, small=0.340, big=0.216, n=3),
+    'two_overcards': dict(check=0.162, small=0.505, big=0.333, n=3),
+}
+
+# Proveniência da coluna 25bb por classe (empírico vs transform de fallback).
+STACK25_SOURCE = {}
+
+
+def _apply_25_empirical():
+    """Substitui CLASS_TABLE[25][cls] pelo empírico da base onde há cobertura (DECISÃO 2)."""
+    for cls in CLASS_TABLE_40:
+        emp = CBET_25_EMPIRICAL.get(cls)
+        if emp is not None:
+            CLASS_TABLE[25][cls] = {k: float(emp[k]) for k in _ACTIONS}
+            STACK25_SOURCE[cls] = ('guia_empirico', emp['n'])
+        else:
+            STACK25_SOURCE[cls] = ('construcao_transform', 0)
+
+
+_apply_25_empirical()
+
+
+def stack25_source(hand_class):
+    """Proveniência da coluna de 25bb da classe: ('guia_empirico', n) ou ('construcao_transform', 0)."""
+    return STACK25_SOURCE.get(hand_class, ('construcao_transform', 0))
