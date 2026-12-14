@@ -60,6 +60,9 @@ def build_scenarios(advisor):
         'table_state': {'pot': {'pot_bb': 5.0}, 'to_call': {'to_call_bb': 0.0}},
         'equity': {'hero': ['KQs'], 'villain': ['JTs', '98s', '66', 'A5s'], 'board': ['As', '7d', '2c']},
         'spot_key': 'cbet_ip_CO_vs_BB_A72', 'builtin': lambda: lab.cbet_builtin('CO', 40),
+        'guia_query': {'kind': 'tabela', 'cap': 'cap2_cbet_em_posicao',
+                       'tabela': '40bb_cbet_BTN_por_textura', 'board': ['As', '7d', '2c'],
+                       'nota_aprox': 'tabela BTN 40bb (posição mais próxima; cenário é CO)'},
     })
 
     # 2) CHECK-RAISE — pós-flop, hero defensor OOP enfrentando c-bet, com combo draw.
@@ -73,6 +76,9 @@ def build_scenarios(advisor):
         'equity': {'hero': [('8h', '7h')], 'villain': ['AA', 'KK', 'AKs', 'TT', '99'],
                    'board': ['9h', '6s', '2c']},
         'spot_key': 'checkraise_BB_vs_CO_962',
+        'guia_query': {'kind': 'tabela', 'cap': 'cap6_checkraise_BB_SB',
+                       'tabela': '40bb_BB_contra_cbet_35pct_por_textura', 'board': ['9h', '6s', '2c'],
+                       'nota_aprox': 'size ~2bb em pote 6 = 33% (~tabela c-bet 35%); BB vs CO'},
     })
 
     # 3) PROBE — pós-flop, turn, flop passou check-check, hero OOP aposta (probe).
@@ -84,6 +90,10 @@ def build_scenarios(advisor):
         'equity': {'hero': [('As', 'Th')], 'villain': ['KQs', 'QJs', '99', '77', 'J9s'],
                    'board': ['Td', '8c', '3h', '2s']},
         'spot_key': 'probe_turn_BB_vs_CO_T832',
+        'guia_query': {'kind': 'exemplos', 'situacao_contem': 'fala no turn',
+                       'nota_aprox': 'probe = flop check-check, hero BB fala no turn (exemplos '
+                                     'agregados por situação; freq ausente -> contagem; não '
+                                     'filtrado por classe exata do hero)'},
     })
 
     # 4) SQUEEZE — pré-flop, CO abre, BTN paga, hero BB dá squeeze. Motor REAL (pack).
@@ -144,15 +154,16 @@ def main():
     out('Três colunas por cenário: **(1)** equity range×range (Monte Carlo, reusa '
         '`preflop_equity.equity_vs_range`); **(2)** guia_base / referência do nó com '
         'proveniência; **(3)** decisão do motor real. A diferença (3)×(2) é **nomeada**.\n')
-    out('## Achado de proveniência (importante p/ a Camille)\n')
-    out('- `exemplos_posflop.jsonl` e `tabelas_solver.json` **não existem em git algum** '
-        '(nem na main nem noutras branches). Na **main**, os módulos de referência pós-flop '
-        '(`postflop_cbet_bb` etc.) **também não existem** — vivem em arquivos untracked da '
-        'branch de trabalho. Logo, **a coluna (2) pós-flop é GAP** nesta consulta sobre a main. '
-        'É dependência declarada: sem o guia_base exportado, a referência pós-flop é papel.\n')
-    out('- O **loader do guia_base** e a cadeia de proveniência (SOLVER→HEURÍSTICA→GAP) estão '
-        'implementados e provados em teste (`test_laboratorio_l1.py`, fixture sintético) — '
-        'prontos p/ quando os arquivos reais forem exportados.\n')
+    out('## Proveniência da coluna (2) — fechamento do L1\n')
+    out('- **GAP pós-flop FECHADO**: `guia_base/` (export do Oráculo) foi pousado na **main** '
+        '(`tabelas_solver.json` + `exemplos_posflop.jsonl` + `regras_multiway.json`). Esta '
+        're-execução preenche a coluna (2) dos 3 cenários pós-flop **a partir dos dados**, com '
+        'proveniência anexada.\n')
+    out('- **Cadeia de resolução no schema real** (`laboratorio_l1.GuiaBase.resolve_query`): '
+        '(a) tabela SOLVER por capítulo/textura (`tabelas_solver.json[cap][tabela]` -> linha '
+        'pela textura do board) -> **SOLVER**; (b) exemplos por situação '
+        '(`exemplos_posflop.jsonl`) agregados -> **HEURÍSTICA(exemplo)**; (c) senão GAP. Cada '
+        'mapeamento carrega sua **APROXIMAÇÃO nomeada** (posição/size/classe), não suavizada.\n')
     out('- **Pré-flop**: a coluna (2) vem do **nó do NVT Range Lab consultado pelo motor** '
         '(o pack), com proveniência (validado=SOLVER/Nash × aproximação).\n')
     if err:
@@ -185,9 +196,11 @@ def main():
     out('- Lab consulta o motor real da main sem tocá-lo; as 3 colunas são montadas por '
         'cenário e a diferença (3)×(2) é rotulada (COINCIDE / SEGUE_TOPO_COLAPSANDO / '
         'DIVERGE / REFERÊNCIA_INDISPONÍVEL).\n')
-    out('- **Dependência #1:** exportar o guia_base pós-flop (`exemplos_posflop.jsonl` + '
-        '`tabelas_solver.json`) e trazer os módulos de referência pós-flop p/ a main — sem '
-        'isso a coluna (2) pós-flop é GAP (3 dos 5 nós aqui).\n')
+    out('- **Dependência #1 RESOLVIDA:** `guia_base/` está na main; os 3 nós pós-flop têm a '
+        'coluna (2) preenchida a partir dos dados (2 SOLVER + 1 HEURÍSTICA/exemplo).\n')
+    out('- **Divergência pós-flop a destacar (nomeada, não suavizada):** no cenário 1 (c-bet '
+        'IP, A72 seco), o motor **CHECA** onde a referência SOLVER aposta ~97% (bet_grande 71% '
+        '+ bet_pequeno 26%). É a passividade pós-flop conhecida, agora medida contra o solver.\n')
     out('- **Pré-flop** já entrega as 3 colunas: equity MC + nó do Range Lab (proveniência) '
         '+ motor real. O call-off PKO mostra a diferença chipEV×motor com bounty.\n')
     out('- Equity do call-off PKO (cenário 5): hero %.3f vs limiar pot-odds %.3f.\n'

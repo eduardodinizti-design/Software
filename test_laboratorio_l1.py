@@ -122,5 +122,79 @@ class EndToEndPostflopTests(unittest.TestCase):
         self.assertIsNotNone(out['col1_equity']['hero_equity'])
 
 
+class RealSchemaTests(unittest.TestCase):
+    """Resolução no schema REAL do export (tabelas por capítulo / exemplos por mão)."""
+
+    def test_board_texture(self):
+        self.assertEqual(lab._board_texture(['As', '7d', '2c']), 'A-alto')
+        self.assertEqual(lab._board_texture(['9h', '6s', '2c']), 'Baixo (9 ou menos)')
+        self.assertEqual(lab._board_texture(['Kh', 'Qs', '2c']), 'K/Q-alto')
+        self.assertEqual(lab._board_texture(['Jh', 'Td', '2c']), 'J/T-alto')
+        self.assertEqual(lab._board_texture(['9h', '9s', '2c']), 'Pareado')
+        self.assertEqual(lab._board_texture(['Ah', 'Th', '2h']), 'Monotone')
+        self.assertIsNone(lab._board_texture(['Ah', 'Th']))     # não é flop
+
+    def test_canon_action(self):
+        self.assertEqual(lab._canon_action('aposta_pequena'), 'bet_pequeno')
+        self.assertEqual(lab._canon_action('aposta_grande'), 'bet_grande')
+        self.assertEqual(lab._canon_action('Aposta 66%'), 'bet')
+        self.assertEqual(lab._canon_action('Check'), 'check')
+        self.assertEqual(lab._canon_action('call'), 'call')
+        self.assertEqual(lab._canon_action('raise'), 'raise')
+        self.assertEqual(lab._canon_action('fold'), 'fold')
+        # as famílias batem com o comparador de diferença:
+        self.assertTrue(lab._same_fam('bet_grande', 'bet'))
+
+    def test_resolve_query_tabela_solver(self):
+        tab = {'cap2': {'t1': {'proveniencia': 'SOLVER',
+                               'colunas': ['flop', 'check', 'aposta_pequena', 'aposta_grande'],
+                               'linhas': [['A-alto', '3%', '26%', '71%'],
+                                          ['Baixo (9 ou menos)', '27%', '21%', '52%']]}}}
+        g = lab.GuiaBase(tabelas=tab)
+        r = g.resolve_query({'kind': 'tabela', 'cap': 'cap2', 'tabela': 't1',
+                             'board': ['As', '7d', '2c'], 'nota_aprox': 'teste'})
+        self.assertEqual(r['provenance'], 'SOLVER')
+        self.assertEqual(r['distribution']['bet_grande'], 0.71)
+        self.assertEqual(r['distribution']['check'], 0.03)
+        self.assertIn('linha=A-alto', r['source'])
+        self.assertIn('APROX: teste', r['note'])
+
+    def test_resolve_query_exemplos_heuristica(self):
+        ex = [{'cap': 9, 'situacao': 'Flop check-check · você BB fala no turn',
+               'jogada': 'Aposta 66%', 'frequencia': None, 'proveniencia': 'SOLVER'},
+              {'cap': 9, 'situacao': 'Flop check-check · você BB fala no turn',
+               'jogada': 'Aposta 50%', 'frequencia': None, 'proveniencia': 'SOLVER'},
+              {'cap': 9, 'situacao': 'Flop check-check · você BB fala no turn',
+               'jogada': 'Check', 'frequencia': None, 'proveniencia': 'SOLVER'},
+              {'cap': 5, 'situacao': 'outra coisa', 'jogada': 'Fold', 'frequencia': None}]
+        g = lab.GuiaBase(exemplos=ex)
+        r = g.resolve_query({'kind': 'exemplos', 'situacao_contem': 'fala no turn'})
+        self.assertEqual(r['provenance'], 'HEURÍSTICA')
+        self.assertAlmostEqual(r['distribution']['bet'], round(2 / 3, 4))   # 2 apostas de 3
+        self.assertAlmostEqual(r['distribution']['check'], round(1 / 3, 4))
+        self.assertNotIn('fold', r['distribution'])                        # exemplo de outra situação excluído
+
+    def test_resolve_query_cai_no_builtin_quando_dados_faltam(self):
+        g = lab.GuiaBase()      # sem dados reais
+        r = g.resolve_query({'kind': 'tabela', 'cap': 'x', 'tabela': 'y',
+                             'board': ['As', '7d', '2c'], 'spot_key': 'k', 'nota_aprox': 'ap'},
+                            builtin=lambda: {'distribution': {'bet': 0.8, 'check': 0.2}, 'source': 'mod'})
+        self.assertEqual(r['provenance'], 'HEURÍSTICA')
+        self.assertEqual(r['distribution']['bet'], 0.8)
+
+    def test_resolve_query_contra_dados_reais_se_presentes(self):
+        """Integração: se o guia_base real estiver no cwd, as 3 queries pós-flop preenchem."""
+        g = lab.GuiaBase.load()
+        if not g.tabelas:
+            self.skipTest('guia_base real ausente neste cwd')
+        r1 = g.resolve_query({'kind': 'tabela', 'cap': 'cap2_cbet_em_posicao',
+                              'tabela': '40bb_cbet_BTN_por_textura', 'board': ['As', '7d', '2c']})
+        self.assertEqual(r1['provenance'], 'SOLVER')
+        self.assertTrue(r1['distribution'])
+        r3 = g.resolve_query({'kind': 'exemplos', 'situacao_contem': 'fala no turn'})
+        self.assertEqual(r3['provenance'], 'HEURÍSTICA')
+        self.assertTrue(r3['distribution'])
+
+
 if __name__ == '__main__':
     unittest.main()

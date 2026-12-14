@@ -116,6 +116,69 @@ def mc_equity_range_vs_range(hero_hands, villain_hands, *, board=(), iters=1500,
 
 
 # ----------------------------------------------------------------------------- COLUNA 2
+# Resolução do GUIA_BASE no schema REAL (export do Oráculo, pousado na main):
+#   tabelas_solver.json = {cap -> {tabela -> {proveniencia, colunas, linhas}}} (tabelas SOLVER
+#       por textura/classe, com % por ação nas colunas);
+#   exemplos_posflop.jsonl = linhas {cap,num,situacao,board,classe,mao,jogada,frequencia,
+#       proveniencia,...} (exemplos por mão -> HEURÍSTICA(exemplo)).
+_RANKV = {str(n): n for n in range(2, 10)}
+_RANKV.update({'T': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14})
+
+
+def _pct(s):
+    """'71%' -> 0.71; '0' -> 0.0; valores não-% devolvem None."""
+    try:
+        return round(float(str(s).strip().replace('%', '')) / 100.0, 4)
+    except (TypeError, ValueError):
+        return None
+
+
+def _board_texture(board):
+    """Flop (3 cartas 'As','7d'...) -> rótulo de textura das tabelas do guia:
+    'Monotone' | 'Pareado' | 'A-alto' | 'K/Q-alto' | 'J/T-alto' | 'Baixo (9 ou menos)'.
+    Devolve None se não for um flop de 3 cartas reconhecível."""
+    cards = [c for c in (board or []) if isinstance(c, str) and len(c) >= 2]
+    if len(cards) < 3:
+        return None
+    ranks = [c[0].upper() for c in cards[:3]]
+    suits = [c[1].lower() for c in cards[:3]]
+    if len(set(suits)) == 1:
+        return 'Monotone'
+    if len(set(ranks)) < 3:
+        return 'Pareado'
+    hi = max(_RANKV.get(r, 0) for r in ranks)
+    if hi == 14:
+        return 'A-alto'
+    if hi in (13, 12):
+        return 'K/Q-alto'
+    if hi in (11, 10):
+        return 'J/T-alto'
+    return 'Baixo (9 ou menos)'
+
+
+# Rótulos de AÇÃO do guia (PT, colunas de tabela e `jogada` de exemplo) -> chave canônica que
+# `_fam` entende (preserva pequeno/grande como família 'bet'; o size viaja no rótulo/nota).
+def _canon_action(label):
+    r = str(label).strip().lower()
+    if 'check-raise' in r or 'checkraise' in r or 'check raise' in r:
+        return 'check_raise'
+    if r in ('check',) or r.startswith('check'):
+        return 'check'
+    if 'aposta_pequena' in r or 'aposta pequena' in r or ('aposta' in r and 'pequen' in r):
+        return 'bet_pequeno'
+    if 'aposta_grande' in r or 'aposta grande' in r or ('aposta' in r and 'grand' in r):
+        return 'bet_grande'
+    if r.startswith('aposta') or r.startswith('bet') or 'aposta' in r:
+        return 'bet'
+    if r.startswith('raise') or 'aumenta' in r or r == 'raise':
+        return 'raise'
+    if r.startswith('fold') or 'desist' in r or 'fold' in r:
+        return 'fold'
+    if r.startswith('call') or 'paga' in r or r == 'call':
+        return 'call'
+    return r.replace(' ', '_')
+
+
 class GuiaBase:
     """Resolve a distribuição de ações de referência de um nó, com proveniência.
     Carrega `tabelas_solver.json` / `exemplos_posflop.jsonl` se existirem; senão cai no
@@ -171,6 +234,97 @@ class GuiaBase:
         return {'distribution': None, 'provenance': 'GAP', 'source': None,
                 'note': 'guia_base ausente para este nó (tabelas_solver.json/'
                         'exemplos_posflop.jsonl não encontrados; sem módulo heurístico)'}
+
+    # --- resolução no schema REAL do export (tabelas por capítulo / exemplos por mão) ---
+    def resolve_query(self, query, *, builtin=None):
+        """Resolve a coluna (2) a partir do schema REAL do guia_base.
+        query['kind'] == 'tabela': lê tabelas_solver.json[cap][tabela], escolhe a LINHA pela
+            textura do board (query['board']) ou por query['linha'] literal, e monta a
+            distribuição das COLUNAS de ação (%). Proveniência = a da tabela (SOLVER).
+        query['kind'] == 'exemplos': filtra exemplos_posflop.jsonl por cap + substrings
+            (situacao_contem/classe_contem), agrega `jogada` (peso=frequencia se numérica,
+            senão contagem) -> distribuição. Proveniência = HEURÍSTICA(exemplo).
+        Sempre anexa query['nota_aprox'] (a APROXIMAÇÃO do mapeamento) à nota — nomeada, não
+        suavizada. Cai no `resolve` legado (builtin) se os dados reais não cobrirem."""
+        kind = (query or {}).get('kind')
+        aprox = (query or {}).get('nota_aprox')
+        if kind == 'tabela':
+            res = self._from_tabela(query)
+        elif kind == 'exemplos':
+            res = self._from_exemplos(query)
+        else:
+            res = None
+        if res and res.get('distribution'):
+            if aprox:
+                res['note'] = ('%s · APROX: %s' % (res.get('note') or '', aprox)).strip(' ·')
+            return res
+        # dados reais não cobriram -> cadeia legada (builtin/GAP), preservando a aproximação.
+        fb = self.resolve(query.get('spot_key') if isinstance(query, dict) else None, builtin=builtin)
+        if aprox and fb.get('note'):
+            fb['note'] = '%s · (tentou schema real: %s)' % (fb['note'], aprox)
+        return fb
+
+    def _from_tabela(self, query):
+        cap = self.tabelas.get(query.get('cap')) if isinstance(self.tabelas, dict) else None
+        tab = cap.get(query.get('tabela')) if isinstance(cap, dict) else None
+        if not isinstance(tab, dict) or not tab.get('colunas') or not tab.get('linhas'):
+            return None
+        cols = tab['colunas']
+        alvo = query.get('linha') or _board_texture(query.get('board'))
+        if not alvo:
+            return None
+        linha = next((ln for ln in tab['linhas'] if ln and str(ln[0]).strip() == str(alvo).strip()), None)
+        if linha is None:
+            return None
+        dist = {}
+        for col, val in zip(cols[1:], linha[1:]):      # cols[0] é o rótulo da linha (flop/mão)
+            p = _pct(val)
+            if p is None:
+                continue
+            dist[_canon_action(col)] = dist.get(_canon_action(col), 0.0) + p
+        if not dist:
+            return None
+        return {'distribution': {k: round(v, 4) for k, v in dist.items()},
+                'provenance': tab.get('proveniencia', 'SOLVER'),
+                'source': 'tabelas_solver.json: %s/%s/linha=%s'
+                          % (query.get('cap'), query.get('tabela'), alvo),
+                'note': tab.get('nota')}
+
+    def _from_exemplos(self, query):
+        cap = query.get('cap')
+        sc = (query.get('situacao_contem') or '').lower()
+        cc = (query.get('classe_contem') or '').lower()
+        hits, provs = [], set()
+        for ex in self.exemplos:
+            if cap is not None and ex.get('cap') != cap:
+                continue
+            if sc and sc not in str(ex.get('situacao', '')).lower():
+                continue
+            if cc and cc not in str(ex.get('classe', '')).lower():
+                continue
+            hits.append(ex)
+            provs.add(ex.get('proveniencia'))
+        if not hits:
+            return None
+        dist = {}
+        for ex in hits:
+            act = _canon_action(ex.get('jogada'))
+            f = ex.get('frequencia')
+            try:
+                w = float(f)
+            except (TypeError, ValueError):
+                w = 1.0                                # frequencia ausente -> conta como 1 (categórico)
+            dist[act] = dist.get(act, 0.0) + w
+        total = sum(dist.values())
+        if total <= 0:
+            return None
+        dist = {k: round(v / total, 4) for k, v in dist.items()}
+        prov_txt = '/'.join(sorted(p for p in provs if p)) or 'exemplo'
+        escopo = ('cap%s' % cap) if cap is not None else ('situação~%r' % sc)
+        return {'distribution': dist, 'provenance': 'HEURÍSTICA',
+                'source': 'exemplos_posflop.jsonl: %s, %d exemplos (prov subjacente: %s)'
+                          % (escopo, len(hits), prov_txt),
+                'note': 'distribuição agregada de exemplos (peso=frequencia ou contagem)'}
 
 
 def cbet_builtin(hero_pos, hero_stack):
@@ -308,6 +462,8 @@ def consultar(cenario, *, advisor=None, guia=None):
     if (cenario.get('tipo') == 'preflop' and isinstance(dec, dict) and dec.get('mix')
             and not cenario.get('col2_force_builtin')):
         col2 = preflop_reference_from_engine(dec)
+    elif cenario.get('guia_query'):
+        col2 = guia.resolve_query(cenario['guia_query'], builtin=cenario.get('builtin'))
     else:
         col2 = guia.resolve(cenario.get('spot_key'), builtin=cenario.get('builtin'))
     out['col2_guia'] = col2
