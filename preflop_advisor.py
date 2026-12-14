@@ -19,12 +19,14 @@ approximations, reported in every answer.
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from preflop_study import hand_key, Blocked
 from preflop_equity import range_from_node, equity_vs_range, required_equity
 from hud_exploit import classify_villain, shove_calloff_delta, exploit_caveats
 import preflop_exploit
+import squeeze_shadow
 import icm_rp
 from strategy.scenarios import classify as classify_scenario, from_table_state
 from preflop_tree_book import TreeBook
@@ -1083,7 +1085,22 @@ class PreflopAdvisor:
             except Exception:                       # noqa: BLE001 — fallback nunca quebra
                 fb = None
             if isinstance(fb, dict):
-                return fb
+                r = fb
+        # SIDECAR DE LOG EM SOMBRA do squeeze (Eduardo 14/12) — IMPACTO ZERO na decisão:
+        # só observa spots REAIS de squeeze e registra a política/amostra/semente/overlays.
+        # Nada é armado; `r` não é alterado. Best-effort em dupla camada (log_decision já
+        # engole exceções; este try/except é defesa em profundidade: a sombra NUNCA derruba
+        # a decisão viva). SOB PYTEST não grava: spots de FIXTURE não podem poluir o log de
+        # homologação (`logs/shadow/squeeze.jsonl`) — os testes do próprio sidecar chamam
+        # `log_decision` direto com path de tmp.
+        if not os.environ.get('PYTEST_CURRENT_TEST'):
+            try:
+                _sq_spot = infer_live_spot(table_state)
+                squeeze_shadow.log_decision(
+                    r, spot=_sq_spot, table_state=table_state, hero_cards=hero_cards,
+                    mode=kwargs.get('mode', 'chip_ev'), stage=kwargs.get('stage'))
+            except Exception:                       # noqa: BLE001 — sombra nunca quebra
+                pass
         return r
 
     @staticmethod
