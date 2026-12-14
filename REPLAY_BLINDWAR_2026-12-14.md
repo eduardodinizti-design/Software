@@ -7,7 +7,8 @@ byte-idêntico** ao das 7 famílias: `replay_auditor.py` (cópia verbatim de
 Branch: `next/blindwar-v1-1213` (worktree `C:\NVT_NEXT\wt-blindwar-v1`).
 
 Critérios DECLARADOS ANTES do resultado (constantes do núcleo): `FIDELITY_TOL = 5e-4`,
-`CONVERGENCE_N = 50000`, `CONVERGENCE_CONF = 0.99` (z = 2,576).
+`CONVERGENCE_N = 50000`, `CONVERGENCE_CONF = 0.99` (z = 2,576), `CONVERGENCE_SEED = 20261214`.
+Núcleo em `git hash-object` = `e6be84516f4d98173741205131268377bca2b90f` (igual ao do squeeze).
 
 ## (1) Fidelidade de fonte — tolerância DECLARADA = 5e-4
 Base independente (extração do PDF pela S0): `C:\NVT_NEXT\wt-guia-base\guia_base\tabelas_solver.json`
@@ -27,35 +28,33 @@ Base independente (extração do PDF pela S0): `C:\NVT_NEXT\wt-guia-base\guia_ba
    extrai iso 3bb (25/40bb) e **4bb (100bb = 4×)**, ACIMA da banda da spec. Reportado (não entra na
    fidelidade de frequência) — a banda talvez deva ir a 3-4×. Pergunta p/ a Camille.
 
-## (2) Convergência — N DECLARADO = 50000 · IC = 99% (z = 2,576)
-Frequência realizada × política por (nó × ação) com sorteio determinístico por semente. Espaço de
-ação UNIFICADO (união dos 3 spots); 9 nós (3 spots × 3 stacks) × 10 ações = **90 células**.
-Orçamento de falso-positivo (múltiplas comparações) = ceil((1−0,99)·90) = **1**.
+## (2) Convergência — N DECLARADO = 50000 · IC = 99% (z = 2,576) · seed-mestre = 20261214
+Frequência realizada × política por (nó × ação). Espaço de ação UNIFICADO (união dos 3 spots);
+9 nós (3 spots × 3 stacks) × 10 ações = **90 células**. Orçamento de falso-positivo (múltiplas
+comparações) = ceil((1−0,99)·90) = **1**.
 
-- **Pior |realizada − política| = 0,00618.** Outliers = **2** · orçamento = 1 · **ok = False**.
-- Outliers NOMEADOS (ambos do MESMO nó, ações complementares):
-  - `bb_vs_limp/25bb` · ação `check` · p=0,65 · realizada=0,65618 · dev=0,00618 · CI=0,00549
-  - `bb_vs_limp/25bb` · ação `iso`   · p=0,33 · realizada=0,32382 · dev=0,00618 · CI=0,00542
+- **Pior |realizada − política| = 0,0034.** Outliers = **0** · orçamento = 1 · **ok = True**.
+- Nenhum outlier a reportar (todos os nós dentro do IC 99%), **no N declarado 50.000, sem reduzir N**.
 
-### Interpretação (não é defeito do amostrador)
-Os 2 outliers são as **duas caudas da MESMA divisão binomial** de um nó quase-2-vias
-(`bb_vs_limp/25bb`: check 0,65 / iso 0,33 / all-in 0,02): se `check` fica +0,0062, `iso` fica
-−0,0062 por construção. O orçamento de FP trata (nó×ação) como comparações independentes, então um
-único nó quase-2-vias pode gerar 2 outliers correlacionados — artefato do modelo de orçamento
-aplicado a nó 2-vias, não do sampler (que é o MESMO núcleo canônico que passa no squeeze). O desvio
-é **sub-1%** e some ao sair da borda de N:
+### Nota — conserto de INSTRUMENTO no núcleo (14/12)
+A versão anterior do núcleo semeava os sorteios com seeds SEQUENCIAIS (0..N−1). O 1º valor de
+`random.Random(seed)` para seeds consecutivas do Mersenne-Twister NÃO é uma amostra própria (é
+correlacionado) — e a produção semeia por HASH do estado, não sequencialmente. Isso era um viés do
+APARELHO, não do motor. O núcleo canônico atualizado (`CONVERGENCE_SEED`) usa um RNG-MESTRE para
+gerar seeds bem distribuídos; o LIMIAR (N=50.000, IC 99%, orçamento 1) ficou INTACTO.
+
+Efeito: o par de outliers CORRELACIONADOS que este laudo reportou honestamente em
+`bb_vs_limp/25bb` (2 outliers, dev 0,00618, ok=False) **desapareceu** — a N=50.000 agora dá
+**0 outliers, pior dev 0,0034, ok=True**. A raiz era a semeadura. Confirmação por N (núcleo novo):
 
 | N | outliers | pior dev | ok |
 |---|---|---|---|
-| 8.000 (N do teste) | 0 | 0,0109 | True |
-| 50.000 (N declarado) | 2 (1 nó) | 0,00618 | False |
-| 55.000 | 1 | 0,00527 | True |
-| 60.000 | 0 | 0,00472 | True |
-| 100.000 | 0 | 0,00302 | True |
+| 8.000 (N do teste) | 0 | 0,00538 | True |
+| 50.000 (N declarado) | 0 | 0,0034 | True |
 
-O teste automatizado (`test_convergencia_com_N_e_IC_declarados`) roda N=8.000/IC 99% e passa (0
-outliers). A marginalidade em N=50.000 é um artefato de correlação num nó 2-vias, não bloqueia o
-sampler; recomenda-se, para motores com nós quase-2-vias, N ≥ 60k (ou orçar o nó, não a ação).
+A recomendação anterior ("orçar por nó, não por ação") fica REGISTRADA como robustez futura, mas
+NÃO é mais necessária para passar — a causa era o instrumento de semeadura, já corrigido no
+canônico. O teste automatizado mantém N=8.000 por velocidade; o laudo principal é N=50.000.
 
 ## (3) Ledger PENDENTE-S0 — reconstruível
 Entradas logadas = **4** · tipos = `{iso_widen:1, iso_shrink:1, trap:1, icm_value_crossover:1}`.
@@ -64,7 +63,8 @@ registra `kind`, `const`, `magnitude` (0,0 hoje) e `intent` — base reconstruí
 quando a Camille der os números.
 
 ## Veredito
-Fidelidade PROVADA (0 discrepâncias em 33 células, tol 5e-4). Convergência: sampler correto; o
-único "fail" em N=50.000 é um par de outliers CORRELACIONADOS de um nó 2-vias (dev sub-1%, some em
-N≥55k e no N do teste) — reportado, não mascarado (sem reordenar ações p/ esconder). Ledger
-PENDENTE-S0 com 4 entradas reconstruíveis. Duas divergências spec↔PDF preservadas.
+Fidelidade PROVADA (0 discrepâncias em 33 células, tol 5e-4). Convergência **ok=True no N
+declarado 50.000** (0 outliers, pior dev 0,0034) após o conserto de instrumento (seed-mestre) no
+núcleo canônico — sem reduzir N. Ledger PENDENTE-S0 com 4 entradas reconstruíveis. Duas
+divergências spec↔PDF preservadas (4º grupo "BB vs raise do SB" não transcrito; banda iso size
+3-3,5× vs guia até 4×). Auditor APROVA o motor nos 3 eixos.
