@@ -444,23 +444,27 @@ def decide_cbet_oop(texture, hand_class, stack_bb, *, caller_profile=None, supre
       3) desconto de ICM sobre a agressão (`cbet_oop_overlay.apply_icm_aggressor`).
       4) sorteia (semente) e registra.
     Devolve dict: {distribution, action, seed, source, texture, hand_class, stack_bb,
-    role, role_adj, size_pct, check_subtype, caller_profile, mdf_cap}. Import tardio do
-    overlay para manter o módulo utilizável isolado."""
+    role, role_adj, size_pct, check_subtype, caller_profile, mdf_cap, is_bluff, overlay_log}.
+    `overlay_log` carrega os efeitos pretendidos (contínuos = NEUTRO + PENDENTE-S0; ver
+    homolog. Camille). Import tardio do overlay para manter o módulo utilizável isolado."""
     dist, meta = cbet_distribution(texture, hand_class, stack_bb)
     is_bluff = meta['role_adj'] in (_BET, 'all_in') and hand_class in _PURE_BLUFF_BET_CLASSES
     is_thin_value = hand_class in (C_TOP_PAIR_WEAK, C_SECOND_PAIR)
+    overlay_log = []
     if caller_profile is not None:
         from cbet_oop_overlay import apply_aggressor_overlay
         dist = apply_aggressor_overlay(dist, caller_profile, combo_is_bluff=is_bluff,
-                                       is_thin_value=is_thin_value, suprema=suprema)
+                                       is_thin_value=is_thin_value, suprema=suprema,
+                                       log=overlay_log)
     if icm_discount:
         from cbet_oop_overlay import apply_icm_aggressor
-        dist = apply_icm_aggressor(dist, icm_discount, combo_is_bluff=is_bluff)
+        dist = apply_icm_aggressor(dist, icm_discount, combo_is_bluff=is_bluff,
+                                   log=overlay_log)
     action, rec = sample_action(dist, seed=seed)
     base = texture_cbet(texture)
     rec.update(source=meta['source'], texture=texture, hand_class=hand_class,
                stack_bb=stack_bb, role=meta['role'], role_adj=meta['role_adj'],
                size_pct=base['size_pct'], check_subtype=meta['check_subtype'],
                caller_profile=caller_profile,
-               mdf_cap=mdf(base['size_pct']), is_bluff=is_bluff)
+               mdf_cap=mdf(base['size_pct']), is_bluff=is_bluff, overlay_log=overlay_log)
     return rec

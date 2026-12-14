@@ -1,29 +1,32 @@
 """OVERLAY HUD/TAGS + ICM da C-BET OOP (PARTE A) e da DEFESA DO BB (PARTE B) — fundação v1,
-spec Henrique MTT 13/12.
+spec Henrique MTT 13/12 (HOMOLOGADO Camille 13/12).
 
 Compartilhado pelas duas pontas (`cbet_oop_policy` e `bb_defense_policy`) DENTRO desta branch
 (não importamos de outras branches). EM SOMBRA, impacto em decisão = ZERO.
 
-CAMADA HUD/TAGS (lei do Eduardo — a tag MANUAL é autoridade). Para cada perfil do VILÃO a spec
-dá a DIREÇÃO do ajuste nas duas pontas; as MAGNITUDES finas são de calibração (S0/S3) e estão
-marcadas construção/PENDENTE no doc. Perfis alinhados a `hud_exploit.classify_villain`
-(fish/nit/lag/reg) + rótulos da spec:
+HOMOLOGAÇÃO Camille 13/12 — transversal (i): as MAGNITUDES CONTÍNUAS do overlay/ICM (station
+alarga defesa / afina valor; nit encolhe; maníaco catcher largo; rampa de ICM) NÃO ganham
+número nesta fundação: entram como placeholder NEUTRO (EFEITO ZERO na distribuição) +
+PENDENTE-S0, com LOG do efeito pretendido (direção/eixo) para o auditor e a calibração S0. As
+REGRAS DETERMINÍSTICAS (on/off) seguem aplicando:
+  - 🔴 amigo/NVT: SEM x/raise de exploit (raise -> call). Suprema = anticolisão.
+  - 🟣 station/fish (e 🔳 unknown na PARTE A, transversal iii): BLEFE de c-bet OOP OFF.
+"MDF é TETO, não meta" continua valendo (no `cbet_oop_policy`/`bb_defense_policy`).
 
-  station 🟣  — PARTE A (caller): valor mais FINO OOP (ele paga), BLEFE OOP morre.
-                PARTE B (agressor loose-passivo): defesa ALARGA no call, x/raise de blefe cai.
-  bot 🟡      — perto do solve (defesa-base §B). Na PARTE B a c-bet dele em board baixo é rara
-                (segue o cap.3 dele) → nosso float/check-call em board baixo vale mais [medir].
-  nit ⬜       — PARTE B: c-bet rara e FORTE → defesa ENCOLHE (fold sobe em todas); x/raise de
-                valor pode ser MAIS LARGO.
-  maníaco 🟠  — PARTE B: c-bet/barrel demais → defesa vira CATCHER LARGO (TP paga 2–3 ruas),
-                x/raise de valor DESCE UM DEGRAU, blefe nosso some.
-  amigo/NVT 🔴 — defesa HONESTA, SEM x/raise de exploit; na Suprema = anticolisão.
+CAMADA HUD/TAGS (lei do Eduardo — a tag MANUAL é autoridade). Direções publicadas por perfil:
+  station 🟣  — PARTE A (caller): valor mais FINO OOP [contínuo] + BLEFE OOP morre [determin.].
+                PARTE B (agressor loose-passivo): defesa ALARGA no call [contínuo], x/raise de
+                blefe cai [contínuo].
+  bot 🟡      — perto do solve (defesa-base §B). float/check-call em board baixo vale mais [medir].
+  nit ⬜       — PARTE B: defesa ENCOLHE [contínuo]; x/raise de valor mais largo [contínuo].
+  maníaco 🟠  — PARTE B: CATCHER LARGO [contínuo]; x/raise de valor um degrau abaixo [contínuo].
+  amigo/NVT 🔴 — defesa HONESTA, SEM x/raise de exploit [DETERMINÍSTICO]; Suprema = anticolisão.
 
-ICM (as tabelas são chipEV): perto da bolha/FT a defesa ENCOLHE PELO TOPO — folda o MIOLO de
-catcher primeiro (o call), antes do valor (S3). Na agressão (PARTE A) o blefe sai primeiro.
+ICM (chipEV): perto da bolha/FT a defesa encolhe PELO MIOLO de catcher primeiro; na agressão o
+blefe sai primeiro — AMBOS contínuos -> NEUTRO + log (PENDENTE-S0).
 
 [[nvt-cash-lei-cores-tag-adaptacao-1112]] [[nvt-exploit-anti-bot-pppoker]]
-[[nvt-diretriz-detectar-icm]] [[nvt-suprema-nao-matar-multitable]]
+[[nvt-cash-field-exploit-2811]] [[nvt-diretriz-detectar-icm]]
 """
 from __future__ import annotations
 
@@ -35,18 +38,10 @@ PROFILE_FISH = 'fish'            # como station
 PROFILE_NIT = 'nit'              # ⬜ c-bet rara e forte
 PROFILE_MANIAC = 'maniac'        # 🟠 c-bet/barrel demais
 PROFILE_FRIEND = 'friend'        # 🔴 amigo/NVT (anticolisão)
-PROFILE_UNKNOWN = 'unknown'      # sem dado -> base (defesa já é conservadora)
+PROFILE_UNKNOWN = 'unknown'      # 🔳 sem dado — eixo do BLEFE = station; eixo do VALOR = base
 
-# -------- MAGNITUDES (CONSTRUÇÃO / S0-S3, PENDENTE calibrar). A DIREÇÃO é lei; o número não. --
-STATION_RAISE_CUT = 0.50         # PARTE B: x/raise de blefe cai (fração do raise -> call)
-STATION_FOLD_TO_CALL = 0.12      # PARTE B: defesa alarga (fold -> call)
-STATION_THIN_UP = 0.15           # PARTE A: valor fino aposta mais (check -> bet)
-NIT_CALL_TO_FOLD = 0.14          # PARTE B: defesa encolhe (call -> fold)
-NIT_RAISE_UP = 0.05              # PARTE B: x/raise de valor mais largo (call -> raise)
-MANIAC_FOLD_TO_CALL = 0.22       # PARTE B: catcher largo (fold -> call)
-MANIAC_RAISE_CUT = 0.35          # PARTE B: x/raise de valor desce um degrau (raise -> call)
-FRIEND_RAISE_CUT = 1.0           # amigo: sem x/raise de exploit (raise -> call)
-ICM_BLUFF_FIRST_MULT = 2.0       # agressão: o blefe sai ~2x mais rápido
+# Placeholder de magnitude contínua (homolog. Camille: sem número na v1).
+PENDING_S0 = 'PENDENTE-S0'
 
 
 def _normalize(dist):
@@ -55,103 +50,97 @@ def _normalize(dist):
     return {k: (v / s if s > 0 else 0.0) for k, v in d.items()}
 
 
+def _log(log, **kw):
+    """Registra o efeito pretendido (direção/eixo) sem mexer na distribuição."""
+    if log is not None:
+        log.append(dict(**kw))
+
+
 # ====================================================================================
 # PARTE A — AGRESSOR OOP. Distribuição {check, bet}. Ajusta pela tag do CALLER.
 # ====================================================================================
 def apply_aggressor_overlay(dist, caller_profile, *, combo_is_bluff=False,
-                            is_thin_value=False, suprema=False):
+                            is_thin_value=False, suprema=False, log=None):
     """Overlay do perfil do CALLER sobre a distribuição {check, bet} da c-bet OOP.
-      - station/fish: BLEFE OOP morre (bet -> check); VALOR FINO aposta mais (check -> bet).
-      - amigo/NVT: sem exploit -> base (não blefamos a mais nem afinamos valor contra amigo).
-      - nit/maniac na PARTE A: não publicado -> base (PENDENTE, ver doc).
-      - bot/reg/unknown: base.
-    Normaliza no fim. source='construcao' (direção publicada; magnitude S0)."""
+    DETERMINÍSTICO: blefe de c-bet OOP OFF vs station/fish (e unknown — transversal iii, no
+    conjunto `BLUFF_OFF_PROFILES`). CONTÍNUO -> NEUTRO + log: afinar valor vs station (ele
+    paga). amigo e demais perfis: base. Normaliza no fim."""
     d = {k: float(dist.get(k, 0.0)) for k in ('check', 'bet')}
-    if caller_profile in (PROFILE_STATION, PROFILE_FISH):
-        if combo_is_bluff:
-            d['check'] += d['bet']            # blefe OOP morre
-            d['bet'] = 0.0
-        elif is_thin_value:
-            bump = min(d['check'], STATION_THIN_UP)   # valor fino aposta mais
-            d['check'] -= bump
-            d['bet'] += bump
+    # DETERMINÍSTICO: blefe OOP morre vs perfis do eixo-blefe-OFF
+    if combo_is_bluff and caller_profile in BLUFF_OFF_PROFILES:
+        d['check'] += d['bet']
+        d['bet'] = 0.0
+        _log(log, axis='bluff', effect='cbet_bluff_off', mode='deterministico',
+             profile=caller_profile)
+    # CONTÍNUO -> NEUTRO + log: valor fino aposta mais vs station (ele paga)
+    if is_thin_value and caller_profile in (PROFILE_STATION, PROFILE_FISH):
+        _log(log, axis='value', effect='thin_value_up', mode='continuo',
+             magnitude=PENDING_S0, profile=caller_profile)
     # amigo/bot/nit/maniac/reg: base nesta ponta (v1)
     return _normalize(d)
 
 
-def apply_icm_aggressor(dist, discount, *, combo_is_bluff=False):
-    """ICM na agressão (PARTE A): encolhe a aposta (bet -> check); o BLEFE sai PRIMEIRO
-    (fração cortada ~2x mais rápido). `discount` em [0,1]. source='construcao'."""
+# Perfis em que o eixo do BLEFE da c-bet OOP vai a OFF (determinístico). unknown entra na
+# transversal (iii) — ver bloco seguinte.
+BLUFF_OFF_PROFILES = (PROFILE_STATION, PROFILE_FISH)
+
+
+def apply_icm_aggressor(dist, discount, *, combo_is_bluff=False, log=None):
+    """ICM na agressão (PARTE A): direção = encolhe a aposta, blefe sai PRIMEIRO. Magnitude
+    (rampa) CONTÍNUA -> NEUTRO + log (PENDENTE-S0). Não altera a distribuição na v1."""
     d = {k: float(dist.get(k, 0.0)) for k in ('check', 'bet')}
-    f = min(1.0, max(0.0, float(discount)))
-    if combo_is_bluff:
-        f = min(1.0, f * ICM_BLUFF_FIRST_MULT)
-    if f > 0:
-        cut = d['bet'] * f
-        d['bet'] -= cut
-        d['check'] += cut
+    if float(discount) > 0:
+        _log(log, axis='bluff' if combo_is_bluff else 'value',
+             effect='icm_shrink_aggression_bluff_first', mode='continuo',
+             magnitude=PENDING_S0, discount=float(discount))
     return _normalize(d)
 
 
 # ====================================================================================
 # PARTE B — DEFENSOR BB. Distribuição {fold, call, raise}. Ajusta pela tag do AGRESSOR.
 # ====================================================================================
-def apply_defender_overlay(dist, aggressor_profile, *, suprema=False):
-    """Overlay do perfil do AGRESSOR sobre a distribuição {fold, call, raise} da defesa do BB.
-      - station/fish: defesa ALARGA (fold -> call) e o x/raise de BLEFE cai (raise -> call).
-      - nit: defesa ENCOLHE (call -> fold) mas o x/raise de VALOR fica mais largo (call -> raise).
-      - maníaco: CATCHER LARGO (fold -> call forte) e x/raise de valor um degrau abaixo
-        (raise -> call); o blefe some (incluído no corte do raise).
-      - amigo/NVT: defesa HONESTA, SEM x/raise de exploit (raise -> call). Suprema = anticolisão
-        (mesma regra honesta aqui; o não-colidir é do executor).
-      - bot/reg/unknown: base (perto do solve).
-    Normaliza no fim. source='construcao' (direção publicada; magnitude S0)."""
+def apply_defender_overlay(dist, aggressor_profile, *, suprema=False, log=None):
+    """Overlay do perfil do AGRESSOR sobre {fold, call, raise} da defesa do BB.
+    DETERMINÍSTICO: amigo/NVT -> SEM x/raise de exploit (raise -> call); Suprema = anticolisão.
+    CONTÍNUO -> NEUTRO + log (direção por perfil, magnitude PENDENTE-S0):
+      station/fish: defesa alarga no call + x/raise de blefe cai.
+      nit: defesa encolhe + x/raise de valor mais largo.
+      maníaco: catcher largo + x/raise de valor um degrau abaixo (blefe some).
+      bot/reg/unknown: base. Normaliza no fim."""
     d = {k: float(dist.get(k, 0.0)) for k in ('fold', 'call', 'raise')}
     p = aggressor_profile
-    if p in (PROFILE_STATION, PROFILE_FISH):
-        mv = d['fold'] * STATION_FOLD_TO_CALL
-        d['fold'] -= mv
-        d['call'] += mv
-        cut = d['raise'] * STATION_RAISE_CUT
-        d['raise'] -= cut
+    if p == PROFILE_FRIEND:
+        # DETERMINÍSTICO: sem x/raise de exploit (anticolisão)
+        cut = d['raise']
+        d['raise'] = 0.0
         d['call'] += cut
+        _log(log, axis='raise', effect='exploit_xraise_off', mode='deterministico',
+             profile=p, suprema=suprema)
+    elif p in (PROFILE_STATION, PROFILE_FISH):
+        _log(log, axis='defense', effect='widen_call', mode='continuo',
+             magnitude=PENDING_S0, profile=p)
+        _log(log, axis='raise', effect='bluff_xraise_down', mode='continuo',
+             magnitude=PENDING_S0, profile=p)
     elif p == PROFILE_NIT:
-        mv = d['call'] * NIT_CALL_TO_FOLD
-        d['call'] -= mv
-        d['fold'] += mv
-        up = d['call'] * NIT_RAISE_UP
-        d['call'] -= up
-        d['raise'] += up
+        _log(log, axis='defense', effect='shrink_defense', mode='continuo',
+             magnitude=PENDING_S0, profile=p)
+        _log(log, axis='raise', effect='value_xraise_wider', mode='continuo',
+             magnitude=PENDING_S0, profile=p)
     elif p == PROFILE_MANIAC:
-        mv = d['fold'] * MANIAC_FOLD_TO_CALL
-        d['fold'] -= mv
-        d['call'] += mv
-        cut = d['raise'] * MANIAC_RAISE_CUT
-        d['raise'] -= cut
-        d['call'] += cut
-    elif p == PROFILE_FRIEND:
-        cut = d['raise'] * FRIEND_RAISE_CUT
-        d['raise'] -= cut
-        d['call'] += cut
-    # bot/reg/unknown: base
+        _log(log, axis='defense', effect='wide_catcher', mode='continuo',
+             magnitude=PENDING_S0, profile=p)
+        _log(log, axis='raise', effect='value_xraise_down_bluff_off', mode='continuo',
+             magnitude=PENDING_S0, profile=p)
+    # bot/reg/unknown: base (perto do solve)
     return _normalize(d)
 
 
-def apply_icm_defender(dist, discount):
-    """ICM na defesa (PARTE B): encolhe a defesa PELO MIOLO de catcher PRIMEIRO — corta o CALL
-    (catcher) e manda para fold, antes de tocar no valor (raise). `discount` em [0,1]. Só
-    quando o call esgota é que o raise começa a cair. source='construcao' (S3 PENDENTE)."""
+def apply_icm_defender(dist, discount, *, log=None):
+    """ICM na defesa (PARTE B): direção = encolhe a defesa PELO MIOLO de catcher primeiro
+    (corta o call antes do valor/raise). Magnitude (rampa) CONTÍNUA -> NEUTRO + log
+    (PENDENTE-S0). Não altera a distribuição na v1."""
     d = {k: float(dist.get(k, 0.0)) for k in ('fold', 'call', 'raise')}
-    f = min(1.0, max(0.0, float(discount)))
-    if f <= 0:
-        return _normalize(d)
-    cut_call = d['call'] * f
-    d['call'] -= cut_call
-    d['fold'] += cut_call
-    # só acima de discount 0,5 o valor (raise) começa a cair (rampa; S3)
-    extra = max(0.0, 2.0 * f - 1.0)
-    if extra > 0:
-        cut_raise = d['raise'] * extra
-        d['raise'] -= cut_raise
-        d['fold'] += cut_raise
+    if float(discount) > 0:
+        _log(log, axis='defense', effect='icm_fold_catcher_middle_first', mode='continuo',
+             magnitude=PENDING_S0, discount=float(discount))
     return _normalize(d)

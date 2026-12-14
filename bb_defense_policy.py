@@ -259,22 +259,25 @@ def decide_bb_defense(texture, cbet_pct, *, aggressor_profile=None, suprema=Fals
                       seed=0, icm_discount=0.0):
     """Decisão de defesa do BB (SOMBRA) para (textura × size do c-bet). Fluxo:
       1) distribuição de defesa (solver 35% ou construção 55%).
-      2) overlay do perfil do AGRESSOR (`cbet_oop_overlay.apply_defender_overlay`): station
-         (call alarga/bluff-raise cai), nit (fold sobe/x/raise de valor largo), maníaco
-         (catcher largo/x/raise de valor um degrau abaixo/blefe some), amigo (sem exploit).
-      3) desconto de ICM (`apply_icm_defender`): encolhe a defesa pelo MIOLO de catcher (call)
-         primeiro (folda o catcher antes do valor).
+      2) overlay do perfil do AGRESSOR (`cbet_oop_overlay.apply_defender_overlay`): DETERMIN.
+         amigo = SEM x/raise de exploit (raise->call); CONTÍNUOS (station/nit/maníaco) = NEUTRO
+         + log (magnitude PENDENTE-S0, homolog. Camille transversal i).
+      3) desconto de ICM (`apply_icm_defender`): direção = folda o MIOLO de catcher primeiro;
+         magnitude CONTÍNUA = NEUTRO + log.
       4) sorteia (semente) e registra.
     Devolve dict: {distribution, action, seed, source, texture, cbet_pct, raise_mult,
-    aggressor_profile}. Import tardio do overlay para manter o módulo isolado."""
+    aggressor_profile, overlay_log}. Import tardio do overlay para manter o módulo isolado."""
     dist, meta = defense_distribution(texture, cbet_pct)
+    overlay_log = []
     if aggressor_profile is not None:
         from cbet_oop_overlay import apply_defender_overlay
-        dist = apply_defender_overlay(dist, aggressor_profile, suprema=suprema)
+        dist = apply_defender_overlay(dist, aggressor_profile, suprema=suprema,
+                                      log=overlay_log)
     if icm_discount:
         from cbet_oop_overlay import apply_icm_defender
-        dist = apply_icm_defender(dist, icm_discount)
+        dist = apply_icm_defender(dist, icm_discount, log=overlay_log)
     action, rec = sample_action(dist, seed=seed)
     rec.update(source=meta['source'], texture=texture, cbet_pct=cbet_pct,
-               raise_mult=meta['raise_mult'], aggressor_profile=aggressor_profile)
+               raise_mult=meta['raise_mult'], aggressor_profile=aggressor_profile,
+               overlay_log=overlay_log)
     return rec
