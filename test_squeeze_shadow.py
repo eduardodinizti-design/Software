@@ -212,5 +212,81 @@ class AuditTests(unittest.TestCase):
             self.assertIn('sem spots logados', txt)
 
 
+class AbstentionTests(unittest.TestCase):
+    def test_reason_status(self):
+        rec = ss.build_abstention(_advice(status='ABSTAIN'), spot=SQ_SPOT,
+                                  table_state=_table(), hero_cards=['Ah', 'Kh'])
+        self.assertEqual(rec['kind'], 'abstention')
+        self.assertEqual(rec['reason'], 'status=ABSTAIN')
+        self.assertEqual(rec['motor'], 'squeeze')
+        self.assertEqual(rec['spot'], 'vs_open')
+        self.assertEqual(rec['hero_pos'], 'BTN')
+
+    def test_reason_recommended_none(self):
+        rec = ss.build_abstention(_advice(recommended=None), spot=SQ_SPOT,
+                                  table_state=_table(), hero_cards=['Ah', 'Kh'])
+        self.assertEqual(rec['reason'], 'recommended=None')
+
+    def test_reason_sem_mix(self):
+        rec = ss.build_abstention(_advice(mix=[]), spot=SQ_SPOT,
+                                  table_state=_table(), hero_cards=['Ah', 'Kh'])
+        self.assertEqual(rec['reason'], 'sem_mix_amostravel')
+
+    def test_none_when_not_squeeze(self):
+        self.assertIsNone(ss.build_abstention(_advice(status='ABSTAIN'),
+                                              spot=dict(spot='first_in')))
+
+    def test_none_when_has_policy(self):
+        # ADVICE com mix amostrável NÃO é abstenção.
+        self.assertIsNone(ss.build_abstention(_advice(), spot=SQ_SPOT,
+                                              table_state=_table(), hero_cards=['Ah', 'Kh']))
+
+    def test_log_writes_abstention_on_squeeze(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'sq.jsonl')
+            rec = ss.log_decision(_advice(status='ABSTAIN'), spot=SQ_SPOT,
+                                  table_state=_table(), hero_cards=['Ah', 'Kh'], path=p)
+            self.assertEqual(rec['kind'], 'abstention')
+            with open(p, encoding='utf-8') as fh:
+                rows = [json.loads(l) for l in fh if l.strip()]
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]['reason'], 'status=ABSTAIN')
+
+    def test_abstention_not_logged_off_family(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'sq.jsonl')
+            out = ss.log_decision(_advice(status='ABSTAIN'), spot=dict(spot='first_in'),
+                                  table_state=_table(), hero_cards=['Ah', 'Kh'], path=p)
+            self.assertIsNone(out)
+            self.assertFalse(os.path.exists(p))
+
+    def test_abstention_does_not_mutate_result(self):
+        adv = _advice(status='ABSTAIN')
+        snap = copy.deepcopy(adv)
+        with tempfile.TemporaryDirectory() as d:
+            ss.log_decision(adv, spot=SQ_SPOT, table_state=_table(), hero_cards=['Ah', 'Kh'],
+                            path=os.path.join(d, 'sq.jsonl'))
+        self.assertEqual(adv, snap)
+
+    def test_audit_separates_abstentions(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'sq.jsonl')
+            # 3 políticas + 2 abstenções (motivos distintos) no MESMO log.
+            for s in range(3):
+                ss.log_decision(_advice(), spot=SQ_SPOT, table_state=_table(),
+                                hero_cards=['A%d' % s, 'Kh'], path=p, seed=s)
+            ss.log_decision(_advice(status='ABSTAIN'), spot=SQ_SPOT, table_state=_table(),
+                            hero_cards=['Qh', 'Qd'], path=p)
+            ss.log_decision(_advice(mix=[]), spot=SQ_SPOT, table_state=_table(),
+                            hero_cards=['Jh', 'Jd'], path=p)
+            res = ssa.audit(p)
+            self.assertEqual(res['coverage']['n_spots'], 3)         # política NÃO poluída
+            self.assertEqual(res['abstentions']['n'], 2)
+            self.assertEqual(res['abstentions']['by_reason']['status=ABSTAIN'], 1)
+            self.assertEqual(res['abstentions']['by_reason']['sem_mix_amostravel'], 1)
+            txt = ssa.format_report(res)
+            self.assertIn('ABSTENÇÕES', txt)
+
+
 if __name__ == '__main__':
     unittest.main()

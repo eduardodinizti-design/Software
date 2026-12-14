@@ -70,8 +70,12 @@ def audit(path=squeeze_shadow.DEFAULT_LOG, records=None):
       overall      — comparação realizada×política sobre TODOS os spots;
       by_kind      — a mesma comparação por tipo de squeeze (valor_puro/3bet_shove/...);
       coverage     — cobertura (n spots, mãos/nós distintos, overlays aplicados, período);
-      recommended  — distribuição da ação `recommended` viva (determinística, p/ contraste)."""
-    records = records if records is not None else squeeze_shadow.load_records(path)
+      recommended  — distribuição da ação `recommended` viva (determinística, p/ contraste);
+      abstentions  — MAPA DE COBERTURA: onde o motor NÃO teve opinião (contagem + motivos)."""
+    all_records = records if records is not None else squeeze_shadow.load_records(path)
+    # Abstenções são um `kind` à parte: NÃO entram no audit de política (realizada×política).
+    abst_recs = [r for r in all_records if r.get('kind') == 'abstention']
+    records = [r for r in all_records if r.get('kind') != 'abstention']
     overall = _compare(records)
 
     by_kind = {}
@@ -96,8 +100,17 @@ def audit(path=squeeze_shadow.DEFAULT_LOG, records=None):
         'last_ts': ts_list[-1] if ts_list else None,
     }
     recommended = {a: c for a, c in rec_dist.most_common()}
-    return {'overall': overall, 'by_kind': by_kind,
-            'coverage': coverage, 'recommended': recommended}
+
+    abst_by_reason = Counter(r.get('reason') or 'desconhecido' for r in abst_recs)
+    abst_by_spot = Counter(r.get('spot') or 'desconhecido' for r in abst_recs)
+    abstentions = {
+        'n': len(abst_recs),
+        'by_reason': dict(abst_by_reason.most_common()),
+        'by_spot': dict(abst_by_spot.most_common()),
+        'distinct_hands': len({r.get('hero_cards') for r in abst_recs if r.get('hero_cards')}),
+    }
+    return {'overall': overall, 'by_kind': by_kind, 'coverage': coverage,
+            'recommended': recommended, 'abstentions': abstentions}
 
 
 def _fmt_compare(cmp):
@@ -125,8 +138,14 @@ def format_report(result):
     out.append('  overlays aplicados .. %d' % cov['overlays_applied'])
     out.append('  período ............. %s  ->  %s' % (cov['first_ts'], cov['last_ts']))
     out.append('')
+    abst = result.get('abstentions') or {}
+    out.append('ABSTENÇÕES (mapa de cobertura — onde o motor NÃO opinou)')
+    out.append('  abstenções .......... %d' % abst.get('n', 0))
+    for reason, c in (abst.get('by_reason') or {}).items():
+        out.append('    %-22s %d' % (reason, c))
+    out.append('')
     if not cov['n_spots']:
-        out.append('(sem spots logados ainda — rode uma sessão viva com a sombra ligada)')
+        out.append('(sem spots logados de política ainda — rode uma sessão viva com a sombra ligada)')
         return '\n'.join(out)
     out.append('GERAL')
     out.append(_fmt_compare(result['overall']))

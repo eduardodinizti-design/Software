@@ -211,10 +211,62 @@ def build_record(result, *, spot, table_state=None, hero_cards=None, mode=None,
     }
 
 
+def _abstention_reason(result):
+    """Por que o motor NÃO produziu política amostrável neste spot de squeeze? Devolve a
+    string do MOTIVO, ou None se não é abstenção (há política — não deveria chegar aqui)."""
+    if not isinstance(result, dict):
+        return None
+    status = result.get('status')
+    if status != 'ADVICE':
+        return 'status=%s' % status             # ABSTAIN, OUT_OF_RANGE, erro, etc.
+    if result.get('recommended') is None:
+        return 'recommended=None'               # ADVICE sem ação concreta
+    if not _normalize_mix(result.get('mix')):
+        return 'sem_mix_amostravel'             # tem recommended, mas política não amostrável
+    return None
+
+
+def build_abstention(result, *, spot, table_state=None, hero_cards=None, mode=None,
+                     stage=None, ts=None):
+    """Constrói um registro de ABSTENÇÃO do motor (kind='abstention') p/ o MAPA DE COBERTURA
+    da Camille: o spot É de squeeze, mas o motor não tem opinião acionável. Separado do audit
+    de política (não polui a comparação realizada×política). Devolve None se não é squeeze ou
+    se não é, de fato, uma abstenção (há política)."""
+    if not isinstance(result, dict) or not is_squeeze_spot(spot):
+        return None
+    reason = _abstention_reason(result)
+    if reason is None:
+        return None
+    table_state = table_state or {}
+    positions = table_state.get('positions') or {}
+    hero_pos = positions.get('hero')
+    hero_seat = (table_state.get('seats') or {}).get('hero') or {}
+    stack_bb = hero_seat.get('stack_bb')
+    return {
+        'ts': ts or datetime.now(timezone.utc).isoformat(),
+        'kind': 'abstention',
+        'motor': 'squeeze',
+        'reason': reason,
+        'mode': mode,
+        'stage': stage,
+        'hero_cards': _norm_cards(hero_cards),
+        'hero_pos': hero_pos,
+        'stack_bb': stack_bb,
+        'spot': spot.get('spot'),
+        'opener': spot.get('opener'),
+        'callers': spot.get('callers'),
+        'status': result.get('status'),
+        'recommended': result.get('recommended'),
+    }
+
+
 def log_decision(result, *, spot, table_state=None, hero_cards=None, mode=None,
                  stage=None, path=DEFAULT_LOG, seed=None, ts=None, env=None):
-    """Grava UM registro de sombra do squeeze (se for squeeze e houver política). Append-only
-    no JSONL. Devolve o registro gravado, ou None (não-squeeze / desligado / sem política).
+    """Grava UM registro de sombra do squeeze (se for squeeze). Append-only no JSONL.
+
+    Em spot de squeeze: grava a POLÍTICA (kind='squeeze_shadow') quando há mix amostrável;
+    senão grava a ABSTENÇÃO (kind='abstention', com motivo) p/ o mapa de cobertura. Fora de
+    squeeze: nada. Devolve o registro gravado, ou None (não-squeeze / desligado / lixo).
 
     NUNCA levanta e NUNCA altera `result`: é sombra pura. O chamador ainda assim deve
     envolver em try/except (defesa em profundidade)."""
@@ -223,6 +275,9 @@ def log_decision(result, *, spot, table_state=None, hero_cards=None, mode=None,
             return None
         rec = build_record(result, spot=spot, table_state=table_state,
                            hero_cards=hero_cards, mode=mode, stage=stage, seed=seed, ts=ts)
+        if rec is None:
+            rec = build_abstention(result, spot=spot, table_state=table_state,
+                                   hero_cards=hero_cards, mode=mode, stage=stage, ts=ts)
         if rec is None:
             return None
         if path:
