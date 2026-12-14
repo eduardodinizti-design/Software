@@ -11,8 +11,10 @@ validada à parte (igual ao pré-flop, que só clicou depois de aconselhar).
 `advise_postflop(table_state, hero, board, ...)` devolve o mesmo formato de
 contrato do pré-flop: status ADVICE/ABSTAIN, `recommended`, métricas e `caveats`.
 """
+import os
 import postflop_texture
 import postflop_exploit
+import cbet_ip_shadow
 import postflop_turn_barrel
 import postflop_river
 import postflop_cbet_bb
@@ -386,18 +388,30 @@ def advise_postflop(*a, **k):
     overrides pós-flop (anti-spew + range-bet). Mesma assinatura do núcleo. Kill-switch
     NVT_POSFLOP_ARM=0. Nunca derruba: erro na camada de override -> devolve o conselho base."""
     info = _advise_postflop_impl(*a, **k)
+    ts = a[0] if a else k.get('table_state')
+    hero = a[1] if len(a) > 1 else k.get('hero')
+    board = a[2] if len(a) > 2 else k.get('board')
     try:
-        ts = a[0] if a else k.get('table_state')
-        hero = a[1] if len(a) > 1 else k.get('hero')
-        board = a[2] if len(a) > 2 else k.get('board')
         tc = (ts.get('to_call') or {}).get('to_call_bb') if isinstance(ts, dict) else None
         stk = ((ts.get('seats') or {}).get('hero') or {}).get('stack_bb') if isinstance(ts, dict) else None
         pos = (ts.get('positions') or {}).get('hero') if isinstance(ts, dict) else None
         st = k.get('street') or _street(board)
-        return _apply_postflop_overrides(info, hero=hero, board=board, aggressor=k.get('aggressor'),
-                                         to_call=tc, hero_stack=stk, hero_pos=pos, street=st)
+        result = _apply_postflop_overrides(info, hero=hero, board=board, aggressor=k.get('aggressor'),
+                                           to_call=tc, hero_stack=stk, hero_pos=pos, street=st)
     except Exception:
-        return info
+        result = info
+    # SIDECAR DE LOG EM SOMBRA do C-BET IP (Camille 14/12) — IMPACTO ZERO: só observa spots
+    # reais de c-bet em posição e registra a decisão (massa pontual)/nós v2/textura. FAIL-CLOSED
+    # (log_decision engole e conta exceções) + guard de pytest (fixtures não poluem o log de
+    # homologação) + try/except de defesa em profundidade. `result` NUNCA é alterado.
+    if not os.environ.get('PYTEST_CURRENT_TEST'):
+        try:
+            cbet_ip_shadow.log_decision(result, table_state=ts, hero=hero, board=board,
+                                        street=k.get('street'), aggressor=k.get('aggressor'),
+                                        mode=k.get('mode'), stage=k.get('stage'))
+        except Exception:   # noqa: BLE001 — sombra nunca quebra a decisão viva
+            pass
+    return result
 
 
 def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_ev',
