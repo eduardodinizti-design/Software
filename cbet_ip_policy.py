@@ -87,6 +87,8 @@ def cbet_bluff_breakeven(size_pct):
 # §2 REGRA-MÃE (SOLVER 40bb) — distribuição check / 35% (small) / 55% (big).
 # Valor e draws quase nunca dão check; quem dá check é o MEIO. O ar aposta MAIS que o par médio;
 # blefe bom tem overcard ou backdoor. Números EXATOS do solve a 40bb (source='solver').
+# TRANSVERSAL (ii) Camille 14/12: linha do solver que soma 0,99 (arredondamento) fica VERBATIM;
+# o amostrador/`_normalize` normaliza no uso (não "consertamos" a linha para somar 1,00).
 # ====================================================================================
 _ACTIONS = ('check', 'small', 'big')          # small=33% (35% na spec), big=55% do pote a 40bb
 
@@ -474,10 +476,15 @@ PROFILE_MANIAC = 'maniac'
 PROFILE_FRIEND = 'friend'
 PROFILE_UNKNOWN = 'unknown'
 
-_BASE_PROFILES = (PROFILE_REG, PROFILE_BOT, PROFILE_FRIEND, PROFILE_UNKNOWN, None)
+# TRANSVERSAL (i) Camille 14/12: as magnitudes CONTÍNUAS de overlay NÃO ganham número ainda ->
+# PLACEHOLDER NEUTRO (efeito ZERO), PENDENTE-S0, mas o efeito PRETENDIDO é LOGADO. As regras
+# DETERMINÍSTICAS seguem valendo (station corta blefe de ar; unknown corta blefe; friend base).
+# (iii) UNKNOWN (Lei do Field do Cash portada): eixo do BLEFE = station (c-bet de blefe OFF vs
+# desconhecido), eixo do VALOR = base. Por isso unknown SAI de _BASE_PROFILES.
+NIT_BLUFF_EXPAND = 0.0        # PLACEHOLDER NEUTRO (PENDENTE-S0): expandir blefe vs nit seco/alto
+MANIAC_MID_TO_CHECK = 0.0     # PLACEHOLDER NEUTRO (PENDENTE-S0): meio aposta menos vs maníaco
 
-NIT_BLUFF_EXPAND = 1.0        # construção: fração do check que vira aposta (33%) vs nit em seco/alto
-MANIAC_MID_TO_CHECK = 0.40    # construção: fração da aposta do MEIO que vira check vs maníaco
+_BASE_PROFILES = (PROFILE_REG, PROFILE_BOT, PROFILE_FRIEND, None)
 
 
 def _cut_bet_to_check(d):
@@ -489,53 +496,69 @@ def _cut_bet_to_check(d):
 
 def apply_profile_overlay(dist, profile, *, class_is_bluff, class_role,
                           texture_dry_high=False, log=None):
-    """Overlay do field (§7) sobre a distribuição de c-bet. Devolve normalizada. Para valor sem
-    perfil extremo é no-op (o núcleo não muda). `texture_dry_high` liga a expansão do nit.
-    `log` (dict opcional) recebe o registro do efeito aplicado (para auditoria)."""
+    """Overlay do field (§7) sobre a distribuição de c-bet. Devolve normalizada. `log` (dict
+    opcional) recebe o efeito. REGRAS DETERMINÍSTICAS aplicam (station/unknown cortam o blefe de
+    ar; friend/base = sem delta). MAGNITUDES contínuas (nit expande; maníaco corta/encolhe) são
+    NEUTRAS por ora (TRANSVERSAL i): efeito ZERO + LOG do pretendido, PENDENTE-S0."""
     d = {k: float(dist.get(k, 0.0)) for k in _ACTIONS}
     if log is None:
         log = {}
     if profile in _BASE_PROFILES:
         log.update(overlay='base', profile=profile)
-        return _normalize(d)              # reg/bot/friend/unknown: distribuição-base
+        return _normalize(d)              # reg/bot/friend: distribuição-base
     if profile == PROFILE_STATION:
         if class_is_bluff:
             _cut_bet_to_check(d)          # blefe de ar cortado (regra DETERMINÍSTICA)
             log.update(overlay='station_cut_bluff', rule='deterministic')
         return _normalize(d)
+    if profile == PROFILE_UNKNOWN:
+        # (iii) eixo do BLEFE = station (OFF); eixo do VALOR = base
+        if class_is_bluff:
+            _cut_bet_to_check(d)          # c-bet de blefe OFF vs desconhecido (DETERMINÍSTICA)
+            log.update(overlay='unknown_cut_bluff', rule='deterministic')
+        else:
+            log.update(overlay='unknown_value_base')
+        return _normalize(d)
     if profile == PROFILE_NIT:
+        # MAGNITUDE neutra: efeito ZERO, mas loga o pretendido (expandir blefe em seco/alto)
         if class_is_bluff and texture_dry_high:
-            mv = d['check'] * NIT_BLUFF_EXPAND
+            intended = d['check'] * 1.0   # o que expandiria se tivesse número ratificado
+            mv = d['check'] * NIT_BLUFF_EXPAND   # 0.0 -> neutro
             d['check'] -= mv
-            d['small'] += mv              # expande c-bet de blefe (size pequeno)
-            log.update(overlay='nit_expand_bluff', applied=mv)
+            d['small'] += mv
+            log.update(overlay='nit_expand_bluff', applied=mv, intended=intended,
+                       pending='S0')
         return _normalize(d)
     if profile == PROFILE_MANIAC:
+        # MAGNITUDE neutra: efeito ZERO + LOG do pretendido (cortar blefe / meio aposta menos)
         if class_is_bluff:
-            _cut_bet_to_check(d)          # blefe de c-bet cai
-            log.update(overlay='maniac_cut_bluff')
+            log.update(overlay='maniac_cut_bluff', applied=0.0,
+                       intended=d['small'] + d['big'], pending='S0')
         elif class_role == 'middle':
             bet = d['small'] + d['big']
-            mv = bet * MANIAC_MID_TO_CHECK
+            mv = bet * MANIAC_MID_TO_CHECK   # 0.0 -> neutro
             if bet > 0:
                 d['small'] -= mv * (d['small'] / bet)
                 d['big'] -= mv * (d['big'] / bet)
-            d['check'] += mv              # o meio aposta menos (mais check-call)
-            log.update(overlay='maniac_mid_to_check', applied=mv)
+            d['check'] += mv
+            log.update(overlay='maniac_mid_to_check', applied=mv, intended=bet, pending='S0')
         return _normalize(d)
     return _normalize(d)
 
 
 # ====================================================================================
 # §8 ICM (S3): as tabelas são chipEV. Perto da bolha/FT o c-bet de BLEFE e o 2º barril fino
-# ENCOLHEM PRIMEIRO; o valor cai depois. `discount` em [0,1]. Rampa dupla (como no 3bet):
-# blefe perde min(1,2*disc); valor perde max(0,2*disc-1). A massa cortada vai p/ o check.
-# (O "2º barril fino encolhe primeiro" vive no módulo turn/river; aqui o eixo é a c-bet do flop.)
+# ENCOLHEM PRIMEIRO; o valor cai depois. TRANSVERSAL (i) Camille 14/12: a RAMPA de ICM é uma
+# MAGNITUDE contínua -> PLACEHOLDER NEUTRO (efeito ZERO), PENDENTE-S0, mas o corte PRETENDIDO
+# (rampa dupla: blefe min(1,2*disc); valor max(0,2*disc-1)) é LOGADO para o auditor/S0 calibrar.
 # ====================================================================================
+ICM_RAMP_ACTIVE = False      # PENDENTE-S0: a rampa de ICM fica NEUTRA (só loga) até calibrar
+
+
 def apply_icm_discount(dist, discount, *, class_is_bluff, log=None):
-    """Encolhe a fatia de c-bet (small+big) por ICM, blefe PRIMEIRO (§8). A massa cortada vai
-    p/ o check. Clampa discount em [0,1]. source='construcao' (modelo de rampa). `log` (dict
-    opcional) recebe o registro do efeito aplicado."""
+    """ICM (§8). MAGNITUDE neutra (TRANSVERSAL i): efeito ZERO por ora; devolve a distribuição
+    inalterada e LOGA o corte PRETENDIDO pela rampa dupla (blefe primeiro), PENDENTE-S0.
+    `discount` em [0,1]. `log` (dict opcional) recebe o registro."""
     d = {k: float(dist.get(k, 0.0)) for k in _ACTIONS}
     if log is None:
         log = {}
@@ -544,12 +567,17 @@ def apply_icm_discount(dist, discount, *, class_is_bluff, log=None):
         log.update(icm='noop', discount=0.0)
         return _normalize(d)
     frac = min(1.0, 2.0 * f) if class_is_bluff else max(0.0, 2.0 * f - 1.0)
-    cut_s = d['small'] * frac
-    cut_b = d['big'] * frac
-    d['small'] -= cut_s
-    d['big'] -= cut_b
-    d['check'] += cut_s + cut_b
-    log.update(icm='ramp', discount=f, frac=frac, cut=cut_s + cut_b)
+    intended_cut = (d['small'] + d['big']) * frac
+    if ICM_RAMP_ACTIVE:
+        cut_s = d['small'] * frac
+        cut_b = d['big'] * frac
+        d['small'] -= cut_s
+        d['big'] -= cut_b
+        d['check'] += cut_s + cut_b
+        log.update(icm='ramp', discount=f, frac=frac, cut=cut_s + cut_b)
+    else:
+        log.update(icm='neutral_pending', discount=f, frac=frac,
+                   intended_cut=intended_cut, pending='S0')
     return _normalize(d)
 
 

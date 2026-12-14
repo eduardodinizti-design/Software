@@ -104,3 +104,48 @@ convergência verificada ~30k ±0,02. Ação pura só onde o solve é puro.
    âncora até a ingestão do guia?
 3. **Equity de bluff-catch do TP vs check-raise no turn** (pendência 5): 30% é razoável como
    corte de preço, ou o cap.14 dá um número/limiar por textura que eu deva usar?
+
+---
+
+## COMPLEMENTO — Homologação Camille (2026-12-14)
+
+A Camille homologou a fundação com ajustes, incorporados como COMPLEMENTO (vale integral, sem
+recomeço), um commit por bloco. Testes: **67 verdes** (52 policy + 15 turn/river).
+
+### Decisão 1 — classe × textura MINERADA da base (resolve a pendência 1)
+Minerados os 120 exemplos do cap.2 do guia (`wt-guia-base/guia_base/exemplos_posflop.jsonl`,
+leitura cross-worktree). `CBET_CELL_EMPIRICAL`: **56 de 90 células** classe×textura com cobertura
+= frequência empírica média (`source='guia_empirico'`, `n` por célula). As **34 sem cobertura**
+usam a mistura 50/50 das marginais (fallback RATIFICADO). `decide_cbet` registra `cell_source`
+e `cell_n`.
+
+### Decisão 2 — 25bb por classe empírico (resolve a pendência 2)
+`CBET_25_EMPIRICAL`: **12 de 15 classes** com cobertura nos exemplos de 25bb substituem a coluna
+25bb da tabela-mãe pelo empírico. As **3 sem cobertura** (two_pair, flush_draw, mid_pair_draw)
+mantêm o transform big→small como fallback. `stack25_source()` expõe a proveniência.
+
+### Decisão 3 — 100bb
+- Size grande **75% a 100bb = RATIFICADO**.
+- `MID_TO_CHECK_100` (meio→check 30%) = **placeholder construção, PENDENTE-lab** (mantido/marcado).
+- Equity do TP como bluff-catcher vs check-raise de turn = **PENDENTE-lab, sem número ratificado**:
+  `TP_BLUFFCATCH_EQUITY=None`; `turn_checkraise_response` devolve `role='bluffcatch_pending'` +
+  distribuição NEUTRA 50/50 + flag `pending`; só decide pelo preço com HIPÓTESE explícita de equity.
+
+### Transversal
+- **(i) Magnitudes contínuas = placeholder NEUTRO (efeito zero) + LOG, PENDENTE-S0**:
+  `NIT_BLUFF_EXPAND=0.0`, `MANIAC_MID_TO_CHECK=0.0`, `ICM_RAMP_ACTIVE=False`. O overlay/ICM
+  devolve a distribuição inalterada mas LOGA o efeito pretendido (`intended`/`intended_cut`,
+  `pending='S0'`) para o S0/auditor calibrar. As **regras DETERMINÍSTICAS seguem**: station corta
+  blefe de ar; friend = base; station aperta vs check-raise; maniac amplia call vs check-raise.
+- **(ii) Linha de solver que soma 0,99 fica VERBATIM**; o amostrador/`_normalize` normaliza no uso.
+- **(iii) UNKNOWN (Lei do Field do Cash portada)**: eixo do BLEFE = station (c-bet de blefe OFF vs
+  desconhecido, determinístico); eixo do VALOR = base. `unknown` saiu de `_BASE_PROFILES`.
+
+### Pendências restantes (pós-homologação)
+- **PENDENTE-lab**: equity do TP vs check-raise de turn (decisão 3); `MID_TO_CHECK_100` a 100bb.
+- **PENDENTE-S0**: magnitudes contínuas de overlay/ICM (nit expand, maniac cut/mid, rampa de ICM)
+  — hoje neutras + logadas, aguardam calibração pelo banco/S0.
+- **PENDENTE (range, não frequência)**: "valor mais grosso/fino" (station) e "valor afina" (nit).
+- **PENDENTE**: anticolisão FORTE do friend na Suprema (give-up/pot-control) — hoje friend=base.
+- **Células/classes de baixa cobertura** (n=1, ex.: straight_plus×paired, set/straight a 25bb):
+  empíricas porém ruidosas — marcadas com `n` para o auditor ponderar; recalibrar com mais base.

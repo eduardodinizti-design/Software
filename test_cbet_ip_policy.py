@@ -253,33 +253,54 @@ def test_overlay_station_corta_blefe_de_ar():
     assert cp.total_cbet(out) < cp.total_cbet(base)       # c-bet de ar cai
 
 
-def test_overlay_nit_expande_blefe_seco_alto():
+def test_overlay_nit_magnitude_neutra_com_log():
+    # TRANSVERSAL (i): nit é MAGNITUDE -> efeito NEUTRO (zero), mas LOGA o pretendido (PENDENTE-S0)
+    assert cp.NIT_BLUFF_EXPAND == 0.0
     base = cp.class_distribution('air', 40)
+    log = {}
     nit = cp.apply_profile_overlay(base, cp.PROFILE_NIT, class_is_bluff=True,
-                                   class_role='middle', texture_dry_high=True)
-    assert cp.total_cbet(nit) > cp.total_cbet(base)       # expande em seco/alto
-    # sem seco/alto nao expande
-    nit_molhado = cp.apply_profile_overlay(base, cp.PROFILE_NIT, class_is_bluff=True,
-                                           class_role='middle', texture_dry_high=False)
-    assert abs(cp.total_cbet(nit_molhado) - cp.total_cbet(base)) < 1e-9
+                                   class_role='middle', texture_dry_high=True, log=log)
+    for k in cp._ACTIONS:
+        assert abs(nit[k] - base[k]) < 1e-9             # efeito ZERO
+    assert log['overlay'] == 'nit_expand_bluff' and log['pending'] == 'S0'
+    assert log['intended'] > 0.0                         # loga o que expandiria
 
 
-def test_overlay_maniac_reduz_blefe_e_amplia_call():
-    # reduz blefe de c-bet
+def test_overlay_maniac_magnitude_neutra_mas_amplia_call_deterministico():
+    # cbet: maniac é MAGNITUDE -> NEUTRO + log (PENDENTE-S0)
+    assert cp.MANIAC_MID_TO_CHECK == 0.0
     base = cp.class_distribution('air', 40)
+    log = {}
     man = cp.apply_profile_overlay(base, cp.PROFILE_MANIAC, class_is_bluff=True,
-                                   class_role='middle')
-    assert cp.total_cbet(man) < cp.total_cbet(base)
-    # o meio aposta menos
+                                   class_role='middle', log=log)
+    for k in cp._ACTIONS:
+        assert abs(man[k] - base[k]) < 1e-9
+    assert log['overlay'] == 'maniac_cut_bluff' and log['pending'] == 'S0'
     pm = cp.class_distribution('mid_pair', 40)
+    log2 = {}
     man_pm = cp.apply_profile_overlay(pm, cp.PROFILE_MANIAC, class_is_bluff=False,
-                                      class_role='middle')
-    assert man_pm['check'] > pm['check']
-    # amplia call vs check-raise (fold marginal -> call_once)
+                                      class_role='middle', log=log2)
+    for k in cp._ACTIONS:
+        assert abs(man_pm[k] - pm[k]) < 1e-9             # meio NEUTRO
+    assert log2['pending'] == 'S0'
+    # amplia call vs check-raise = REGRA DETERMINÍSTICA (segue valendo)
     base_xr = cp.facing_checkraise('tp_weak_kicker', 40, board='dry', profile=cp.PROFILE_REG)
     man_xr = cp.facing_checkraise('tp_weak_kicker', 40, board='dry', profile=cp.PROFILE_MANIAC)
     assert base_xr['role'] == 'fold'
     assert man_xr['role'] == 'call_once' and man_xr['distribution']['call'] == 1.0
+
+
+def test_overlay_unknown_eixo_blefe_station_eixo_valor_base():
+    # TRANSVERSAL (iii): unknown corta o BLEFE (como station) e deixa o VALOR base
+    base_bluff = cp.class_distribution('air', 40)
+    unk_bluff = cp.apply_profile_overlay(base_bluff, cp.PROFILE_UNKNOWN,
+                                         class_is_bluff=True, class_role='middle')
+    assert unk_bluff['small'] == 0.0 and unk_bluff['big'] == 0.0     # blefe OFF
+    base_val = cp.class_distribution('set', 40)
+    unk_val = cp.apply_profile_overlay(base_val, cp.PROFILE_UNKNOWN,
+                                       class_is_bluff=False, class_role='value')
+    for k in cp._ACTIONS:
+        assert abs(unk_val[k] - base_val[k]) < 1e-9     # valor base
 
 
 def test_overlay_station_aperta_vs_checkraise():
@@ -306,25 +327,33 @@ def test_overlay_valor_noop():
             assert abs(out[k] - base[k]) < 1e-9, prof
 
 
-# ---------------- §8 ICM ----------------
-def test_icm_blefe_sai_primeiro():
+# ---------------- §8 ICM (TRANSVERSAL i: rampa NEUTRA + log) ----------------
+def test_icm_rampa_neutra_com_log_do_pretendido():
+    assert cp.ICM_RAMP_ACTIVE is False
     bluff = {'check': 0.20, 'small': 0.30, 'big': 0.50}
-    val = {'check': 0.0, 'small': 0.10, 'big': 0.90}
-    # discount 0,25: blefe perde metade; valor intacto (2*0,25-1<0)
-    b = cp.apply_icm_discount(bluff, 0.25, class_is_bluff=True)
-    v = cp.apply_icm_discount(val, 0.25, class_is_bluff=False)
-    assert cp.total_cbet(b) < cp.total_cbet(bluff)
-    assert abs(cp.total_cbet(v) - cp.total_cbet(val)) < 1e-9
-    # discount alto corta valor
-    v2 = cp.apply_icm_discount(val, 0.75, class_is_bluff=False)
-    assert cp.total_cbet(v2) < cp.total_cbet(val)
+    log = {}
+    b = cp.apply_icm_discount(bluff, 0.25, class_is_bluff=True, log=log)
+    # efeito ZERO: distribuição inalterada
+    for k in cp._ACTIONS:
+        assert abs(b[k] - bluff[k]) < 1e-9
+    # LOGA o corte pretendido pela rampa (blefe primeiro): frac=0,5 em 0,80 de c-bet = 0,40
+    assert log['icm'] == 'neutral_pending' and log['pending'] == 'S0'
+    assert abs(log['frac'] - 0.5) < 1e-9
+    assert abs(log['intended_cut'] - 0.40) < 1e-9
+    # valor com discount baixo: frac pretendido 0 (2*0,25-1<0)
+    log2 = {}
+    cp.apply_icm_discount({'check': 0.0, 'small': 0.1, 'big': 0.9}, 0.25,
+                          class_is_bluff=False, log=log2)
+    assert log2['frac'] == 0.0
 
 
 def test_icm_zero_noop():
     base = cp.class_distribution('air', 40)
-    out = cp.apply_icm_discount(base, 0.0, class_is_bluff=True)
+    log = {}
+    out = cp.apply_icm_discount(base, 0.0, class_is_bluff=True, log=log)
     for k in cp._ACTIONS:
         assert abs(out[k] - base[k]) < 1e-9
+    assert log['icm'] == 'noop'
 
 
 # ---------------- CONVERGÊNCIA DO SAMPLER ~30k ±0,02 ----------------
@@ -342,17 +371,30 @@ def test_sampler_convergencia_30k_distribuicao_real():
 
 # ---------------- decide_cbet com overlay + ICM ----------------
 def test_decide_com_perfil_station_corta_blefe():
+    # station = regra DETERMINÍSTICA (segue cortando blefe de ar)
     reg = cp.decide_cbet('air', 40, profile=cp.PROFILE_REG, seed=0)
     st = cp.decide_cbet('air', 40, profile=cp.PROFILE_STATION, seed=0)
     assert cp.total_cbet(st['distribution']) < cp.total_cbet(reg['distribution'])
     assert st['profile'] == 'station'
 
 
-def test_decide_com_icm_encolhe_blefe():
+def test_decide_com_icm_neutro_mas_loga():
+    # TRANSVERSAL (i): ICM NEUTRO -> distribuição igual à base, mas o icm_log registra o pretendido
     base = cp.decide_cbet('air', 40, icm_discount=0.0, seed=0)
     icm = cp.decide_cbet('air', 40, icm_discount=0.5, seed=0)
-    assert cp.total_cbet(icm['distribution']) < cp.total_cbet(base['distribution'])
+    assert abs(cp.total_cbet(icm['distribution']) - cp.total_cbet(base['distribution'])) < 1e-9
     assert icm['icm_discount'] == 0.5
+    assert icm['icm_log']['pending'] == 'S0'
+    assert icm['icm_log']['intended_cut'] > 0.0
+
+
+def test_verbatim_linha_099_normaliza_no_uso():
+    # TRANSVERSAL (ii): gutshot = 23/17/59 = 0,99 fica VERBATIM na tabela; normaliza no uso
+    raw = cp.CLASS_TABLE_40['gutshot']
+    assert raw == dict(check=0.23, small=0.17, big=0.59)       # verbatim (soma 0,99)
+    assert abs(sum(raw.values()) - 0.99) < 1e-9
+    d = cp.class_distribution('gutshot', 40)
+    assert abs(sum(d.values()) - 1.0) < 1e-9                   # normalizado no uso
 
 
 # ================= COMPLEMENTO Camille — DECISÃO 1 (classe × textura empírica) =================
