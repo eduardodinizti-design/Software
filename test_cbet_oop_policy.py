@@ -144,13 +144,12 @@ def test_a2_turn_check_vs_float():
     assert cp.turn_check_vs_float(cp.C_AIR) == 'check_fold'
 
 
-# ---------------- ramo A3 (turn depois da c-bet paga) ----------------
-def test_a3_barrela_valor_e_draws():
-    assert cp.turn_after_cbet_called(cp.C_TWO_PAIR) == 'bet'
-    assert cp.turn_after_cbet_called(cp.C_COMBO_DRAW) == 'bet'
-    # meio: board que completa o vilão -> check; senão x/call
-    assert cp.turn_after_cbet_called(cp.C_SECOND_PAIR, board_completes_villain=True) == 'check_fold'
-    assert cp.turn_after_cbet_called(cp.C_SECOND_PAIR, board_completes_villain=False) == 'check_call'
+# ---------------- ramo A3 (turn/river) = DELEGADO à família turn/river ----------------
+def test_a3_delegado_nao_modelado_aqui():
+    # homolog. Camille (decisão 3): A3 não é modelado aqui; o stub delega ao turn_river
+    r = cp.turn_after_cbet_called(cp.C_TWO_PAIR)
+    assert r == {'delegate_to': 'turn_river', 'modeled_here': False,
+                 'street': 'turn/river', 'source': 'delegado'}
 
 
 # ---------------- primitivas: sampler ----------------

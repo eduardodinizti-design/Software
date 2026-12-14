@@ -384,25 +384,23 @@ def turn_check_vs_float(hand_class):
 
 
 # ====================================================================================
-# RAMO A3 — TURN depois da c-bet PAGA. Barrela VALOR e draws com equity; o MEIO vira x/call
-# ou x/fold pela textura (board que completa o range DELE = check). River: cap.13/14 =
-# PENDENTE (não publicado). source='construcao'.
+# RAMO A3 — TURN/RIVER depois da c-bet PAGA = FAMÍLIA turn/river, NÃO modelado aqui.
+# HOMOLOGAÇÃO Camille 13/12 (decisão 3): o turn/river da PARTE A pertence ao módulo
+# `turn_river` (outra frente) — NÃO duplicar. Este é um STUB que DELEGA: se o módulo
+# `turn_river` existir na árvore integrada, chama-o; senão devolve um marcador de delegação.
 # ====================================================================================
-_A3_ACTIONS = ('check_fold', 'check_call', 'bet')
-
-
-def turn_after_cbet_called(hand_class, *, board_completes_villain=False):
-    """Plano do turn depois da c-bet paga (A3). Barrela (bet) valor e draws com equity; o
-    meio vira x/call ou x/fold conforme o board completa o range do vilão. Devolve um papel:
-    'bet' | 'check_call' | 'check_fold'. O RIVER é cap.13/14 = PENDENTE (não modelado aqui).
-    source='construcao'."""
-    value = {C_OVERPAIR_HIGH, C_OVERPAIR_MID, C_TOP_PAIR_GOOD, C_TWO_PAIR, C_SET}
-    draws_equity = {C_COMBO_DRAW, C_FLUSH_DRAW_NUT}
-    if hand_class in value or hand_class in draws_equity:
-        return 'bet'
-    if hand_class in (C_SECOND_PAIR, C_TOP_PAIR_WEAK):
-        return 'check_fold' if board_completes_villain else 'check_call'
-    return 'check_fold'
+def turn_after_cbet_called(*args, **kwargs):
+    """[DELEGADO — família turn/river] O turn/river depois da c-bet OOP paga NÃO é modelado
+    nesta fundação (homolog. Camille 13/12, decisão 3: não duplicar a família turn/river).
+    Este stub DELEGA ao módulo `turn_river` quando ele existir na árvore integrada (import
+    tardio, sem acoplar a outra branch); enquanto não existe, devolve um marcador de
+    delegação. source='delegado'."""
+    try:
+        import turn_river  # módulo da família turn/river (outra frente)
+    except Exception:
+        return {'delegate_to': 'turn_river', 'modeled_here': False,
+                'street': 'turn/river', 'source': 'delegado'}
+    return turn_river.after_cbet_called(*args, **kwargs)
 
 
 # ====================================================================================
