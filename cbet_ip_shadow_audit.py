@@ -43,38 +43,44 @@ def _dist(records):
 
 
 def _v2_motor_action(node):
-    """Ação que o NÓ PRÓPRIO v2 DO MOTOR recomenda p/ este nó (lê a política do próprio motor
-    — é o auditor RE-RODADO sobre o motor, não uma cópia). None se o nó não é próprio."""
+    """Lê a política v2 DO PRÓPRIO MOTOR p/ este nó (auditor RE-RODADO sobre o motor, não
+    cópia): dict {action, proveniencia, n_solver, dist} ou None se o nó não é próprio."""
     try:
-        import postflop_advisor
-        pol = postflop_advisor._CBET_IP_V2_POLICY.get(node)
-        return pol[0] if pol else None
+        import postflop_advisor as pa
+        spec = pa._CBET_IP_V2_NODES.get(node)
+        if not spec:
+            return None
+        action, _ = pa._cbet_ip_v2_recommended(spec['dist'])
+        return {'action': action, 'proveniencia': spec['proveniencia'],
+                'n_solver': spec['n_solver'], 'dist': dict(spec['dist'])}
     except Exception:   # noqa: BLE001
         return None
 
 
 def _v2_node_rerun(decis):
     """RE-RODA o motor sobre os spots logados: por nó próprio v2, compara a ação do motor
-    SEM os nós (base `recommended` do registro) × COM os nós (política v2 do MOTOR) e mede a
-    DIVERGÊNCIA. Carimbado com proveniência. n=0 num nó = nó não observado nestes spots
-    (ver GAP do par_baixo_mais_draw no flop — made='low_pair' não ocorre com 3 cartas)."""
+    SEM os nós (base `recommended` do registro) × COM os nós (política v2 DERIVADA do SOLVER
+    cap2) e mede a DIVERGÊNCIA, carimbando a proveniência POR NÓ. n=0 num nó = nó não
+    observado nestes spots."""
     nodes = {}
     for node in ('par_baixo_mais_draw', 'oesd'):
         recs = [r for r in decis if r.get('v2_node') == node and r.get('recommended')]
-        v2_action = _v2_motor_action(node)
+        mv = _v2_motor_action(node) or {}
+        v2_action = mv.get('action')
         base = Counter(r.get('recommended') for r in recs)
         n = len(recs)
         diverge = sum(c for a, c in base.items() if a != v2_action)
         nodes[node] = {'n': n, 'motor_v2_action': v2_action,
-                       'base_sem_v2': dict(base.most_common()),
+                       'proveniencia': mv.get('proveniencia'), 'n_solver': mv.get('n_solver'),
+                       'dist': mv.get('dist'), 'base_sem_v2': dict(base.most_common()),
                        'diverge_vs_base': diverge,
                        'diverge_rate': round(diverge / n, 4) if n else None}
-    return {'proveniencia': 'REGRA (pendente calibracao solver cap2)',
+    return {'proveniencia': 'SOLVER-exemplo/construção POR NÓ (cap2; ver d2c_derive_cbet_ip_v2.py)',
             'flag': 'NVT_CBET_IP_V2_NODES (default OFF)',
-            'gap': 'par_baixo_mais_draw inalcançável no flop (classify_v2_node exige '
-                   "made=='low_pair', que postflop_eval só emite com >=4 cartas) — qual "
-                   'categoria de par baixo do flop (third_pair/second_pair/underpair) conta '
-                   'é decisão da Camille, NÃO improvisada.',
+            'nota_g3': 'par_baixo no flop = third_pair OU underpair ABAIXO da menor carta do '
+                       'board (G3 Camille) — ALCANÇÁVEL no flop; second_pair fica fora.',
+            'gap': 'corpus SOLVER do cap2 fino p/ estes sub-nós (N=2 e N=3) -> carimbo '
+                   "'construção'; política por nó pende de mais exemplos SOLVER.",
             'nodes': nodes}
 
 
@@ -132,9 +138,12 @@ def _fmt_v2_rerun(rr):
     for node, d in rr['nodes'].items():
         base = ', '.join('%s=%d' % (a, c) for a, c in d['base_sem_v2'].items()) or '-'
         rate = ('%.0f%%' % (100 * d['diverge_rate'])) if d['diverge_rate'] is not None else '-'
-        out += ['  [%s] n=%d  motor_v2=%s  base(sem v2): %s  divergência=%d (%s)'
-                % (node, d['n'], d['motor_v2_action'], base, d['diverge_vs_base'], rate)]
-    out += ['  GAP: %s' % rr['gap']]
+        dist = ', '.join('%s=%.2f' % (a, f) for a, f in (d.get('dist') or {}).items()) or '-'
+        out += ['  [%s] n=%d  motor_v2=%s  prov=%s (N_solver=%s)  dist{%s}'
+                % (node, d['n'], d['motor_v2_action'], d.get('proveniencia'),
+                   d.get('n_solver'), dist),
+                '        base(sem v2): %s  divergência=%d (%s)' % (base, d['diverge_vs_base'], rate)]
+    out += ['  G3: %s' % rr['nota_g3'], '  GAP: %s' % rr['gap']]
     return out
 
 

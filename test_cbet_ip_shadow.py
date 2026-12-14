@@ -55,6 +55,23 @@ class V2NodeTests(unittest.TestCase):
         # 8h7h em 9h6s2c = OESD sem par.
         self.assertEqual(cs.classify_v2_node(['8h', '7h'], ['9h', '6s', '2c']), 'oesd')
 
+    def test_par_baixo_flop_g3_classification(self):
+        # G3 (Camille): par baixo no flop = third_pair OU underpair abaixo da menor carta.
+        # third_pair: pareia a MENOR carta do board (9h7h4s -> 4 é a menor dos 3 ranks).
+        self.assertTrue(cs.is_par_baixo_flop('third_pair', ['4h', '3h'], ['9h', '7h', '4s']))
+        # underpair ABAIXO da menor carta: 22 em 9-8-5 (2<5).
+        self.assertTrue(cs.is_par_baixo_flop('underpair', ['2h', '2c'], ['9h', '8h', '5s']))
+        # underpair ACIMA da menor carta NÃO é par baixo (55 em 9-7-4 -> 5>4).
+        self.assertFalse(cs.is_par_baixo_flop('underpair', ['5h', '5c'], ['9h', '7s', '4d']))
+        # second_pair (par médio) NÃO é par baixo — enumeração fechada da G3.
+        self.assertFalse(cs.is_par_baixo_flop('second_pair', ['7h', '6h'], ['9h', '7s', '4c']))
+
+    def test_par_baixo_mais_draw_reachable_on_flop(self):
+        # G3 resolve o antigo gap: par_baixo+draw AGORA é alcançável no flop.
+        # third_pair (4) + flush draw (4 copas: 9h7h + 4h3h) em 9h7h4s.
+        self.assertEqual(cs.classify_v2_node(['4h', '3h'], ['9h', '7h', '4s']),
+                         'par_baixo_mais_draw')
+
     def test_par_baixo_mais_draw(self):
         # 6h5h em 9h2s6c? 6 = par baixo; 5h4?? sem draw. Usa um par baixo + flush draw:
         # 7h6h em 9h2h Kc? -> par de 6? não. Procuramos low_pair + draw de forma robusta:
@@ -242,8 +259,11 @@ class V2MotorNodeTests(unittest.TestCase):
         self.assertNotEqual(off, on)                                   # o nó MUDA o result
         self.assertIn('cbet_ip_v2_node', on)
         self.assertEqual(on['cbet_ip_v2_node']['node'], 'oesd')
-        self.assertIn('CBET_IP_V2_OESD_SEMIBLUFF', on.get('caveats') or [])
-        self.assertIn('OESD', (on.get('sizing') or {}).get('basis', ''))
+        self.assertIn('CBET_IP_V2_OESD', on.get('caveats') or [])
+        # oesd colapsa p/ bet (massa de aposta .58 > check .42), size modal 1/2; basis carimbada.
+        self.assertEqual(on['recommended'], 'bet')
+        self.assertIn('v2 oesd', (on.get('sizing') or {}).get('basis', ''))
+        self.assertEqual(on['cbet_ip_v2_node']['proveniencia'], 'construção')
 
     def test_flag_on_leaves_non_cbet_ip_intact(self):
         # OOP não é c-bet IP: o nó não age nem com a flag ON.
@@ -264,15 +284,21 @@ class V2MotorNodeTests(unittest.TestCase):
             else:
                 os.environ[self.FLAG] = old
 
-    def test_par_baixo_unreachable_on_flop_is_named_gap(self):
-        # GAP nomeado: no FLOP (3 cartas) o par baixo é 'third_pair'; 'low_pair' (gatilho do nó)
-        # só surge com >=4 cartas -> par_baixo_mais_draw é inalcançável no spot de c-bet IP.
-        flops = [['9h', '6s', '2c'], ['Kd', '8c', '3h'], ['Qs', '7d', '4c'], ['Ah', '9c', '5d']]
-        for b in flops:
-            for h in (['6h', '5h'], ['3h', '2h'], ['5c', '4c'], ['7h', '6d']):
-                self.assertNotEqual(cs.classify_v2_node(h, b), 'par_baixo_mais_draw')
-        # e o auditor carrega o GAP explicitamente
-        self.assertIn('par_baixo_mais_draw', ca.audit(records=[])['v2_node_rerun']['gap'])
+    def test_g3_resolves_gap_and_policy_is_derived_stamped(self):
+        # G3 (Camille) resolve o antigo gap: o auditor traz a NOTA G3 (não "inalcançável") e a
+        # proveniência por nó é SOLVER-exemplo/construção (D2c), não mais "REGRA".
+        rr = ca.audit(records=[])['v2_node_rerun']
+        self.assertIn('third_pair', rr['nota_g3'])
+        self.assertNotIn('inalcançável', rr['gap'])
+        self.assertIn('construção', rr['proveniencia'] + str(rr['nodes']))
+
+    def test_d2c_policy_collapse_par_baixo_tie_prefers_check(self):
+        # par_baixo_mais_draw: dist SOLVER-exemplo .5/.5 (check|bet_50) -> empate -> check.
+        import postflop_advisor as pa
+        act, frac = pa._cbet_ip_v2_recommended(pa._CBET_IP_V2_NODES['par_baixo_mais_draw']['dist'])
+        self.assertEqual(act, 'check')
+        self.assertIsNone(frac)
+        self.assertEqual(pa._CBET_IP_V2_NODES['par_baixo_mais_draw']['proveniencia'], 'construção')
 
     def test_auditor_rerun_measures_divergence_per_node(self):
         with tempfile.TemporaryDirectory() as d:
@@ -283,7 +309,8 @@ class V2MotorNodeTests(unittest.TestCase):
             self.assertEqual(rr['nodes']['oesd']['motor_v2_action'], 'bet')
             self.assertEqual(rr['nodes']['oesd']['n'], 1)
             self.assertEqual(rr['nodes']['oesd']['diverge_vs_base'], 1)      # base=check != v2=bet
-            self.assertEqual(rr['nodes']['par_baixo_mais_draw']['n'], 0)     # inalcançável (gap)
+            self.assertEqual(rr['nodes']['oesd']['proveniencia'], 'construção')
+            self.assertEqual(rr['nodes']['par_baixo_mais_draw']['n'], 0)     # nenhum spot desse nó logado aqui
             self.assertIn('AUDITOR RE-RODADO', ca.format_report(ca.audit(p)))
 
 

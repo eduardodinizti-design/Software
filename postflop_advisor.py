@@ -390,47 +390,70 @@ def _cbet_ip_v2_enabled(env=None):
     return str(env.get('NVT_CBET_IP_V2_NODES', '0')).strip().lower() in ('1', 'true', 'on', 'yes')
 
 
-# Nós próprios v2 do c-bet IP -> (ação, fração de pote, base do sizing, caveat). POLÍTICA POR
-# REGRA (principiada), NÃO solver: 'par baixo + draw' aposta 1/3 (proteção + equidade + fold
-# equity); 'OESD' sem par é semi-blefe 1/2 (8 outs, polar). GAP NOMEADO: as frequências de
-# solver desses sub-nós vivem em guia_base cap2 (na main, fora desta base) — a regra fica
-# PENDENTE de calibração contra essa tabela.
-_CBET_IP_V2_POLICY = {
-    'par_baixo_mais_draw': ('bet', postflop_texture.SMALL,
-                            'c-bet IP v2: par baixo + draw (protecao+equidade)',
-                            'CBET_IP_V2_PAR_BAIXO_DRAW'),
-    'oesd': ('bet', postflop_texture.MEDIUM,
-             'c-bet IP v2: OESD semi-blefe (8 outs)',
-             'CBET_IP_V2_OESD_SEMIBLUFF'),
+# Nós próprios v2 do c-bet IP — POLÍTICA DERIVADA dos EXEMPLOS SOLVER do cap.2 do guia
+# (Camille D2c; script d2c_derive_cbet_ip_v2.py), SUBSTITUINDO as antigas regras 1/3 e 1/2.
+# Cada nó carrega a DISTRIBUIÇÃO sobre {check,bet_33,bet_50,bet_75}, o N de exemplos SOLVER e
+# o CARIMBO de proveniência (N>=5 => 'SOLVER-exemplo'; senão 'construção' — classe fina). Hoje
+# o corpus SOLVER do cap2 é fino p/ estes dois sub-nós (N=2 e N=3) => ambos 'construção'.
+_CBET_IP_V2_SIZE_FRAC = {'bet_33': postflop_texture.SMALL, 'bet_50': postflop_texture.MEDIUM,
+                         'bet_75': postflop_texture.BIG}
+_CBET_IP_V2_NODES = {
+    'par_baixo_mais_draw': {
+        'dist': {'check': 0.5, 'bet_50': 0.5}, 'n_solver': 2, 'proveniencia': 'construção',
+        'fonte': 'guia cap2 SOLVER: "par de mão baixo + gutshot" x2 (Check | Aposta 55%)',
+    },
+    'oesd': {
+        'dist': {'check': 0.42, 'bet_50': 0.3333, 'bet_33': 0.2467}, 'n_solver': 3,
+        'proveniencia': 'construção',
+        'fonte': 'guia cap2 SOLVER: "sem par/A-high + duas pontas" x3',
+    },
 }
 
 
+def _cbet_ip_v2_recommended(dist):
+    """Colapsa a distribuição v2 na recomendação DETERMINÍSTICA do motor (que é pontual):
+    aposta vs check pela massa AGREGADA; se aposta, escolhe o size MODAL. Empate
+    aposta×check -> check (conservador, menor variância). Devolve (ação, fração|None)."""
+    bet_mass = sum(v for a, v in dist.items() if a != 'check')
+    if bet_mass > dist.get('check', 0.0):
+        bets = {a: v for a, v in dist.items() if a != 'check'}
+        best = max(sorted(bets), key=lambda a: bets[a])   # modal; desempate estável por nome
+        return 'bet', _CBET_IP_V2_SIZE_FRAC.get(best, postflop_texture.MEDIUM)
+    return 'check', None
+
+
 def _apply_cbet_ip_v2_node(result, *, table_state, hero, board, street, aggressor):
-    """NÓ PRÓPRIO v2 do c-bet IP (Camille D2b), em SOMBRA. Só age se o spot é c-bet IP (flop,
-    iniciativa, EM POSIÇÃO, to_call=0) E a mão cai em 'par_baixo_mais_draw'/'oesd'; aí
-    SUBSTITUI a recomendação da classe genérica pela do nó (NÃO dobra). 'base', dúvida e
-    não-c-bet-IP passam INTACTOS. Nunca levanta. (Com a flag OFF não é chamado -> idêntico.)"""
+    """NÓ PRÓPRIO v2 do c-bet IP (Camille D2b/D2c), em SOMBRA. Só age se o spot é c-bet IP
+    (flop, iniciativa, EM POSIÇÃO, to_call=0) E a mão cai em 'par_baixo_mais_draw'/'oesd'; aí
+    SUBSTITUI a recomendação da classe genérica pela do nó (distribuição SOLVER-exemplo
+    colapsada; NÃO dobra). 'base', dúvida e não-c-bet-IP passam INTACTOS. Nunca levanta. (Com a
+    flag OFF não é chamado -> idêntico.)"""
     if not isinstance(result, dict):
         return result
     if not cbet_ip_shadow.is_cbet_ip_spot(table_state=table_state, board=board,
                                           street=street, aggressor=aggressor):
         return result
     node = cbet_ip_shadow.classify_v2_node(hero, board)
-    pol = _CBET_IP_V2_POLICY.get(node)
-    if pol is None:                      # 'base' / dúvida -> a classe genérica decide
+    spec = _CBET_IP_V2_NODES.get(node)
+    if spec is None:                     # 'base' / dúvida -> a classe genérica decide
         return result
     pot = (table_state.get('pot') or {}).get('pot_bb') if isinstance(table_state, dict) else None
     if not isinstance(pot, (int, float)) or pot <= 0:
         return result                    # sem pote confiável, o nó não mexe
     cap = (((table_state.get('seats') or {}).get('hero') or {}).get('stack_bb')
            if isinstance(table_state, dict) else None)
-    action, frac, basis, caveat = pol
+    action, frac = _cbet_ip_v2_recommended(spec['dist'])
     out = dict(result)
     out['recommended'] = action
-    out['sizing'] = _size(pot, frac, cap if isinstance(cap, (int, float)) else None, basis)
-    out['caveats'] = list(result.get('caveats') or []) + [caveat]
+    if action == 'bet':
+        out['sizing'] = _size(pot, frac, cap if isinstance(cap, (int, float)) else None,
+                              'c-bet IP v2 %s (%s)' % (node, spec['proveniencia']))
+    else:
+        out['sizing'] = None             # check não tem size
+    out['caveats'] = list(result.get('caveats') or []) + ['CBET_IP_V2_' + node.upper()]
     out['cbet_ip_v2_node'] = dict(node=node, base_recommended=result.get('recommended'),
-                                  proveniencia='REGRA (pendente calibracao solver cap2)')
+                                  dist=dict(spec['dist']), n_solver=spec['n_solver'],
+                                  proveniencia=spec['proveniencia'], fonte=spec['fonte'])
     return out
 
 

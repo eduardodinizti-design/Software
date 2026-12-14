@@ -13,7 +13,9 @@ Detecção C-BET IP: street=FLOP, hero com INICIATIVA (`aggressor=='hero'`), her
 (`_hero_in_position`), e to_call=0 (primeiro a falar, sem aposta na frente).
 
 Nós v2 (decisão Camille, EM SOMBRA — logados SEPARADAMENTE, freqs diferem; não dobrar):
-  - 'par_baixo_mais_draw': made=='low_pair' E alguma gaveta (oesd/gutshot/flush_draw/combo);
+  - 'par_baixo_mais_draw': PAR BAIXO no flop (G3 Camille: third_pair = par com a MENOR carta
+    do board, OU underpair cujo rank fica ABAIXO da menor carta do board; second_pair/par
+    médio fica FORA) E alguma gaveta real (oesd/gutshot/flush_draw/combo);
   - 'oesd': oesd sem par feito (made em {air,overcards,high_card}).
 
 FAIL-CLOSED: `log_decision` NUNCA levanta e NUNCA altera `result`. Em qualquer exceção, grava
@@ -71,6 +73,32 @@ def is_cbet_ip_spot(*, table_state, board, street, aggressor):
         return False
 
 
+def _rank_int(card):
+    """Rank inteiro de uma carta ('Ah'->14) ou tupla (rank, naipe). None em dúvida."""
+    try:
+        if isinstance(card, str):
+            from preflop_equity import parse_card
+            return parse_card(card)[0]
+        return int(card[0])
+    except Exception:   # noqa: BLE001
+        return None
+
+
+def is_par_baixo_flop(made, hero, board):
+    """G3 (Camille): PAR BAIXO no flop = third_pair (par com a MENOR carta do board) OU
+    underpair cujo rank fica ABAIXO da menor carta do board. second_pair (par médio) e
+    low_pair (par só de board pareado) NÃO entram — enumeração FECHADA da decisão, não
+    improvisada. Ancorada na ordenação de classes do guia (top>second>third>underpair)."""
+    if made == 'third_pair':
+        return True
+    if made == 'underpair':
+        hr = [r for r in (_rank_int(c) for c in (hero or [])) if r is not None]
+        br = [r for r in (_rank_int(c) for c in (board or [])) if r is not None]
+        if len(hr) == 2 and hr[0] == hr[1] and br:
+            return hr[0] < min(br)       # par de mão ABAIXO da menor carta do board
+    return False
+
+
 def classify_v2_node(hero, board):
     """Nó v2 do c-bet IP (SOMBRA): 'par_baixo_mais_draw' | 'oesd' | 'base'. Usa postflop_eval.
     'base' = nenhum dos dois nós próprios. Nunca levanta (devolve 'base' em dúvida)."""
@@ -82,7 +110,7 @@ def classify_v2_node(hero, board):
         made = st.get('made')
         dr = st.get('draws') or {}
         has_draw = bool(dr.get('oesd') or dr.get('gutshot') or dr.get('flush_draw') or dr.get('combo'))
-        if made == 'low_pair' and has_draw:
+        if is_par_baixo_flop(made, hero, board) and has_draw:
             return 'par_baixo_mais_draw'
         if dr.get('oesd') and made in _NO_PAIR:
             return 'oesd'
