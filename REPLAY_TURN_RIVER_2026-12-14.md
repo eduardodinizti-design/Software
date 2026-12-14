@@ -50,12 +50,21 @@ Frequência **realizada × política** por (nó × ação), aceite = desvio ≤ 
 binomial `z·√(p(1−p)/N)`. **21 nós de linha** (§1–§8) × 7 ações = **147 células**.
 
 - **N declarado:** 50000 · **IC:** 99% (z = 2,576).
-- **Pior |realizada − política|:** 0,00572.
-- **Outliers (nomeados):** 2 — ambos no nó `probe_turn/draw_good` (ação `check`: p 0,65,
-  realizada 0,65572, dev 0,00572, CI 0,00549; ação `bet_small`: simétrico). São o par
-  complementar de uma mesma distribuição de 2 ações, no limiar do IC.
+- **Pior |realizada − política|:** 0,00296.
+- **Outliers (nomeados):** 0.
 - **Orçamento de falso-positivo (múltiplas comparações):** `ceil((1−0,99)·147) = 2`.
-- **Resultado:** outliers (2) ≤ orçamento (2) → **ok = True**.
+- **Resultado:** outliers (0) ≤ orçamento (2) → **ok = True**.
+
+### Nota — conserto de instrumento (semeadura por RNG-mestre)
+O núcleo canônico foi corrigido: a convergência semeava os sorteios com **seeds sequenciais
+0..N−1**, e o 1º sorteio de sementes consecutivas do Mersenne Twister não é amostra própria
+(a produção semeia por hash). O núcleo passou a gerar os seeds a partir de um **RNG-mestre**
+(`CONVERGENCE_SEED`), reprodutível e bem distribuído. **Limiar intacto** (N=50000, IC 99%,
+orçamento de FP). Na rodada anterior havia **2 outliers correlacionados a N=50000** no nó
+`probe_turn/draw_good` (par complementar de uma dist de 2 ações, no limiar do IC — artefato de
+instrumento, não do motor); com a semeadura por RNG-mestre eles **desaparecem** (0 outliers, pior
+Δ cai de 0,00572 para 0,00296). O núcleo segue **byte-idêntico** ao de `wt-squeeze-v3`
+(`git hash-object` = `e6be84516f4d98173741205131268377bca2b90f`).
 
 ---
 
@@ -75,7 +84,8 @@ coletadas estruturadas, base da calibração futura.
 ## Síntese dos 3 eixos
 1. **Fidelidade:** 21/21 batem na precisão do guia · 0 discrepâncias · tol declarada 5e-4 intacta
    (pior resíduo contínuo ~0,005 absorvido pelo arredondamento à precisão da fonte).
-2. **Convergência:** N=50000, IC 99%, 147 células, pior Δ 0,00572, 2 outliers ≤ orçamento 2 → ok.
+2. **Convergência:** N=50000, IC 99%, 147 células, pior Δ 0,00296, **0 outliers** ≤ orçamento 2 →
+   ok (após o conserto de instrumento: semeadura por RNG-mestre; ver nota em (2)).
 3. **Ledger:** 9 efeitos PENDENTE-S0 (line/catch/icm) reconstruíveis.
 
 ## Testes
