@@ -16,11 +16,17 @@ Critérios de aceite (DECLARADOS ANTES do resultado — não ajustáveis depois)
 from __future__ import annotations
 
 import math
+import random
 
 # --- PARÂMETROS DE ACEITE, DECLARADOS ANTES (critérios 1 e 2) ---
 FIDELITY_TOL = 5e-4          # tolerância de fidelidade (fração); 5e-4 = meio ponto-milesimal
 CONVERGENCE_N = 50000        # N de sorteios por nó
 CONVERGENCE_CONF = 0.99      # nível do intervalo de confiança binomial
+CONVERGENCE_SEED = 20261214  # semente do RNG-MESTRE que gera os seeds dos sorteios (reprodutível).
+# Nota de instrumento: NÃO semeamos os sorteios com 0..N-1. O 1º sorteio de sementes inteiras
+# consecutivas do Mersenne-Twister NÃO é uma amostra aleatória própria (introduz viés/estrutura)
+# e não reflete a produção, onde o seed por decisão é um HASH do estado. Usamos um RNG-mestre p/
+# gerar seeds bem distribuídos. O LIMIAR (N, IC, orçamento) é o mesmo — isto corrige o aparelho.
 _Z = {0.90: 1.644854, 0.95: 1.959964, 0.99: 2.575829}
 
 
@@ -52,8 +58,9 @@ def audit_convergence(nodes, sampler, actions, *, n=CONVERGENCE_N, conf=CONVERGE
     for nd in nodes:
         dist = nd['dist']
         tally = {a: 0 for a in actions}
-        for seed in range(n):
-            tally[sampler(dist, seed)] += 1
+        rng = random.Random(CONVERGENCE_SEED)        # seeds bem distribuídos (ver nota de instrumento)
+        for _ in range(n):
+            tally[sampler(dist, rng.getrandbits(63))] += 1
         for a in actions:
             p = float(dist.get(a, 0.0))
             realized = tally[a] / n
