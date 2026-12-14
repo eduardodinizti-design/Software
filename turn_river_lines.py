@@ -620,6 +620,42 @@ def bluff_catch(bet_pct, *, hand_class, blocks_value=False, field_bluffs='normal
     return _normalize({'call': call, 'fold': 1.0 - call, 'raise': 0.0})
 
 
+# ------------------------------------------------------------------------------------
+# TETO MDF SOBRE A DEFESA SOMADA (homolog. Camille, decisão 3). A ordenação de tiers (regra 2)
+# está RATIFICADA; os cortes por tier ficam CONSTRUÇÃO, mas GOVERNADOS PELO TETO: a defesa
+# SOMADA do range contra uma aposta de `bet_pct` NÃO pode exceder o MDF daquele size (MDF é
+# teto, regra 4) — e fica ABAIXO dele onde o field sub-blefa. Clamp VERIFICÁVEL: se a defesa
+# somada passa do teto, escala TODOS os call por mdf/defesa (a ordenação relativa se mantém).
+# `catchers` = lista de dicts {weight, call} (weight = peso/combos do tier; call = freq do tier).
+# ------------------------------------------------------------------------------------
+def summed_defense(catchers):
+    """Defesa SOMADA (frequência) do range de catchers: média dos `call` ponderada por `weight`.
+    0 se não há peso. source='construcao' (os call por tier) governado pelo teto MDF (guia)."""
+    tot_w = sum(float(c.get('weight', 0.0)) for c in catchers)
+    if tot_w <= 0:
+        return 0.0
+    return sum(float(c.get('weight', 0.0)) * float(c.get('call', 0.0)) for c in catchers) / tot_w
+
+
+def clamp_defense_to_mdf(catchers, bet_pct):
+    """Aplica o TETO MDF (decisão 3) à defesa SOMADA. Devolve (catchers_escalados, info) onde
+    info = {defense_before, mdf_cap, scale, defense_after, clamped}. Se a defesa somada <= teto,
+    no-op (fica abaixo do teto onde o field sub-blefa). Se passa, escala todos os call por
+    mdf/defesa -> defesa somada == teto (VERIFICÁVEL: defense_after <= mdf_cap + eps). RAISE
+    nunca entra na defesa (regra 5)."""
+    cap = mdf(bet_pct)
+    before = summed_defense(catchers)
+    if before <= cap + 1e-12:
+        out = [dict(c) for c in catchers]
+        return out, dict(defense_before=before, mdf_cap=cap, scale=1.0,
+                         defense_after=before, clamped=False)
+    scale = cap / before if before > 0 else 0.0
+    out = [dict(c, call=max(0.0, min(1.0, float(c.get('call', 0.0)) * scale))) for c in catchers]
+    after = summed_defense(out)
+    return out, dict(defense_before=before, mdf_cap=cap, scale=scale,
+                     defense_after=after, clamped=True)
+
+
 # ====================================================================================
 # §9 OVERLAY HUD/TAGS — muda a DISTRIBUIÇÃO por perfil (não vira veredito). Perfis alinhados às
 # tags do projeto. DOUTRINA das tags (autoridade, aplica já):

@@ -423,3 +423,33 @@ def test_decisao1_desconto_arvore_e_construcao():
     # o desconto ainda funciona (efeito mantido; só a proveniência mudou)
     out = trl.apply_tree_limit_discount({'bet_small': 1.0, 'check': 0.0}, 0.5)
     assert abs(out['bet_small'] - 0.5) < 1e-9
+
+
+# ---------------- Decisão 3: teto MDF sobre a defesa SOMADA por size --------------------------
+def test_decisao3_mdf_teto_clamp_verificavel():
+    # range que defende DEMAIS vs 100% (MDF=0,5): soma passa do teto -> escala p/ <= teto
+    catchers = [{'weight': 1, 'call': 0.9}, {'weight': 1, 'call': 0.9}, {'weight': 1, 'call': 0.9}]
+    assert abs(trl.summed_defense(catchers) - 0.9) < 1e-9
+    out, info = trl.clamp_defense_to_mdf(catchers, 100)    # mdf(100)=0,5
+    assert info['clamped'] is True
+    assert info['defense_after'] <= info['mdf_cap'] + 1e-9  # VERIFICÁVEL: <= teto
+    assert abs(info['defense_after'] - trl.mdf(100)) < 1e-9
+    # a ordenação relativa se mantém (todos escalados pelo MESMO fator)
+    assert abs(out[0]['call'] - 0.9 * info['scale']) < 1e-9
+
+
+def test_decisao3_abaixo_do_teto_noop():
+    # field que sub-blefa: defesa somada já abaixo do teto -> no-op (fica ABAIXO do MDF)
+    catchers = [{'weight': 1, 'call': 0.2}, {'weight': 1, 'call': 0.1}]
+    out, info = trl.clamp_defense_to_mdf(catchers, 33)     # mdf(33)=0,75
+    assert info['clamped'] is False
+    assert info['defense_after'] < info['mdf_cap']
+    assert out[0]['call'] == 0.2
+
+
+def test_decisao3_aposta_maior_teto_menor():
+    # aposta maior -> MDF menor -> teto mais apertado -> menos defesa somada permitida
+    catchers = [{'weight': 1, 'call': 1.0}, {'weight': 1, 'call': 1.0}]
+    _, small = trl.clamp_defense_to_mdf(catchers, 33)      # mdf 0,75
+    _, big = trl.clamp_defense_to_mdf(catchers, 100)       # mdf 0,50
+    assert big['defense_after'] < small['defense_after']
