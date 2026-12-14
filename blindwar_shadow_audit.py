@@ -1,9 +1,11 @@
 """Auditor de REPLAY da sombra do BLIND WAR (BB×SB) — prova de fechamento (Camille).
 
 Realizada×política sobre os spots logados, SEPARADA por subtype (bb_vs_sb_limp /
-bb_vs_sb_raise). Reporta a cobertura dos complementos em SOMBRA: quantos spots de iso com
-banda logada (complemento 2) e quantos de BB vs raise do SB com pendência do 4º nó
-(complemento 1). Conta erros fail-closed persistidos. READ-ONLY.
+bb_vs_sb_raise). Reporta a cobertura dos complementos em SOMBRA: iso com banda logada
+(complemento 2) e BB vs raise do SB com o NÓ PRÓPRIO solver logado (complemento 1, EXPORTADO).
+MAPA DE COBERTURA: registros de ABSTENÇÃO (kind='abstention') contados por motivo/subtype,
+SEPARADOS das estatísticas política×realizada (não poluem o audit de política). Conta erros
+fail-closed persistidos. READ-ONLY.
 
 Uso: python blindwar_shadow_audit.py [caminho.jsonl]
 """
@@ -50,10 +52,16 @@ def _compare(records):
     return {'n': n, 'per_action': per, 'l1_distance': round(l1, 4)}
 
 
+def _node_logado(rec):
+    ns = rec.get('node_source')
+    return isinstance(ns, dict) and ns.get('bucket_bb') is not None
+
+
 def audit(path=blindwar_shadow.DEFAULT_LOG, records=None):
     rows = records if records is not None else blindwar_shadow.load_records(path)
     errors = [r for r in rows if r.get('kind') == 'blindwar_shadow_error']
     records = [r for r in rows if r.get('kind') == 'blindwar_shadow']
+    abstentions = [r for r in rows if r.get('kind') == 'abstention']
     by_subtype = {}
     buckets = defaultdict(list)
     for rec in records:
@@ -61,12 +69,17 @@ def audit(path=blindwar_shadow.DEFAULT_LOG, records=None):
     for k, recs in sorted(buckets.items()):
         by_subtype[k] = _compare(recs)
     iso_band_logados = sum(1 for r in records if r.get('iso_band_shadow'))
-    pending_4a_tabela = sum(1 for r in records if r.get('pending_own_node'))
+    node_proprio_logados = sum(1 for r in records if _node_logado(r))
+    abst_por_motivo = dict(Counter(r.get('reason') or 'desconhecido' for r in abstentions))
+    abst_por_subtype = dict(Counter(r.get('subtype') or 'desconhecido' for r in abstentions))
     ts = sorted(r.get('ts') for r in records if r.get('ts'))
     return {'overall': _compare(records), 'by_subtype': by_subtype,
             'coverage': {'n_spots': len(records),
                          'iso_band_logados': iso_band_logados,
-                         'pending_4a_tabela': pending_4a_tabela,
+                         'node_proprio_logados': node_proprio_logados,
+                         'abstencoes': len(abstentions),
+                         'abstencoes_por_motivo': abst_por_motivo,
+                         'abstencoes_por_subtype': abst_por_subtype,
                          'errors_persisted': len(errors),
                          'first_ts': ts[0] if ts else None, 'last_ts': ts[-1] if ts else None}}
 
@@ -85,19 +98,24 @@ def format_report(res):
     out = ['=' * 66, 'RELATÓRIO — SOMBRA DO BLIND WAR (BB×SB, replay do auditor)', '=' * 66, '',
            'COBERTURA', '  spots logados ............ %d' % cov['n_spots'],
            '  iso-band logados (compl.2) %d' % cov['iso_band_logados'],
-           '  BB vs raise do SB (compl.1) %d  [pendência do 4º nó solver, em sombra]' % cov['pending_4a_tabela'],
+           '  nó próprio BB vs raise (c.1) %d  [solver EXPORTADO, logado em sombra]' % cov['node_proprio_logados'],
+           '  abstenções (cobertura) ... %d  %s' % (cov['abstencoes'], cov['abstencoes_por_motivo'] or ''),
            '  erros fail-closed ........ %d (persistidos; decisão viva nunca quebrou)' % cov['errors_persisted'],
            '  período .................. %s -> %s' % (cov['first_ts'], cov['last_ts']), '']
-    if not cov['n_spots']:
+    if not cov['n_spots'] and not cov['abstencoes']:
         out.append('(sem spots logados ainda — rode uma sessão viva com a sombra ligada)')
         return '\n'.join(out)
-    out += ['GERAL', _fmt(res['overall']), '', 'POR SUBTYPE']
-    for k, cmp in res['by_subtype'].items():
-        out += ['  [%s]' % k, _fmt(cmp), '']
+    if cov['n_spots']:
+        out += ['GERAL', _fmt(res['overall']), '', 'POR SUBTYPE']
+        for k, cmp in res['by_subtype'].items():
+            out += ['  [%s]' % k, _fmt(cmp), '']
     out += ['COMPLEMENTOS (SOMBRA, não armados):',
             '  (2) banda de iso 3–4× indexada por stack — logada ao lado do size atual.',
-            '  (1) 4ª tabela "BB vs raise do SB" — PENDENTE de export; só a defesa genérica é logada,',
-            '      com a pendência nomeada. NÃO se inventou a distribuição do nó próprio.']
+            '  (1) nó próprio "BB vs raise do SB" — solver EXPORTADO (cap16), por bucket '
+            '25/40/100bb;',
+            '      substitui a defesa genérica nesse nó. "—" impresso = ação omitida (nulo).',
+            '  MAPA DE COBERTURA: abstenções por subtype = %s (onde o motor não opina).'
+            % (cov['abstencoes_por_subtype'] or '{}')]
     return '\n'.join(out)
 
 

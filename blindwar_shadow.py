@@ -9,10 +9,16 @@ sub-casos:
   - `bb_vs_sb_limp`  : o SB completou o limp (~1bb). Junto, loga a BANDA DE ISO 3–4× INDEXADA
                        POR STACK (complemento 2 da Camille) ao lado do size atual — SOMBRA,
                        não arma o size.
-  - `bb_vs_sb_raise` : o SB RAISOU (não limpou). Loga a defesa GENÉRICA BB×open que o motor
-                       produz hoje, MARCANDO `pending_own_node=True` — o 4º nó solver "BB vs
-                       raise do SB" (complemento 1) é DECISÃO da Camille ainda NÃO exportada;
-                       este sidecar NÃO inventa a distribuição desse nó (pendência nomeada).
+  - `bb_vs_sb_raise` : o SB RAISOU (não limpou). Usa o NÓ PRÓPRIO solver "BB vs raise do SB"
+                       (complemento 1, EXPORTADO — cap16_blind_war) como política, pelo bucket
+                       de stack 25/40/100bb; SUBSTITUI a defesa genérica NESSE nó. Uma célula
+                       "—" impressa = ação OMITIDA naquele stack (NULO; nunca inventada nem
+                       redistribuída). A defesa genérica do motor fica como `motor_mix_generico`.
+
+ABSTENÇÃO (complemento Camille 14/12): quando o spot É da família BB×SB mas o motor NÃO tem
+opinião acionável (status≠ADVICE, recommended=None, mix vazio), grava `kind='abstention'` com
+o MOTIVO — é o MAPA DE COBERTURA (onde o motor não opina), insumo do desenho da integração.
+Fora da família, silêncio (não floodar).
 
 Detecção a partir do `table_state` (sem importar `preflop_advisor`): hero no BB + SB com
 aposta. SB bet ~1bb => limp; > 1.1bb => raise.
@@ -59,6 +65,57 @@ def iso_band(stack_bb):
         return (3.5, 4.0)
     frac = (s - 40.0) / 60.0
     return (round(3.0 + 0.5 * frac, 3), round(3.5 + 0.5 * frac, 3))
+
+
+# --- Complemento 1 (Camille 14/12): 4º nó solver "BB vs raise do SB" (EXPORTADO) ---------
+# Fonte VERBATIM: guia_base/tabelas_solver.json -> cap16_blind_war ->
+# solver_preflop_SB_vs_BB_pct_das_maos, linha "BB contra o raise do SB".
+# Colunas = stack efetivo 25 / 40 / 100 bb. "—" (impresso) => ação OMITIDA naquele stack
+# (NULO; nunca 0 inventado nem redistribuído). As % de cada coluna já somam 100.
+_BB_VS_SB_RAISE_PROV = {
+    'node': 'blindwar_bb_vs_sb_raise',
+    'tabela': 'cap16_blind_war/solver_preflop_SB_vs_BB_pct_das_maos',
+    'linha': 'BB contra o raise do SB',
+    'proveniencia': 'SOLVER',
+    'nota': 'chip EV; blind war SB vs BB',
+}
+_BB_VS_SB_RAISE_ACTIONS = ('fold', 'call', 'three_bet', 'all_in')
+_BB_VS_SB_RAISE_PCT = {
+    # stack_bucket_bb -> {acao: pct}; ações AUSENTES = "—" impresso (nulo, não inventar)
+    25:  {'fold': 3,  'call': 84, 'three_bet': 7, 'all_in': 6},
+    40:  {'call': 87, 'three_bet': 13},             # fold "—", all_in "—"
+    100: {'fold': 28, 'call': 60, 'three_bet': 12},  # all_in "—"
+}
+
+
+def _nearest_raise_bucket(stack_bb):
+    """Bucket 25/40/100 mais próximo (LEI referência=autoridade, bucket próximo).
+    Pontos médios: 32,5 (25|40) e 70 (40|100)."""
+    if not isinstance(stack_bb, (int, float)):
+        return None
+    s = float(stack_bb)
+    if s <= 32.5:
+        return 25
+    if s <= 70.0:
+        return 40
+    return 100
+
+
+def bb_vs_sb_raise_node(stack_bb):
+    """Nó próprio "BB vs raise do SB" (SOMBRA) pelo bucket de stack mais próximo. Retorna
+    {'bucket_bb','policy'(normalizada),'omitidas'(ações "—"), ...proveniência} ou None se não
+    dá p/ bucketizar (stack desconhecido). NÃO inventa o "—": a ação omitida fica FORA da
+    policy e é listada em 'omitidas'."""
+    bucket = _nearest_raise_bucket(stack_bb)
+    if bucket is None:
+        return None
+    pct = _BB_VS_SB_RAISE_PCT[bucket]
+    policy = _normalize_mix([{'action': a, 'frequency': pct[a]}
+                             for a in _BB_VS_SB_RAISE_ACTIONS if a in pct])
+    omitidas = [a for a in _BB_VS_SB_RAISE_ACTIONS if a not in pct]
+    node = dict(_BB_VS_SB_RAISE_PROV)
+    node.update({'bucket_bb': bucket, 'policy': policy, 'omitidas': omitidas})
+    return node
 
 
 def _sb_seat_and_bet(table_state):
@@ -165,21 +222,79 @@ def _has_raise(mix, recommended):
     return any(isinstance(it, dict) and it.get('action') in aggr for it in (mix or []))
 
 
+def _abstention_record(*, subtype, cls, reason, mode, stage, hero_cards, stack_bb,
+                       result, node=None, ts=None):
+    """Registro de ABSTENÇÃO (mapa de cobertura): o spot É da família mas o motor não opina."""
+    rec = {
+        'ts': ts or datetime.now(timezone.utc).isoformat(),
+        'kind': 'abstention',
+        'family': 'blindwar',
+        'subtype': subtype,
+        'reason': reason,
+        'sb_bet_bb': cls.get('sb_bet'),
+        'mode': mode,
+        'stage': stage,
+        'hero_cards': _norm_cards(hero_cards),
+        'hero_pos': 'BB',
+        'stack_bb': stack_bb,
+        'motor_status': result.get('status'),
+        'motor_recommended': result.get('recommended'),
+    }
+    if node is not None:   # o solver tem cobertura mesmo quando o motor abstém (insumo integração)
+        rec['node_referencia'] = {k: node[k] for k in ('node', 'bucket_bb', 'policy', 'omitidas',
+                                                       'proveniencia')}
+    return rec
+
+
 def build_record(result, *, spot, table_state=None, hero_cards=None, mode=None,
                  stage=None, seed=None, ts=None):
-    """DecisionRecord de sombra do blind war (sem gravar). None se não é BB×SB / sem política."""
+    """DecisionRecord de sombra do blind war (sem gravar).
+    - None se o spot NÃO é da família BB×SB (silêncio, não floodar o log).
+    - kind='abstention' (mapa de cobertura) se É família mas o motor não tem opinião acionável.
+    - kind='blindwar_shadow' com a POLÍTICA caso contrário. No `bb_vs_sb_raise` a política é o
+      NÓ PRÓPRIO solver "BB vs raise do SB" (substitui a defesa genérica nesse nó)."""
     if not isinstance(result, dict):
         return None
     cls = classify_blindwar(spot, table_state)
-    if cls is None or result.get('status') != 'ADVICE':
+    if cls is None:
         return None
-    mix = _normalize_mix(result.get('mix'))
-    if not mix:
-        return None
+    subtype = cls['subtype']
     table_state = table_state or {}
     hero_seat = (table_state.get('seats') or {}).get('hero') or {}
     stack_bb = hero_seat.get('stack_bb')
-    subtype = cls['subtype']
+    node = bb_vs_sb_raise_node(stack_bb) if subtype == 'bb_vs_sb_raise' else None
+
+    # ABSTENÇÃO do motor (Camille 14/12): família, mas sem opinião acionável -> mapa de cobertura.
+    if result.get('status') != 'ADVICE':
+        return _abstention_record(subtype=subtype, cls=cls,
+                                  reason='status=%r' % result.get('status'), mode=mode,
+                                  stage=stage, hero_cards=hero_cards, stack_bb=stack_bb,
+                                  result=result, node=node, ts=ts)
+
+    engine_mix = _normalize_mix(result.get('mix'))
+
+    # Política por subtype: no raise, o NÓ PRÓPRIO substitui a defesa genérica.
+    node_source = None
+    if subtype == 'bb_vs_sb_raise':
+        if node is not None:
+            policy = node['policy']
+            node_source = {k: node[k] for k in ('node', 'tabela', 'linha', 'proveniencia',
+                                                'nota', 'bucket_bb', 'omitidas')}
+        else:   # nó exportado, mas sem stack p/ escolher coluna -> cai na defesa genérica
+            policy = engine_mix
+            node_source = {'node': 'blindwar_bb_vs_sb_raise', 'status': 'STACK_DESCONHECIDO',
+                           'proveniencia': 'SOLVER',
+                           'nota': 'no exportado, stack desconhecido p/ bucket 25/40/100; '
+                                   'logando defesa generica'}
+    else:
+        policy = engine_mix
+
+    if not policy:   # família + ADVICE, mas sem política amostrável -> abstenção (cobertura)
+        reason = 'recommended=None' if result.get('recommended') is None else 'mix vazio'
+        return _abstention_record(subtype=subtype, cls=cls, reason=reason, mode=mode,
+                                  stage=stage, hero_cards=hero_cards, stack_bb=stack_bb,
+                                  result=result, node=node, ts=ts)
+
     if seed is None:
         env_seed = os.environ.get('NVT_BLINDWAR_SEED')
         if env_seed not in (None, ''):
@@ -204,30 +319,25 @@ def build_record(result, *, spot, table_state=None, hero_cards=None, mode=None,
         'node_id': result.get('node_id') or result.get('node'),
         'validated': result.get('validated'),
         'recommended': result.get('recommended'),
-        'policy': mix,
-        'sampled_action': sample_action(mix, seed),
+        'policy': policy,
+        'sampled_action': sample_action(policy, seed),
         'seed': seed,
         'overlays': _overlays(result),
     }
     # Complemento 2 (SOMBRA): quando o SB limpa e o motor consideraria raise (iso), loga a
     # BANDA DE ISO 3–4× indexada por stack AO LADO do size atual do motor. Não arma nada.
-    if subtype == 'bb_vs_sb_limp' and _has_raise(mix, result.get('recommended')):
+    if subtype == 'bb_vs_sb_limp' and _has_raise(policy, result.get('recommended')):
         cur = result.get('sizing') or {}
         rec['iso_band_shadow'] = {
             'band_x': iso_band(stack_bb),
             'size_atual_bb': cur.get('size_bb'),
             'nota': 'complemento 2 Camille: iso 3–4x indexado por stack (SOMBRA; size atual intocado)',
         }
-    # Complemento 1 (PENDÊNCIA nomeada): BB vs RAISE do SB usa hoje a defesa GENÉRICA BB×open.
-    # O 4º nó solver "BB vs raise do SB" é decisão da Camille ainda NÃO exportada -> NÃO
-    # inventamos a distribuição dele; só marcamos a pendência ao lado da política genérica.
+    # Complemento 1 (RESOLVIDO): BB vs RAISE do SB usa o NÓ PRÓPRIO solver (substitui a defesa
+    # genérica). A defesa genérica do motor fica ao lado como `motor_mix_generico` (divergência).
     if subtype == 'bb_vs_sb_raise':
-        rec['pending_own_node'] = {
-            'node': 'blindwar_bb_vs_sb_raise',
-            'status': 'PENDING_EXPORT',
-            'nota': 'complemento 1 Camille: 4a tabela solver "BB vs raise do SB" nao exportada; '
-                    'logando a defesa generica BB x open atual (nao inventar range)',
-        }
+        rec['node_source'] = node_source
+        rec['motor_mix_generico'] = engine_mix
     return rec
 
 
