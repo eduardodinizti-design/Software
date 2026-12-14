@@ -136,6 +136,46 @@ def build_record(result, *, n_opp, table_state=None, hero=None, board=None, aggr
     }
 
 
+def build_abstention_record(result, *, n_opp, table_state=None, hero=None, board=None,
+                            aggressor=None, mode=None, stage=None, reason=None, ts=None):
+    """Registro de ABSTENÇÃO (Camille 14/12): o spot É multiway (n_opp>=2), mas o motor NÃO
+    opinou (status != ADVICE ou recommended vazio). MAPA DE COBERTURA — onde o motor não tem
+    opinião, insumo da integração. SEPARADO da política, não polui o auditor."""
+    rd = result if isinstance(result, dict) else {}
+    try:
+        no = int(n_opp)
+    except (TypeError, ValueError):
+        no = None
+    return {
+        'ts': ts or datetime.now(timezone.utc).isoformat(),
+        'kind': 'multiway_shadow',
+        'event': 'abstention',
+        'reason': reason or 'sem decisão',
+        'n_opp': no,
+        'n_players': (no + 1) if no is not None else None,
+        'street': _street_of(rd, board),
+        'aggressor': aggressor,
+        'mode': mode,
+        'stage': stage,
+        'hero_cards': _norm_cards(hero),
+        'board': _norm_cards(board),
+        'board_texture': rd.get('board_texture'),
+        'made': rd.get('made'),
+        'category': rd.get('category'),
+        'pot_type': rd.get('pot_type'),
+        'status': rd.get('status'),
+    }
+
+
+def _append(path, rec):
+    if path:
+        d = os.path.dirname(path)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        with open(path, 'a', encoding='utf-8') as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + '\n')
+
+
 def log_decision(result, *, n_opp, table_state=None, hero=None, board=None, aggressor=None,
                  mode=None, stage=None, path=DEFAULT_LOG, seed=None, ts=None, env=None):
     """Grava UM registro de sombra multiway. Devolve o registro, ou None. FAIL-CLOSED:
@@ -143,17 +183,23 @@ def log_decision(result, *, n_opp, table_state=None, hero=None, board=None, aggr
     try:
         if not shadow_enabled(env):
             return None
+        # ABSTENÇÃO (mapa de cobertura): o spot É multiway mas o motor não opinou.
+        if isinstance(result, dict) and is_multiway(n_opp):
+            status = result.get('status')
+            rec_val = result.get('recommended')
+            if status != 'ADVICE' or not rec_val:
+                reason = ('status=%s' % status) if status != 'ADVICE' else 'recommended=None'
+                arec = build_abstention_record(result, n_opp=n_opp, table_state=table_state,
+                                               hero=hero, board=board, aggressor=aggressor,
+                                               mode=mode, stage=stage, reason=reason, ts=ts)
+                _append(path, arec)
+                return arec
         rec = build_record(result, n_opp=n_opp, table_state=table_state, hero=hero,
                            board=board, aggressor=aggressor, mode=mode, stage=stage,
                            seed=seed, ts=ts)
         if rec is None:
             return None
-        if path:
-            d = os.path.dirname(path)
-            if d:
-                os.makedirs(d, exist_ok=True)
-            with open(path, 'a', encoding='utf-8') as fh:
-                fh.write(json.dumps(rec, ensure_ascii=False) + '\n')
+        _append(path, rec)
         return rec
     except Exception:   # noqa: BLE001 — FAIL-CLOSED: conta e segue; a decisão viva não cai
         _STATE['exceptions'] += 1
