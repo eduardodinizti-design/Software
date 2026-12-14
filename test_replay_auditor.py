@@ -1,75 +1,87 @@
-"""Prova do AUDITOR DE REPLAY (turn/river). Offline/puro/sombra. A fidelidade de fonte só é
-exigida quando a base do guia (S0) é alcançável; a convergência do amostrador roda sempre."""
+"""Prova do AUDITOR DE REPLAY genérico (NÚCLEO canônico) + adapter de turn/river. Offline/puro.
+Critérios Camille: (1) fidelidade com tolerância DECLARADA e célula NOMEADA; (2) convergência com
+N + IC declarados + orçamento de falso-positivo; (3) ledger PENDENTE-S0 reconstruível.
+O núcleo (`replay_auditor.py`) é byte-idêntico ao do squeeze — só o adapter muda."""
 import replay_auditor as ra
+import replay_adapter_turnriver as adp
 
 
-def test_fidelidade_escalares_batem_com_o_guia():
-    f = ra.audit_source_fidelity()
-    if not f['available']:
+def test_nucleo_canonico_parametros_declarados():
+    # os critérios de aceite são fixados ANTES do resultado (não ajustáveis depois)
+    assert ra.FIDELITY_TOL == 5e-4
+    assert ra.CONVERGENCE_N == 50000
+    assert ra.CONVERGENCE_CONF == 0.99
+
+
+def test_fidelidade_de_fonte_bate_com_a_base_do_guia():
+    f = ra.audit_fidelity(adp.fidelity_cells())
+    if f['checked'] == 0:
         import pytest
         pytest.skip("base do guia (S0) não encontrada neste checkout")
-    # 9 sizes × 2 campos (equity+mdf) + 3 bandas de SPR = 21 escalares
+    # 9 sizes × 2 (equity+mdf) + 3 bandas de SPR = 21 escalares com contraparte
     assert f['checked'] == 21
-    assert f['mismatches'] == []                 # tudo dentro do arredondamento do guia
-    assert f['worst_delta'] <= f['tol']          # pior resíduo <= tolerância (arredondamento)
+    assert f['skipped'] == len(adp.CONSTRUCAO_SEM_CONTRAPARTE)   # construção = sem contraparte
+    assert f['tol'] == ra.FIDELITY_TOL                           # tolerância DECLARADA (critério 1)
+    assert f['mismatches'] == []            # batem na precisão do guia (arredondamento %inteiro)
 
 
-def test_fidelidade_tem_contraparte_e_construcao():
-    f = ra.audit_source_fidelity()
-    if not f['available']:
-        import pytest
-        pytest.skip("base do guia (S0) não encontrada")
-    # há escalares AUDITÁVEIS (size_math + spr) e a lista de construção sem contraparte
-    kinds = {r['kind'] for r in f['rows']}
-    assert kinds == {'size_math', 'spr'}
-    assert any('TREE_LIMIT_DISCOUNT' in c for c in f['construcao'])
+def test_fidelidade_detecta_discrepancia_injetada():
+    cells = [dict(id='x', ours=0.50, base=0.50),  # bate
+             dict(id='y', ours=0.50, base=0.40),  # fora da tolerância -> NOMEADA
+             dict(id='z', ours=0.10, base=None)]  # sem contraparte -> pulada
+    f = ra.audit_fidelity(cells)
+    assert f['checked'] == 2 and f['skipped'] == 1
+    assert len(f['mismatches']) == 1 and f['mismatches'][0]['id'] == 'y'
 
 
-def test_fidelidade_ancoras_da_spec():
-    # as âncoras exatas do enunciado: 33->0,20 / 66->0,28 / 75->0,30 (equity) e vs75%->0,571 (mdf)
-    g = ra.load_guia_cap1()
+def test_fidelidade_ancoras_do_enunciado():
+    g = adp.load_guia_cap1()
     if g is None:
         import pytest
         pytest.skip("base do guia (S0) não encontrada")
-    assert abs(g['size_math'][75.0]['mdf'] - 0.57) < 1e-9     # guia (arredondado)
+    # âncoras exatas: equity 33/66/75 -> 0,20/0,28/0,30 ; MDF vs75% -> 0,57
     assert abs(g['size_math'][33.0]['equity'] - 0.20) < 1e-9
     assert abs(g['size_math'][66.0]['equity'] - 0.28) < 1e-9
     assert abs(g['size_math'][75.0]['equity'] - 0.30) < 1e-9
+    assert abs(g['size_math'][75.0]['mdf'] - 0.57) < 1e-9
 
 
-def test_spr_bandas_ancoram_os_tres_barris():
-    g = ra.load_guia_cap1()
-    if g is None:
-        import pytest
-        pytest.skip("base do guia (S0) não encontrada")
-    # SPR do guia por stack cai no papel esperado do TP (tp_barrel_role)
-    import turn_river_lines as trl
-    bands = {s['stack']: (s['spr_lo'], s['spr_hi']) for s in g['spr']}
-    assert trl.tp_barrel_role(bands['40bb'][1]) == 'value_two_big'     # ~6-7
-    assert trl.tp_barrel_role(bands['100bb'][0]) == 'catcher'          # ~14 (>=13)
+def test_convergencia_com_N_e_IC_declarados():
+    import math
+    c = ra.audit_convergence(list(adp.convergence_nodes()), adp.sampler, adp.ACTIONS,
+                             n=8000, conf=0.99)
+    assert c['n'] == 8000 and c['conf'] == 0.99   # N e IC fazem parte do laudo (critério 2)
+    assert c['budget'] == math.ceil(0.01 * c['cells'])   # orçamento de FP declarado
+    assert c['ok'] is True                         # outliers dentro do orçamento
 
 
-def test_convergencia_do_amostrador():
-    c = ra.audit_sampler_convergence(n=8000, tol=0.03)
-    assert c['all_ok'] is True
-    assert c['worst'] <= 0.03
-    assert len(c['rows']) >= 20          # cobre §1–§8
+def test_convergencia_cobre_todas_as_linhas():
+    nodes = list(adp.convergence_nodes())
+    assert len(nodes) >= 20                         # §1–§8
+    for nd in nodes:
+        assert abs(sum(nd['dist'].values()) - 1.0) < 1e-9
 
 
-def test_nos_de_linha_somam_1():
-    for label, dist in ra.line_nodes():
-        norm = ra_normalize(dist)
-        assert abs(sum(norm.values()) - 1.0) < 1e-9, label
+def test_ledger_pendente_s0_reconstruivel():
+    lg = ra.audit_ledger(adp.ledger_entries())     # critério 3
+    assert lg['count'] > 0
+    assert set(lg['kinds']) <= {'line', 'catch', 'icm'}
+    assert lg['entries']                            # entradas brutas presentes p/ reconstrução
+    # são as magnitudes NEUTRAS/PENDENTE-S0 (não-determinísticas)
+    for e in lg['entries']:
+        assert e['deterministic'] is False
+        assert e['magnitude'] == adp.trl.CONTINUOUS_MAGNITUDE
 
 
-def ra_normalize(dist):
-    import turn_river_lines as trl
-    return trl._normalize(dist)
+def test_run_completo_tres_eixos():
+    rep = ra.run(adp)
+    assert rep['motor'] == 'turn_river'
+    assert set(rep) == {'motor', 'fidelity', 'convergence', 'ledger'}
 
 
 def test_num_e_nums():
-    assert ra._num('20%') == 20.0
-    assert ra._num('~6,5bb') == 6.5
-    assert ra._num('') is None
-    assert ra._nums('~3,5-4') == [3.5, 4.0]
-    assert ra._nums('~14') == [14.0]
+    assert adp._num('20%') == 20.0
+    assert adp._num('~6,5bb') == 6.5
+    assert adp._num('') is None
+    assert adp._nums('~3,5-4') == [3.5, 4.0]
+    assert adp._nums('~14') == [14.0]

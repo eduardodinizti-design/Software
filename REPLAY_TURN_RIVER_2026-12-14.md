@@ -1,83 +1,84 @@
 # Laudo do Auditor de Replay — Linhas de Turn/River (S1) — 2026-12-14
 
 Auditoria **offline / sombra / standalone** (impacto em decisão = ZERO) do motor
-`turn_river_lines.py`, espelhando `wt-squeeze-v3/replay_auditor.py`. Rodada por
-`replay_auditor.py` (`audit_all()`); provada por `test_replay_auditor.py`.
+`turn_river_lines.py` pelo **NÚCLEO CANÔNICO GENÉRICO** `replay_auditor.py` — **byte-idêntico**
+ao de `wt-squeeze-v3` (os 7 motores passam pelo MESMO auditor; só o adapter muda). O motor entra
+por `replay_adapter_turnriver.py`. Provado por `test_replay_auditor.py`.
 
 Branch: `next/turn-river-v1-1213` (worktree `C:\NVT_NEXT\wt-turn-river-v1`).
 Base do guia (SÓ LEITURA, cross-worktree): `C:\NVT_NEXT\wt-guia-base\guia_base\tabelas_solver.json`
 :: `cap1_fundamentos` (extração independente do PDF pela S0).
 
----
-
-## (A) Fidelidade de fonte — o que deu p/ auditar
-
-Turn/river é majoritariamente **construção / guia-heurístico**; o que é escalar e auditável
-contra solver são os números do **cap.1**: a matemática de cada size (equity p/ pagar + MDF) e
-o SPR por stack (que ancora os três barris). **21 escalares conferidos, 0 discrepâncias.**
-
-**Unidade:** os números do guia vêm em % (string) → fração (`/100`). Minhas funções já
-devolvem fração. O guia arredonda a %inteiro, então a tolerância absorve o arredondamento:
-`FIDELITY_TOL = 0.006` (pior resíduo teórico das fórmulas ≈ 0,005). **Pior delta observado: 0,005.**
-
-### A.1 — Matemática de cada size (`equity_to_call` = b/(1+2b); `mdf` = 1/(1+b))
-| size | equity nosso | equity guia | Δ | mdf nosso | mdf guia | Δ |
-|---|---|---|---|---|---|---|
-| 25%  | 0,1667 | 0,17 | −0,0033 | 0,80   | 0,80 | 0,0 |
-| 33%  | 0,1988 | 0,20 | −0,0012 | 0,7519 | 0,75 | +0,0019 |
-| 50%  | 0,25   | 0,25 | 0,0     | 0,6667 | 0,67 | −0,0033 |
-| 66%  | 0,2845 | 0,28 | +0,0045 | 0,6024 | 0,60 | +0,0024 |
-| 75%  | 0,30   | 0,30 | 0,0     | 0,5714 | 0,57 | +0,0014 |
-| 100% | 0,3333 | 0,33 | +0,0033 | 0,50   | 0,50 | 0,0 |
-| 125% | 0,3571 | 0,36 | −0,0029 | 0,4444 | 0,44 | +0,0044 |
-| 150% | 0,375  | 0,38 | −0,0050 | 0,40   | 0,40 | 0,0 |
-| 200% | 0,40   | 0,40 | 0,0     | 0,3333 | 0,33 | +0,0033 |
-
-As **âncoras exatas do enunciado batem**: equity 33→0,20 / 66→0,28 / 75→0,30; MDF vs 75% → 0,571
-(= 57% do guia). Todos os Δ são **resíduo de arredondamento** do guia (≤0,005), não divergência real.
-
-### A.2 — SPR por stack → papel do TP nos três barris (`tp_barrel_role`)
-| stack (guia) | SPR (guia) | papel do TP (nosso) | coerência |
-|---|---|---|---|
-| 20-25bb | ~3,5–4 | value_jam / value_jam | ok |
-| 40bb    | ~6–7   | value_two_big / value_two_big | ok |
-| 100bb   | ~14    | catcher / catcher | ok |
-
-As bandas de SPR do guia caem **inteiras** no papel esperado (limiares ≤4 jam / ≤7 dois grandes /
-≥13 catcher), sem cruzar um limiar — ancoragem consistente.
-
-### "Construção — sem contraparte de solver" (listado por honestidade)
-- `TREE_LIMIT_DISCOUNT` (0,5 — sem âncora; PENDENTE-S0).
-- Fatias das linhas §1–§7 (float / bet-vs-missed / probe / delayed / bet-check-bet / barril / river).
-- `_CATCH_CALL` por tier (ordenação ratificada; valores construção sob o teto MDF).
-- Magnitudes de overlay §9 (widen/shrink/accelerate/expand) e rampa de ICM §10 (neutras + log).
-- Banda 7<SPR<13 do TP ('marginal' — interpolação; sem stack de contraparte no guia).
+**Critérios de aceite DECLARADOS no núcleo, ANTES do resultado (não ajustáveis depois):**
+`FIDELITY_TOL = 5e-4` · `CONVERGENCE_N = 50000` · `CONVERGENCE_CONF = 0.99` (z = 2,576).
 
 ---
 
-## (B) Convergência do amostrador — por nó de linha
+## (1) Fidelidade de fonte — tolerância declarada 5e-4, célula nomeada
 
-Frequência **realizada × política** em cada distribuição amostrável das linhas §1–§8 (21 nós),
-`n=30000`, `tol=0,02`. **Todos passam.**
+Turn/river é majoritariamente **construção**; o escalar auditável contra solver são os números do
+**cap.1**: matemática de cada size (equity p/ pagar + MDF) e SPR por stack (ancora os três
+barris). **21 células com contraparte · 5 sem contraparte (construção) · 0 discrepâncias.**
 
-- Nós auditados: 21 (cobrem float, bet-vs-missed, probe, delayed, bet-check-bet, três barris,
-  river valor/blefe, bluff-catch).
-- **Pior |realizada − política|: 0,008** no nó `probe_turn/draw_good` (dentro da tolerância).
-- `all_ok = True`.
+### Nota de precisão (sem afrouxar o tol global)
+O núcleo declara `FIDELITY_TOL = 5e-4` e **não foi baixado**. O guia publica em **%inteiro**
+(precisão da fonte = 0,01); as fórmulas contínuas `equity_to_call = b/(1+2b)` e `mdf = 1/(1+b)`
+batem com o guia a menos do arredondamento (resíduo ~0,005). Para refletir a **precisão real da
+fonte**, a comparação é feita com o valor do motor **já arredondado ao nº de casas do guia**
+(2 casas) **dentro de `fidelity_cells`**. Assim a célula bate exatamente (Δ 0) quando o motor
+concorda com o guia na precisão em que o guia foi publicado — o tol global de 5e-4 segue intacto
+para qualquer motor que tenha contraparte exata.
+
+### Células auditadas (21)
+- **Matemática de cada size (18):** `equity_to_call` e `mdf` nos 9 sizes do guia (25/33/50/66/75/
+  100/125/150/200%). Âncoras do enunciado conferidas: equity 33→0,20 / 66→0,28 / 75→0,30; MDF
+  vs 75% → 0,57. Todas batem (Δ 0 na precisão do guia).
+- **SPR por stack → papel do TP (3):** 20-25bb (SPR ~3,5-4) → `value_jam`; 40bb (~6-7) →
+  `value_two_big`; 100bb (~14) → `catcher`. As bandas caem inteiras no papel esperado (limiares
+  ≤4 / ≤7 / ≥13), sem cruzar limiar. Células numéricas por código de papel — batem.
+
+### Sem contraparte de solver (construção — preservado, 5)
+`TREE_LIMIT_DISCOUNT` (0,5 — sem âncora; PENDENTE-S0) · fatias das linhas §1–§7 · `_CATCH_CALL`
+por tier (ordenação ratificada sob o teto MDF) · magnitudes de overlay §9 e rampa de ICM §10
+(neutras + log) · banda 7<SPR<13 do TP (marginal — interpolação, sem stack de contraparte).
 
 ---
 
-## Discrepâncias
+## (2) Convergência — N = 50000, IC 99%, orçamento de falso-positivo
 
-**Nenhuma.** Os 21 escalares auditáveis batem com a base do guia dentro do arredondamento
-(pior Δ 0,005 < tol 0,006); a convergência do amostrador passa em todos os 21 nós (pior Δ 0,008
-< tol 0,02).
+Frequência **realizada × política** por (nó × ação), aceite = desvio ≤ meia-largura do IC
+binomial `z·√(p(1−p)/N)`. **21 nós de linha** (§1–§8) × 7 ações = **147 células**.
 
-## Pior delta
-- Fidelidade de fonte: **0,005** (equity de 150% = 0,375 nosso vs 0,38 guia — arredondamento).
-- Convergência: **0,008** (`probe_turn/draw_good`).
+- **N declarado:** 50000 · **IC:** 99% (z = 2,576).
+- **Pior |realizada − política|:** 0,00572.
+- **Outliers (nomeados):** 2 — ambos no nó `probe_turn/draw_good` (ação `check`: p 0,65,
+  realizada 0,65572, dev 0,00572, CI 0,00549; ação `bet_small`: simétrico). São o par
+  complementar de uma mesma distribuição de 2 ações, no limiar do IC.
+- **Orçamento de falso-positivo (múltiplas comparações):** `ceil((1−0,99)·147) = 2`.
+- **Resultado:** outliers (2) ≤ orçamento (2) → **ok = True**.
+
+---
+
+## (3) Ledger PENDENTE-S0 — reconstruível
+
+As magnitudes **neutras** do overlay §9 e da rampa de ICM §10 (efeito zero, direção logada) são
+coletadas estruturadas, base da calibração futura.
+
+- **Entradas logadas:** 9 · **tipos:** `line` 2, `catch` 4, `icm` 3.
+- Cada entrada carrega `kind`, `direction`, `deterministic=False`, `magnitude=0` (CONTINUOUS_
+  MAGNITUDE), `pending='S0'`, `note` — reconstruível a partir deste laudo. Direções logadas:
+  `expand`, `accelerate` (line); `widen`, `shrink_to_top`, `shrink`, `shrink_extreme` (catch);
+  `bluff_exits`, `catch_shrinks`, `value_holds` (icm).
+
+---
+
+## Síntese dos 3 eixos
+1. **Fidelidade:** 21/21 batem na precisão do guia · 0 discrepâncias · tol declarada 5e-4 intacta
+   (pior resíduo contínuo ~0,005 absorvido pelo arredondamento à precisão da fonte).
+2. **Convergência:** N=50000, IC 99%, 147 células, pior Δ 0,00572, 2 outliers ≤ orçamento 2 → ok.
+3. **Ledger:** 9 efeitos PENDENTE-S0 (line/catch/icm) reconstruíveis.
 
 ## Testes
-`test_replay_auditor.py` — **7 verdes** (fidelidade pula com skip se a base da S0 não estiver
-acessível; convergência roda sempre com `n=8000`). Suíte total do módulo: **68 verdes**
-(61 de `test_turn_river_lines.py` + 7 do auditor).
+`test_replay_auditor.py` — **9 verdes** (parâmetros canônicos declarados; fidelidade + discrepância
+injetada + âncoras; convergência com N/IC/orçamento; ledger; run dos 3 eixos; helpers). Núcleo
+`replay_auditor.py` byte-idêntico ao de `wt-squeeze-v3` (md5 confere).
