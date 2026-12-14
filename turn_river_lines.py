@@ -734,15 +734,22 @@ def apply_line_overlay(dist, *, profile, line_kind, population_confirmed=False, 
     return _normalize(d)
 
 
-def apply_catch_overlay(dist, *, profile, population_confirmed=False, effect_log=None):
-    """Overlay de perfil (§9) na defesa (bluff-catch). ÚNICO efeito DETERMINÍSTICO = RAISE 0
-    (regra 5). As direções de perfil (station/maniac catcher LARGO; nit ENCOLHE; bot extremo)
-    são CONTÍNUAS -> NEUTRO (efeito zero) + LOG (transversal i); a magnitude virá da S0. friend
-    e bot-sem-flag = no-op. A defesa real vem da ordenação (`bluff_catch`) + teto MDF
-    (`clamp_defense_to_mdf`). Devolve dist. source='construcao'.
-    OBS: o split bet×raise do station (decisão 2) entra pelo parâmetro `villain_action`."""
+def apply_catch_overlay(dist, *, profile, villain_action='bet', population_confirmed=False,
+                        effect_log=None):
+    """Overlay de perfil (§9) na defesa (bluff-catch), com o SPLIT bet×raise (decisão 2 Camille).
+    ÚNICO efeito DETERMINÍSTICO aqui = RAISE 0 (regra 5). As direções de perfil são CONTÍNUAS ->
+    NEUTRO (efeito zero) + LOG (transversal i); a magnitude virá da S0. `villain_action`:
+      - 'bet'   -> contra a APOSTA do station/maniac: catcher LARGO (range de aposta largo/fraco:
+                   valor fino e draws) -> direção 'widen'.
+      - 'raise' -> contra o RAISE do passivo (station/nit): raise de passivo = VALOR (lei do
+                   field) -> catcher ENCOLHE pro TOPO -> direção 'shrink_to_top'. O ENCOLHIMENTO
+                   real pro topo é DETERMINÍSTICO e vive em `bluff_catch(is_river_raise=True)`;
+                   aqui só se LOGA a direção (magnitude extra = S0).
+    friend e bot = no-op (bot: no-op até medir; magnitude extremo só logada). A defesa real vem
+    da ordenação (`bluff_catch`) + teto MDF (`clamp_defense_to_mdf`). Devolve dist."""
     d = {k: float(dist.get(k, 0.0)) for k in LINE_ACTIONS}
     d['raise'] = 0.0                                    # regra 5 (determinístico)
+    is_raise = (villain_action == 'raise')
     if profile == FIELD_FRIEND:
         _log_effect(effect_log, kind='catch', direction='no_exploit', deterministic=True,
                     magnitude=1.0, note='🔴 friend: sem exploit')
@@ -754,13 +761,22 @@ def apply_catch_overlay(dist, *, profile, population_confirmed=False, effect_log
                     note='🟡 bot: catcher encolhe extremo SE river grande só valor (no-op até medir)')
         return _normalize(d)
     if profile in _BET_CALLERS:
-        _log_effect(effect_log, kind='catch', direction='widen', deterministic=False,
-                    magnitude=CONTINUOUS_MAGNITUDE, pending='S0',
-                    note='station/maniac: catcher LARGO (magnitude S0)')
+        if is_raise:
+            # vs RAISE do passivo = valor -> encolhe pro topo (o shrink real = bluff_catch)
+            _log_effect(effect_log, kind='catch', direction='shrink_to_top', deterministic=False,
+                        magnitude=CONTINUOUS_MAGNITUDE, pending='S0',
+                        note='raise de passivo = valor (lei do field) -> topo da ordenação')
+        else:
+            # vs APOSTA do station/maniac = range largo/fraco -> catcher LARGO
+            _log_effect(effect_log, kind='catch', direction='widen', deterministic=False,
+                        magnitude=CONTINUOUS_MAGNITUDE, pending='S0',
+                        note='station/maniac aposta: catcher LARGO (magnitude S0)')
     elif profile == FIELD_NIT:
-        _log_effect(effect_log, kind='catch', direction='shrink', deterministic=False,
+        direction = 'shrink_to_top' if is_raise else 'shrink'
+        _log_effect(effect_log, kind='catch', direction=direction, deterministic=False,
                     magnitude=CONTINUOUS_MAGNITUDE, pending='S0',
-                    note='nit: catcher ENCOLHE (magnitude S0)')
+                    note='nit: catcher ENCOLHE (raise de passivo = valor)' if is_raise
+                    else 'nit: catcher ENCOLHE (magnitude S0)')
     return _normalize(d)
 
 
@@ -817,7 +833,7 @@ def s0_armed(flag, confirmed=None):
 # CONTRATO: distribuição da linha -> overlay(§9) -> ICM(§10) -> sorteio -> log de auditoria.
 # ====================================================================================
 def decide_line(line, dist, *, line_kind, profile=FIELD_REG, population_confirmed=False,
-                icm_discount=0.0, seed=0):
+                icm_discount=0.0, seed=0, villain_action='bet'):
     """Fecha uma decisão de linha (SOMBRA). `dist` = distribuição-base da linha (§§1–8);
     `line_kind` in {'value','bluff','catch'}. Fluxo: overlay de perfil -> ICM -> sorteio.
     Devolve rec {distribution, action, seed, source, line, line_kind, profile,
@@ -826,8 +842,8 @@ def decide_line(line, dist, *, line_kind, profile=FIELD_REG, population_confirme
     LINE_SOURCE (fallback 'construcao')."""
     effect_log = []
     if line_kind == 'catch':
-        d = apply_catch_overlay(dist, profile=profile, population_confirmed=population_confirmed,
-                                effect_log=effect_log)
+        d = apply_catch_overlay(dist, profile=profile, villain_action=villain_action,
+                                population_confirmed=population_confirmed, effect_log=effect_log)
     else:
         d = apply_line_overlay(dist, profile=profile, line_kind=line_kind,
                                population_confirmed=population_confirmed, effect_log=effect_log)

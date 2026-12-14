@@ -502,3 +502,40 @@ def test_transversal_i_regras_duras_intactas():
     # regra 5: catcher nunca aumenta (determinístico)
     co = trl.apply_catch_overlay({'call': 0.5, 'fold': 0.3, 'raise': 0.2}, profile=trl.FIELD_MANIAC)
     assert co['raise'] == 0.0
+
+
+# ---------------- Decisão 2: split bet×raise no overlay de catch ----------------
+def test_decisao2_station_bet_vs_raise_split():
+    catch = trl.bluff_catch(66, hand_class='marginal')
+    # vs APOSTA do station -> direção 'widen' (catcher LARGO)
+    log_bet = []
+    trl.apply_catch_overlay(catch, profile=trl.FIELD_STATION, villain_action='bet',
+                            effect_log=log_bet)
+    assert any(e['direction'] == 'widen' for e in log_bet)
+    assert not any(e['direction'] == 'shrink_to_top' for e in log_bet)
+    # vs RAISE do station (passivo = valor) -> direção 'shrink_to_top'
+    log_raise = []
+    trl.apply_catch_overlay(catch, profile=trl.FIELD_STATION, villain_action='raise',
+                            effect_log=log_raise)
+    assert any(e['direction'] == 'shrink_to_top' for e in log_raise)
+    assert not any(e['direction'] == 'widen' for e in log_raise)
+
+
+def test_decisao2_shrink_real_vive_no_bluff_catch():
+    # o ENCOLHIMENTO real pro topo vs raise é determinístico em bluff_catch(is_river_raise)
+    assert trl.bluff_catch(66, hand_class='marginal', is_river_raise=True)['fold'] == 1.0
+    assert trl.bluff_catch(66, hand_class='value', is_river_raise=True)['call'] > 0.0
+
+
+def test_decisao2_nit_raise_tambem_encolhe_topo():
+    catch = trl.bluff_catch(66, hand_class='marginal')
+    log = []
+    trl.apply_catch_overlay(catch, profile=trl.FIELD_NIT, villain_action='raise', effect_log=log)
+    assert any(e['direction'] == 'shrink_to_top' for e in log)
+
+
+def test_decisao2_decide_line_passa_villain_action():
+    base = trl.bluff_catch(66, hand_class='marginal')
+    r = trl.decide_line('bluff_catch', base, line_kind='catch', profile=trl.FIELD_STATION,
+                        villain_action='raise', seed=0)
+    assert any(e['direction'] == 'shrink_to_top' for e in r['effect_log'])
