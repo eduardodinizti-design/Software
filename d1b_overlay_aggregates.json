@@ -1,0 +1,85 @@
+{
+ "carimbo": {
+  "fonte": "logs/suprema_raw/*.jsonl (captura wire Suprema MTT, decodificada) — estende D1",
+  "arquivos": 27,
+  "metodo": "streaming; stack-off via chips/coins/chipsDiff no gameover; hero via prompt",
+  "lei": "cada numero carrega fonte+confianca; o que nao recupera = GAP, nunca fabricado"
+ },
+ "ELO_1_bounty_para_bb": {
+  "veredito": "GAP — R$-only (buy-in em R$ NAO esta nos logs)",
+  "buyin_rs_recuperado": 0,
+  "buyin_flag_01_visto": 23386,
+  "nota": "game_info nao tem buy-in/fee/prize-pool; gamer.<uid>.buyin e flag 0/1 (pagou por buy-in vs ticket), nao o montante. Sem taxa R$/ficha, R$->bb seria taxa inventada -> PROIBIDO. Bounty fica em R$.",
+  "bounty_reward_por_KO_RS": {
+   "n": 285,
+   "min": 0.15,
+   "p25": 1.12,
+   "mediana": 2.25,
+   "p75": 2.7,
+   "max": 158.28,
+   "media": 3.254
+  },
+  "bounty_inicial_por_cabeca_RS": {
+   "n": 20000,
+   "min": 0.3,
+   "p25": 0.3,
+   "mediana": 0.68,
+   "p75": 2.2,
+   "max": 2.2,
+   "media": 1.154
+  },
+  "confianca": "ALTA (R$) / conversao-bb = GAP carimbado",
+  "captura_minima_p_fechar": "buy-in em R$ por torneio (ou taxa R$/ficha inicial) — um campo de registro/caixa, ausente nestes logs."
+ },
+ "ELO_2_classificador_calloff": {
+  "maos_gameover": 3056,
+  "stackoff_hands_confronto_allin": 170,
+  "stackoff_rate_por_mao": 0.0556,
+  "stack_efetivo_no_stackoff_BB": {
+   "n": 170,
+   "min": 0.24,
+   "p25": 8.13,
+   "mediana": 16.845,
+   "p75": 39.7,
+   "max": 263.63,
+   "media": 31.251
+  },
+  "commitment_frac_dist": {
+   "n": 4547,
+   "min": 0.0002,
+   "p25": 0.0437,
+   "mediana": 0.1442,
+   "p75": 0.7516,
+   "max": 1.0,
+   "media": 0.355
+  },
+  "limiar_allin_frac": 0.9,
+  "hero": {
+   "uids": [
+    "1754193",
+    "487238"
+   ],
+   "prompts_validos": 3649,
+   "all_in_oferecido": 3594,
+   "spots_pagar_ou_desistir_facing_allin_proxy": 120,
+   "hero_stackoffs_cometeu_stack": 107,
+   "hero_KOs_ganhos": 20
+  },
+  "bounty_ao_alcance": "captura 100% PKO -> todo coberto tem bounty; \"ao alcance\" = o coberto (menor stack no confronto). SEM grupo-controle sem-bounty.",
+  "confianca": "MEDIA (stack-off via chips/coins no gameover, direto) / hero facing-all-in = BAIXA (proxy por ausencia de raise no prompt)"
+ },
+ "MAGNITUDE_overlay_veredito": {
+  "PKO_BOUNTY_OVERLAY_10BB": "premissa = o bounty vale ~10bb de valor extra no call-off",
+  "o_que_FECHOU": [
+   "bounty em R$ por KO: reward mediana 2.25 (n=285)",
+   "taxa de stack-off e profundidade: stack efetivo mediano no confronto = 16.845bb (n=170)",
+   "KOs reais totais = 285 em 3056 maos"
+  ],
+  "GAPS_residuais_carimbados": [
+   "bounty em bb: buy-in R$ ausente nos logs -> R$->bb nao calculavel sem inventar taxa.",
+   "delta do overlay (com x sem bounty): captura 100% PKO -> sem controle no mesmo campo.",
+   "frequencia de call-off PRECISA do caller vs shover por ordem de acao (nao so chips no gameover) p/ um numero de alta confianca; aqui fica MEDIA."
+  ],
+  "conclusao": "Magnitude PARCIALMENTE calibrada: lado R$ (reward ~R$2,2/KO) e comportamento de stack-off (profundidade em bb) MEDIDOS; a expressao do bounty em bb e o delta puro do overlay sao GAPS de DADO (buy-in R$ e campo sem-bounty), nao de metodo. Nenhum numero fabricado."
+ }
+}
