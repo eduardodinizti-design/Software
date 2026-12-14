@@ -79,21 +79,43 @@ def test_iso_bluff_breakeven():
 
 
 # ---------------- §5 CONTINUAÇÃO ----------------
-def test_continuation_class():
+def test_continuation_class_e_reraise_core():
+    # QQ+/AK = premium (= RERAISE_CORE, topo de re-raise)
     assert bw.continuation_class('AA') == 'premium'
     assert bw.continuation_class('AKo') == 'premium'
+    assert bw.is_reraise_core('QQ') is True
+    assert bw.is_reraise_core('AKs') is True
+    # value_mid RATIFICADO: 88-JJ + AQ/AJs/KQs (88 entra; AKo NÃO é value_mid comum, é premium)
     assert bw.continuation_class('JJ') == 'value_mid'
+    assert bw.continuation_class('88') == 'value_mid'
     assert bw.continuation_class('KQs') == 'value_mid'
+    assert bw.continuation_class('AJs') == 'value_mid'
+    assert bw.is_reraise_core('JJ') is False
     assert bw.continuation_class('72o') == 'bluff'
+    # value_mid inclui o reraise_core como topo
+    assert bw.RERAISE_CORE <= bw._VALUE_MID
+
+
+def test_continuation_base_derivada_do_solver():
+    # a base herda SB_VS_ISO vizinho: a 100bb fold=limp_fold(0,48), call=limp_call(0,42),
+    # all_in=limp_raise+limp_shove(0,10)
+    b = bw.continuation_base_from_solver(100)
+    assert abs(b['fold'] - 0.48) < 1e-9
+    assert abs(b['call'] - 0.42) < 1e-9
+    assert abs(b['all_in'] - 0.10) < 1e-9
+    # a 25bb a base continua mais (limp_call 0,54 + shove 0,12)
+    b25 = bw.continuation_base_from_solver(25)
+    assert abs(b25['call'] - 0.54) < 1e-9
+    assert abs(b25['all_in'] - 0.12) < 1e-9
 
 
 def test_bb_vs_limp_raise_topo_paga_blefe_folda():
-    # AA nunca folda
-    aa = bw.bb_vs_limp_raise('AA')
-    assert aa.get('fold', 0.0) == 0.0
-    # premium continua
-    assert bw.bb_vs_limp_raise('QQ').get('fold', 0.0) == 0.0
-    # value_mid paga a maioria mas folda parte
+    # AA nunca folda (premium)
+    assert bw.bb_vs_limp_raise('AA').get('fold', 0.0) == 0.0
+    # premium re-raisa (aumenta): tem all_in e não folda
+    qq = bw.bb_vs_limp_raise('QQ')
+    assert qq.get('fold', 0.0) == 0.0 and qq['all_in'] > 0
+    # value_mid paga a maioria mas folda parte (base derivada tem fold)
     vm = bw.bb_vs_limp_raise('TT')
     assert vm['call'] > 0 and vm['fold'] > 0
     # iso de blefe folda
@@ -101,14 +123,21 @@ def test_bb_vs_limp_raise_topo_paga_blefe_folda():
 
 
 def test_bb_vs_limp_shove_priced_in_mais_largo():
-    # premium call-off
-    assert bw.bb_vs_limp_shove('KK') == dict(call=1.0)
-    # value_mid paga MAIS largo que vs limp-raise (priced-in)
-    shove = bw.bb_vs_limp_shove('TT')['call']
-    raise_ = bw.bb_vs_limp_raise('TT')['call']
-    assert shove > raise_
+    # premium call-off: nunca folda
+    kk = bw.bb_vs_limp_shove('KK')
+    assert kk.get('fold', 0.0) == 0.0 and kk['call'] > kk.get('all_in', 0.0)
+    # value_mid paga MAIS largo que vs limp-raise (priced-in, derivado do solver vizinho)
+    assert bw.bb_vs_limp_shove('TT')['call'] > bw.bb_vs_limp_raise('TT')['call']
     # blefe folda
     assert bw.bb_vs_limp_shove('72o') == dict(fold=1.0)
+
+
+def test_commitment_regime_28bb():
+    # fronteira fixada ~28bb: <=28 governa as fatias all-in do solve de 25bb
+    assert bw.commitment_regime(25) is True
+    assert bw.commitment_regime(28) is True
+    assert bw.commitment_regime(40) is False
+    assert bw.commitment_regime(100) is False
 
 
 def test_roteamentos_construcao():

@@ -124,6 +124,17 @@ ISO_MULT_MID = (ISO_MULT_LO + ISO_MULT_HI) / 2.0   # 3,25×
 # e o all-in direto (10%) do SB são decisões de stack inteiro; o iso do BB nasce sabendo isso.
 COMMIT_FRAC = 0.40
 
+# §1 FRONTEIRA DE COMPROMETIMENTO (Camille homolog. 13/12): a lei dos 40% do stack efetivo é o
+# MECANISMO; operacionalmente, a <=~28bb as fatias ALL-IN do solve de 25bb GOVERNAM (o blind war
+# vira decisão de stack inteiro). Acima disso, as colunas 40/100bb mandam. Fronteira fixada ~28bb.
+COMMIT_STACK_BB = 28.0
+
+
+def commitment_regime(stack_bb):
+    """§1 (Camille): True quando o stack efetivo <= COMMIT_STACK_BB (~28bb) -> o blind war é
+    decisão de stack inteiro e as fatias all-in do solve de 25bb governam. source='guia'."""
+    return float(stack_bb) <= COMMIT_STACK_BB
+
 
 def iso_size(limp_bb=1.0, mult=ISO_MULT_MID):
     """Size de REFERÊNCIA do iso do BB (§1): `mult`× o limp (limp = 1bb num SB×BB, o BB já
@@ -147,7 +158,7 @@ def is_whole_stack_decision(eff_stack_bb, *, cap=COMMIT_FRAC):
     (3,25×) que, somado à continuação natural, passa de `cap` do efetivo. Aproximação da spec:
     a 25bb o limp-shove e o all-in direto do SB já comprometem (a tabela §4 encoda limp_shove
     12% a 25/40 e 0 a 100). Devolve True quando `commitment_is_jam` dispara p/ o iso de ref.
-    source='guia'. (A fronteira fina é PENDENTE — ver doc.)"""
+    source='guia'. (A fronteira operacional por stack está em `commitment_regime`, ~28bb.)"""
     ref = iso_size()['size_bb']
     return commitment_is_jam(ref, eff_stack_bb, cap=cap)
 
@@ -168,11 +179,16 @@ def iso_bluff_breakeven(size_bb, hero_in_bb, dead_bb):
 _RANKS = '23456789TJQKA'
 _CONT_ACTIONS = ('fold', 'call', 'all_in')
 
-# Núcleo explícito da spec (§7, regra nº1 do bot): QQ+/AK é o TOPO que pune/continua.
-_PREMIUM = {'QQ', 'KK', 'AA', 'AKs', 'AKo'}
-# value_mid = "pares médios+ e broadways fortes" (§5). A spec NÃO enumera -> construção
-# PENDENTE: aproximamos 88-JJ + AQ(s/o)/AJs/KQs. NÃO é solve (ver doc, pergunta p/ Camille).
-_VALUE_MID = {'88', '99', 'TT', 'JJ', 'AQs', 'AQo', 'AJs', 'KQs'}
+# NÚCLEO DE RE-RAISE (Camille homolog. 13/12): QQ+/AK é o TOPO de re-raise DENTRO do value_mid
+# (não uma classe separada de range — é o miolo que aumenta em vez de só pagar). É também o
+# conjunto explícito da regra nº1 do bot (§7, "pune só QQ+/AK").
+RERAISE_CORE = {'QQ', 'KK', 'AA', 'AKs', 'AKo'}
+_PREMIUM = RERAISE_CORE   # alias retrocompatível (= topo de re-raise do value_mid)
+# value_mid = 88-JJ + AQ(s/o)/AJs/KQs — RATIFICADO pela Camille (13/12). Inclui o RERAISE_CORE
+# como seu topo. source='construcao' p/ a fronteira (o guia ainda não publica combo-a-combo),
+# mas a composição está homologada.
+_VALUE_MID_BODY = {'88', '99', 'TT', 'JJ', 'AQs', 'AQo', 'AJs', 'KQs'}
+_VALUE_MID = _VALUE_MID_BODY | RERAISE_CORE
 
 
 def _rank_i(r):
@@ -193,44 +209,79 @@ def parse_combo(combo):
 
 
 def continuation_class(combo):
-    """PAPEL do combo do BB para os ramos de continuação §5: 'premium' (QQ+/AK, explícito na
-    spec §7), 'value_mid' (pares médios+/broadways fortes — CONSTRUÇÃO/PENDENTE) ou 'bluff'
-    (o resto do iso largo = iso de blefe). NÃO é frequência — é a classe. source='construcao'
-    (exceto 'premium', que é a enumeração da spec)."""
+    """PAPEL do combo do BB para os ramos de continuação §5: 'premium' (= RERAISE_CORE, QQ+/AK,
+    o TOPO de re-raise), 'value_mid' (corpo 88-JJ/AQ/AJs/KQs — RATIFICADO Camille) ou 'bluff'
+    (o resto do iso largo = iso de blefe). NÃO é frequência — é a classe. QQ+/AK retorna
+    'premium' porque re-raisa (aumenta) em vez de só pagar; o resto do value_mid paga."""
     c = str(combo).strip()
-    if c in _PREMIUM:
+    if c in RERAISE_CORE:
         return 'premium'
     if c in _VALUE_MID:
         return 'value_mid'
     return 'bluff'
 
 
+def is_reraise_core(combo):
+    """§5 (Camille): True p/ o NÚCLEO DE RE-RAISE do value_mid = QQ+/AK — o topo que aumenta
+    (não só paga) e o único alvo de punição vs limp de bot (§7)."""
+    return str(combo).strip() in RERAISE_CORE
+
+
+def continuation_base_from_solver(stack_bb):
+    """§5 (Camille homolog. 13/12): as fatias de continuação do BB NÃO têm tabela publicada, então
+    HERDAM as proporções da tabela de solver VIZINHA mais próxima — a resposta-a-aumento análoga
+    é SB_VS_ISO (limp-fold/call/raise/shove). Mapeamos:
+        fold   <- limp_fold
+        call   <- limp_call
+        all_in <- limp_raise + limp_shove   (a massa de agressão/re-raise)
+    e normalizamos sobre _CONT_ACTIONS. source='construcao' (derivado do solver vizinho)."""
+    col = interpolate_distribution('sb_vs_iso', stack_bb)
+    d = dict(fold=col['limp_fold'], call=col['limp_call'],
+             all_in=col['limp_raise'] + col['limp_shove'])
+    return _normalize(d, _CONT_ACTIONS)
+
+
 def bb_vs_limp_raise(combo, stack_bb=100):
     """§5: BB enfrenta o LIMP-RAISE do SB (100bb, ~10% do range = valor forte DISFARÇADO).
-    BB continua SÓ com o topo do iso: premium paga/aumenta; pares médios+/broadways fortes
-    pagam; iso de blefe FOLDA. AA nunca folda (regra dura). Devolve dict sobre _CONT_ACTIONS.
-    source='construcao' (fatias PENDENTE). `stack_bb` guardado p/ log/futuro refino."""
+    BB continua SÓ com o topo do iso. Fatias DERIVADAS da tabela solver vizinha (Camille):
+      - premium (RERAISE_CORE QQ+/AK): nunca folda -> remove a massa de fold e mantém a razão
+        call:all_in da base (o re-raise core aumenta mais).
+      - value_mid: usa a base derivada (paga a maioria; alguma parte folda vs aumento forte).
+      - bluff (iso de blefe): FOLDA. AA nunca folda (está no premium).
+    source='construcao' (derivado do solver, não ad-hoc)."""
     cls = continuation_class(combo)
-    if combo == 'AA':
-        return dict(call=0.55, all_in=0.45)          # nunca folda
+    base = continuation_base_from_solver(stack_bb)
+    if cls == 'bluff':
+        return dict(fold=1.0)
     if cls == 'premium':
-        return dict(call=0.60, all_in=0.40)          # topo: paga, mistura aumento
-    if cls == 'value_mid':
-        return dict(call=0.60, fold=0.40)            # "pagam" (call-heavy) — PENDENTE
-    return dict(fold=1.0)                            # iso de blefe folda
+        return _reraise_core_from_base(base)         # topo: nunca folda, aumenta mais
+    return base                                      # value_mid: paga a maioria
 
 
 def bb_vs_limp_shove(combo, stack_bb=25):
     """§5: a 25bb o análogo do limp-raise é o LIMP-SHOVE (12%). O iso do BB nasce sabendo o
-    PREÇO (lei do comprometimento no iso): priced-in, o BB paga MAIS largo que vs limp-raise.
-    premium call-off; value_mid paga a maioria; iso de blefe folda. source='construcao'
-    (fatias PENDENTE)."""
+    PREÇO (priced-in) -> paga MAIS largo que vs limp-raise, o que cai NATURALMENTE da tabela
+    vizinha (SB_VS_ISO a 25bb tem limp_call 0,54 > 0,42 a 100bb). Fatias DERIVADAS (Camille):
+      - premium (RERAISE_CORE): call-off (remove fold, razão call:all_in da base).
+      - value_mid: base derivada a 25bb (continua ~0,66).
+      - bluff: folda.
+    source='construcao' (derivado do solver)."""
     cls = continuation_class(combo)
+    base = continuation_base_from_solver(stack_bb)
+    if cls == 'bluff':
+        return dict(fold=1.0)
     if cls == 'premium':
-        return dict(call=1.0)                        # call-off
-    if cls == 'value_mid':
-        return dict(call=0.70, fold=0.30)            # priced-in -> paga mais — PENDENTE
-    return dict(fold=1.0)                            # iso de blefe folda
+        return _reraise_core_from_base(base)
+    return base
+
+
+def _reraise_core_from_base(base):
+    """Remove a massa de 'fold' da base e mantém a razão call:all_in (o núcleo de re-raise
+    nunca folda e aumenta na proporção da base). Normaliza sobre _CONT_ACTIONS."""
+    cont = base['call'] + base['all_in']
+    if cont <= 0:
+        return dict(all_in=1.0)
+    return _normalize(dict(call=base['call'], all_in=base['all_in']), _CONT_ACTIONS)
 
 
 def sb_limp_call_capped():
