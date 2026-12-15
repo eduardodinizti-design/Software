@@ -16,9 +16,6 @@ import time
 import cv2
 import numpy as np
 
-# padrão "Entradas X/Y" (ex. "1.932/2.223") — assinatura forte do drawer de add-on/re-entrada
-_RATIO_RE = re.compile(r"\d[.\d]*\s*/\s*\d[.\d]*")
-
 try:
     import pytesseract
     import shutil
@@ -36,7 +33,8 @@ try:
 except Exception:                                       # pragma: no cover
     pytesseract = None
 
-__all__ = ["detect_addon", "confirm_addon_click", "watch_and_addon"]
+__all__ = ["detect_addon", "detect_addon_tiles", "addon_text_signature",
+           "confirm_addon_click", "watch_and_addon"]
 
 
 def _win_rect(hwnd):
@@ -67,6 +65,25 @@ def _resize_width(hwnd, new_w):
 
 # keywords que identificam o DRAWER de add-on/re-entrada (na faixa direita da mesa)
 _KW = ("entradas", "add-on", "add on", "addon", "re-entrada", "reentrada", "adicional", "opcional")
+
+
+# padrões numéricos do drawer: o RATIO "X/Y" (entradas) e o CUSTO "NN,NN" (moeda, play money).
+_RATIO_RE = re.compile(r"\d[.\d]*\s*/\s*\d[.\d]*")
+_COST_RE = re.compile(r"\d+\s*,\s*\d{2}")
+
+
+def addon_text_signature(txt: str) -> bool:
+    """Assinatura TEXTUAL do drawer de add-on/re-entrada. FIX-5 (FP 02/12 'add-on 15/16'):
+    o RATIO "X/Y" SOZINHO nunca é assinatura (um "15/16" de late-reg/contagem de mesas dava
+    falso-positivo). Dispara por:
+      (a) KEYWORD do drawer (`_KW`, ex. 'Entradas'/'add-on'); OU
+      (b) RATIO "X/Y" ACOMPANHADO do CUSTO "NN,NN" — o par estrutural do drawer real quando o
+          OCR da keyword falha (frame vivo 24/11 lê '... 1.932/2.22 ... 30,00' SEM 'entradas').
+    O `detected` exige AINDA o blob vermelho do botão (keyword/par + botão vermelho). Pura/testável."""
+    t = (txt or "").lower()
+    if any(k in t for k in _KW):
+        return True
+    return bool(_RATIO_RE.search(t) and _COST_RE.search(t))
 
 
 def _ocr_lower(gray, psm=4):
@@ -111,8 +128,8 @@ def detect_addon(frame) -> dict:
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     xr = int(fw * 0.74)
     txt = _ocr_lower(gray[:, xr:])
-    # assinatura do drawer: keyword de add-on OU o padrão "Entradas X/Y" (forte, numérico)
-    sig = any(k in txt for k in _KW) or bool(_RATIO_RE.search(txt))
+    # assinatura do drawer = KEYWORD de add-on (FIX-5: ratio "X/Y" sozinho não dispara mais).
+    sig = addon_text_signature(txt)
     btn = _red_button(frame, xr) if sig else None
     clipped = bool(btn and btn[4])
     confirm = (btn[0] / fw, btn[1] / fh) if btn else None

@@ -38,5 +38,36 @@ class TestSupremaAddon(unittest.TestCase):
         self.assertFalse(d["clickable"])
 
 
+class TestAddonTextSignature(unittest.TestCase):
+    """FIX-5 (FP 02/12 'add-on 15/16'): a assinatura textual exige KEYWORD do drawer; o padrão
+    numérico "X/Y" sozinho NÃO dispara. Puro (sem OCR/tesseract/PNG) — roda sempre no laboratório."""
+
+    def test_ratio_sozinho_NAO_dispara(self):
+        # FIX-5: ratio "X/Y" SEM keyword e SEM custo nunca é assinatura (o FP "15/16" de late-reg).
+        for txt in ("15/16", "late reg 15/16", "mesas 3/4 jogadores 150/160",
+                    "nivel 12 00:15 / 16:00", "1.932/2.223"):
+            self.assertFalse(A.addon_text_signature(txt),
+                             "ratio sem keyword/custo NÃO pode ser assinatura de add-on: %r" % txt)
+
+    def test_ratio_COM_custo_dispara(self):
+        # drawer REAL quando o OCR da keyword falha: ratio "X/Y" + custo "NN,NN" juntos.
+        for txt in ("nees jjstones 37.2 bb { 1.932/2.22 n , @ 30,00 , q",   # OCR real do drawer_clipped
+                    "15/16 custo 30,00", "2/3 30,00"):
+            self.assertTrue(A.addon_text_signature(txt),
+                            "ratio + custo é a assinatura estrutural do drawer: %r" % txt)
+
+    def test_keyword_dispara(self):
+        # drawer: a keyword âncora o sinal (com ou sem o ratio ao lado)
+        for txt in ("entradas 1.932/2.223", "entradas 15/16", "add-on 30,00",
+                    "re-entrada", "reentrada disponivel", "adicional 30,00", "opcional"):
+            self.assertTrue(A.addon_text_signature(txt),
+                            "keyword de add-on deve ser assinatura: %r" % txt)
+
+    def test_custo_sozinho_NAO_dispara(self):
+        # só o custo (sem ratio e sem keyword) não basta
+        for txt in ("30,00", "saldo 1.234,56", "pote 1200 call 300 raise", "", "   ", None):
+            self.assertFalse(A.addon_text_signature(txt))
+
+
 if __name__ == "__main__":
     unittest.main()
