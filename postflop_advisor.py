@@ -612,6 +612,13 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
         _defender = aggressor is not None and aggressor != 'hero'
         _nuts_hero_def = (_defender and street != 'RIVER'
                           and postflop_texture.nuts_holder(bclass, hero_is_aggressor=False) == 'hero')
+        # PORTÃO do SEMI-BLEFE CHECK-RAISE (homolog. P1 Camille 15/12): só vs vilão CONHECIDO que
+        # PODE FOLDAR a uma raise (reg / lag que c-beta largo -> fold equity). NUNCA station/passivo/
+        # desconhecido. É o read REAL que substitui o proxy soft_field do semi-blefe de draw forte
+        # (station não-foldador -> volta a FLATAR por odds abaixo). Usado só HU, draw real, não river.
+        _xr_foldable = (profile is not None and profile.get('category') in ('reg', 'lag')
+                        and not profile.get('passive')
+                        and 'station' not in (profile.get('tags') or []))
         board_beats_us = (bclass['straight_on_board']
                           or (bclass['flush_possible'] and made not in
                               ('flush', 'full_house', 'quads', 'straight_flush')))
@@ -803,6 +810,19 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
                 info.update(recommended='fold',
                             caveats=caveats + ['UNDERPAIR_DEVALUED_FOLD_MULTIWAY_OR_BIGBET'])
                 return info
+            # SEMI-BLEFE CHECK-RAISE com UNDERPAIR+DRAW forte (homolog. Camille 15/12): underpair com
+            # combo/flush-draw/OESD (equity REAL), HU, defensor enfrentando uma c-bet (não raise), não
+            # gigante (já passou o fold de aposta grande acima), vs vilão FOLDÁVEL conhecido -> check-
+            # raise semi-blefe (fold equity + equity do draw). Sizing padrão (min(to_call*3, cap)).
+            # SEM read / station / passivo -> cai no call/fold por equity abaixo (não blefa quem não folda).
+            if (made == 'underpair' and _xr_foldable and has_strong_draw and n_opp == 1
+                    and street != 'RIVER' and _defender and not _facing_raise and cap):
+                info.update(recommended='raise',
+                            sizing=dict(size_bb=round(min(to_call * 3, cap), 1),
+                                        basis='check-raise semi-blefe (underpair+draw, vilão foldável)',
+                                        heuristic=True),
+                            caveats=caveats + ['CHECK_RAISE_SEMIBLUFF_VS_FOLDAVEL'])
+                return info
             if equity is not None:
                 caveats.append('MARGINAL_EQUITY_DRIVEN')
                 info.update(recommended=('call' if equity >= pot_odds + haircut + ex_delta else 'fold'),
@@ -866,6 +886,19 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
                                         basis='check-raise semi-blefe (vantagem de nuts ~3x)',
                                         heuristic=True),
                             caveats=caveats + ['CHECK_RAISE_SEMIBLUFF_VANTAGEM_NUTS'])
+                return info
+            # SEMI-BLEFE CHECK-RAISE vs vilão FOLDÁVEL conhecido (homolog. Camille 15/12): draw FORTE
+            # (combo/flush-draw/OESD = equity real), HU, defensor enfrentando uma C-BET (não raise),
+            # não gigante, SEM exigir vantagem de nuts -> o read REAL (reg/lag que folda) substitui o
+            # proxy soft_field. NUNCA station/passivo/desconhecido (cai no call/flat por odds abaixo).
+            if (_xr_foldable and _defender and not _facing_raise and n_opp == 1
+                    and (draws['combo'] or draws['flush_draw'] or draws['oesd'])
+                    and pot_odds <= _BIG_BET_POT_ODDS and cap):
+                info.update(recommended='raise',
+                            sizing=dict(size_bb=round(min(to_call * 3, cap), 1),
+                                        basis='check-raise semi-blefe (draw forte, vilão foldável)',
+                                        heuristic=True),
+                            caveats=caveats + ['CHECK_RAISE_SEMIBLUFF_VS_FOLDAVEL'])
                 return info
             # CHECK-RAISE POR BLEFE (guia cap.5-6 + Eduardo 24/11): a metade de BLEFE do
             # check-raise do defensor com vantagem de nuts. Draw FRACO (gutshot/backdoor) com
