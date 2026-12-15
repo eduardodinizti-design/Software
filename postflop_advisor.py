@@ -827,6 +827,21 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
                             caveats=caveats + (['HERO_CALL_2O_PAR_RUNOUT_BLEFE'] if _hero_runout
                                                else ['MARGINAL_DEFENDE_CAMPO_MOLE_GUIA_CAP14']))
                 return info
+            # PORTÃO DO VILÃO (homolog. P1 Camille 15/12 — Lei do Field): vs BLUFFER CONHECIDO
+            # (profile.aggressive = lag/cbet-heavy/3bet-happy, SÓ com read), o 2º/3º par de
+            # verdade DEFENDE o barril em vez de foldar por default — ele sobre-blefa, o
+            # fold-default é exploitável (o caveat abaixo já o admitia). Quando equity é None o
+            # ramo de equity (com ex_delta) é pulado e o perfil ficava inerte; aqui o read entra.
+            # Travas (iguais ao campo-mole): NÃO underpair (bluff-catcher mais fraco, protege o
+            # call-off), HU (multiway o valor domina), NÃO vs overbet nem aposta grande de river.
+            # SEM read (unknown) / vs station/passivo -> FOLD permanece (raise de passivo se acredita).
+            _catcher = made in ('second_pair', 'third_pair')
+            if (profile and profile.get('aggressive') and _catcher and n_opp == 1
+                    and not (pot_odds > _OVERBET_POT_ODDS
+                             or (pot_odds > _BIG_BET_POT_ODDS and street == 'RIVER'))):
+                info.update(recommended='call',
+                            caveats=caveats + ['BLUFFCATCH_DEFENDE_VS_BLUFFER_CONHECIDO'])
+                return info
             caveats.append('MARGINAL_BLUFFCATCH_FOLD_DEFAULT_EXPLOITABLE')
             info.update(recommended='fold', caveats=caveats)
             return info
