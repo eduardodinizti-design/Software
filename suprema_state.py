@@ -153,6 +153,8 @@ class SupremaTable:
         self.mtt = {}                     # contexto do torneio lido do game_info (p/ ICM + bounty)
         self.mtt_bb = None                # BB EXATO do game_info.blinds (autoridade sobre role-derive)
         self._street_bet = {}             # por RUA pós-flop (3/4/5): max chips_round visto = detecta check-check (villain_line)
+        self._derived_pot_used = None     # P0 leitura 15/12: pote DERIVADO pré-flop exposto numa leitura (p/ validar vs oficial)
+        self._pot_divergences = 0         # nº de vezes que o pot oficial divergiu do derivado (oficial GOVERNA; só métrica)
 
     def _reset_hand(self):
         """Nova mão: zera cartas/board/pot/prompt (mantém bb, hero_uid e os stacks)."""
@@ -169,6 +171,7 @@ class SupremaTable:
         self.preflop_aggressor_seat = None
         self._pf_max_bet = 0.0
         self._street_bet = {}             # zera o rastro de ação pós-flop por rua
+        self._derived_pot_used = None     # nova mão: zera o rastro do pote derivado (validação contínua)
         # BLINDS REAIS do stream (role 82=SB, 93=BB no gamestart): ancoram o cross-check de posição
         # p/ o assign_positions não deslocar (bug 24/11: assento vazio -> BB mal-rotulado -> o post
         # de 1bb virava LIMPER FANTASMA -> open 2x inflava p/ iso 3x no first-in).
@@ -257,7 +260,20 @@ class SupremaTable:
             if len(nb) >= len(self.board):   # board só CRESCE na mão: ignora leitura PARCIAL do flop (2 de 3)
                 self.board = nb
         if isinstance(gi.get('pot'), (int, float)):
-            self.pot_chips = float(gi['pot'])
+            # VALIDAÇÃO CONTÍNUA (P0 leitura 15/12, condição Camille): o pot OFICIAL GOVERNA sempre.
+            # Se uma leitura usou o DERIVADO pré-flop nesta mão, registra o delta vs o oficial que
+            # chega agora e conta a divergência (decisão sobre derivado que se prove torto APARECE no log).
+            _official = float(gi['pot'])
+            _du = self._derived_pot_used
+            if _du is not None and abs(_official - _du) > 1e-9:
+                self._pot_divergences += 1
+                try:
+                    print('[POT-VALID] derivado=%.0f oficial=%.0f delta=%+.0f (divergencias=%d) -> oficial governa'
+                          % (_du, _official, _official - _du, self._pot_divergences), flush=True)
+                except Exception:
+                    pass
+            self._derived_pot_used = None   # consumido: só compara até o 1º oficial da mão
+            self.pot_chips = _official
         if gi.get('state') is not None:
             self.state = gi['state']
         # Contexto MTT: BB EXATO + dados de ICM/bounty (vivos, pagos, avgStack, nível, tipo).
@@ -419,6 +435,20 @@ class SupremaTable:
             return set()
         return set(self.prompt.get('actions') or set())
 
+    def _derived_preflop_pot(self):
+        """PRÉ-FLOP (P0 leitura 15/12): pote EXATO quando o game_info.pot ainda não chegou.
+        = Σ chips_round(assentos DA MÃO) + nextAnteFix × nº-de-jogadores-da-mão.
+        O ante conta SÓ quem está na mão (`_hand_seats` = quem postou ante), NUNCA os assentos da
+        mesa. Devolve (derived|None, n_ante, ante_total, bets_chips); None se derivado <= 0."""
+        n_ante = len(self._hand_seats)
+        _ante = self.mtt.get('next_ante')
+        ante_total = (float(_ante) * n_ante) if isinstance(_ante, (int, float)) else 0.0
+        bets_chips = sum(float(self.players[s]['chips_round'])
+                         for s in self._hand_seats
+                         if isinstance(self.players.get(s, {}).get('chips_round'), (int, float)))
+        derived = bets_chips + ante_total
+        return (derived if derived > 0 else None), n_ante, ante_total, bets_chips
+
     def to_table_state(self):
         """(table_state, hero_cards) p/ advise_from_reading, ou (None, motivo)."""
         bb = self.bb()
@@ -494,7 +524,22 @@ class SupremaTable:
             max_bet = max((b['bet_bb'] for b in bets), default=0.0)
             hero_bet = next((b['bet_bb'] for b in bets if b['seat'] == 'hero'), 0.0)
             to_call_bb = round(max(0.0, max_bet - hero_bet), 2)
-        pot_bb = (round(self.pot_chips / bb, 2) if isinstance(self.pot_chips, (int, float)) else None)
+        # POTE (P0 leitura 15/12): oficial manda; na falta dele FECHA o pote só no PRÉ-FLOP, exato,
+        # pelas apostas que o estado já rastreia + antes (o game_info.pot chega com atraso no início da
+        # mão). PÓS-FLOP a derivação é não-confiável (replay mediu 13x/0.01x) -> mantém None e o advisor
+        # abstém por CANNOT_COMPUTE_POT_ODDS (melhor que inventar pote). pot_source marca a procedência.
+        if isinstance(self.pot_chips, (int, float)):
+            pot_chips_eff, pot_source = self.pot_chips, 'official'
+        elif not self.board:                 # PRÉ-FLOP sem pote oficial -> deriva exato (ver _derived_preflop_pot)
+            _derived, _, _, _ = self._derived_preflop_pot()
+            if _derived is not None:
+                pot_chips_eff, pot_source = _derived, 'derived_preflop'
+                self._derived_pot_used = _derived   # validação contínua: compara vs o oficial quando chegar
+            else:
+                pot_chips_eff, pot_source = None, None
+        else:                                  # PÓS-FLOP sem oficial -> None (abstém; não inventa)
+            pot_chips_eff, pot_source = None, None
+        pot_bb = (round(pot_chips_eff / bb, 2) if isinstance(pot_chips_eff, (int, float)) else None)
         # SIT-OUT exposto SEM quebrar posição: posições dos VILÕES sit-out ainda na mão (os
         # ATIVOS/`positions` seguem só com os não-sit-out, p/ não alterar o que o cérebro vê no
         # multiway). `sitout_positions` alimenta o override "nunca dar WALK a sit-out"; `hero_sitout`
@@ -532,7 +577,7 @@ class SupremaTable:
                      board=list(self.board), street=street, aggressor=aggressor, pot_type=pot_type,
                      villain_line=villain_line,
                      legal_actions=sorted(self.legal_actions()),
-                     to_call={'to_call_bb': to_call_bb}, pot={'pot_bb': pot_bb},
+                     to_call={'to_call_bb': to_call_bb}, pot={'pot_bb': pot_bb, 'source': pot_source},
                      sitout_positions=sitout_positions, hero_sitout=hero_sitout,
                      mtt=dict(self.mtt))
         return state, hero_cards
