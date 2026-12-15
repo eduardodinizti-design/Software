@@ -327,7 +327,8 @@ def _top_pair_kicker_value(hero, board):
         return -1
 
 
-def _apply_postflop_overrides(info, *, hero, board, aggressor, to_call, hero_stack, hero_pos, street):
+def _apply_postflop_overrides(info, *, hero, board, aggressor, to_call, hero_stack, hero_pos, street,
+                              hero_in_position=None):
     """ARM pós-flop (Eduardo 03/12): reescreve recommended/sizing do conselho base — o plano é
     montado DEPOIS, a partir do advice, então muda a ação executada. Dois guards homologados:
       - ANTI-SPEW: dois pares CONTRAFEITOS nunca raise/all-in/bet por valor -> fold (se há aposta)
@@ -370,7 +371,13 @@ def _apply_postflop_overrides(info, *, hero, board, aggressor, to_call, hero_sta
             hero_pos=hero_pos, hero_stack=hero_stack, planned_action=rec)
     except Exception:
         rbv = None
-    if rbv and rec == 'check':
+    # RANGE-BET SÓ EM POSIÇÃO (homolog. cbet_oop Camille 15/12): o rangebet_shadow declara-se
+    # "PFR EM POSIÇÃO" mas só checava se hero_pos TEM freq de c-bet (CO tem) — não se o hero está
+    # mesmo IP. Resultado: o override pisava o check OOP (gate 1056) e virava c-bet, re-abrindo a
+    # sobre-agressão OOP (o pior da família cbet_oop). Barra quando PROVADAMENTE OOP; IP e posição
+    # desconhecida seguem como antes (cirúrgico: mexe só nos casos OOP = o leak, casa a intenção
+    # declarada do módulo). O c-bet OOP legítimo (valor/draw forte, L1 board seco) segue no núcleo.
+    if rbv and rec == 'check' and hero_in_position is not False:
         frac = (rbv.get('size_pct') or 33) / 100.0
         pot = info.get('pot_bb') or 0
         info['recommended'] = 'bet'
@@ -393,9 +400,11 @@ def advise_postflop(*a, **k):
         tc = (ts.get('to_call') or {}).get('to_call_bb') if isinstance(ts, dict) else None
         stk = ((ts.get('seats') or {}).get('hero') or {}).get('stack_bb') if isinstance(ts, dict) else None
         pos = (ts.get('positions') or {}).get('hero') if isinstance(ts, dict) else None
+        hip = _hero_in_position(ts.get('positions')) if isinstance(ts, dict) else None
         st = k.get('street') or _street(board)
         return _apply_postflop_overrides(info, hero=hero, board=board, aggressor=k.get('aggressor'),
-                                         to_call=tc, hero_stack=stk, hero_pos=pos, street=st)
+                                         to_call=tc, hero_stack=stk, hero_pos=pos, street=st,
+                                         hero_in_position=hip)
     except Exception:
         return info
 
