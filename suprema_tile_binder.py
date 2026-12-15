@@ -318,6 +318,9 @@ class TileBinder:
         self._rects = {}           # coluna -> (x0_frac, w_frac)
         self._key = None           # assinatura (nº mesas, salas) p/ saber se mudou
         self._ts = 0.0
+        import threading as _th     # p/ o refresh NÃO-bloqueante (OCR fora do caminho da decisão)
+        self._spawn_lock = _th.Lock()
+        self._refreshing = False
 
     def _publish(self):
         """Empurra os rects reais p/ o suprema_click (fonte da geometria do clique). Barato (sem OCR);
@@ -331,11 +334,19 @@ class TileBinder:
         except Exception:
             pass
 
-    def ensure(self, rooms):
+    def ensure(self, rooms, *, blocking=True):
         """Re-liga se o conjunto de salas vivas mudou OU passou max_age. Barato quando estável. Localiza
         as mesas por ID, casa roomID->mesa (LCS), calcula os rects reais e PUBLICA. KEEP-LAST-GOOD: se o
         OCR piscar (0 mesas) numa passada, mantém o último mapa bom (um blip não derruba p/ abstenção).
-        CLAMP: coluna sempre dentro de 0..n-1."""
+        CLAMP: coluna sempre dentro de 0..n-1.
+
+        blocking=True (default, testes): faz o OCR AGORA (síncrono, comportamento histórico).
+        blocking=False (PRODUÇÃO, Eduardo 04/12 'ora clica ora morre'): o OCR (read_table_boxes ~8,8s sob
+        contenção de 2 agentes) JAMAIS roda no caminho da decisão — dispara em BACKGROUND e devolve o cache
+        atual NA HORA. Era a causa raiz do sit-out: quando o ID cinza não casa, `self._map` fica vazio e o
+        `ensure` RE-OCR-ava a cada decisão (8,8s cegos) -> a vez do herói passava -> morre. O cooldown vem
+        do `self._ts` (atualizado mesmo em falha): no máximo 1 OCR por max_age, e nunca bloqueante. Enquanto
+        o binder não casa, a VISÃO POR-COLUNA do worker roteia (dispensa o OCR)."""
         import time as _t
         rooms = sorted(set(rooms or []))
         if not rooms:
@@ -351,6 +362,33 @@ class TileBinder:
         if key == self._key and self._map and fresh:
             self._publish()                      # mantém o registro do click fresco (sem re-OCR)
             return self._map
+        if blocking:
+            self._refresh(rooms, key)            # OCR síncrono (default; testes e 1ª carga opcional)
+            return self._map
+        # NÃO-BLOQUEANTE: só dispara o OCR em background quando está VELHO (cooldown via _ts, atualizado
+        # mesmo em falha) e não há refresh em curso. A decisão NUNCA espera o OCR. Devolve o cache atual.
+        if not fresh:
+            spawn = False
+            with self._spawn_lock:
+                if not self._refreshing:
+                    self._refreshing = True
+                    spawn = True
+            if spawn:
+                import threading as _th
+                def _bg(_r=rooms, _k=key):
+                    try:
+                        self._refresh(_r, _k)
+                    finally:
+                        self._refreshing = False
+                _th.Thread(target=_bg, name='tilebinder-ocr', daemon=True).start()
+        self._publish()
+        return self._map
+
+    def _refresh(self, rooms, key):
+        """OCR + casamento + publicação (o corpo caro). Síncrono; chamado direto (blocking) ou numa thread
+        de background (não-bloqueante). Atualiza o estado em ordem segura p/ leitura concorrente de
+        column_of/n_cols: n_cols ANTES do _map (quem vê o _map novo já vê o n_cols novo)."""
+        import time as _t
         try:
             boxes = self._reader(self.hwnd) or []
         except Exception:
@@ -358,11 +396,12 @@ class TileBinder:
         matched = match_rooms_to_boxes(boxes, rooms)     # {room: índice do box (na lista completa)}
         if not matched:
             # KEEP-LAST-GOOD: OCR/match não localizou mesa nenhuma nesta passada -> conserva o último
-            # mapa bom (binding é ESTÁVEL; um blip não deve virar abstenção-geral). Atualiza ts/chave.
+            # mapa bom (binding é ESTÁVEL; um blip não deve virar abstenção-geral). Atualiza ts/chave
+            # (= cooldown: no modo não-bloqueante, não re-OCR por max_age).
             self._key = key
             self._ts = _t.time()
             self._publish()
-            return self._map
+            return
         # COLUNAS só a partir dos boxes CASADOS a uma sala viva (L->R por cx). Assim o Lobby e qualquer
         # box espúrio (sem sala) NUNCA viram coluna nem deslocam os índices das mesas reais.
         used_bi = sorted(set(matched.values()), key=lambda bi: boxes[bi]["cx"])
@@ -378,13 +417,12 @@ class TileBinder:
             if c is not None and 0 <= c < n:
                 merged[r] = c
         merged.update(new_map)
-        self._map = merged
-        self.n_cols = n
+        self.n_cols = n                          # n_cols ANTES do _map (ordem segura p/ leitor concorrente)
         self._rects = rects
+        self._map = merged
         self._key = key
         self._ts = _t.time()
         self._publish()
-        return self._map
 
     def column_of(self, room):
         """Coluna 0-based da sala, SÓ se dentro da grade atual (0..n_cols-1). Senão None (o agente

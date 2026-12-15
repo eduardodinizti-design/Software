@@ -153,6 +153,7 @@ class SupremaTable:
         self.mtt = {}                     # contexto do torneio lido do game_info (p/ ICM + bounty)
         self.mtt_bb = None                # BB EXATO do game_info.blinds (autoridade sobre role-derive)
         self._street_bet = {}             # por RUA pós-flop (3/4/5): max chips_round visto = detecta check-check (villain_line)
+        self._pot_at_street = {}          # pote (fichas) no INÍCIO de cada rua pós-flop (antes da ação) -> hero_size_line
         self._derived_pot_used = None     # P0 leitura 15/12: pote DERIVADO pré-flop exposto numa leitura (p/ validar vs oficial)
         self._pot_divergences = 0         # nº de vezes que o pot oficial divergiu do derivado (oficial GOVERNA; só métrica)
 
@@ -171,6 +172,7 @@ class SupremaTable:
         self.preflop_aggressor_seat = None
         self._pf_max_bet = 0.0
         self._street_bet = {}             # zera o rastro de ação pós-flop por rua
+        self._pot_at_street = {}          # zera o pote-início-de-rua (hero_size_line)
         self._derived_pot_used = None     # nova mão: zera o rastro do pote derivado (validação contínua)
         # BLINDS REAIS do stream (role 82=SB, 93=BB no gamestart): ancoram o cross-check de posição
         # p/ o assign_positions não deslocar (bug 24/11: assento vazio -> BB mal-rotulado -> o post
@@ -258,6 +260,10 @@ class SupremaTable:
         if isinstance(gi.get('shared_cards'), list):
             nb = decode_cards(gi['shared_cards'])
             if len(nb) >= len(self.board):   # board só CRESCE na mão: ignora leitura PARCIAL do flop (2 de 3)
+                if len(nb) > len(self.board) and isinstance(self.pot_chips, (int, float)):
+                    # NOVA rua: fotografa o pote ANTES da ação (o update de pot_chips vem logo abaixo;
+                    # aqui ele ainda é o do FIM da rua anterior = pote-início da nova rua). hero_size_line.
+                    self._pot_at_street[len(nb)] = self.pot_chips
                 self.board = nb
         if isinstance(gi.get('pot'), (int, float)):
             # VALIDAÇÃO CONTÍNUA (P0 leitura 15/12, condição Camille): o pot OFICIAL GOVERNA sempre.
@@ -340,12 +346,13 @@ class SupremaTable:
                     # (bettor/agressor da rua) — usado só p/ o bet-check-bet.
                     _st = len(self.board)                 # 3=flop, 4=turn, 5=river
                     _cr = rec['chips_round']
-                    _sb = self._street_bet.setdefault(_st, {'max': 0.0, 'first': None})
+                    _sb = self._street_bet.setdefault(_st, {'max': 0.0, 'first': None, 'first_amt': 0.0})
                     if _cr > 1e-9:
                         if _cr > _sb['max'] + 1e-9:
                             _sb['max'] = _cr
                         if _sb['first'] is None:
                             _sb['first'] = seat
+                            _sb['first_amt'] = _cr      # tamanho da 1ª aposta da rua (do agressor) p/ hero_size_line
             # BOUNTY PKO: valor CRU da cabeça (unidade escalada do stream; a TELA mostra em
             # fichas) + nº de KOs do jogador. A conversão cru->fichas é calibrada na tela
             # (suprema_bounty.BOUNTY_CHIP_SCALE). Guarda o cru aqui; a matemática fica fora.
@@ -508,6 +515,10 @@ class SupremaTable:
             bets.append(dict(seat=k, bet_bb=round(_bet / bb, 4)))
 
         n = len(self.board)
+        # BLINDAGEM board PARCIAL (Eduardo 04/12): 1-2 cartas = estado IMPOSSÍVEL -> abstém (frame
+        # parcial; re-lê no próximo tick). Paralelo ao guard do protobuf_state. LEI "abstém se incerto".
+        if n in (1, 2):
+            return None, 'BOARD_PARCIAL_len%d' % n
         street = ('RIVER' if n >= 5 else 'TURN' if n == 4 else 'FLOP' if n == 3 else 'PREFLOP')
         # to_call: prioriza o valor EXATO do prompt (a vez do herói); senão deriva das apostas.
         # RECONCILIAÇÃO 02/12 (achado nº3): quando o servidor OFERECE check e NÃO oferece call, não há
@@ -571,11 +582,43 @@ class SupremaTable:
                 villain_line = 'delayed' if _hero_pfr else 'checked_back'
             elif street == 'RIVER' and _hero_pfr and _flop_bet and _turn_cc:
                 villain_line = 'checked_turn'                      # hero c-betou flop, checou turn -> valor fino
+        # HERO_SIZE_LINE (Eduardo 04/12, lição AsQs): a FRAÇÃO que o HERÓI apostou por rua passada
+        # (big/small) -> o cérebro lê o range do vilão pelo NOSSO size (betei big e ele pagou = range
+        # FORTE = blefa MENOS; betei small e ele pagou = range CAPADO = blefa MAIS). Só HU. Só conta a
+        # PRÓPRIA aposta do hero (`first`==hero + `first_amt`) e SÓ quando NÃO foi re-raisada (max≈first_amt):
+        # se o vilão deu raise, o 'nós betamos e ele pagou' não vale (ele é o agressor) -> não classifica.
+        hero_size_line = {}
+        _pas = getattr(self, '_pot_at_street', {})
+        if len(in_hand) <= 2 and self.hero_seat is not None:
+            for _stn, _lbl in ((3, 'flop'), (4, 'turn')):
+                _sbx = _sb.get(_stn)
+                _pst = _pas.get(_stn)
+                if (_sbx and _sbx.get('first') == self.hero_seat
+                        and _sbx.get('first_amt', 0.0) > 1e-9
+                        and _sbx.get('max', 0.0) <= _sbx.get('first_amt', 0.0) + 1e-9   # NÃO re-raisada
+                        and isinstance(_pst, (int, float)) and _pst > 0):
+                    _frac = _sbx['first_amt'] / _pst
+                    hero_size_line[_lbl] = ('big' if _frac >= 0.55
+                                            else ('small' if _frac <= 0.45 else 'mid'))
+        # FASE 2 #4 (Eduardo 04/12): tomamos RAISE depois do NOSSO size-ALTO na rua CORRENTE -> o field
+        # não blefa-raise size alto, continua só valor -> fold tranquilo (draw/marginal). Sinaliza quando
+        # na rua atual: first==hero, nossa 1ª aposta era BIG (>=0.55 pote) E foi RE-RAISADA (max>first_amt).
+        hero_raised_after_big = False
+        _cur = len(self.board)
+        if len(in_hand) <= 2 and self.hero_seat is not None and _cur >= 3:
+            _sbc = _sb.get(_cur)
+            _pstc = _pas.get(_cur)
+            if (_sbc and _sbc.get('first') == self.hero_seat and _sbc.get('first_amt', 0.0) > 1e-9
+                    and _sbc.get('max', 0.0) > _sbc.get('first_amt', 0.0) + 1e-9          # re-raisada
+                    and isinstance(_pstc, (int, float)) and _pstc > 0
+                    and _sbc['first_amt'] / _pstc >= 0.55):                               # nossa aposta era BIG
+                hero_raised_after_big = True
         state = dict(positions=positions, seats=seats, bets=bets, phase='mid',
                      source='suprema', room='SupremaPoker', hand_id=self._counter, bb_chips=bb,
                      scope=('POSTFLOP_SUPREMA' if n >= 3 else 'PREFLOP_SUPREMA'),
                      board=list(self.board), street=street, aggressor=aggressor, pot_type=pot_type,
-                     villain_line=villain_line,
+                     villain_line=villain_line, hero_size_line=(hero_size_line or None),
+                     hero_raised_after_big=hero_raised_after_big,
                      legal_actions=sorted(self.legal_actions()),
                      to_call={'to_call_bb': to_call_bb}, pot={'pot_bb': pot_bb, 'source': pot_source},
                      sitout_positions=sitout_positions, hero_sitout=hero_sitout,
@@ -608,6 +651,45 @@ def _auto_calibrate_bounty_scale(table, head_fraction, starting_stack):
             if sc:
                 suprema_bounty.set_scale(sc)
     except Exception:
+        pass
+
+
+_FASE12_CAVEATS = frozenset({
+    'SEMI_BLUFF_DEEP_POLAR_BIG', 'CBET_VS_BB_SIZE_1_3', 'RIVER_THIRD_BARREL',
+    'RIVER_BLUFF_RANGE_CAPADO', 'RIVER_BLUFF_CAMPO_DURO', 'RIVER_BLUFF_POLAR',
+    'FOLD_VS_RAISE_APOS_SIZE_ALTO'})
+
+
+def _capture_fase12(state, advice):
+    """AUTO-CAPTURA (LEI nvt-metodo-teste-autocaptura): grava o spot toda vez que o hero_size_line
+    deriva OU um caveat da Fase 1/2 (barril deep / leitura por size) dispara ao vivo, p/ conferência
+    posterior sem reprocessar. Gated por env NVT_FASE12_CAPTURE (só o agente VIVO liga; o replay/offline
+    fica mudo, sem poluir). READ-ONLY, nunca derruba o vivo. Ver [[nvt-posflop-barril-deep-size-read-0412]]."""
+    import os
+    if not os.environ.get('NVT_FASE12_CAPTURE') or not isinstance(advice, dict):
+        return
+    try:
+        cavs = [c for c in (advice.get('caveats') or []) if c in _FASE12_CAVEATS]
+        hsl = state.get('hero_size_line')
+        hra = state.get('hero_raised_after_big')
+        if not (cavs or hsl or hra):
+            return
+        import json
+        import time
+        rec = dict(ts=time.strftime('%Y-%m-%dT%H:%M:%S'),
+                   hand_id=state.get('hand_id'), street=state.get('street'),
+                   board=list(state.get('board') or []),
+                   pos=(state.get('positions') or {}).get('hero'),
+                   hero=list(advice.get('hero_cards') or []),
+                   recommended=advice.get('recommended'), fraction=advice.get('fraction'),
+                   hero_size_line=hsl, hero_raised_after_big=hra,
+                   fase_caveats=cavs, pot_bb=(state.get('pot') or {}).get('pot_bb'),
+                   to_call_bb=(state.get('to_call') or {}).get('to_call_bb'), pid=os.getpid())
+        path = os.path.join('logs', 'shadow', 'fase12_fires.jsonl')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'a', encoding='utf-8') as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + '\n')
+    except Exception:                                    # noqa: BLE001 — captura nunca derruba o vivo
         pass
 
 
@@ -662,6 +744,8 @@ def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
                                 mode=_mode, stage=_stage,
                                 aggressor=state.get('aggressor'), pot_type=state.get('pot_type'),
                                 villain_line=state.get('villain_line'), soft_field=_soft,
+                                hero_size_line=state.get('hero_size_line'),
+                                hero_raised_after_big=state.get('hero_raised_after_big', False),
                                 villain_stats=_vstats)
             if isinstance(a, dict):
                 _stk = (state.get('seats', {}).get('hero') or {}).get('stack_bb')
@@ -689,6 +773,7 @@ def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
             postflop_cheap_defense.attach_cheap_defense_shadow(advice)
         except Exception:                               # noqa: BLE001 — ponte nunca derruba o vivo
             pass
+        _capture_fase12(state, advice)                  # AUTO-CAPTURA Fase 1/2 (gated por env, só vivo)
         return advice
     if hunt_bounty and kwargs.get('mode') in ('pko', 'pko_icm'):
         try:

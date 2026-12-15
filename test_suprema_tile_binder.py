@@ -219,6 +219,32 @@ class Binder(unittest.TestCase):
         finally:
             C.client_rect_screen = self._orig
 
+    def test_nao_bloqueante_ocr_vai_pra_background(self):
+        # Eduardo 04/12 'ora clica ora morre': o OCR do binder (~8,8s) NÃO pode travar a decisão.
+        # blocking=False dispara o OCR em BACKGROUND e devolve na hora; o mapa enche quando a thread acaba.
+        import time, threading
+        calls = {"n": 0}
+        started = threading.Event()
+
+        def reader(hwnd):
+            calls["n"] += 1
+            started.set()
+            time.sleep(0.4)                              # OCR "lento"
+            return self._boxes3()
+        b = TileBinder(self.HWND, reader=reader)
+        t0 = time.time()
+        b.ensure(self._rooms3(), blocking=False)         # dispara background, NÃO espera o OCR
+        self.assertLess(time.time() - t0, 0.2)           # retornou na hora (não bloqueou nos 0,4s)
+        self.assertTrue(started.wait(2.0))               # o OCR rodou mesmo (em background)
+        deadline = time.time() + 2.0
+        while b.column_of("14625_%s_9" % TOK_BATTLE) is None and time.time() < deadline:
+            time.sleep(0.02)
+        self.assertEqual(b.column_of("14625_%s_9" % TOK_BATTLE), 0)   # mapa enche após o background
+        self.assertEqual(calls["n"], 1)
+        b.ensure(self._rooms3(), blocking=False)         # COOLDOWN: fresco -> não re-OCR
+        time.sleep(0.1)
+        self.assertEqual(calls["n"], 1)
+
     def test_cache_nao_re_le_quando_estavel(self):
         calls = {"n": 0}
 

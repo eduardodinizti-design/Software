@@ -36,6 +36,7 @@ import time
 import _thread
 from datetime import datetime
 
+os.environ.setdefault('NVT_FASE12_CAPTURE', '1')        # liga a auto-captura Fase 1/2 (barril deep / size-read) só no processo VIVO
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
@@ -154,6 +155,8 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
         try:
             ts, plan, hwnd, ri, nr, posflop, act, tocall, delay, tag = item[:10]
             revalidate = item[10] if len(item) > 10 else None    # (revalidate_fn, mão_decidida) ou None
+            tile_idx = item[11] if len(item) > 11 else None      # coluna do TILE (roteamento por banda de feltro)
+            tile_cnt = item[12] if len(item) > 12 else None      # nº de tiles vivos (consistência: 1 banda/tile)
             waited = time.time() - ts
             if waited > stale_s:
                 print("%s %s ação STALE na fila (%.1fs) -> pulo (não clica fora de hora)"
@@ -219,9 +222,37 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
             # guarda só BLOQUEIA quando VÊ a UI errada/ausente. Ver suprema_action_vision + testes.
             _det = None
             _routed = None
+            _col_vis = None             # coluna ATIVA por detecção POR COLUNA (tiling + binder sem coluna)
+            _band_mode = False          # decidido pela BANDA de feltro (robusto ao Lobby; NÃO usa equal-columns)
             try:
                 import suprema_action_vision as _AV
-                _det = _AV.window_detect(hwnd, _grab=_oneshot, _rect=_onerect)
+                if ri is None and nr and nr > 1:
+                    # ROTA POR BANDA DE FELTRO (Eduardo 04/12): robusto ao LOBBY ocupando uma coluna (bug 28/11
+                    # [mesa|Lobby|mesa]). felt_bands acha o span de cada MESA (o Lobby, sem feltro verde, vira
+                    # GAP -> é pulado); a mesa da vez é a banda de `tile_idx`. SÓ quando a contagem bate (1 banda
+                    # por tile vivo) cada banda == 1 mesa (sem CONFLATION das 2 barras, e o índice não escorrega
+                    # pro Lobby). O det da banda alimenta route_click_screen (centro REAL do botão FOLD/CALL =
+                    # independente de coluna/geometria). Validado offline: felt_bands acha 2 bandas no layout
+                    # limpo E no [mesa|Lobby|mesa] (test_suprema_action_vision). Se a contagem NÃO bate -> cai
+                    # no caminho antigo por coluna (NUNCA pior que hoje).
+                    _bgr, _bl, _bt, _bw, _bh = _AV._grab_client(hwnd, _grab=_oneshot, _rect=_onerect)
+                    if _bgr is not None and tile_cnt and tile_idx is not None:
+                        _bands = _AV.felt_bands(_bgr[..., ::-1])          # BGR->RGB p/ a máscara de feltro
+                        if len(_bands) == tile_cnt:
+                            _bdets = _AV.detect_action_bands(_bgr, _bands)
+                            for _bd in _bdets:
+                                _bd['roi'] = (int(_bl), int(_bt), int(_bw), int(_bh))
+                            _bi, _det = _AV.pick_table_band(_bdets, tile_idx)   # det da banda da mesa da vez
+                            _band_mode = True    # banda decidiu: FOLD/CALL por visão real; resto ABSTÉM (nunca equal-col)
+                    if not _band_mode:
+                        # Fallback (banda != tiles): detecta a barra POR COLUNA (slice) -> sem CONFLATION
+                        # quando 1 mesa pede ação; abstém quando ambíguo (2+). NUNCA pior que hoje.
+                        _cold = _AV.window_detect_columns(hwnd, nr, _grab=_oneshot, _rect=_onerect)
+                        _col_vis, _det = _AV.pick_active_column(_cold)
+                        if _det is None:    # 0 ou >1 colunas com barra -> janela inteira (fail-open, não trava)
+                            _det = _AV.window_detect(hwnd, _grab=_oneshot, _rect=_onerect)
+                else:
+                    _det = _AV.window_detect(hwnd, _grab=_oneshot, _rect=_onerect)
                 _ok, _why = _AV.preclick_allows(act, _det)
                 if not _ok:
                     print("%s %s VISÃO: UI de ação ausente/errada (%s) -> ABSTÉM (não clico no feltro/preset) [%s]"
@@ -245,8 +276,21 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
             # sem mapa — caso tilado/desigual) E a visão TAMBÉM não achou a barra p/ rotear -> ABSTÉM (LEI:
             # nunca clica às cegas numa coluna adivinhada). Se a visão achou a barra -> clica o CENTRO REAL
             # (já na coluna certa, sem depender do OCR do ID). Senão (mesa única mapeada) -> executor por fração.
-            if _routed is None and ri is None:
-                print("%s %s sem coluna (binder sem mapa) e visão não achou a barra -> ABSTÉM [%s]"
+            # COLUNA POR VISÃO quando o binder (OCR do ID do feltro) falhou no tiling (Eduardo 04/12):
+            # deriva a coluna da posição x de uma BARRA LIMPA (ACTION_BAR de UMA mesa) e alimenta o
+            # executor por fração (geometria validada de mesas iguais). NUNCA deriva de BET_PANEL — no
+            # tiling as barras das 2 mesas podem se SOMAR e virar um painel falso (clicar ali = misclick
+            # entre mesas). Assim raise/all-in/check deixam de ABSTER (= timeout = sit-out) quando há barra.
+            ri_eff = ri
+            if ri_eff is None and not _band_mode:      # BAND MODE: NUNCA equal-columns (o Lobby desloca a coluna);
+                ri_eff = _col_vis                      # só o clique por coord REAL (route_click_screen) vale ali
+                if ri_eff is None:
+                    try:
+                        ri_eff = _AV.column_from_bar(_det, nr)   # fallback: deriva da barra da janela inteira
+                    except Exception:
+                        ri_eff = None
+            if _routed is None and ri_eff is None:
+                print("%s %s sem coluna (binder sem mapa) e sem barra LIMPA p/ rotear -> ABSTÉM [%s]"
                       % (tag, time.strftime("%H:%M:%S"), act), flush=True)
                 continue
             # RE-VALIDAÇÃO ANTI-STALE (Eduardo 29/11 CRÍTICO + ESTENDIDA 02/12): entre a decisão e o clique
@@ -292,8 +336,8 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
                     if _routed is not None:               # clique ÚNICO no centro REAL do botão (visão)
                         C._click_sendinput(int(_routed[0]), int(_routed[1]), speed_factor=C.exec_accel_factor(_ntel))
                         res = {'action': act, 'screen': [tuple(_routed)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
-                    else:                                  # mesa única mapeada -> caminho de fração do executor
-                        res = C.execute(plan, hwnd, armed=True, step_delay=delay, room_index=ri, n_rooms=nr,
+                    else:                                  # coluna do binder OU derivada da barra -> executor por fração
+                        res = C.execute(plan, hwnd, armed=True, step_delay=delay, room_index=ri_eff, n_rooms=nr,
                                         n_tables=_ntel)
             except ClickBusy:
                 print("%s %s cursor ocupado (outra plataforma) -> pulo o clique [%s]"
@@ -302,7 +346,7 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
             _texec = time.time() - _t0                    # lock + movimento do cursor + cliques
             stats["acoes"] += 1
             print("%s %s CLIQUE[m%s/%s] (fila=%.1fs think=%.1fs visão=%.1fs lock=%.1fs exec=%.1fs telas=%s): %s"
-                  % (tag, time.strftime("%H:%M:%S"), ri, nr, waited, think, _vis, _tlock, _texec, _ntel, res), flush=True)
+                  % (tag, time.strftime("%H:%M:%S"), ri_eff, nr, waited, think, _vis, _tlock, _texec, _ntel, res), flush=True)
         except Exception as e:
             print("[AG] clique worker erro: %s" % e, flush=True)
         finally:
@@ -313,7 +357,8 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
 
 
 def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, n_rooms_fn=None,
-                   control=None, overlay=None, click_q=None, shadow=None, revalidate_fn=None):
+                   control=None, overlay=None, click_q=None, shadow=None, revalidate_fn=None,
+                   tile_index_fn=None, tile_count_fn=None):
     """Fábrica do emit (por MESA): decide 1x por spot estável e, se armado, CLICA na COLUNA da
     mesa (room_index/n_rooms -> execute roteia). Cursor volta à posição (restore) p/ multi-mesa.
     Anti-thrash: 1 ação por (sala, hand_id, rua) no pós-flop."""
@@ -330,6 +375,7 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
         pot = (state or {}).get("pot", {}).get("pot_bb")
         preset = (plan or {}).get("preset")
         ts = time.strftime("%H:%M:%S")
+        _t_enter = time.time()                 # p/ medir o tempo TOTAL até enfileirar (latência oculta)
         posflop = len(board) > 0
         fase = "POS" if posflop else "PRE"
         # TRAVA ABSOLUTA (LEI Eduardo): UMA tentativa por ação, JAMAIS re-clica a mesma. Marcada
@@ -352,7 +398,9 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
         acted[akey] = _tc          # MARCA ANTES de clicar -> nunca re-clica a mesma ação
         # SHADOW: registra a DECISÃO do hero (vale em DRY e ARMADO; é o PLANO = o que o cérebro
         # resolveu). 1 por ação (o anti-thrash acima já deduplica). Best-effort: nunca derruba o jogo.
+        _sh_ms = 0.0
         if shadow is not None:
+            _tsh = time.time()
             try:
                 _seats = (state or {}).get("seats") or {}
                 shadow.observe(
@@ -368,22 +416,36 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
                     result_state="PLAN")
             except Exception:
                 pass
+            _sh_ms = (time.time() - _tsh) * 1000.0
         # COLUNA-na-tela (0-based) da mesa + nº de mesas vivas. Calculado e LOGADO também no DRY:
         # é o que o Eduardo confere na validação multi-tela (sala->coluna vs a tela) ANTES de armar.
+        _tbi = time.time()
         ri = room_index_fn() if room_index_fn else 0
         nr = n_rooms_fn() if n_rooms_fn else 1
+        _bi_ms = (time.time() - _tbi) * 1000.0
+        # INSTRUMENTAÇÃO LATÊNCIA (Eduardo 04/12 "ora clica ora morre"): o log do CÉREBRO usa o ts do TOPO
+        # do auto_emit, mas shadow.observe (grava telemetria) e o binder (OCR do ID do feltro) rodam ANTES
+        # de enfileirar e NÃO entram nos buckets do worker (think/visão/exec). Se somarem segundos, a ação
+        # chega velha ao clique (a vez já passou = sit-out). Puro log; dispara só quando passa de 0,5s.
+        if _sh_ms > 500.0 or _bi_ms > 500.0:
+            print("%s %s LATÊNCIA pré-enfileira: shadow=%.0fms binder=%.0fms [%s]"
+                  % (_tag, time.strftime("%H:%M:%S"), _sh_ms, _bi_ms, act), flush=True)
         if ri is None:                     # coluna da mesa não localizada (binder+ordem falharam)
-            # TILING (Eduardo 29/11, rumo às 8 telas): em vez de abster cego, se a ação é de CLIQUE ÚNICO
-            # ROTEÁVEL por VISÃO (FOLD/CALL), ENFILEIRA mesmo sem coluna -> o worker acha a barra de ação na
-            # COLUNA CERTA (a barra só aparece na mesa da vez) e clica o CENTRO REAL, sem depender do OCR do
-            # ID. Se a visão falhar lá, o worker abstém (LEI). Ações MULTI-PASSO (raise/check/all-in) sem
-            # coluna seguem abstendo aqui: o painel por fração cairia na coluna errada da janela tilada.
-            if act not in (A.FOLD, A.CALL):
+            # TILING (Eduardo 29/11→04/12): em vez de abster cego, ENFILEIRA mesmo sem coluna. FOLD/CALL o
+            # worker acha a barra e clica o CENTRO REAL (a barra só aparece na mesa da vez). RAISE/ALL_IN/
+            # CHECK: o worker DERIVA a coluna da posição x da barra LIMPA (column_from_bar) e usa o executor
+            # por fração. Antes raise/all-in/check abstiam AQUI (=timeout=sit-out, bug 04/12). Se a visão
+            # falhar lá, o worker abstém (LEI). Só fica de fora o que não dá p/ rotear com segurança.
+            # raise/all-in/check só passam SEM coluna quando há FILA (click_q): a derivação da coluna pela
+            # barra (column_from_bar) vive no WORKER. No caminho SÍNCRONO (sem worker) eles abstêm — sem
+            # worker não há como derivar a coluna com segurança (clicaria room_index=None).
+            _routavel = act in (A.FOLD, A.CALL) or (click_q is not None and act in (A.RAISE, A.ALL_IN, A.CHECK))
+            if not _routavel:
                 print("%s %s %s pos=%s hero=%s board=%s PLANO=%s -> ABSTÉM: coluna não localizada "
-                      "(ação multi-passo sem coluna)" % (_tag, ts, fase, pos, hero, board, act), flush=True)
+                      "(ação sem rota sem coluna)" % (_tag, ts, fase, pos, hero, board, act), flush=True)
                 acted.pop(akey, None)      # desfaz a trava: ninguém agiu, a próxima atualização re-tenta
                 return
-            # fold/call sem coluna: NÃO aborta -> enfileira com ri=None; o worker roteia por visão.
+            # sem coluna: NÃO aborta -> enfileira com ri=None; o worker roteia/deriva a coluna por visão.
         # TRAVA DE MÃO (bug 29/11, ao vivo multi-conta): FOLD ou ALL-IN = o hero SAIU / COMITOU ->
         # trava a mão INTEIRA (nunca age de novo nela). Sem isto, quando um vilão aposta ATRÁS (o
         # to_call PULA acima de _last+1), o re-disparo legítimo de 3bet/4bet re-ativava a ação numa
@@ -420,10 +482,16 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
         # mesas). A decisão/anti-thrash/log do CÉREBRO já saíram acima (síncronos, corretos). Sem fila
         # (teste/fallback) mantém o clique síncrono.
         if click_q is not None:
+            _pre_ms = (time.time() - _t_enter) * 1000.0     # TOTAL do topo do auto_emit até enfileirar
+            if _pre_ms > 1000.0:                             # >1s aqui = a ação já nasce velha (sit-out)
+                print("%s %s LATÊNCIA auto_emit->fila: %.0fms (shadow=%.0f binder=%.0f) [%s]"
+                      % (_tag, time.strftime("%H:%M:%S"), _pre_ms, _sh_ms, _bi_ms, act), flush=True)
             # 11º campo = (revalidate_fn, mão_decidida) p/ a RE-VALIDAÇÃO anti-call-off no worker (relê o
             # to_call VIVO no instante do clique; aborta CALL/CHECK se entrou raise/shove ou mudou a mão).
+            _tidx = tile_index_fn() if tile_index_fn else None     # coluna do TILE (roteamento por banda de feltro)
+            _tcnt = tile_count_fn() if tile_count_fn else None     # nº de tiles vivos (consistência: 1 banda/tile)
             click_q.put((time.time(), plan, hwnd, ri, nr, posflop, act, tocall, delay, _tag,
-                         (revalidate_fn, (state or {}).get("hand_id"))))
+                         (revalidate_fn, (state or {}).get("hand_id")), _tidx, _tcnt))
         else:
             think = _human_delay(posflop, act, tocall)
             if think > 0:
@@ -710,7 +778,10 @@ def main():
         return binder.n_cols or order.tile_count()
 
     def _room_index(room):
-        binder.ensure(order.live_tiles())      # 1 sala POR TORNEIO (tile) -> casa 1:1 com os boxes do binder
+        # NÃO-BLOQUEANTE (Eduardo 04/12): o OCR do binder (~8,8s sob contenção) JAMAIS trava a decisão —
+        # refresca em background; a visão por-coluna do worker roteia enquanto o binder não casa. Era a
+        # causa raiz do 'ora clica ora morre' (OCR de 8,8s por decisão quando o ID cinza não casava).
+        binder.ensure(order.live_tiles(), blocking=False)   # 1 sala POR TORNEIO (tile) -> boxes do binder
         n = _n_rooms()
         col = binder.column_of(room)           # já vem clampado a 0..n-1 (ou None)
         if col is not None:
@@ -835,7 +906,9 @@ def main():
             emit = make_auto_emit(hwnd, armed=args.armed, delay=args.delay, stats=stats, room=room,
                                   room_index_fn=(lambda r=room: _room_index(r)), n_rooms_fn=_n_rooms,
                                   control=control, overlay=overlay, click_q=_click_q, shadow=shadow,
-                                  revalidate_fn=(lambda r=room: _live_snap(r)))
+                                  revalidate_fn=(lambda r=room: _live_snap(r)),
+                                  tile_index_fn=(lambda r=room: order.tile_index(r)),
+                                  tile_count_fn=(lambda: order.tile_count()))
             emit_hud = None
             if args.hud_dir:          # 1 snapshot por SALA (table_id=sala) -> a HUD overlay desenha cada mesa
                 try:

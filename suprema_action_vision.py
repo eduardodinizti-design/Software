@@ -250,6 +250,101 @@ def route_click_screen(det, action):
     return target_to_screen(t[name], roi[0], roi[1])
 
 
+# --- ROTA DE RAISE/ALL_IN POR VISÃO (Eduardo 04/12): no DUO cada conta joga 2 torneios em RETRATO
+# lado a lado; o binder localiza a coluna por OCR do ID CINZA do feltro, que é fraco/intermitente
+# (read_tile_ids=0) -> coluna=None -> raise/all-in/check ABSTÊM (só fold/call sobreviviam via visão).
+# Aqui a barra/painel é LOCALIZADA por VISÃO (botões coloridos, sinal forte) e a sequência inteira do
+# raise é roteada pelos PONTOS REAIS — SEM depender de geometria de coluna (funciona 1-up, 2-up ou
+# misto). Puras/testáveis. NUNCA chutam o size: se o painel não entrega o preset pedido -> None (o
+# chamador ABSTÉM; clicar size errado = all-in acidental = bust). ---------------------------------
+# preset do plano -> SLOT (0..2) esquerda->direita do painel (mesma ordem do PRESET_LAYOUT do
+# suprema_click: 2X/3X/4X no painel de raise, 1/2 POT/2/3 POT/1 POT no de aposta).
+_PRESET_SLOT = {'2X': 0, '3X': 1, '4X': 2, '1/2 POT': 0, '2/3 POT': 1, '1 POT': 2}
+
+
+def raise_open_click(det):
+    """Ponto de TELA do botão 'Aumentar'/'Apostar' (abre o painel de size) a partir de um det de
+    ACTION_BAR confiante (3 botões). None se não for ACTION_BAR confiante, não houver alvo 'raise'
+    ou faltar roi. PURA."""
+    if not det or det.get('state') != 'ACTION_BAR' or not det.get('confident'):
+        return None
+    t = det.get('targets') or {}
+    roi = det.get('roi')
+    if 'raise' not in t or not roi:
+        return None
+    return target_to_screen(t['raise'], roi[0], roi[1])
+
+
+def panel_size_click(det, plan, action):
+    """Ponto de TELA do botão de SIZE no painel aberto (BET_PANEL): o preset do plano (RAISE) ou o
+    'All In' (ALL_IN). None se não for painel, faltar roi, ou o SLOT pedido não foi detectado — nesse
+    caso o chamador ABSTÉM (NUNCA clica um size que não leu). PURA."""
+    try:
+        import suprema_act as A
+    except Exception:
+        return None
+    if not det or det.get('state') != 'BET_PANEL':
+        return None
+    t = det.get('targets') or {}
+    roi = det.get('roi')
+    if not roi:
+        return None
+    if action == A.ALL_IN:
+        name = 'all_in'
+    else:
+        preset = (plan or {}).get('preset')
+        if not preset:
+            return None                       # RAISE sem preset explícito -> sem clique de size (confirma default)
+        slot = _PRESET_SLOT.get(preset)
+        if slot is None:
+            return None
+        name = 'preset_%d' % slot
+    if name not in t:
+        return None
+    return target_to_screen(t[name], roi[0], roi[1])
+
+
+def panel_confirm_click(det):
+    """Ponto de TELA do botão 'Confirmar' (laranja) no painel aberto. None se não for painel/sem alvo.
+    PURA."""
+    if not det or det.get('state') != 'BET_PANEL':
+        return None
+    t = det.get('targets') or {}
+    roi = det.get('roi')
+    if 'confirm' not in t or not roi:
+        return None
+    return target_to_screen(t['confirm'], roi[0], roi[1])
+
+
+def column_from_bar(det, n_cols):
+    """COLUNA (0..n-1) da mesa ATIVA, derivada da posição x da BARRA DE AÇÃO, p/ alimentar o executor
+    por fração quando o binder (OCR do ID do feltro) falhou no tiling do DUO. SEGURANÇA ANTI-CONFLATION:
+      - só ACTION_BAR (2-3 botões de UMA mesa). BET_PANEL/UNCLASSIFIED (>=4 botões) pode ser as 2 mesas
+        tiladas SOMADAS -> devolve None (clicar ali = misclick entre mesas = bust);
+      - os botões precisam estar CLUSTERED em <= 1 coluna de largura; espalhados pelas 2 metades = ambíguo
+        -> None.
+    Devolve a coluna pela mediana dos centros dos botões / largura do client. PURA."""
+    try:
+        n = max(1, int(n_cols))
+    except (TypeError, ValueError):
+        return None
+    if not det or det.get('state') != 'ACTION_BAR':
+        return None
+    roi = det.get('roi')
+    boxes = det.get('boxes') or []
+    if not roi or len(roi) < 3 or not roi[2] or float(roi[2]) <= 0:
+        return None
+    w = float(roi[2])
+    cxs = [float(b['center'][0]) for b in boxes if b.get('center')]
+    if len(cxs) < 2:
+        return None
+    lo, hi = min(cxs), max(cxs)
+    if (hi - lo) / w > (1.0 / n):              # botões espalhados por >1 coluna -> conflation -> não arrisca
+        return None
+    col = int(((lo + hi) / 2.0 / w) * n)
+    return 0 if col < 0 else (n - 1 if col > n - 1 else col)
+
+
 # --- wrappers que CAPTURAM a janela (FAIL-OPEN, como o suprema_lobby_guard) -----------------------
 def _grab_client(hwnd, _grab=None, _rect=None):
     """Captura o CLIENT da janela -> (bgr_uint8, left, top, w, h) ou (None, ...). Best-effort."""
@@ -280,6 +375,158 @@ def window_detect(hwnd, *, _grab=None, _rect=None):
     res = detect_action_ui(bgr, is_rgb=False)
     res['roi'] = (int(left), int(top), int(w), int(h))
     return res
+
+
+def detect_action_columns(bgr_full, n_cols):
+    """Roda detect_action_ui em CADA COLUNA (slice vertical) do BGR do client — evita a CONFLATION das
+    mesas tiladas (a janela tem N mesas lado a lado; varrer tudo junto soma as barras das 2 e vira um
+    'painel' falso, ou perde a barra fraca). Devolve lista de dets (esq->dir), com targets/boxes já em
+    px da IMAGEM INTEIRA (offset do slice somado de volta) e 'col'=índice. As frações de forma passam a
+    ser relativas a UMA mesa (como nas capturas de 1 mesa que calibraram os limiares). PURA (recebe BGR)."""
+    out = []
+    H, W = bgr_full.shape[:2]
+    n = max(1, int(n_cols))
+    cw = W / float(n)
+    for i in range(n):
+        x0 = int(round(i * cw))
+        x1 = W if i == n - 1 else int(round((i + 1) * cw))
+        if x1 - x0 < 120:                         # slice estreito demais p/ detectar -> det vazio
+            d = dict(state='NONE', boxes=[], targets={}, confident=False, col=i, reason='SLICE_TOO_SMALL')
+            out.append(d)
+            continue
+        d = detect_action_ui(bgr_full[:, x0:x1], is_rgb=False)
+        t = {}
+        for k, (cx, cy) in (d.get('targets') or {}).items():
+            t[k] = (cx + x0, cy)                  # volta p/ px da imagem inteira
+        d['targets'] = t
+        for b in (d.get('boxes') or []):
+            c = b.get('center')
+            if c:
+                b['center'] = (c[0] + x0, c[1])
+            if b.get('box'):
+                b['box'] = [b['box'][0] + x0, b['box'][1], b['box'][2], b['box'][3]]
+        d['col'] = i
+        out.append(d)
+    return out
+
+
+def pick_active_column(col_dets):
+    """(col, det) da ÚNICA coluna com UI de ação (ACTION_BAR/BET_PANEL) = a mesa da VEZ do herói (a barra
+    só aparece onde é a vez dele). (None, None) se 0 colunas (não é a vez / barra não renderizou) ou >1
+    (ambíguo: 2 mesas pedindo ação ao mesmo tempo sem o binder p/ desempatar -> ABSTÉM, nunca chuta). PURA."""
+    act = [(d.get('col', i), d) for i, d in enumerate(col_dets or [])
+           if d and d.get('state') in ('ACTION_BAR', 'BET_PANEL')]
+    return act[0] if len(act) == 1 else (None, None)
+
+
+# --- ROTEAMENTO POR REGIÃO DE FELTRO (Eduardo 04/12): robusto ao LOBBY numa coluna ---------------
+# Problema (print real [mesa | LOBBY | mesa], bug 28/11): fatiar em COLUNAS IGUAIS assume nº de regiões
+# == nº de torneios; com o Lobby ocupando espaço, o índice de 1ª aparição aponta pra coluna errada =
+# Fold no Lobby/chat (bust). SOLUÇÃO: achar a BANDA DE FELTRO de cada mesa (o Lobby não tem feltro ->
+# vira um GAP) e indexar a mesa PELA BANDA (esq->dir). O Lobby é pulado por construção. As barras de 2
+# mesas deixam de conflar porque cada barra é lida DENTRO da banda da sua mesa (1 mesa por slice).
+
+def felt_bands(rgb, *, min_v_frac=0.18, min_w_frac=0.10, max_gap_frac=0.015):
+    """Bandas horizontais (x0, x1) de FELTRO VERDE contíguo = o span de cada MESA, esq->dir. Recebe RGB
+    HxWx3 (ints 0..255), MESMA máscara do suprema_lobby_guard.felt_coverage. O Lobby/bordas (sem feltro)
+    viram GAPS -> separam as mesas. PURA.
+      - coluna 'tem feltro' se >= min_v_frac da altura é feltro verde;
+      - junta colunas-feltro separadas por <= max_gap_frac*W (buraco fino entre pôs/avatares, não Lobby);
+      - descarta bandas mais estreitas que min_w_frac*W (ruído/ícone). Retorna [] se não há feltro."""
+    import numpy as np
+    a = np.asarray(rgb)
+    if a.ndim != 3 or a.shape[2] < 3:
+        return []
+    a = a[..., :3].astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    felt = (g > 55) & (g > r + 15) & (g > b + 10) & (r < 150)   # idêntica ao lobby_guard
+    h, w = felt.shape
+    if h == 0 or w == 0:
+        return []
+    colhas = (felt.sum(axis=0) / float(h)) > min_v_frac          # bool por coluna
+    max_gap = max(1, int(round(max_gap_frac * w)))
+    min_w = max(1, int(round(min_w_frac * w)))
+    bands, x = [], 0
+    while x < w:
+        if not colhas[x]:
+            x += 1
+            continue
+        x0, last, gap = x, x, 0
+        while x < w and (colhas[x] or gap < max_gap):
+            if colhas[x]:
+                last, gap = x, 0
+            else:
+                gap += 1
+            x += 1
+        if last + 1 - x0 >= min_w:
+            bands.append((x0, last + 1))
+    return bands
+
+
+def detect_action_bands(bgr_full, bands):
+    """Roda detect_action_ui em cada BANDA DE FELTRO (x0,x1) — como detect_action_columns, mas com os
+    limites das MESAS reais (de felt_bands) em vez de colunas iguais. Devolve lista de dets (esq->dir),
+    targets/boxes já em px da IMAGEM INTEIRA (offset da banda somado), 'band'=(x0,x1) e 'col'=índice. PURA
+    (recebe BGR). Fatiar pela banda da mesa == 1 mesa por det -> some a CONFLATION das 2 barras."""
+    import numpy as np
+    out = []
+    a = np.asarray(bgr_full)
+    if a.ndim != 3:
+        return out
+    W = a.shape[1]
+    for i, band in enumerate(bands or []):
+        x0, x1 = int(band[0]), int(band[1])
+        x0 = max(0, min(x0, W)); x1 = max(0, min(x1, W))
+        if x1 - x0 < 120:                        # banda estreita demais p/ detectar barra
+            out.append(dict(state='NONE', boxes=[], targets={}, confident=False,
+                            col=i, band=(x0, x1), reason='BAND_TOO_SMALL'))
+            continue
+        d = detect_action_ui(a[:, x0:x1], is_rgb=False)
+        t = {}
+        for k, (cx, cy) in (d.get('targets') or {}).items():
+            t[k] = (cx + x0, cy)
+        d['targets'] = t
+        for bx in (d.get('boxes') or []):
+            c = bx.get('center')
+            if c:
+                bx['center'] = (c[0] + x0, c[1])
+            if bx.get('box'):
+                bx['box'] = [bx['box'][0] + x0, bx['box'][1], bx['box'][2], bx['box'][3]]
+        d['col'] = i
+        d['band'] = (x0, x1)
+        out.append(d)
+    return out
+
+
+def pick_table_band(band_dets, table_index):
+    """(table_index, det) da BANDA da mesa da vez, indexada por `table_index` (ordinal da mesa entre as
+    bandas de feltro, esq->dir — vem de RoomOrder.tile_index). SÓ devolve se a banda daquele índice tem
+    UI de ação (ACTION_BAR/BET_PANEL); senão (índice fora, banda sem barra = não é a vez / não renderizou)
+    -> (None, None) = ABSTÉM, nunca chuta a mesa errada. PURA.
+    LEI: só roteia pela banda quando a CONTAGEM bate (o chamador exige len(band_dets)==nº de tiles vivos),
+    garantindo que cada banda == uma mesa e o índice casa com a coluna física (Lobby já excluído)."""
+    try:
+        i = int(table_index)
+    except (TypeError, ValueError):
+        return None, None
+    if not band_dets or i < 0 or i >= len(band_dets):
+        return None, None
+    d = band_dets[i]
+    if d and d.get('state') in ('ACTION_BAR', 'BET_PANEL'):
+        return i, d
+    return None, None
+
+
+def window_detect_columns(hwnd, n_cols, *, _grab=None, _rect=None):
+    """Captura o client e detecta a UI de ação POR COLUNA (detect_action_columns), com roi=(left,top,w,h)
+    do client inteiro em cada det (p/ target_to_screen dar a coord de TELA certa). [] se não capturou."""
+    bgr, left, top, w, h = _grab_client(hwnd, _grab=_grab, _rect=_rect)
+    if bgr is None:
+        return []
+    dets = detect_action_columns(bgr, n_cols)
+    for d in dets:
+        d['roi'] = (int(left), int(top), int(w), int(h))
+    return dets
 
 
 def preclick_allows(action, det):

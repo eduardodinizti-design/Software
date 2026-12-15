@@ -239,3 +239,70 @@ def test_detect_real_panel_via_wrapper_rgb_roundtrip():
     rgb = img[..., ::-1].copy()
     det = V.detect_action_ui(rgb, is_rgb=True)
     assert det['state'] == 'BET_PANEL' and len(det['boxes']) == 5
+
+
+# ---- ROTEAMENTO POR BANDA DE FELTRO (Eduardo 04/12): robusto ao LOBBY numa coluna --------------
+def _felt_rgb(H, W, spans, felt=(30, 110, 60), bg=(25, 28, 40)):
+    """RGB HxWx3 com FELTRO verde nas colunas de spans=[(x0,x1),...] e fundo (não-feltro) no resto."""
+    a = np.zeros((H, W, 3), np.uint8)
+    a[:, :] = bg
+    for x0, x1 in spans:
+        a[:, x0:x1] = felt
+    return a
+
+
+def test_felt_bands_duas_mesas_adjacentes_separam():
+    rgb = _felt_rgb(200, 600, [(50, 280), (330, 560)])   # gap de 50px entre as 2 mesas
+    bands = V.felt_bands(rgb)
+    assert len(bands) == 2
+    assert bands[0][0] < bands[0][1] <= bands[1][0] < bands[1][1]
+
+
+def test_felt_bands_lobby_no_meio_e_excluido():
+    # [mesa | LOBBY largo sem feltro | mesa] -> 2 bandas; o meio é PULADO (robusto ao bug 28/11)
+    rgb = _felt_rgb(200, 1000, [(30, 300), (700, 970)])
+    bands = V.felt_bands(rgb)
+    assert len(bands) == 2
+    for x0, x1 in bands:                     # o Lobby (300..700) NUNCA vira banda
+        assert not (x0 >= 300 and x1 <= 700)
+
+
+def test_felt_bands_uma_mesa_cheia_e_sem_feltro():
+    assert len(V.felt_bands(_felt_rgb(200, 600, [(20, 580)]))) == 1
+    assert V.felt_bands(_felt_rgb(200, 600, [])) == []
+
+
+def test_felt_bands_imagem_real_limpa_duas_mesas():
+    img = cv2.imread(os.path.join(FIX, 'felt_bands_0412', 'clean_2tables.png'))
+    if img is None:
+        pytest.skip('fixture real ausente')
+    rgb = img[..., ::-1].copy()
+    bands = V.felt_bands(rgb)
+    W = rgb.shape[1]
+    assert len(bands) == 2, bands
+    assert bands[0][1] / W < 0.5 < bands[1][0] / W      # esq na metade esq, dir na dir (L->R)
+
+
+def test_pick_table_band_indexa_pela_banda():
+    dets = [dict(col=0, state='ACTION_BAR', band=(0, 100)),
+            dict(col=1, state='BET_PANEL', band=(200, 300))]
+    assert V.pick_table_band(dets, 0) == (0, dets[0])
+    assert V.pick_table_band(dets, 1) == (1, dets[1])
+
+
+def test_pick_table_band_abstem_fora_do_range_ou_sem_barra():
+    dets = [dict(col=0, state='ACTION_BAR', band=(0, 100)),
+            dict(col=1, state='NONE', band=(200, 300))]
+    assert V.pick_table_band(dets, 1) == (None, None)    # banda sem barra -> abstém
+    assert V.pick_table_band(dets, 5) == (None, None)    # índice fora
+    assert V.pick_table_band(dets, None) == (None, None)
+    assert V.pick_table_band([], 0) == (None, None)
+
+
+def test_detect_action_bands_metadata_e_banda_estreita():
+    bgr = np.zeros((300, 800, 3), np.uint8)
+    dets = V.detect_action_bands(bgr, [(0, 400), (420, 800)])
+    assert len(dets) == 2
+    assert dets[0]['col'] == 0 and dets[0]['band'] == (0, 400)
+    assert dets[1]['col'] == 1 and dets[1]['band'] == (420, 800)
+    assert V.detect_action_bands(bgr, [(0, 50)])[0]['reason'] == 'BAND_TOO_SMALL'
