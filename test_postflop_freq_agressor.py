@@ -50,8 +50,10 @@ class FreqAgressor(unittest.TestCase):
         self.assertIn('CBET_VS_BB_SIZE_1_3', a['caveats'])
 
     def test_low_connected_check_range_vs_bb(self):
-        # board baixo CONECTADO (642) vs BB -> CHECK-RANGE: até o set checa (balanceia o turn)
-        a = advise_postflop(st(6, 0), ['6c', '6h'], ['6d', '4s', '2h'], aggressor='hero')
+        # board baixo CONECTADO (642) vs BB -> CHECK-RANGE do AIR (balanceia o turn). P0 HOMOLOGADO
+        # (4cf22a1, "solver governa os marginais"): o VALOR — até o set — APOSTA agora (coberto por
+        # test_postflop_lowconn_value); o air/marginal segue na check-range. JTo não pareia 642 = air.
+        a = advise_postflop(st(6, 0), ['Jc', 'Th'], ['6d', '4s', '2h'], aggressor='hero')
         self.assertEqual(a['recommended'], 'check')
         self.assertIn('CBET_VS_BB_CHECK_RANGE_LOW_CONNECTED', a['caveats'])
 
