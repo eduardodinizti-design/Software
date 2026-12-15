@@ -1078,7 +1078,15 @@ def _advise_postflop_impl(table_state, hero, board, *, street=None, mode='chip_e
     _hsl_prev = _hsl.get('turn') or _hsl.get('flop')
     _range_strong_from_size = (_hsl_prev == 'big')
     _range_capped_from_size = (_hsl_prev == 'small')
-    if _cbet_bb_spot and _cbet_cat == 'low_connected':
+    # VALOR CLARO não entra no check-range (homolog. pós-flop Camille 15/12, consenso guia+solver):
+    # em board baixo CONECTADO valor aposta MAIS por PROTEÇÃO+valor (não dá carta grátis num board
+    # dinâmico), não menos. Só top_pair+ (made feito); ar/overcards/2º par/underpair/marginal seguem
+    # no check-range (freio do solver mantido — o BB conecta forte e não folda o bastante). Isto tira
+    # a passividade com valor medida no scorecard do guia (leak P0), sem mexer no air (fork: solver
+    # governa marginais).
+    _lowconn_value = ('top_pair', 'overpair', 'two_pair', 'set', 'trips', 'three_of_a_kind',
+                      'straight', 'flush', 'full_house', 'quads', 'straight_flush', 'set_or_better')
+    if _cbet_bb_spot and _cbet_cat == 'low_connected' and made not in _lowconn_value:
         info.update(recommended='check',
                     sizing=dict(size_bb=0.0, basis='check-range: board baixo conectado (3-8) vs BB',
                                 heuristic=False),
