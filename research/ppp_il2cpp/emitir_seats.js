@@ -140,6 +140,10 @@ function main(){
   // (entre maos / antes de receber), no lugar do _seatNum cru que vinha ERRADO (=6) no multi-mesa.
   // Fix leak heroseat 26/11 [[nvt-click-so-na-vez-henrique]]. POR MESA (combina com o _hmByRef por mesa).
   const _heroByTable={};
+  // DIAG-UID (Camille 15/12): bounded p/ provar a divergência seat-por-uid x seat-por-cartas.
+  const _dumpedUidByTable={};
+  const _dumpedUidSdByTable={};  // v2: 1x/mesa no SHOWDOWN (>=2 card-holders) = o momento do mis-seat.
+  const _heroHoleByTable={};     // v3: hole cards AUTORITATIVAS do hero por mesa (da MultipleTableHoleCardRSP).
   function fieldsOf(obj){ try{ const k=il.object_get_class(obj); const it=Memory.alloc(PS); it.writePointer(ptr(0));
     const m=[]; let f; while(!(f=il.class_get_fields(k,it)).isNull()){ m.push([cstr(il.field_get_name(f)), il.field_get_offset(f)]); } return m; }catch(e){ return []; } }
   function offByName(obj,name){ for(const fo of fieldsOf(obj)){ if(fo[0]===name) return fo[1]; } return -1; }
@@ -197,6 +201,32 @@ function main(){
           if(hs){ heroSeat=hc.seat; herobet=(typeof hs.bet==='number'?hs.bet:herobet); heroSrc='cache_seat'; } } } }
     // (4) sem fonte confiavel -> heroSeat permanece null (desconhecido). _seatNum cru so vai ao debug.
     const _rawSeatNum=geti(hm,'_seatNum');
+    // === DIAG-UID v2 (Camille 15/12) — MEDIÇÃO READ-ONLY, NÃO altera heroSeat emitido. ===
+    // (A) 1x/mesa: candidatos *uid* do HM + near-list DECODIFICADA (lead do hero sem campo self-uid).
+    // (B) 1x/mesa no SHOWDOWN (>=2 card-holders): a prova do mis-seat por cartas.
+    try{
+      let _seatByCards=null, _nCards=0;
+      players.forEach(function(p){ if(p.hascard && (p.cards||[]).filter(function(x){var r=x&0xff;return r>=2&&r<=14;}).length>=2){ _seatByCards=p.seat; _nCards++; } });
+      // (REMOVIDO 15/12) leitura de _nearPlayerUidList por tick: deu [] sempre E é deref de ponteiro
+      // inseguro no hot path -> candidato nº1 do fatal error do PPPoker. Near-list descartado como lead.
+      const _hu=heroUid(hm); const _huName=_heroUidName[clsName(hm)]||null;
+      let _seatByUid=null; if(_hu!==null){ const _hp=players.filter(function(p){return p.uid===_hu;})[0]; if(_hp)_seatByUid=_hp.seat; }
+      // seat_por_holecard: assento cujas cartas == hole cards AUTORITATIVAS do hero (a prova e o fix).
+      const _hole=_heroHoleByTable[ref]||null; const _hk=(_hole&&_hole.length>=2)?_hole.slice().sort(function(a,b){return a-b;}).join(','):null;
+      let _seatByHole=null; if(_hk){ players.forEach(function(p){ const pc=(p.cards||[]); if(pc.length>=2 && pc.slice().sort(function(a,b){return a-b;}).join(',')===_hk){ _seatByHole=p.seat; } }); }
+      if(_nCards>=1 && !_dumpedUidByTable[ref]){ _dumpedUidByTable[ref]=true;  // só dispara COM hero em mão (dado útil)
+        const _o=offs(hm); const _cands=[];
+        for(const k in _o){ if(/uid/i.test(k)){ let v=null; try{v=geti(hm,k);}catch(e){} _cands.push(k+'='+v); } }
+        console.log('[emit] UID-DIAG mesa '+ref+': heroUid='+_hu+' campo='+_huName
+          +' | seat_por_holecard='+_seatByHole+' seat_por_cartas='+_seatByCards+' seat_por_uid='+_seatByUid
+          +' heroseat_emitido='+heroSeat+' src='+heroSrc+' | nCards='+_nCards+' hole='+JSON.stringify(_hole)
+          +' | cands_uid=['+_cands.join(',')+']'); }
+      if(_nCards>=2 && !_dumpedUidSdByTable[ref]){ _dumpedUidSdByTable[ref]=true;
+        const _div=(_seatByHole!==null && _seatByCards!==null && _seatByHole!==_seatByCards);
+        console.log('[emit] UID-DIAG-SD mesa '+ref+' (SHOWDOWN nCards='+_nCards+'): seat_por_holecard='+_seatByHole
+          +' seat_por_cartas='+_seatByCards+' heroseat_emitido='+heroSeat+' src='+heroSrc
+          +' hole='+JSON.stringify(_hole)+' | DIVERGE_holecard_x_cartas='+_div); }
+    }catch(e){}
     if(isActive) _lastBetSum=betsum;   // carry do pote e da mesa ATIVA (nao deixa outra mesa sujar)
     // VEZ do heroi (ADITIVO, anti-crossing): assento que DEVE agir == assento do hero?
     // O nome exato do campo no HoldemManager varia; tenta candidatos (geti=null se nao existe,
@@ -278,7 +308,7 @@ function main(){
           const crf=it.add(32).readPointer(); const cc=crf.isNull()?0:crf.add(24).readS32();
           const ca=crf.isNull()?ptr(0):crf.add(16).readPointer(); const cards=[];
           for(let j=0;j<cc&&j<4;j++){ try{ cards.push(ca.add(0x20+j*4).readS32()); }catch(e){} }
-          if(cards.length) send({t:'holecards', ref:(''+roomid), cards:cards}); }
+          if(cards.length){ _heroHoleByTable[(''+roomid)]=cards.slice(); send({t:'holecards', ref:(''+roomid), cards:cards}); } }
       }catch(e){ console.log('[emit] erro multihole:', e); } return; }
       // BOUNTY (aditivo e guardado): em msg MTT/premio, emite candidatos de bounty.
       try{ if(/mtt|bounty|reward|prize|premi/i.test(cn)){ const bo=scanBounty(m);
