@@ -1,0 +1,432 @@
+[AG] === log em disco aberto 2026-12-15T08:55:55 (suprema_agente, DRY/armado) ===
+[AG] hwnd=1310936 client=638x1133 @ (37,67) calibrado=True
+
+>>> HENRIQUE RUNNING <<<
+
+[AG] SHADOW: registro ATIVO (logs/shadow/decisoes.jsonl) — kill-switch NVT_SHADOW.
+[AG] guardião de quedas ATIVO — alarme de crash (PPPoker+Suprema).
+[AG] vigia de RE-ENTRADA (rebuy+add-on) ATIVO — política: add-on=SIM, rebuy<=40bb (PKO only). Decisão deduplicada+logada; clique gated por RUNNING + árbitro de cursor.
+[guardiao] vigiando: PPPoker, Suprema  (intervalo 2.0s, stand-down=False, hang=True, alarmes_mtt=True). Ctrl+C para sair.
+[guardiao] agora vivo: PPPoker, Suprema[AG] anti-sit-out ATIVO (--sitout-guard).
+
+[AG] vigia de BUST ATIVO (--bust-guard) + registro de resultado (sessão 2026-12-15#1).
+[AG] AGENTE no ar MULTI-MESA (estado=RUNNING). Salva H2N em C:\Users\tacao\AppData\Local\NvtTracker\live\c0 | re-entrada ON
+[AG] ICM/ITM: percepção AUTOMÁTICA LIGADA — lê a mesa (players_left/places_paid) e sobe p/ ICM na aproximação (pré-ITM), na bolha e na mesa final.
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=8/17kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[AG] ⏸ BREAK (intervalo ~:55->:00) — silêncio esperado, não é hook mudo
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/11kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/11kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=2/0kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=8/15kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/11kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/3kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 424s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 485s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 545s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 605s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 666s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/13kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 726s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/4kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 786s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 846s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=9/18kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 907s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=3/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 967s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/11kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1027s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1088s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1148s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/10kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1208s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1268s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/11kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1329s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=6/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/10kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1389s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1449s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=9/14kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/1kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1509s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1570s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1630s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1690s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1751s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/10kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1811s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=5/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1871s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=5/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/11kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/12kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=8/17kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1932s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/11kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/5kb  read_ex=0/0kb  game_events=0
+[AG] ⚠ PARSER travado há 1992s (bytes chegam, sem evento) — costuma voltar sozinho ~3-4min; NÃO reabra ainda
+
+>>> HENRIQUE DISABLED <<<
+
+[AG] parada LIMPA (Ctrl+Alt+D (DESABILITADO)) -> unload+detach do Frida.
+[AG] fim. ações=0 | salas(vivas)=[] | todas=[] | mãos H2N: 0 OK, 0 saldo!=0, 0 falha | arquivos: 0
+[AG] BLOCO0: FALHA_EXECUCAO_UI=0 por_causa={} | turn_fallback(acoes_sem_turno_vivo)=0

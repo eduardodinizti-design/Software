@@ -1,0 +1,37 @@
+--- a/research/ppp_il2cpp/emitir_seats.js
++++ b/research/ppp_il2cpp/emitir_seats.js
+@@ -140,6 +140,7 @@
+   // (entre maos / antes de receber), no lugar do _seatNum cru que vinha ERRADO (=6) no multi-mesa.
+   // Fix leak heroseat 26/11 [[nvt-click-so-na-vez-henrique]]. POR MESA (combina com o _hmByRef por mesa).
+   const _heroByTable={};
++  const _heroHoleByTable={};  // FIX 15/12: hole cards AUTORITATIVAS do hero por mesa (MultipleTableHoleCardRSP).
+   function fieldsOf(obj){ try{ const k=il.object_get_class(obj); const it=Memory.alloc(PS); it.writePointer(ptr(0));
+     const m=[]; let f; while(!(f=il.class_get_fields(k,it)).isNull()){ m.push([cstr(il.field_get_name(f)), il.field_get_offset(f)]); } return m; }catch(e){ return []; } }
+   function offByName(obj,name){ for(const fo of fieldsOf(obj)){ if(fo[0]===name) return fo[1]; } return -1; }
+@@ -180,7 +181,16 @@
+     //       se o assento mudar no rebalance)                                          [robusto entre maos]
+     //   (4) DESCONHECIDO (heroSeat=null) -> NAO emite assento confiante errado (LEI: na duvida NAO e a vez).
+     // heroseat_src expoe a fonte escolhida p/ validar ao vivo.
+-    let heroSrc = (heroSeat!==null) ? 'cards' : null;
++    // FIX 15/12 (Camille): heroseat AUTORITATIVO pelas hole cards da MultipleTableHoleCardRSP.
++    // Imune a showdown/multi-mesa; sobrepoe a heuristica fragil 'ultimo com 2 cartas'. (UID nao existe no HM:
++    // diag UID-DIAG 15/12 provou heroUid=null e _nearPlayerUidList vazio -> cartas-face-up vira fallback.)
++    let _heroBySrc = (heroSeat!==null) ? 'cards' : null;
++    { const _hole=_heroHoleByTable[ref];
++      if(_hole && _hole.length>=2){ const _hk=_hole.slice().sort(function(a,b){return a-b;}).join(',');
++        for(const p of players){ const pc=(p.cards||[]);
++          if(pc.length>=2 && pc.slice().sort(function(a,b){return a-b;}).join(',')===_hk){
++            heroSeat=p.seat; herobet=(typeof p.bet==='number'?p.bet:herobet); _heroBySrc='holecard_msg'; break; } } } }
++    let heroSrc = _heroBySrc;
+     // (1->cache) aprende por cartas: alimenta o cache POR MESA (uid+seat). ref e estavel por mesa (vs gameid).
+     if(heroSeat!==null){ const hp=players.filter(function(p){return p.seat===heroSeat;})[0];
+       _heroByTable[ref]={seat:heroSeat, uid:(hp?hp.uid:null), ts:Date.now()}; }
+@@ -278,7 +288,7 @@
+           const crf=it.add(32).readPointer(); const cc=crf.isNull()?0:crf.add(24).readS32();
+           const ca=crf.isNull()?ptr(0):crf.add(16).readPointer(); const cards=[];
+           for(let j=0;j<cc&&j<4;j++){ try{ cards.push(ca.add(0x20+j*4).readS32()); }catch(e){} }
+-          if(cards.length) send({t:'holecards', ref:(''+roomid), cards:cards}); }
++          if(cards.length){ _heroHoleByTable[(''+roomid)]=cards.slice(); send({t:'holecards', ref:(''+roomid), cards:cards}); } }
+       }catch(e){ console.log('[emit] erro multihole:', e); } return; }
+       // BOUNTY (aditivo e guardado): em msg MTT/premio, emite candidatos de bounty.
+       try{ if(/mtt|bounty|reward|prize|premi/i.test(cn)){ const bo=scanBounty(m);

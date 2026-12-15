@@ -1,0 +1,1217 @@
+[emit] ===== START pid=15260 ppp_pid=25000 argv=[] 2026-12-15 10:18:25 =====
+[emit] hook board (RoundStartBRC) armado.
+[emit] emissor de assentos armado (READ-ONLY, cache+2s).
+[emit] anexado (pid 25000). Gravando C:\Meus Projetos\Aplicativos\_repo_software\logs\live_seats.json. Ctrl+C p/ sair.
+[tiles] hooks main-thread armados: 3 (jogue p/ disparar)
+[emit] TILES ativo (binding multi-mesa v228) -> C:\Meus Projetos\Aplicativos\_repo_software\logs\tiles.json
+[emit] H2N .txt NÃO subiu (No module named 'capturar_maos') -> segue sem hand history em texto.
+[emit] tiles.json: 1 mesa(s) ['15551043'] (render [5760, 2160])
+[dbg] ClubActivityInfoRSP
+[diag] HM class OK mas sem static self-type (nem nas bases)
+[dbg] ZoomFoldBRC
+[emit] HM da mesa ATIVA (hero=true, dealt=6)
+[emit] UID-DIAG mesa 15551043: heroUid=null campo=null | seat_por_uid=null seat_por_cartas=0 heroseat_emitido=0 src=cards | DIVERGE=false | cands_uid=[_clubOwnerUid=0,_nearPlayerUidList=1794401984,_isSquidGameTable=0,_squidStartPlayerThreshold=0,_squidMarkEachGuyMaxCount=0,_squidMarkPerValue=0,_isInSquidRound=0,_isSquidGameWaitRebuy=0]
+[emit] HM campos(seat/act/op/turn/cur/now): _seatNum,_actionTime,_totalActionTime,_fixedCostOpt,_nowTurnActionSeatId,_nowDealerSeat,_lastDealerSeat,_nowSmallBlindSeat,_lastSmallBlindSeat,_nowBigBlindSeat,_nowRoundStage,_currentActionLeftTime,_currentActionEndTimeStamp,_myActionTurnStartTimeStamp,_myPreActionType,_myPreActionChips,_canIDoStraddleNow,CurrentMixedType,CurMixedHandsCount,_evChopData,_anteOfPreflop,_handsToPotFold,_drawmahaFaceUpDecisionSeatId,_curMttTab
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=1 heroTurn=false src=actseat | _nowTurnActionSeatId=1 _myMin=0 _myMax=0 _myTurnTs=-2128521200 _leftT=0 _endTs=1797340716 _myPre=0 | acts=0:1,1:2,2:2,5:2,6:1,7:1
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[emit] board stage=3 n=1
+[diag] board self cls=AppProtocol | msg cls=RoundStartBRC
+[diag] HoldemManager alcançável em: NENHUM caminho <=5
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=2 heroTurn=false src=actseat | _nowTurnActionSeatId=2 _myMin=0 _myMax=0 _myTurnTs=-2128521200 _leftT=15 _endTs=1797340732 _myPre=0 | acts=0:1,1:0,2:0,5:0,6:1,7:1
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[dbg] ZoomFoldBRC
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[emit] mesa 15551043: 6j dealer=s1 sb=5000 | HERO s0 cards=5s 4h
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 6j dealer=s2 sb=5000
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: 2s 9s (todas as mesas cacheadas: ['15551043'])
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=7 heroTurn=false src=actseat | _nowTurnActionSeatId=7 _myMin=0 _myMax=0 _myTurnTs=0 _leftT=15 _endTs=1797340752 _myPre=0 | acts=0:0,1:0,2:0,5:8,6:9,7:0
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] tiles.json: 1 mesa(s) ['15551043'] (render [5760, 2160])
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] tiles.json: 1 mesa(s) ['15551043'] (render [5760, 2160])
+[dbg] ZoomFoldBRC
+[emit] board stage=2 n=3
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] tiles.json: 1 mesa(s) ['15551043'] (render [5760, 2160])
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=5000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[dbg] ZoomFoldBRC
+[emit] board stage=3 n=1
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[dbg] ZoomFoldBRC
+[emit] board stage=4 n=1
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[dbg] ZoomFoldBRC
+[dbg] ShowHandRSP
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[emit] mesa 15551043: 6j dealer=s2 sb=10000 | HERO s0 cards=2s 9s
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 6j dealer=s5 sb=10000
+[dbg] RoundHintMultipleTableRSP
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=0 heroTurn=true src=actseat | _nowTurnActionSeatId=0 _myMin=40000 _myMax=3150000 _myTurnTs=-1516173787 _leftT=15 _endTs=1797340837 _myPre=0 | acts=0:0,1:0,2:0,5:0,6:8,7:9
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: Qh 3d (todas as mesas cacheadas: ['15551043'])
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[dbg] ZoomFoldBRC
+[emit] board stage=2 n=3
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[dbg] ZoomFoldBRC
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=Qh 3d
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 6j dealer=s6 sb=10000
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=1 heroTurn=false src=actseat | _nowTurnActionSeatId=1 _myMin=0 _myMax=0 _myTurnTs=0 _leftT=15 _endTs=1797340873 _myPre=0 | acts=0:9,1:0,2:0,5:0,6:0,7:8
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: Ad 8s (todas as mesas cacheadas: ['15551043'])
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] ZoomFoldBRC
+[emit] board stage=2 n=3
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 6j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] ZoomFoldBRC
+[dbg] ShowHandRSP
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] board stage=3 n=1
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] ZoomFoldBRC
+[emit] board stage=4 n=1
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] ZoomFoldBRC
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[emit] mesa 15551043: 7j dealer=s6 sb=10000 | HERO s0 cards=Ad 8s
+[dbg] RoundHintMultipleTableRSP
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] VEZ-DIAG mesa 15551043: heroSeat=1 actSeat=2 heroTurn=false src=actseat | _nowTurnActionSeatId=2 _myMin=0 _myMax=0 _myTurnTs=0 _leftT=15 _endTs=1797340932 _myPre=0 | acts=0:0,1:9,2:0,5:0,6:0,7:0,3:0
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[dbg] ZoomFoldBRC
+[emit] board stage=2 n=3
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] SESSÃO DETACHED (reason='application-requested') -> encerrando.
+[emit] fim (desanexado limpo). Mesas capturadas: ['15551043']
+[emit] ===== EXIT pid=15260 2026-12-15 10:22:28 =====
+[emit] ===== START pid=26268 ppp_pid=25000 argv=[] 2026-12-15 10:22:41 =====
+[emit] hook board (RoundStartBRC) armado.
+[emit] emissor de assentos armado (READ-ONLY, cache+2s).
+[emit] anexado (pid 25000). Gravando C:\Meus Projetos\Aplicativos\_repo_software\logs\live_seats.json. Ctrl+C p/ sair.
+[tiles] hooks main-thread armados: 3 (jogue p/ disparar)
+[emit] TILES ativo (binding multi-mesa v228) -> C:\Meus Projetos\Aplicativos\_repo_software\logs\tiles.json
+[emit] H2N .txt NÃO subiu (No module named 'capturar_maos') -> segue sem hand history em texto.
+[emit] tiles.json: 1 mesa(s) ['15551043'] (render [5760, 2160])
+[diag] HM class OK mas sem static self-type (nem nas bases)
+[dbg] ClubActivityInfoRSP
+[dbg] ZoomFoldBRC
+[emit] HM da mesa ATIVA (hero=false, dealt=6)
+[emit] UID-DIAG mesa 15551043: heroUid=null campo=null | seat_por_uid=null seat_por_cartas=null heroseat_emitido=null src=null | nCards=0 | near=[] | cands_uid=[_clubOwnerUid=0,_nearPlayerUidList=1794401984,_isSquidGameTable=0,_squidStartPlayerThreshold=0,_squidMarkEachGuyMaxCount=0,_squidMarkPerValue=0,_isInSquidRound=0,_isSquidGameWaitRebuy=0]
+[emit] HM campos(seat/act/op/turn/cur/now): _seatNum,_actionTime,_totalActionTime,_fixedCostOpt,_nowTurnActionSeatId,_nowDealerSeat,_lastDealerSeat,_nowSmallBlindSeat,_lastSmallBlindSeat,_nowBigBlindSeat,_nowRoundStage,_currentActionLeftTime,_currentActionEndTimeStamp,_myActionTurnStartTimeStamp,_myPreActionType,_myPreActionChips,_canIDoStraddleNow,CurrentMixedType,CurMixedHandsCount,_evChopData,_anteOfPreflop,_handsToPotFold,_drawmahaFaceUpDecisionSeatId,_curMttTab
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] board stage=4 n=1
+[diag] board self cls=AppProtocol | msg cls=RoundStartBRC
+[diag] HoldemManager alcançável em: NENHUM caminho <=5
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[emit] mesa 15551043: 7j dealer=s7 sb=10000
+[dbg] ZoomFoldBRC
+[dbg] ShowHandRSP
+[emit] UID-DIAG-SD mesa 15551043 (SHOWDOWN nCards=2): seat_por_cartas=6 heroseat_emitido=6 src=cards seat_por_uid=null near=[] | DIVERGE_uid=false
+[emit] mesa 15551043: 7j dealer=s7 sb=10000 | HERO s1 cards=2s 4c
+[dbg] WinnerRSP
+[emit] mesa 15551043: 7j dealer=s7 sb=10000 | HERO s1 cards=2s 4c
+[emit] mesa 15551043: 7j dealer=s7 sb=10000 | HERO s1 cards=2s 4c
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 7j dealer=s0 sb=10000
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=3 heroTurn=false src=actseat | _nowTurnActionSeatId=3 _myMin=0 _myMax=0 _myTurnTs=0 _leftT=15 _endTs=1797341015 _myPre=0 | acts=0:0,1:8,2:9,5:0,6:0,7:0,3:0
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: 2c Ah (todas as mesas cacheadas: ['15551043'])
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] SESSÃO DETACHED (reason='application-requested') -> encerrando.
+[emit] fim (desanexado limpo). Mesas capturadas: ['15551043']
+[emit] ===== EXIT pid=26268 2026-12-15 10:23:47 =====
+[emit] ===== START pid=26044 ppp_pid=25000 argv=[] 2026-12-15 10:23:57 =====
+[emit] hook board (RoundStartBRC) armado.
+[emit] emissor de assentos armado (READ-ONLY, cache+2s).
+[emit] anexado (pid 25000). Gravando C:\Meus Projetos\Aplicativos\_repo_software\logs\live_seats.json. Ctrl+C p/ sair.
+[tiles] hooks main-thread armados: 3 (jogue p/ disparar)
+[emit] TILES ativo (binding multi-mesa v228) -> C:\Meus Projetos\Aplicativos\_repo_software\logs\tiles.json
+[emit] H2N .txt NÃO subiu (No module named 'capturar_maos') -> segue sem hand history em texto.
+[emit] tiles.json: 1 mesa(s) ['15551043'] (render [5760, 2160])
+[diag] HM class OK mas sem static self-type (nem nas bases)
+[dbg] ClubActivityInfoRSP
+[dbg] CallGameBRC
+[dbg] ZoomFoldBRC
+[emit] HM da mesa ATIVA (hero=true, dealt=7)
+[emit] UID-DIAG mesa 15551043: heroUid=null campo=null | seat_por_uid=null seat_por_cartas=0 heroseat_emitido=0 src=cards | nCards=1 | near=[] | cands_uid=[_clubOwnerUid=0,_nearPlayerUidList=1794401984,_isSquidGameTable=0,_squidStartPlayerThreshold=0,_squidMarkEachGuyMaxCount=0,_squidMarkPerValue=0,_isInSquidRound=0,_isSquidGameWaitRebuy=0]
+[emit] HM campos(seat/act/op/turn/cur/now): _seatNum,_actionTime,_totalActionTime,_fixedCostOpt,_nowTurnActionSeatId,_nowDealerSeat,_lastDealerSeat,_nowSmallBlindSeat,_lastSmallBlindSeat,_nowBigBlindSeat,_nowRoundStage,_currentActionLeftTime,_currentActionEndTimeStamp,_myActionTurnStartTimeStamp,_myPreActionType,_myPreActionChips,_canIDoStraddleNow,CurrentMixedType,CurMixedHandsCount,_evChopData,_anteOfPreflop,_handsToPotFold,_drawmahaFaceUpDecisionSeatId,_curMttTab
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=7 heroTurn=false src=actseat | _nowTurnActionSeatId=7 _myMin=0 _myMax=0 _myTurnTs=-682367123 _leftT=0 _endTs=1797341056 _myPre=0 | acts=0:1,1:1,2:2,5:2,6:1,7:2,3:2
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] board stage=3 n=1
+[diag] board self cls=AppProtocol | msg cls=RoundStartBRC
+[diag] HoldemManager alcançável em: NENHUM caminho <=5
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=2 heroTurn=false src=actseat | _nowTurnActionSeatId=2 _myMin=0 _myMax=0 _myTurnTs=-682367123 _leftT=15 _endTs=1797341072 _myPre=0 | acts=0:1,1:1,2:0,5:0,6:1,7:0,3:0
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[dbg] ClubActivityInfoRSP
+[dbg] CallGameBRC
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[dbg] ZoomFoldBRC
+[emit] board stage=4 n=1
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[dbg] ZoomFoldBRC
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[emit] mesa 15551043: 7j dealer=s0 sb=10000 | HERO s0 cards=2c Ah
+[dbg] ClubActivityInfoRSP
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 7j dealer=s1 sb=10000
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=5 heroTurn=false src=actseat | _nowTurnActionSeatId=5 _myMin=0 _myMax=0 _myTurnTs=0 _leftT=15 _endTs=1797341124 _myPre=0 | acts=0:0,1:0,2:8,5:0,6:0,7:0,3:9
+[emit] mesa 15551043: 7j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 7j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: Kd 5c (todas as mesas cacheadas: ['15551043'])
+[emit] mesa 15551043: 7j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 7j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 7j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 7j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[dbg] PreActionRSP
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[dbg] ZoomFoldBRC
+[emit] board stage=2 n=3
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[dbg] ZoomFoldBRC
+[emit] board stage=3 n=1
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[dbg] ClubActivityInfoRSP
+[dbg] ZoomFoldBRC
+[emit] board stage=4 n=1
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[dbg] ZoomFoldBRC
+[dbg] ShowHandRSP
+[emit] UID-DIAG-SD mesa 15551043 (SHOWDOWN nCards=2): seat_por_cartas=2 heroseat_emitido=2 src=cards seat_por_uid=null near=[] | DIVERGE_uid=false
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[emit] mesa 15551043: 8j dealer=s1 sb=10000 | HERO s0 cards=Kd 5c
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 8j dealer=s2 sb=10000
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=5 heroTurn=false src=actseat | _nowTurnActionSeatId=5 _myMin=0 _myMax=0 _myTurnTs=0 _leftT=15 _endTs=1797341174 _myPre=0 | acts=0:0,1:0,2:0,5:0,6:0,7:0,3:8,4:9
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: 8d Qd (todas as mesas cacheadas: ['15551043'])
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[dbg] ZoomFoldBRC
+[emit] board stage=2 n=3
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[dbg] ZoomFoldBRC
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[emit] mesa 15551043: 8j dealer=s2 sb=10000 | HERO s0 cards=8d Qd
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 8j dealer=s3 sb=10000
+[emit] mesa 15551043: 8j dealer=s3 sb=10000
+[emit] mesa 15551043: 8j dealer=s3 sb=10000
+[emit] mesa 15551043: 8j dealer=s3 sb=10000
+[emit] mesa 15551043: 8j dealer=s3 sb=10000
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: Kh 2d (todas as mesas cacheadas: ['15551043'])
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=6 heroTurn=false src=actseat | _nowTurnActionSeatId=6 _myMin=0 _myMax=0 _myTurnTs=0 _leftT=15 _endTs=1797341235 _myPre=0 | acts=0:0,1:0,2:0,5:9,6:0,7:0,3:0,4:8
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[dbg] PreActionRSP
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] SESSÃO DETACHED (reason='application-requested') -> encerrando.
+[emit] fim (desanexado limpo). Mesas capturadas: ['15551043']
+[emit] ===== EXIT pid=26044 2026-12-15 10:27:20 =====
+[emit] ===== START pid=24024 ppp_pid=25000 argv=[] 2026-12-15 10:27:29 =====
+[emit] hook board (RoundStartBRC) armado.
+[emit] emissor de assentos armado (READ-ONLY, cache+2s).
+[emit] anexado (pid 25000). Gravando C:\Meus Projetos\Aplicativos\_repo_software\logs\live_seats.json. Ctrl+C p/ sair.
+[tiles] hooks main-thread armados: 3 (jogue p/ disparar)
+[emit] TILES ativo (binding multi-mesa v228) -> C:\Meus Projetos\Aplicativos\_repo_software\logs\tiles.json
+[emit] H2N .txt NÃO subiu (No module named 'capturar_maos') -> segue sem hand history em texto.
+[emit] tiles.json: 1 mesa(s) ['15551043'] (render [5760, 2160])
+[diag] HM class OK mas sem static self-type (nem nas bases)
+[dbg] ClubActivityInfoRSP
+[dbg] ZoomFoldBRC
+[emit] HM da mesa ATIVA (hero=true, dealt=8)
+[emit] UID-DIAG mesa 15551043: heroUid=null campo=null | seat_por_holecard=null seat_por_cartas=0 seat_por_uid=null heroseat_emitido=0 src=cards | nCards=1 hole=null | near=[] | cands_uid=[_clubOwnerUid=0,_nearPlayerUidList=1794401984,_isSquidGameTable=0,_squidStartPlayerThreshold=0,_squidMarkEachGuyMaxCount=0,_squidMarkPerValue=0,_isInSquidRound=0,_isSquidGameWaitRebuy=0]
+[emit] HM campos(seat/act/op/turn/cur/now): _seatNum,_actionTime,_totalActionTime,_fixedCostOpt,_nowTurnActionSeatId,_nowDealerSeat,_lastDealerSeat,_nowSmallBlindSeat,_lastSmallBlindSeat,_nowBigBlindSeat,_nowRoundStage,_currentActionLeftTime,_currentActionEndTimeStamp,_myActionTurnStartTimeStamp,_myPreActionType,_myPreActionChips,_canIDoStraddleNow,CurrentMixedType,CurMixedHandsCount,_evChopData,_anteOfPreflop,_handsToPotFold,_drawmahaFaceUpDecisionSeatId,_curMttTab
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=2 heroTurn=false src=actseat | _nowTurnActionSeatId=2 _myMin=0 _myMax=0 _myTurnTs=193713930 _leftT=0 _endTs=1797341268 _myPre=0 | acts=0:1,1:1,2:3,5:1,6:1,7:1,3:7,4:1
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] board stage=3 n=1
+[diag] board self cls=AppProtocol | msg cls=RoundStartBRC
+[diag] HoldemManager alcançável em: NENHUM caminho <=5
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=null heroTurn=true src=fallback_myTurnTs | _nowTurnActionSeatId=-1 _myMin=0 _myMax=0 _myTurnTs=193713930 _leftT=0 _endTs=1797341268 _myPre=0 | acts=0:1,1:1,2:0,5:1,6:1,7:1,3:0,4:1
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[dbg] ZoomFoldBRC
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[emit] mesa 15551043: 8j dealer=s3 sb=10000 | HERO s0 cards=Kh 2d
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 6j dealer=s4 sb=10000
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=1 heroTurn=false src=actseat | _nowTurnActionSeatId=1 _myMin=0 _myMax=0 _myTurnTs=0 _leftT=15 _endTs=1797341308 _myPre=0 | acts=0:9,1:0,2:0,5:8,3:0,4:0
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: 5s 9h (todas as mesas cacheadas: ['15551043'])
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[dbg] RoundHintMultipleTableRSP
+[dbg] ClubActivityInfoRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[dbg] ZoomFoldBRC
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[emit] mesa 15551043: 6j dealer=s4 sb=10000 | HERO s0 cards=5s 9h
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 6j dealer=s5 sb=10000
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: 5d Ts (todas as mesas cacheadas: ['15551043'])
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=3 heroTurn=false src=actseat | _nowTurnActionSeatId=3 _myMin=0 _myMax=0 _myTurnTs=0 _leftT=15 _endTs=1797341332 _myPre=0 | acts=0:8,1:9,2:1,5:0,3:0,4:0
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[dbg] CallGameBRC
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[dbg] ClubActivityInfoRSP
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[dbg] ClubActivityInfoRSP
+[dbg] ZoomFoldBRC
+[emit] board stage=2 n=3
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[dbg] ZoomFoldBRC
+[emit] board stage=3 n=1
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[dbg] ClubActivityInfoRSP
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[dbg] ZoomFoldBRC
+[dbg] ShowHandRSP
+[emit] UID-DIAG-SD mesa 15551043 (SHOWDOWN nCards=3): seat_por_holecard=0 seat_por_cartas=3 heroseat_emitido=3 src=cards hole=[261,1034] | DIVERGE_holecard_x_cartas=true
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] tiles.json: 1 mesa(s) ['15551043'] (render [5760, 2160])
+[emit] board stage=4 n=1
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[dbg] ZoomFoldBRC
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] tiles.json: 1 mesa(s) ['15551043'] (render [5760, 2160])
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[emit] mesa 15551043: 6j dealer=s5 sb=10000 | HERO s0 cards=5d Ts
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 6j dealer=s0 sb=10000
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=3 heroTurn=false src=actseat | _nowTurnActionSeatId=3 _myMin=0 _myMax=0 _myTurnTs=0 _leftT=15 _endTs=1797341396 _myPre=0 | acts=0:0,1:8,2:9,5:0,3:0,4:0
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: 4h 6h (todas as mesas cacheadas: ['15551043'])
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[dbg] ClubActivityInfoRSP
+[dbg] PreActionRSP
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] tiles.json: 0 mesa(s) [] (render [None, None])
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] mesa 15551043: 6j dealer=s0 sb=10000 | HERO s0 cards=4h 6h
+[emit] SESSÃO DETACHED (reason='process-terminated') -> encerrando.
+[emit] fim (desanexado limpo). Mesas capturadas: ['15551043']
+[emit] ===== EXIT pid=24024 2026-12-15 10:30:06 =====
+[emit] ===== START pid=5680 ppp_pid=17112 argv=[] 2026-12-15 10:33:09 =====
+[emit] hook board (RoundStartBRC) armado.
+[emit] emissor de assentos armado (READ-ONLY, cache+2s).
+[emit] anexado (pid 17112). Gravando C:\Meus Projetos\Aplicativos\_repo_software\logs\live_seats.json. Ctrl+C p/ sair.
+[tiles] hooks main-thread armados: 3 (jogue p/ disparar)
+[emit] TILES ativo (binding multi-mesa v228) -> C:\Meus Projetos\Aplicativos\_repo_software\logs\tiles.json
+[emit] H2N .txt NÃO subiu (No module named 'capturar_maos') -> segue sem hand history em texto.
+[emit] tiles.json: 1 mesa(s) ['15551043'] (render [5760, 2160])
+[dbg] ZoomFoldBRC
+[emit] HM da mesa ATIVA (hero=true, dealt=4)
+[emit] HM campos(seat/act/op/turn/cur/now): _seatNum,_actionTime,_totalActionTime,_fixedCostOpt,_nowTurnActionSeatId,_nowDealerSeat,_lastDealerSeat,_nowSmallBlindSeat,_lastSmallBlindSeat,_nowBigBlindSeat,_nowRoundStage,_currentActionLeftTime,_currentActionEndTimeStamp,_myActionTurnStartTimeStamp,_myPreActionType,_myPreActionChips,_canIDoStraddleNow,CurrentMixedType,CurMixedHandsCount,_evChopData,_anteOfPreflop,_handsToPotFold,_drawmahaFaceUpDecisionSeatId,_curMttTab
+[emit] mesa 15551043: 6j dealer=s2 sb=15000 | HERO s0 cards=Jh 5c
+[emit] board stage=4 n=1
+[diag] board self cls=AppProtocol | msg cls=RoundStartBRC
+[diag] HoldemManager alcançável em: NENHUM caminho <=5
+[emit] mesa 15551043: 6j dealer=s2 sb=15000 | HERO s0 cards=Jh 5c
+[emit] mesa 15551043: 6j dealer=s2 sb=15000 | HERO s0 cards=Jh 5c
+[emit] mesa 15551043: 6j dealer=s2 sb=15000 | HERO s0 cards=Jh 5c
+[emit] mesa 15551043: 6j dealer=s2 sb=15000 | HERO s0 cards=Jh 5c
+[dbg] ZoomFoldBRC
+[dbg] ShowHandRSP
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] UID-DIAG mesa 15551043: heroUid=null campo=null | seat_por_holecard=null seat_por_cartas=4 seat_por_uid=null heroseat_emitido=4 src=cards | nCards=3 hole=null | cands_uid=[_clubOwnerUid=0,_nearPlayerUidList=-937075088,_isSquidGameTable=0,_squidStartPlayerThreshold=0,_squidMarkEachGuyMaxCount=0,_squidMarkPerValue=0,_isInSquidRound=0,_isSquidGameWaitRebuy=0]
+[emit] UID-DIAG-SD mesa 15551043 (SHOWDOWN nCards=3): seat_por_holecard=null seat_por_cartas=4 heroseat_emitido=4 src=cards hole=null | DIVERGE_holecard_x_cartas=false
+[emit] VEZ-DIAG mesa 15551043: heroSeat=4 actSeat=null heroTurn=true src=fallback_myTurnTs | _nowTurnActionSeatId=-1 _myMin=0 _myMax=0 _myTurnTs=1479423295 _leftT=0 _endTs=1797341597 _myPre=0 | acts=0:1,1:0,2:1,3:201,4:0,5:1
+[emit] mesa 15551043: 6j dealer=s2 sb=15000 | HERO s0 cards=Jh 5c
+[emit] mesa 15551043: 6j dealer=s2 sb=15000 | HERO s0 cards=Jh 5c
+[emit] mesa 15551043: 6j dealer=s2 sb=15000 | HERO s0 cards=Jh 5c
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[diag] HM class OK mas sem static self-type (nem nas bases)
+[emit] mesa 15551043: 6j dealer=s3 sb=15000
+[dbg] RoundHintMultipleTableRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: 4s 4c (todas as mesas cacheadas: ['15551043'])
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=0 heroTurn=true src=actseat | _nowTurnActionSeatId=0 _myMin=60000 _myMax=2840900 _myTurnTs=1758046716 _leftT=15 _endTs=1797341618 _myPre=0 | acts=0:0,1:0,2:0,3:0,4:8,5:9
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[dbg] RectTransform
+[dbg] RectTransform
+[dbg] RectTransform
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[dbg] ZoomFoldBRC
+[dbg] WinnerRSP
+[dbg] MultipleTableHoleCardRSP
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[emit] mesa 15551043: 6j dealer=s3 sb=15000 | HERO s0 cards=4s 4c
+[dbg] AnteBRC
+[emit] board stage=1 n=0
+[emit] mesa 15551043: 6j dealer=s4 sb=15000
+[emit] VEZ-DIAG mesa 15551043: heroSeat=0 actSeat=1 heroTurn=false src=actseat | _nowTurnActionSeatId=1 _myMin=0 _myMax=0 _myTurnTs=0 _leftT=15 _endTs=1797341634 _myPre=0 | acts=0:9,1:0,2:0,3:0,4:0,5:8
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[dbg] MultipleTableHoleCardRSP
+[emit] HOLECARDS mesa 15551043: 9h Qd (todas as mesas cacheadas: ['15551043'])
+[dbg] RectTransform
+[dbg] RectTransform
+[dbg] RectTransform
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[dbg] RectTransform
+[dbg] RectTransform
+[dbg] RectTransform
+[dbg] ZoomFoldBRC
+[emit] board stage=2 n=3
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[dbg] RoundHintMultipleTableRSP
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[dbg] ZoomFoldBRC
+[emit] board stage=3 n=1
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[dbg] RectTransform
+[dbg] RectTransform
+[dbg] RectTransform
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[emit] mesa 15551043: 6j dealer=s4 sb=15000 | HERO s0 cards=9h Qd
+[dbg] RoundHintMultipleTableRSP
+[emit] SESSÃO DETACHED (reason='application-requested') -> encerrando.
+[emit] fim (desanexado limpo). Mesas capturadas: ['15551043']
+[emit] ===== EXIT pid=5680 2026-12-15 10:34:21 =====

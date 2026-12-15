@@ -1,0 +1,557 @@
+{
+  "ts": "2026-12-15T13:35:35.155532+00:00",
+  "today": "2026-12-15",
+  "tally": {
+    "ppp_decisoes": 3869,
+    "ppp_fold": 2719,
+    "spots_raise": 22,
+    "spots_allin": 0,
+    "spots_bet": 1,
+    "no_raise_panel": 0,
+    "clique_falhou": 74,
+    "vez_nao_confirmada": 3775,
+    "suprema_game_events": 0,
+    "suprema_raw_linhas": 0,
+    "xpoker_estado_visto": false,
+    "col_none": 0,
+    "abstain_cards_unknown": 353,
+    "abort_stale": 33,
+    "abstain_outro": 219,
+    "suprema_parser_travado": 0
+  },
+  "spots_unicos": [
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_01",
+      "first_ts": "2026-12-15T12:25:54.864391+00:00",
+      "repeticoes": 21,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 20,
+        "SEM_BOTOES_nao_executado": 1
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "HJ",
+      "hero": [
+        "4c",
+        "4h"
+      ],
+      "board": [],
+      "pot_bb": "1.5",
+      "to_call_bb": "1.0",
+      "action_raw": "raise",
+      "plano": "RAISE 2.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_02",
+      "first_ts": "2026-12-15T12:25:54.869900+00:00",
+      "repeticoes": 10,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 10
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "SB",
+      "hero": [
+        "8d",
+        "Ad"
+      ],
+      "board": [],
+      "pot_bb": "1.5",
+      "to_call_bb": "0.5",
+      "action_raw": "raise",
+      "plano": "RAISE 2.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_board1_RAISE_01",
+      "first_ts": "2026-12-15T12:25:54.871900+00:00",
+      "repeticoes": 5,
+      "desfechos": {
+        "SEM_BOTOES_nao_executado": 1,
+        "turn_gate_sig_NO_nao_executado": 4
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "board1",
+      "classe": "RAISE",
+      "pos": "SB",
+      "hero": [
+        "8d",
+        "Ad"
+      ],
+      "board": [
+        "Th"
+      ],
+      "pot_bb": "4.0",
+      "to_call_bb": "0.0",
+      "action_raw": "raise",
+      "plano": "RAISE 2.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_03",
+      "first_ts": "2026-12-15T12:25:54.873401+00:00",
+      "repeticoes": 70,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 69,
+        "SEM_BOTOES_nao_executado": 1
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "BTN",
+      "hero": [
+        "8c",
+        "Qc"
+      ],
+      "board": [],
+      "pot_bb": "1.5",
+      "to_call_bb": "1.0",
+      "action_raw": "raise",
+      "plano": "RAISE 2.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_board1_RAISE_02",
+      "first_ts": "2026-12-15T12:25:54.875404+00:00",
+      "repeticoes": 10,
+      "desfechos": {
+        "SEM_BOTOES_nao_executado": 1,
+        "indeterminado": 2,
+        "turn_gate_sig_NO_nao_executado": 7
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "board1",
+      "classe": "RAISE",
+      "pos": "BTN",
+      "hero": [
+        "8c",
+        "Qc"
+      ],
+      "board": [
+        "5h"
+      ],
+      "pot_bb": "5.0",
+      "to_call_bb": "0.0",
+      "action_raw": "raise",
+      "plano": "RAISE 2.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_flop_RAISE_01",
+      "first_ts": "2026-12-15T12:25:54.887940+00:00",
+      "repeticoes": 11,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 10,
+        "indeterminado": 1
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "flop",
+      "classe": "RAISE",
+      "pos": "BB",
+      "hero": [
+        "9h",
+        "2h"
+      ],
+      "board": [
+        "Td",
+        "Th",
+        "2c"
+      ],
+      "pot_bb": "7.05",
+      "to_call_bb": "4.05",
+      "action_raw": "raise",
+      "plano": "RAISE 12.1"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_04",
+      "first_ts": "2026-12-15T12:25:54.889443+00:00",
+      "repeticoes": 3,
+      "desfechos": {
+        "SEM_BOTOES_nao_executado": 2,
+        "indeterminado": 1
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "SB",
+      "hero": [
+        "9h",
+        "Qd"
+      ],
+      "board": [],
+      "pot_bb": "5.5",
+      "to_call_bb": "3.5",
+      "action_raw": "three_bet",
+      "plano": "RAISE 16.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_flop_BET_01",
+      "first_ts": "2026-12-15T12:25:54.893453+00:00",
+      "repeticoes": 13,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 13
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "flop",
+      "classe": "BET",
+      "pos": "BTN",
+      "hero": [
+        "6s",
+        "Qd"
+      ],
+      "board": [
+        "Qc",
+        "6d",
+        "8s"
+      ],
+      "pot_bb": "2.0",
+      "to_call_bb": "0.0",
+      "action_raw": "bet",
+      "plano": "BET 0.7"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_05",
+      "first_ts": "2026-12-15T12:25:54.904480+00:00",
+      "repeticoes": 10,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 10
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "SB",
+      "hero": [
+        "Td",
+        "6d"
+      ],
+      "board": [],
+      "pot_bb": "1.5",
+      "to_call_bb": "0.5",
+      "action_raw": "all_in",
+      "plano": "RAISE 25.15"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_06",
+      "first_ts": "2026-12-15T12:25:54.904480+00:00",
+      "repeticoes": 15,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 15
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "SB",
+      "hero": [
+        "Td",
+        "6d"
+      ],
+      "board": [],
+      "pot_bb": "1.25",
+      "to_call_bb": "0.42",
+      "action_raw": "all_in",
+      "plano": "RAISE 20.958333333333332"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_07",
+      "first_ts": "2026-12-15T12:25:54.910044+00:00",
+      "repeticoes": 30,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 30
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "BTN",
+      "hero": [
+        "8c",
+        "9s"
+      ],
+      "board": [],
+      "pot_bb": "1.5",
+      "to_call_bb": "1.0",
+      "action_raw": "raise",
+      "plano": "RAISE 2.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_08",
+      "first_ts": "2026-12-15T12:25:54.911044+00:00",
+      "repeticoes": 2,
+      "desfechos": {
+        "SEM_BOTOES_nao_executado": 1,
+        "indeterminado": 1
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "BTN",
+      "hero": [
+        "8c",
+        "9s"
+      ],
+      "board": [],
+      "pot_bb": "0.0",
+      "to_call_bb": "0.0",
+      "action_raw": "raise",
+      "plano": "RAISE 2.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_09",
+      "first_ts": "2026-12-15T12:25:54.914549+00:00",
+      "repeticoes": 9,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 9
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "LJ",
+      "hero": [
+        "9d",
+        "Ac"
+      ],
+      "board": [],
+      "pot_bb": "1.5",
+      "to_call_bb": "1.0",
+      "action_raw": "raise",
+      "plano": "RAISE 2.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_10",
+      "first_ts": "2026-12-15T12:25:54.915554+00:00",
+      "repeticoes": 18,
+      "desfechos": {
+        "indeterminado": 1,
+        "turn_gate_sig_NO_nao_executado": 17
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "LJ",
+      "hero": [
+        "9d",
+        "Ac"
+      ],
+      "board": [],
+      "pot_bb": "2.5",
+      "to_call_bb": "1.0",
+      "action_raw": "raise",
+      "plano": "RAISE 3.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_11",
+      "first_ts": "2026-12-15T12:25:54.917576+00:00",
+      "repeticoes": 5,
+      "desfechos": {
+        "SEM_BOTOES_nao_executado": 1,
+        "turn_gate_sig_NO_nao_executado": 4
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "UTG+2",
+      "hero": [
+        "Qc",
+        "Td"
+      ],
+      "board": [],
+      "pot_bb": "1.5",
+      "to_call_bb": "1.0",
+      "action_raw": "raise",
+      "plano": "RAISE 2.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_12",
+      "first_ts": "2026-12-15T12:25:54.918576+00:00",
+      "repeticoes": 44,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 44
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "UTG+2",
+      "hero": [
+        "Qc",
+        "Td"
+      ],
+      "board": [],
+      "pot_bb": "2.5",
+      "to_call_bb": "1.0",
+      "action_raw": "raise",
+      "plano": "RAISE 3.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_13",
+      "first_ts": "2026-12-15T12:25:54.919578+00:00",
+      "repeticoes": 1,
+      "desfechos": {
+        "indeterminado": 1
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "UTG+2",
+      "hero": [
+        "Qc",
+        "Td"
+      ],
+      "board": [],
+      "pot_bb": "0.0",
+      "to_call_bb": "0.0",
+      "action_raw": "raise",
+      "plano": "RAISE 2.0"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_14",
+      "first_ts": "2026-12-15T12:27:10.292674+00:00",
+      "repeticoes": 19,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 19
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "BB",
+      "hero": [
+        "Th",
+        "Ts"
+      ],
+      "board": [],
+      "pot_bb": "1.5",
+      "to_call_bb": "0.0",
+      "action_raw": "all_in",
+      "plano": "RAISE 11.8"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_15",
+      "first_ts": "2026-12-15T12:27:16.325612+00:00",
+      "repeticoes": 15,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 15
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "BB",
+      "hero": [
+        "Th",
+        "Ts"
+      ],
+      "board": [],
+      "pot_bb": "3.7",
+      "to_call_bb": "1.2",
+      "action_raw": "all_in",
+      "plano": "RAISE 11.84375"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_16",
+      "first_ts": "2026-12-15T12:27:22.354649+00:00",
+      "repeticoes": 10,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 10
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "BB",
+      "hero": [
+        "Th",
+        "Ts"
+      ],
+      "board": [],
+      "pot_bb": "5.9",
+      "to_call_bb": "1.2",
+      "action_raw": "all_in",
+      "plano": "RAISE 11.84375"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_17",
+      "first_ts": "2026-12-15T12:27:28.377013+00:00",
+      "repeticoes": 35,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 34,
+        "indeterminado": 1
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "BB",
+      "hero": [
+        "Th",
+        "Ts"
+      ],
+      "board": [],
+      "pot_bb": "8.1",
+      "to_call_bb": "1.2",
+      "action_raw": "all_in",
+      "plano": "RAISE 11.84375"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_18",
+      "first_ts": "2026-12-15T12:27:43.444009+00:00",
+      "repeticoes": 22,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 22
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "BB",
+      "hero": [
+        "Th",
+        "Ts"
+      ],
+      "board": [],
+      "pot_bb": "19.94",
+      "to_call_bb": "0.0",
+      "action_raw": "all_in",
+      "plano": "RAISE"
+    },
+    {
+      "spot_name": "PPPoker_15550848_pre_RAISE_19",
+      "first_ts": "2026-12-15T12:27:52.483746+00:00",
+      "repeticoes": 20,
+      "desfechos": {
+        "turn_gate_sig_NO_nao_executado": 20
+      },
+      "plat": "PPPoker",
+      "table": "15550848",
+      "street": "pre",
+      "classe": "RAISE",
+      "pos": "BB",
+      "hero": [
+        "Th",
+        "Ts"
+      ],
+      "board": [],
+      "pot_bb": "58.34",
+      "to_call_bb": "27.75",
+      "action_raw": "all_in",
+      "plano": "RAISE"
+    }
+  ],
+  "ppp_vivo": true,
+  "suprema_vivo": true,
+  "xpoker_log_vivo": true,
+  "xpoker_estado_bridge": false
+}
