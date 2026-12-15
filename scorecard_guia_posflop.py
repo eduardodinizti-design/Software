@@ -189,7 +189,10 @@ def _is_solver(fx):
 # call/fold/raise vs uma aposta. bet/check/all_in(jam) e check_* sao decisao de LEADER
 # (to_call=0; a acao imediata e apostar/checar). Isso resolve os scenarios SOLVER, que
 # misturam no mesmo dump spots de lider (bet/check) e de defesa (call/fold).
-_FACING_ACTIONS = frozenset({'call', 'fold', 'raise'})
+# check_raise É um nó FACING (o hero checou, o vilão APOSTOU, o hero agora decide raisar):
+# sem isto o spot era montado como hero-lidera (to_call=0) e o advisor nunca recebia uma
+# aposta p/ check-raisar -> a família aparecia falsamente passiva. Correção de MEDIÇÃO.
+_FACING_ACTIONS = frozenset({'call', 'fold', 'raise', 'check_raise'})
 
 
 def _scenario_profile(fx):
