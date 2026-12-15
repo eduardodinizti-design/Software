@@ -20,6 +20,8 @@ import os
 import sys
 import tempfile
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import assistir_suprema
@@ -72,6 +74,14 @@ def _install_stubs():
     assistir_suprema.decide_and_plan = _fake_decide_and_plan
     import suprema_icm_stage
     suprema_icm_stage.decide_for_table = lambda table, mode, stage: (mode, stage, {})
+
+
+@pytest.fixture(autouse=True)
+def _stubs_for_pytest():
+    # O main() instala os stubs MANUALMENTE; a coleção do pytest NÃO chama main(), então sem esta
+    # fixture o decide_and_plan REAL roda e o teste não vê o advice fixo (via fiação, Camille 15/12).
+    # Test-harness only: zero impacto no exe; usa o _install_stubs já existente.
+    _install_stubs()
 
 
 def _make_prod_like_hook(room, pid, path):

@@ -714,6 +714,12 @@ def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
                 state['hud'] = _hud
     except Exception:
         pass
+    if advisor is None:
+        # FAIL-CLOSED (Camille 15/12): pré-flop SEM cérebro ligado = NÃO há decisão -> ABSTÉM nomeado,
+        # jamais crasha o agente (o pós-flop acima não usa advisor). Espelha o abstain de `state is None`
+        # (linha ~708). LEI "abstém se incerto" / [[nvt-regra-master-sem-autonomia]].
+        return dict(status='ABSTAIN', reason='ADVISOR_NONE', source='suprema',
+                    caveats=['ADVISOR_NONE_FAIL_CLOSED'])
     advice = advisor.advise_from_reading(state, hero_or_reason, **kwargs)
     # ALARGAR O OPEN pra caçar (bounded): em spot de open com alvo curto bountiado coberto, promove
     # fold->raise só se o GTO já abre a mão em freq mista. O call largo já veio do call-off.
