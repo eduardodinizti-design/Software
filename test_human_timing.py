@@ -24,34 +24,35 @@ class Ramos(unittest.TestCase):
         return H.human_delay(posflop, action, tc, rng=FakeRng(r, u))
 
     def test_posflop_nunca_insta(self):
-        self.assertEqual(self._d(True, 'CHECK', 0, r=0.10), 1.8)   # r<0.15 -> uniform(1.8,3.0) -> 1.8
-        self.assertEqual(self._d(True, 'CHECK', 0, r=0.50), 0.7)   # senão uniform(0.7,1.8) -> 0.7
+        # 'Mais humano' (Eduardo 04/12): pós-flop de 1 tela ~1,5-5s
+        self.assertEqual(self._d(True, 'CHECK', 0, r=0.10), 3.4)   # r<0.15 -> uniform(3.4,5.0) -> 3.4
+        self.assertEqual(self._d(True, 'CHECK', 0, r=0.50), 1.5)   # senão uniform(1.5,3.3) -> 1.5
         # mesmo o menor valor pós-flop é > 0 (nunca insta)
         self.assertGreater(self._d(True, 'BET', 0, r=0.99), 0.0)
 
     def test_raise_allin_com_aposta_pondera(self):
-        self.assertEqual(self._d(False, 'RAISE', 3.0, r=0.05), 2.2)   # r<0.12 -> uniform(2.2,3.2)
-        self.assertEqual(self._d(False, 'ALL_IN', 2.0, r=0.50), 1.0)  # senão uniform(1.0,2.2)
+        self.assertEqual(self._d(False, 'RAISE', 3.0, r=0.05), 3.6)   # r<0.12 -> uniform(3.6,5.2)
+        self.assertEqual(self._d(False, 'ALL_IN', 2.0, r=0.50), 1.6)  # senão uniform(1.6,3.4)
         # sem aposta (tc<=1) NÃO cai no ramo de ponderar -> vai p/ o ramo simples
-        self.assertEqual(self._d(False, 'RAISE', 0.0, r=0.10), 0.1)   # r<0.25 -> uniform(0.1,0.3)
+        self.assertEqual(self._d(False, 'RAISE', 0.0, r=0.10), 0.3)   # r<0.25 -> uniform(0.3,0.9)
 
     def test_fold_varia(self):
         self.assertEqual(self._d(False, 'FOLD', 2.0, r=0.10), 0.08)  # insta-fold piso absoluto (_MIN_DELAY_S)
-        self.assertEqual(self._d(False, 'FOLD', 2.0, r=0.50), 0.3)   # normal: uniform(0.3,1.0)
-        self.assertEqual(self._d(False, 'FOLD', 2.0, r=0.90), 1.0)   # 'hmm': uniform(1.0,1.8)
+        self.assertEqual(self._d(False, 'FOLD', 2.0, r=0.50), 0.5)   # normal: uniform(0.5,1.6)
+        self.assertEqual(self._d(False, 'FOLD', 2.0, r=0.90), 1.6)   # 'hmm': uniform(1.6,3.2)
 
     def test_simples_open_call(self):
-        self.assertEqual(self._d(False, 'CALL', 0.0, r=0.10), 0.1)   # r<0.25 -> uniform(0.1,0.3)
-        self.assertEqual(self._d(False, 'CALL', 0.0, r=0.50), 0.4)   # senão uniform(0.4,1.3)
+        self.assertEqual(self._d(False, 'CALL', 0.0, r=0.10), 0.3)   # r<0.25 -> uniform(0.3,0.9)
+        self.assertEqual(self._d(False, 'CALL', 0.0, r=0.50), 0.8)   # senão uniform(0.8,2.6)
 
     def test_limite_superior_das_faixas(self):
-        self.assertEqual(self._d(True, 'CHECK', 0, r=0.10, u=1.0), 3.0)   # topo de uniform(1.8,3.0)
-        self.assertEqual(self._d(False, 'FOLD', 2.0, r=0.10, u=1.0), 0.12)  # topo do insta-fold
+        self.assertEqual(self._d(True, 'CHECK', 0, r=0.10, u=1.0), 5.0)    # topo de uniform(3.4,5.0)
+        self.assertEqual(self._d(False, 'FOLD', 2.0, r=0.10, u=1.0), 0.18)  # topo do insta-fold
 
     def test_case_insensitive_e_normalizacao(self):
         self.assertEqual(self._d(False, 'fold', 2.0, r=0.10), 0.08)    # lowercase 'fold' -> ramo FOLD (piso)
-        self.assertEqual(self._d(False, 'all_in', 3.0, r=0.05), 2.2)   # 'all_in' -> ramo shove
-        self.assertEqual(H.human_delay(False, None, None, rng=FakeRng(0.5)), 0.4)  # ação/tocall None ok
+        self.assertEqual(self._d(False, 'all_in', 3.0, r=0.05), 3.6)   # 'all_in' -> ramo shove
+        self.assertEqual(H.human_delay(False, None, None, rng=FakeRng(0.5)), 0.8)  # ação/tocall None ok
 
 
 class EquivalenciaSuprema(unittest.TestCase):
@@ -95,6 +96,28 @@ class Aceleracao(unittest.TestCase):
     def test_piso_absoluto_em_muitas_telas(self):
         d = H.human_delay(False, 'call', 0, n_tables=50, rng=FakeRng(0.10, 0.0))  # base pequeno × 50 telas
         self.assertGreaterEqual(d, H._MIN_DELAY_S)
+
+    def test_think_accel_factor_mais_ingreme_que_cursor(self):
+        # o THINK cai MAIS rápido que o CURSOR (curva íngreme) p/ 2+ telas; 1 tela = cheio (1.0)
+        self.assertEqual(H.think_accel_factor(1), 1.0)
+        self.assertLess(H.think_accel_factor(2), H.accel_factor(2))     # think 0.45 < cursor 0.62
+        self.assertLess(H.think_accel_factor(4), H.think_accel_factor(2))
+        self.assertGreaterEqual(H.think_accel_factor(100), H._MIN_ACCEL)  # piso
+        self.assertEqual(H.think_accel_factor(0), 1.0)                    # 0/None -> 1 tela
+
+    def test_simetrico_poucas_telas_mais_lento(self):
+        # Eduardo 04/12: MESMO spot/seed -> 1 tela pensa MAIS que 2, que pensa MAIS que 4 (desacelera
+        # quando as telas CAEM; acelera quando sobem).
+        mk = lambda n: H.human_delay(True, 'bet', 0, n_tables=n, rng=FakeRng(0.5, 0.5))
+        t1, t2, t4 = mk(1), mk(2), mk(4)
+        self.assertGreater(t1, t2)
+        self.assertGreater(t2, t4)
+        self.assertGreaterEqual(t1, 1.5)       # 1 tela: ritmo humano cheio (>= 1,5s no pós-flop)
+
+    def test_quatro_mesas_segue_rapido(self):
+        # 4 mesas: o think volta comprimido ao rápido (pós-flop mediano <= ~0,7s) — multi-mesa intacto.
+        t4 = H.human_delay(True, 'bet', 0, n_tables=4, rng=FakeRng(0.5, 0.5))
+        self.assertLessEqual(t4, 0.7)
 
 
 if __name__ == '__main__':

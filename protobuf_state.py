@@ -198,6 +198,11 @@ def build_table_state(entry, table_key=None):
                   if isinstance(x, int) and 2 <= (x & 0xff) <= 14]
     board_cards = decode_cards(board_ints) if board_ints else []
     n = len(board_cards)
+    # BLINDAGEM board PARCIAL (Eduardo 04/12): 1-2 cartas = estado IMPOSSÍVEL no poker (frame capturado
+    # no meio da escrita do emitter). Decidir nele = misplay (rua pós-flop lida como anterior pelo
+    # len(board)). ABSTÉM -> re-lê no próximo tick; nunca decide em board quebrado. LEI "abstém se incerto".
+    if n in (1, 2):
+        return None, 'BOARD_PARCIAL_len%d' % n
     street = ('RIVER' if n >= 5 else 'TURN' if n == 4 else 'FLOP' if n == 3 else 'PREFLOP')
     tocall, pot = table.get('tocall'), table.get('pot')
     to_call_bb = (round(float(tocall) / bb, 2) if isinstance(tocall, (int, float)) and tocall > 0 else None)

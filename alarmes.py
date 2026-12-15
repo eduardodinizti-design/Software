@@ -331,17 +331,26 @@ class AlarmeWatcher:
                 events.append(AlarmeEvent("queda", tid, now))
 
         # QUEDA por sumiço do torneio (mesa fechou), com debounce.
-        for tid in list(self._present):
-            if tid in present_now:
-                continue
-            streak = self._absent_streak.get(tid, 0) + 1
-            self._absent_streak[tid] = streak
-            if streak >= self.absent_confirm_ticks:
-                if tid not in self._queda_fired:
-                    self._queda_fired.add(tid)
-                    events.append(AlarmeEvent("queda", tid, now))
-                self._present.discard(tid)            # para de contar; reaparecer = rearme
-                self._absent_streak.pop(tid, None)
+        # BLINDAGEM gap-de-leitor (Eduardo 04/12): o restart do DUO faz TODOS os torneios sumirem do
+        # snapshot DE UMA VEZ (agentes ciclando / arquivo congelado) -> burst de queda FALSO. Assinatura
+        # real do gap = snapshot esvazia (present_now vazio) E estávamos rastreando ≥2 torneios: isso é
+        # gap de leitor, não N busts simultâneos -> NÃO toca queda. Caso de 1 torneio único (len<2)
+        # segue disparando (bust/fecho real de mesa única), preservando o comportamento testado; e o
+        # bust real sempre tem o flag `busted` explícito acima como caminho independente. Streaks não
+        # são zerados, então o sumiço real retoma a contagem quando o leitor volta.
+        _reader_gap = (not present_now) and len(self._present) >= 2
+        if not _reader_gap:
+            for tid in list(self._present):
+                if tid in present_now:
+                    continue
+                streak = self._absent_streak.get(tid, 0) + 1
+                self._absent_streak[tid] = streak
+                if streak >= self.absent_confirm_ticks:
+                    if tid not in self._queda_fired:
+                        self._queda_fired.add(tid)
+                        events.append(AlarmeEvent("queda", tid, now))
+                    self._present.discard(tid)            # para de contar; reaparecer = rearme
+                    self._absent_streak.pop(tid, None)
         return events
 
 

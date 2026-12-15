@@ -60,6 +60,13 @@ def decide_entry(table_key, entry, advisor, **kwargs):
     out = dict(table=table_key, bb_chips=bb, board=decode_cards(table.get('board') or []),
                pot_bb=_bb(table.get('pot'), bb), to_call_bb=_bb(table.get('tocall'), bb),
                pos=None, hero=None, status=None, recommended=None, size=None, reason=None)
+    try:  # PERCEPÇÃO do hero p/ exibição/binding/log MESMO quando a AÇÃO abstém (ex. board parcial):
+        _pl = PB._active(entry.get('players'))         # a ação abstém, mas saber as cartas do hero serve
+        _hs = PB.hero_seat(_pl)
+        if _hs is not None:
+            out['hero'] = _hero_str(decode_cards(next(p['cards'] for p in _pl if p['seat'] == _hs)))
+    except Exception:
+        pass
     try:
         state, hero_or_reason = PB.build_table_state(entry, table_key=table_key)
     except Exception as e:  # leitura nunca derruba o replay

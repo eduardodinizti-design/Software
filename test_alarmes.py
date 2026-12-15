@@ -112,6 +112,24 @@ def test_sumico_momentaneo_nao_dispara_queda():
     assert _kinds(aw.update({"T1": {"itm": True}}, now=2.0)) == []   # voltou -> nada (itm já disparou)
 
 
+def test_gap_de_leitor_nao_dispara_burst_de_queda():
+    # BLINDAGEM restart (Eduardo 04/12): no restart do DUO TODOS os torneios somem do snapshot de
+    # uma vez (gap de leitor). ≥2 torneios sumindo juntos NÃO deve tocar burst de queda.
+    aw = AlarmeWatcher(absent_confirm_ticks=2)
+    aw.update({"T1": {"itm": True}, "T2": {"itm": True}}, now=0.0)  # 2 torneios presentes
+    assert _kinds(aw.update({}, now=1.0)) == []    # snapshot vazio: gap -> nada (debounce)
+    assert _kinds(aw.update({}, now=2.0)) == []    # 2º tick vazio: AINDA nada (seria o burst falso)
+    # quando o leitor volta, nada de queda retroativa; segue rastreando normal
+    assert _kinds(aw.update({"T1": {"itm": True}, "T2": {"itm": True}}, now=3.0)) == []
+
+
+def test_sumico_de_um_torneio_entre_varios_ainda_dispara():
+    # Discriminador: 1 torneio sai enquanto OUTRO segue presente (leitor vivo) = saída real -> queda.
+    aw = AlarmeWatcher(absent_confirm_ticks=1)
+    aw.update({"T1": {"itm": True}, "T2": {"itm": True}}, now=0.0)
+    assert _kinds(aw.update({"T2": {"itm": True}}, now=1.0)) == ["queda"]  # T1 saiu, T2 presente
+
+
 def test_rearma_para_torneio_novo_no_mesmo_slot():
     aw = AlarmeWatcher(absent_confirm_ticks=1)
     aw.update({"T1": {"at_final_table": True}}, now=0.0)   # ft #1
