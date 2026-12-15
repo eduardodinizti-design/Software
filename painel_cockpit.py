@@ -22,6 +22,7 @@ Modo SERVIDOR (stdlib http.server, SEM Flask/deps) — serve o SPA + a API JSON 
     POST /api/agent/{start|pause|resume|stop}  -> enfileira agent_cmd.json (seq++); {"ok":true}
     GET  /api/grade[?date=…]       -> {window, tournaments, summary} (grade_store, import tolerante)
     POST /api/grade  (torneio)     -> {id}         | PUT /api/grade/<id> | DELETE /api/grade/<id>
+    POST /api/grade/import {date?} -> importa a grade do dia da Suprema (site oficial) p/ o grade_store
     POST /api/grade/window {date,start,end}
 """
 from __future__ import annotations
@@ -823,6 +824,36 @@ def _grade_remove(tid):
     return {"id": tid}
 
 
+def _grade_import(body):
+    """IMPORTAR GRADE DO DIA (Suprema): puxa a grade oficial do site (api pokerbyte) e despeja no
+    grade_store do dia pedido, preservando o planejamento manual (ver grade_store.import_day).
+    Tolerante: falha de rede/módulo/JSON -> {'ok':False,'error':...} (o cockpit NÃO quebra)."""
+    body = body if isinstance(body, dict) else {}
+    date = body.get("date") or datetime.now().strftime("%Y-%m-%d")
+    try:
+        import suprema_grade_online as _sg
+    except Exception as ex:
+        return {"ok": False, "date": date, "error": "módulo de importação indisponível: %s" % ex}
+    res = _sg.build_grade(date)
+    if not res.get("ok"):
+        return {"ok": False, "date": date, "error": res.get("error") or "falha na importação"}
+    store = _grade_store()
+    if store is None:
+        return {"ok": False, "date": date, "error": "grade_store indisponível"}
+    items = res.get("items") or []
+    try:
+        if hasattr(store, "import_day"):
+            summary = store.import_day(date, items)
+        else:   # fallback: store antigo sem import_day -> add simples
+            summary = {"added": [store.add(it) for it in items], "kept": 0, "removed": []}
+        _grade_save(store)
+    except Exception as ex:
+        return {"ok": False, "date": date, "error": "falha ao gravar a grade: %s" % ex}
+    return {"ok": True, "date": date, "counts": res.get("counts") or {},
+            "added": len(summary.get("added") or []), "kept": summary.get("kept", 0),
+            "removed": len(summary.get("removed") or []), "dropped": len(res.get("dropped") or [])}
+
+
 # --------------------------------------------------------------------------- modelos (grade reutilizável)
 def _tpl_payload():
     """{templates:[...]} do grade_store. Tolerante: módulo/método ausente -> lista vazia."""
@@ -982,6 +1013,8 @@ class _CockpitHandler(BaseHTTPRequestHandler):
                 body = self._body()
                 date = body.get("date") if isinstance(body, dict) else None
                 return self._json(_grade_apply(date or datetime.now().strftime("%Y-%m-%d")))
+            if path == "/api/grade/import":
+                return self._json(_grade_import(self._body()))
             if path == "/api/grade":
                 return self._json(_grade_add(self._body()))
             if path == "/api/templates":

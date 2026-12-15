@@ -216,7 +216,18 @@
           <span class="meta" style="color:var(--muted);margin-left:8px" id="win-msg"></span></div></div>
       <div class="gsum" id="gsum"></div>
       <div class="card" style="margin-bottom:14px"><div class="ch"><div class="t">Timeline do Dia</div>
-        <a class="link" data-go="cadastro-new">+ Cadastrar torneio</a></div><div class="tl" id="timeline"></div></div>
+        <div style="display:flex;gap:12px;align-items:center">
+          <a class="link" data-go="cadastro-new">+ Cadastrar torneio</a>
+          <button class="btn gold s" id="grade-import" title="Puxa a grade oficial da Suprema (site) para o dia de hoje">⬇️ Importar grade do dia</button>
+        </div></div>
+        <div class="gfbar" id="grade-filter" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:4px 0 12px;color:var(--muted);font-size:13px">
+          <span>Faixa <select id="f-band"><option value="">Todas</option><option value="MICRO">Micro (≤40)</option><option value="LOW">Low (41–80)</option><option value="ACIMA">Acima de 80</option></select></span>
+          <span>Modalidade <select id="f-game"><option value="">Todas</option><option value="NLH">NLH</option><option value="PLO">PLO</option></select></span>
+          <label class="chk"><input type="checkbox" id="f-serie"> ⭐ só série</label>
+          <label class="chk"><input type="checkbox" id="f-auto"> ✅ só selecionados (participar)</label>
+          <span class="meta" id="import-msg" style="color:var(--gold)"></span>
+        </div>
+        <div class="tl" id="timeline"></div></div>
       <!-- cadastro inline -->
       <div class="card" id="cad-card"><div class="ch"><div class="t" id="cad-title">Cadastrar Torneio</div>
         <a class="link" id="cad-cancel" style="display:none">Cancelar edição</a></div>
@@ -444,18 +455,56 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
       `<div class="b"><div class="h">${h}</div><div class="v ${c}">${v==null?"—":v}</div></div>`).join("");
     try{ const tp=await api("/api/templates"); TEMPLATES=tp.templates||[]; }catch(e){ TEMPLATES=[]; }
     renderTemplates(TEMPLATES);
-    const ts=GRADE.tournaments||[];
+    renderTimeline();
+  }
+  function gradeFilter(t){
+    const b=($("#f-band")||{}).value||"", g=($("#f-game")||{}).value||"";
+    if(b && (t.band||"")!==b) return false;
+    if(g==="NLH" && (t.game||"")!=="NLH") return false;
+    if(g==="PLO" && !String(t.game||"").startsWith("PLO")) return false;
+    if(($("#f-serie")||{}).checked && !t.serie) return false;
+    if(($("#f-auto")||{}).checked && t.auto_join===false) return false;
+    return true;
+  }
+  function renderTimeline(){
+    const w=(GRADE&&GRADE.window)||{}; const all=(GRADE&&GRADE.tournaments)||[];
+    const ts=all.filter(gradeFilter);
     const start=w.start?[["AGENTE INICIADO",w.start]]:[];
-    const tl=$("#timeline");
-    if(!ts.length&&!start.length){tl.innerHTML=`<div class="empty">Nenhum torneio na grade de hoje. Cadastre abaixo.</div>`;return;}
+    const tl=$("#timeline"); if(!tl)return;
+    if(!ts.length&&!start.length){tl.innerHTML=`<div class="empty">${all.length?"Nenhum torneio bate com o filtro.":'Nenhum torneio na grade de hoje. Clique em "⬇️ Importar grade do dia" ou cadastre abaixo.'}</div>`;return;}
+    const bandColor={MICRO:"var(--green)",LOW:"var(--blue)",ACIMA:"var(--muted)"};
     tl.innerHTML=start.map(([t,h])=>`<div class="tli"><div class="time">${h}</div><div class="node"><div class="d" style="border-color:var(--gold)"></div></div><div class="ev" style="border-left-color:var(--gold)"><div class="l"><b>${t}</b></div></div></div>`).join("")
       + ts.map(t=>{const st=t.waiting_table?"AGUARDA_MESA":t.status,m=GST[st]||GST.PROGRAMADO,p=pf(t.platform);
       const tc=t.time_chip?` · <span style="color:var(--gold)">🪙 reg ${t.reg_eta||"?"} → entra ${t.entry_eta||"?"}</span>`:"";
+      const serie=t.serie?' <span title="torneio de série — prioridade">⭐</span>':"";
+      const band=t.band?` · <b style="color:${bandColor[t.band]||"var(--muted)"}">${t.band}</b>`:"";
+      const game=t.game?" · "+t.game:"", gtd=t.gtd?" · GTD "+fmtBRL(t.gtd):"", late=t.late_reg?' · late '+t.late_reg:"";
+      const on=t.auto_join!==false;
       return `<div class="tli"><div class="time">${t.time||"--:--"}</div><div class="node"><div class="d" style="border-color:${m[1]}"></div></div>
         <div class="ev" style="border-left-color:${m[1]}"><div class="l"><span class="chip" style="background:${p.c};width:20px;height:20px">${p.i}</span>
-        <div><b>${t.name||"—"}</b><div class="meta">${t.platform||""}${t.buyin?" · "+fmtBRL(t.buyin):""}${t.type?" · "+t.type:""}${t.auto_join?' · <span style="color:var(--gold)">auto</span>':""}${t.template_id?' · <span style="color:var(--blue)">🔁</span>':""}${tc}</div></div></div>
+        <div><b>${t.name||"—"}</b>${serie}<div class="meta">${t.platform||""}${t.buyin?" · "+fmtBRL(t.buyin):""}${game}${band}${gtd}${t.type?" · "+t.type:""}${late}${on?' · <span style="color:var(--gold)">✅ participa</span>':""}${t.template_id?' · <span style="color:var(--blue)">🔁</span>':""}${tc}</div></div></div>
         <div class="rt"><span class="gst" style="color:${m[1]};background:${m[1]}22">${m[2]} ${m[0]}</span>
+        <button class="ico-btn" data-join="${t.id}" title="${on?"Tirar da operação (não participar)":"Selecionar para participar"}">${on?"✅":"⬜"}</button>
         <button class="ico-btn" data-edit="${t.id}">✏️</button><button class="ico-btn" data-del="${t.id}">🗑️</button></div></div></div>`;}).join("");
+  }
+  async function importGrade(){
+    if(!SERVER){alert("Abra o Dashboard pelo app para importar a grade.");return;}
+    const b=$("#grade-import"), msg=$("#import-msg"); if(b)b.disabled=true; if(msg)msg.textContent="Importando da Suprema…";
+    try{
+      const r=await api("/api/grade/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({date:today()})});
+      if(r && r.ok){const c=r.counts||{};
+        if(msg)msg.textContent=`Grade importada ✓ ${r.added} novos · ${r.kept} mantidos · ${r.removed} removidos — ${c.total||0} torneios (${c.NLH||0} NLH, ${c.PLO||0} PLO, ${c.serie||0} séries).`;
+        await loadGrade();
+      } else { if(msg)msg.textContent="Não deu para importar: "+((r&&r.error)||"erro desconhecido"); }
+    }catch(e){ if(msg)msg.textContent="Erro ao importar ("+e.message+")."; }
+    finally{ if(b)b.disabled=false; }
+  }
+  async function toggleJoin(id){
+    const t=((GRADE&&GRADE.tournaments)||[]).find(x=>x.id===id); if(!t)return;
+    const on=t.auto_join!==false;
+    try{ await api("/api/grade/"+id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({auto_join:!on})});
+      t.auto_join=!on; renderTimeline();
+    }catch(e){}
   }
   function buildForm(t){t=t||{};
     $("#cad-form").innerHTML=FIELDS.map(([k,lab,type,w])=>{
@@ -736,6 +785,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
     const gd=e.target.closest("[data-gal-del]"); if(gd){ if(confirm("Remover este print da galeria?")){const [di,fn]=gd.dataset.galDel.split("|");api("/api/galeria/img?d="+di+"&f="+encodeURIComponent(fn),{method:"DELETE"}).then(renderGaleria);} return;}
     const lb=e.target.closest("[data-lb]"); if(lb){$("#lb-img").src=lb.dataset.lb;$("#lightbox").classList.add("on"); return;}
     const ed=e.target.closest("[data-edit]"); if(ed){const t=(GRADE.tournaments||[]).find(x=>x.id===ed.dataset.edit); if(t){EDIT_ID=t.id;buildForm(t);$("#cad-title").textContent="Editar: "+t.name;$("#cad-cancel").style.display="";$("#cad-form").scrollIntoView({behavior:"smooth"});} return;}
+    const jn=e.target.closest("[data-join]"); if(jn){ toggleJoin(jn.dataset.join); return;}
     const dl=e.target.closest("[data-del]"); if(dl){ if(confirm("Remover este torneio da grade?")) api("/api/grade/"+dl.dataset.del,{method:"DELETE"}).then(loadGrade); return;}
     const te=e.target.closest("[data-tpl-edit]"); if(te){const m=(TEMPLATES||[]).find(x=>x.tid===te.dataset.tplEdit); if(m){TPL_EDIT=m.tid;EDIT_ID=null;buildForm(m);$("#cad-title").textContent="Editar modelo: "+(m.name||"");$("#cad-cancel").style.display="";$("#cad-form").scrollIntoView({behavior:"smooth"});} return;}
     const td=e.target.closest("[data-tpl-del]"); if(td){ if(confirm("Remover este modelo? Os torneios já criados por ele permanecem na grade.")) api("/api/templates/"+td.dataset.tplDel,{method:"DELETE"}).then(loadGrade); return;}
@@ -754,6 +804,8 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   $("#cad-reset").addEventListener("click",()=>{EDIT_ID=null;TPL_EDIT=null;buildForm({});$("#cad-title").textContent="Cadastrar Torneio";$("#cad-cancel").style.display="none";$("#cad-msg").textContent="";});
   (function(){const a=$("#tpl-apply"); if(a)a.addEventListener("click",()=>{ if(!SERVER)return; api("/api/grade/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({date:today()})}).then(loadGrade); });})();
   $("#cad-cancel").addEventListener("click",()=>$("#cad-reset").click());
+  (function(){const b=$("#grade-import"); if(b)b.addEventListener("click",importGrade);
+    ["f-band","f-game","f-serie","f-auto"].forEach(id=>{const el=$("#"+id); if(el)el.addEventListener("change",renderTimeline);});})();
   $("#win-save").addEventListener("click",saveWindow);
   (function(){const ol=$("#open-launcher"); if(!ol)return;
     ol.addEventListener("click",async()=>{

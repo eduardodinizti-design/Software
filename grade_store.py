@@ -295,6 +295,13 @@ class GradeStore:
             # vínculo com o MODELO que gerou esta ocorrência (None = cadastrado à mão). Usado p/ a
             # materialização idempotente de apply_templates (não recria o mesmo modelo no mesmo dia).
             'template_id': (str(data['template_id']) if data.get('template_id') else None),
+            # --- PLANEJAMENTO (importação da grade online da Suprema; ver suprema_grade_online) ---
+            'game': str(data.get('game') or ''),          # NLH / PLO5 / PLO4 (modalidade)
+            'gtd': _num(data.get('gtd')),                  # garantido (R$)
+            'serie': bool(data.get('serie', False)),       # torneio de série (prioridade do Eduardo)
+            'band': str(data.get('band') or ''),           # MICRO / LOW / ACIMA (faixa de buy-in)
+            'source': str(data.get('source') or ''),       # origem ('suprema_online' = importado do site)
+            'imported': bool(data.get('imported', False)), # veio da importação automática
         }
         self._tours.append(t)
         return tid
@@ -308,13 +315,13 @@ class GradeStore:
         data = dict(data or {})
         data.pop('id', None)   # id é imutável
         for k, v in data.items():
-            if k in ('buyin', 'fee', 'abi'):
+            if k in ('buyin', 'fee', 'abi', 'gtd'):
                 t[k] = _num(v)
             elif k == 'reg_lead_min':
                 t[k] = _intnum(v, DEFAULT_REG_LEAD_MIN)
             elif k in ('stack', 'players_est'):
                 t[k] = _intnum(v)
-            elif k in ('active', 'auto_join', 'manual', 'time_chip'):
+            elif k in ('active', 'auto_join', 'manual', 'time_chip', 'serie', 'imported'):
                 t[k] = bool(v)
             else:
                 t[k] = v
@@ -327,6 +334,65 @@ class GradeStore:
             return False
         self._tours.remove(t)
         return True
+
+    # --------------------------------------------- IMPORTAÇÃO da grade online (Suprema)
+    # Campos informativos que a reimportação pode COMPLETAR num torneio preservado se
+    # estiverem vazios (nunca sobrescreve o que o gestor já tem).
+    _IMPORT_FILL = ('late_reg', 'reg_time', 'stack', 'game', 'gtd', 'serie', 'band',
+                    'tournament_id', 'obs', 'type')
+
+    def import_day(self, date, items, platform='Suprema'):
+        """Importa a GRADE DO DIA do `date` (itens de suprema_grade_online.build_grade).
+        Idempotente e NÃO-destrutivo com o planejamento manual. CASA um torneio novo com um
+        já existente por (platform, tournament_id) OU por (platform, name, time) — assim um
+        cadastro manual sem id ainda casa com o importado (e até ganha o id).
+          - casou -> PRESERVA o existente: seleção manual (auto_join), edições, status e progresso
+            do runner; só COMPLETA campos informativos vazios (_IMPORT_FILL).
+          - importado antes que sumiu da grade nova E ainda intocado (imported, não-manual, status
+            não terminal / não em progresso) -> REMOVIDO (a grade se "limpa" a cada import).
+          - os realmente novos entram via add().
+        Devolve {'added':[ids], 'kept':int, 'removed':[ids], 'n_in':int}. PURO (sem rede/relógio)."""
+        items = [dict(it) for it in (items or [])]
+        for it in items:
+            it.setdefault('date', date)
+        # índices da grade NOVA: por id e por nome+horário (apontam p/ o índice do item)
+        inc_by_id, inc_by_nm = {}, {}
+        for idx, it in enumerate(items):
+            plat = str(it.get('platform') or '')
+            tid = str(it.get('tournament_id') or '').strip()
+            if tid:
+                inc_by_id[(plat, tid)] = idx
+            inc_by_nm[(plat, str(it.get('name') or ''), str(it.get('time') or ''))] = idx
+
+        kept, removed_ids, matched_idx = 0, [], set()
+        # 1) percorre o que já existe no dia/plataforma
+        for t in list(self._tours):
+            if t.get('date') != date or str(t.get('platform') or '') != platform:
+                continue
+            tid = str(t.get('tournament_id') or '').strip()
+            nmk = (platform, str(t.get('name') or ''), str(t.get('time') or ''))
+            idx = inc_by_id.get((platform, tid)) if tid else None
+            if idx is None:
+                idx = inc_by_nm.get(nmk)
+            if idx is not None:
+                matched_idx.add(idx)
+                kept += 1
+                src = items[idx]
+                for f in self._IMPORT_FILL:                 # completa só o que está vazio
+                    if t.get(f) in (None, '', 0, 0.0, False) and src.get(f) not in (None, '', 0, 0.0, False):
+                        t[f] = src[f]
+                continue
+            # sumiu da grade nova: só remove se foi IMPORTADO e ainda está intocado
+            protected = (t.get('manual') or t.get('status') in _TERMINAL
+                         or t.get('status') in _RUNNER_HELD
+                         or t.get('status') in (EM_EXECUCAO, INICIANDO))
+            if t.get('imported') and not protected:
+                self._tours.remove(t)
+                removed_ids.append(t.get('id'))
+
+        # 2) adiciona os genuinamente novos
+        added = [self.add(it) for idx, it in enumerate(items) if idx not in matched_idx]
+        return {'added': added, 'kept': kept, 'removed': removed_ids, 'n_in': len(items)}
 
     # ------------------------------------------------------ MODELOS (recorrência)
     def list_templates(self):
