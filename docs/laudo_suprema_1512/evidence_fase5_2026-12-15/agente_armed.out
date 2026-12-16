@@ -1,0 +1,444 @@
+[AG] hwnd=1901542 client=648x1152 @ (126,64) calibrado=True
+
+>>> HENRIQUE RUNNING <<<
+
+[AG] SHADOW: registro ATIVO (logs/shadow/decisoes.jsonl) — kill-switch NVT_SHADOW.
+[AG] guardião de quedas ATIVO — alarme de crash (PPPoker+Suprema).
+[guardiao] vigiando: PPPoker, Suprema  (intervalo 2.0s, stand-down=False, hang=True, alarmes_mtt=True). Ctrl+C para sair.
+[guardiao] agora vivo: Suprema
+[AG] vigia de RE-ENTRADA (rebuy+add-on) ATIVO — política: add-on=SIM, rebuy<=40bb (PKO only). Decisão deduplicada+logada; clique gated por RUNNING + árbitro de cursor.
+[AG] anti-sit-out ATIVO (--sitout-guard).
+[AG] vigia de BUST ATIVO (--bust-guard) + registro de resultado (sessão 2026-12-15#1).
+[AG] AGENTE no ar MULTI-MESA (estado=RUNNING). Salva H2N em C:\Users\tacao\AppData\Local\NvtTracker\live | re-entrada ON
+[AG] ICM/ITM: percepção AUTOMÁTICA LIGADA — lê a mesa (players_left/places_paid) e sobe p/ ICM na aproximação (pré-ITM), na bolha e na mesa final.
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=13/21kb  read_ex=0/0kb  game_events=6
+[NET-DIAG] 5s  read=7/7kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=7/9kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=10/13kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=vulnerable dist=113 field=0.6936
+[AG 14625_51737450_15] 22:02:31 >>> PRE col=m0/1 pos=SB hero=['6d', '8c'] board=[] pot=4.62bb to_call=1.5bb CÉREBRO=fold PLANO=fold
+[NET-DIAG] 5s  read=12/17kb  read_ex=0/0kb  game_events=4
+[AG 14625_51737450_15] 22:02:34 CLIQUE[m0/1] (fila=0.0s think=1.3s visão=0.2s lock=0.0s exec=0.8s telas=1): {'action': 'fold', 'screen': [(240, 1156)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
+[NET-DIAG] 5s  read=9/9kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=13/18kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=7/3kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/9kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/3kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=0
+  [H2N] mão #444 | OK
+[NET-DIAG] 5s  read=11/13kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=24/26kb  read_ex=0/0kb  game_events=17
+[NET-DIAG] 5s  read=12/18kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=6/2kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/7kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=6/1kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=0
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=vulnerable dist=117 field=0.6987
+[AG 14625_51737450_15] 22:04:17 >>> PRE col=m0/1 pos=BTN hero=['9c', 'Ah'] board=[] pot=5.0bb to_call=1.0bb CÉREBRO=all_in PLANO=all_in
+[NET-DIAG] 5s  read=13/19kb  read_ex=0/0kb  game_events=5
+[AG 14625_51737450_15] 22:04:22 CLIQUE[m0/1] (fila=0.0s think=1.8s visão=0.1s lock=0.0s exec=2.2s telas=1): {'action': 'all_in', 'screen': [(654, 1158), (503, 1157), (654, 1157)], 'clicked': True, 'reason': 'CLICOU'}
+[NET-DIAG] 5s  read=7/8kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=8/8kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=10/14kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=7/7kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/1kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=10/18kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=20/30kb  read_ex=0/0kb  game_events=7
+  [H2N] mão #445 | OK
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=7/6kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=22/26kb  read_ex=0/0kb  game_events=15
+[NET-DIAG] 5s  read=11/12kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=4/1kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=8/7kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=14/19kb  read_ex=0/0kb  game_events=5
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=110 field=0.7025
+[AG 14625_51737450_15] 22:05:47 >>> PRE col=m0/1 pos=CO hero=['4c', '6d'] board=[] pot=4.0bb to_call=1.0bb CÉREBRO=fold PLANO=fold
+[NET-DIAG] 5s  read=6/7kb  read_ex=0/0kb  game_events=2
+[AG 14625_51737450_15] 22:05:49 CLIQUE[m0/1] (fila=0.0s think=0.9s visão=0.1s lock=0.0s exec=0.8s telas=1): {'action': 'fold', 'screen': [(240, 1156)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
+[NET-DIAG] 5s  read=13/13kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=9/9kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=6/2kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=7/3kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=10/9kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=10/15kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=8/8kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=10/15kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=13/19kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=13/17kb  read_ex=0/0kb  game_events=3
+  [H2N] mão #446 | OK
+[NET-DIAG] 5s  read=7/10kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=22/10kb  read_ex=0/0kb  game_events=12
+[NET-DIAG] 5s  read=19/26kb  read_ex=0/0kb  game_events=12
+[NET-DIAG] 5s  read=10/5kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=11/12kb  read_ex=0/0kb  game_events=5
+[NET-DIAG] 5s  read=8/7kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=9/4kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=6/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=8/8kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=7/8kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=10/14kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=8/10kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=7/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=8/8kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=9/12kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=7/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=9/6kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=7/8kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=8/11kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=12/9kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=4/0kb  read_ex=0/0kb  game_events=0
+  [H2N] mão #447 | OK
+[NET-DIAG] 5s  read=9/14kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=28/34kb  read_ex=0/0kb  game_events=18
+[NET-DIAG] 5s  read=6/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/1kb  read_ex=0/0kb  game_events=0
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=100 field=0.6426
+[AG 14625_51737450_15] 22:09:25 >>> PRE col=m0/1 pos=UTG+2 hero=['Ac', '5c'] board=[] pot=3.0bb to_call=0.5bb CÉREBRO=raise PLANO=raise 6000.0 [2X]
+[NET-DIAG] 5s  read=10/13kb  read_ex=0/0kb  game_events=3
+[AG 14625_51737450_15] 22:09:29 CLIQUE[m0/1] (fila=0.0s think=1.0s visão=0.2s lock=0.0s exec=2.4s telas=1): {'action': 'raise', 'screen': [(654, 1158), (191, 1157), (654, 1157)], 'clicked': True, 'reason': 'CLICOU'}
+[NET-DIAG] 5s  read=13/17kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/6kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=8/6kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/3kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=9/12kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=5/1kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/3kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=99 field=0.6335
+[AG 14625_51737450_15] 22:10:27 PRE mão=448 já agiu (to_call 0.0<=0.5) -> IGNORA (1 tentativa só)
+[NET-DIAG] 5s  read=14/18kb  read_ex=0/0kb  game_events=5
+[NET-DIAG] 5s  read=5/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/8kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/1kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=13/11kb  read_ex=0/0kb  game_events=1
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=99 field=0.6335
+[AG 14625_51737450_15] 22:10:52 >>> PRE col=m0/1 pos=UTG+2 hero=['Ac', '5c'] board=[] pot=7.0bb to_call=3.5bb CÉREBRO=fold PLANO=fold
+[AG 14625_51737450_15] 22:10:53 CLIQUE[m0/1] (fila=0.0s think=0.1s visão=0.2s lock=0.0s exec=0.7s telas=1): {'action': 'fold', 'screen': [(240, 1156)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=99 field=0.6335
+  [H2N] mão #448 | OK
+[NET-DIAG] 5s  read=13/20kb  read_ex=0/0kb  game_events=6
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=25/30kb  read_ex=0/0kb  game_events=16
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=101 field=0.6364
+[AG 14625_51737450_15] 22:11:07 >>> PRE col=m0/1 pos=UTG+1 hero=['8h', 'Ks'] board=[] pot=5.0bb to_call=2.0bb CÉREBRO=fold PLANO=fold
+[AG 14625_51737450_15] 22:11:09 CLIQUE[m0/1] (fila=0.0s think=1.6s visão=0.1s lock=0.0s exec=0.3s telas=1): {'action': 'fold', 'screen': [(240, 1156)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
+[NET-DIAG] 5s  read=12/13kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=11/18kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=0
+[POT-VALID] derivado=15000 oficial=21000 delta=+6000 (divergencias=1) -> oficial governa
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=7/7kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=11/15kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=7/3kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=11/11kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=11/16kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=8/9kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=8/9kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=8/7kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=11/14kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=14/16kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=9/8kb  read_ex=0/0kb  game_events=1
+  [H2N] mão #449 | OK
+[NET-DIAG] 5s  read=9/14kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=23/27kb  read_ex=0/0kb  game_events=15
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=98 field=0.622
+[AG 14625_51737450_15] 22:13:01 >>> PRE col=m0/1 pos=UTG hero=['Kh', '5h'] board=[] pot=3.0bb to_call=1.0bb CÉREBRO=raise PLANO=raise 6000.0 [2X]
+[NET-DIAG] 5s  read=9/12kb  read_ex=0/0kb  game_events=2
+[AG 14625_51737450_15] 22:13:06 CLIQUE[m0/1] (fila=0.0s think=1.7s visão=0.1s lock=0.0s exec=2.6s telas=1): {'action': 'raise', 'screen': [(654, 1158), (191, 1157), (654, 1157)], 'clicked': True, 'reason': 'CLICOU'}
+[NET-DIAG] 5s  read=10/8kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=10/13kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=9/11kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=11/10kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=10/14kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=9/7kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/1kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=11/15kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=17/22kb  read_ex=0/0kb  game_events=6
+  [H2N] mão #450 | OK
+[NET-DIAG] 5s  read=10/16kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=17/8kb  read_ex=0/0kb  game_events=9
+[NET-DIAG] 5s  read=21/34kb  read_ex=0/0kb  game_events=11
+[NET-DIAG] 5s  read=14/17kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=8/5kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+  [H2N] mão #451 | OK
+[NET-DIAG] 5s  read=11/17kb  read_ex=0/0kb  game_events=5
+[NET-DIAG] 5s  read=30/34kb  read_ex=0/0kb  game_events=16
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=11/11kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=8/10kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=9/10kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=8/8kb  read_ex=0/0kb  game_events=2
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=90 field=0.5792
+[AG 14625_51737450_15] 22:15:16 >>> PRE col=m0/1 pos=SB hero=['6d', 'Jc'] board=[] pot=4.62bb to_call=1.5bb CÉREBRO=fold PLANO=fold
+[AG 14625_51737450_15] 22:15:17 CLIQUE[m0/1] (fila=0.0s think=0.1s visão=0.1s lock=0.0s exec=0.7s telas=1): {'action': 'fold', 'screen': [(240, 1156)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
+[NET-DIAG] 5s  read=15/20kb  read_ex=0/0kb  game_events=6
+[NET-DIAG] 5s  read=8/12kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=13/19kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=7/8kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=10/12kb  read_ex=0/0kb  game_events=2
+  [H2N] mão #452 | OK
+[NET-DIAG] 5s  read=13/17kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=7/7kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=26/28kb  read_ex=0/0kb  game_events=16
+[NET-DIAG] 5s  read=10/13kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=11/17kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=7/7kb  read_ex=0/0kb  game_events=1
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=84 field=0.5538
+[AG 14625_51737450_15] 22:16:13 >>> PRE col=m0/1 pos=BTN hero=['7h', '5s'] board=[] pot=4.62bb to_call=2.0bb CÉREBRO=fold PLANO=fold
+[AG 14625_51737450_15] 22:16:15 CLIQUE[m0/1] (fila=0.0s think=0.1s visão=0.2s lock=0.0s exec=0.7s telas=1): {'action': 'fold', 'screen': [(240, 1156)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
+[NET-DIAG] 5s  read=15/18kb  read_ex=0/0kb  game_events=5
+[NET-DIAG] 5s  read=13/17kb  read_ex=0/0kb  game_events=5
+[NET-DIAG] 5s  read=8/7kb  read_ex=0/0kb  game_events=1
+  [H2N] mão #453 | OK
+[NET-DIAG] 5s  read=13/21kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=25/29kb  read_ex=0/0kb  game_events=16
+[NET-DIAG] 5s  read=7/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=12/18kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=8/5kb  read_ex=0/0kb  game_events=0
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=87 field=0.5654
+[AG 14625_51737450_15] 22:17:12 >>> PRE col=m0/1 pos=CO hero=['Th', '9s'] board=[] pot=3.62bb to_call=1.0bb CÉREBRO=call PLANO=call
+[AG 14625_51737450_15] 22:17:13 CLIQUE[m0/1] (fila=0.0s think=0.5s visão=0.1s lock=0.0s exec=0.8s telas=1): {'action': 'call', 'screen': [(450, 1162)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
+[NET-DIAG] 5s  read=7/8kb  read_ex=0/0kb  game_events=2
+[POT-VALID] derivado=14500 oficial=18500 delta=+4000 (divergencias=2) -> oficial governa
+[NET-DIAG] 5s  read=17/24kb  read_ex=0/0kb  game_events=6
+[NET-DIAG] 5s  read=11/15kb  read_ex=0/0kb  game_events=3
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=91 field=0.5763
+[AG 14625_51737450_15] 22:17:26 PRE mão=454 já agiu (to_call 0.0<=1.0) -> IGNORA (1 tentativa só)
+[NET-DIAG] 5s  read=6/8kb  read_ex=0/0kb  game_events=2
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=93 field=0.5817
+[villain_stats:coverage] {"ts": "2026-12-16T01:17:30.923689+00:00", "kind": "coverage", "site": "suprema", "table": "454", "mode": "shadow", "street": "FLOP", "pos": "CO", "hero": ["Th", "9s"], "board": ["Ac", "Qs", "Jh"], "matched": 1, "total": 8, "db_size": 2658, "uids": {"seat3": 1000323, "seat6": 331696, "seat4": 763890, "seat7": 1153801, "seat5": 1670375, "seat2": 1704253, "seat1": 1477323, "seat0": 1840824}, "matched_seats": ["seat4"], "villain_seat": null, "villain_matched": false}
+[AG 14625_51737450_15] 22:17:30 >>> POS col=m0/1 pos=CO hero=['Th', '9s'] board=['Ac', 'Qs', 'Jh'] pot=4.62bb to_call=0.0bb CÉREBRO=check PLANO=check
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=1
+[AG 14625_51737450_15] 22:17:35 CLIQUE[m0/1] (fila=0.0s think=3.2s visão=0.1s lock=0.0s exec=0.9s telas=1): {'action': 'check', 'screen': [(450, 1158)], 'clicked': True, 'reason': 'CLICOU'}
+[NET-DIAG] 5s  read=12/15kb  read_ex=0/0kb  game_events=5
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=93 field=0.5817
+[villain_stats:coverage] {"ts": "2026-12-16T01:17:44.693226+00:00", "kind": "coverage", "site": "suprema", "table": "454", "mode": "shadow", "street": "TURN", "pos": "CO", "hero": ["Th", "9s"], "board": ["Ac", "Qs", "Jh", "Kd"], "matched": 1, "total": 8, "db_size": 2658, "uids": {"seat3": 1000323, "seat6": 331696, "seat4": 763890, "seat7": 1153801, "seat5": 1670375, "seat2": 1704253, "seat1": 1477323, "seat0": 1840824}, "matched_seats": ["seat4"], "villain_seat": null, "villain_matched": false}
+[AG 14625_51737450_15] 22:17:44 >>> POS col=m0/1 pos=CO hero=['Th', '9s'] board=['Ac', 'Qs', 'Jh', 'Kd'] pot=4.62bb to_call=3.08bb CÉREBRO=raise PLANO=raise 36800.0 [3X]
+[NET-DIAG] 5s  read=11/15kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=7/6kb  read_ex=0/0kb  game_events=0
+[AG 14625_51737450_15] 22:17:50 CLIQUE[m0/1] (fila=0.0s think=2.8s visão=0.1s lock=0.0s exec=2.6s telas=1): {'action': 'raise', 'screen': [(654, 1158), (295, 1157), (654, 1157)], 'clicked': True, 'reason': 'CLICOU'}
+  [H2N] mão #454 | OK
+[NET-DIAG] 5s  read=14/22kb  read_ex=0/0kb  game_events=6
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=23/26kb  read_ex=0/0kb  game_events=15
+[NET-DIAG] 5s  read=10/12kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=10/14kb  read_ex=0/0kb  game_events=3
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=77 field=0.5758
+[AG 14625_51737450_15] 22:18:16 >>> PRE col=m0/1 pos=HJ hero=['4d', 'Kd'] board=[] pot=2.62bb to_call=1.0bb CÉREBRO=raise PLANO=raise 8000.0 [2X]
+[AG 14625_51737450_15] 22:18:20 CLIQUE[m0/1] (fila=0.0s think=1.6s visão=0.1s lock=0.0s exec=2.7s telas=1): {'action': 'raise', 'screen': [(654, 1158), (191, 1157), (654, 1157)], 'clicked': True, 'reason': 'CLICOU'}
+[NET-DIAG] 5s  read=12/15kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=12/19kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=7/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=12/11kb  read_ex=0/0kb  game_events=3
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=77 field=0.5758
+[AG 14625_51737450_15] 22:18:46 PRE mão=455 já agiu (to_call 0.0<=1.0) -> IGNORA (1 tentativa só)
+[NET-DIAG] 5s  read=9/12kb  read_ex=0/0kb  game_events=3
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=77 field=0.5736
+[villain_stats:coverage] {"ts": "2026-12-16T01:18:48.595930+00:00", "kind": "coverage", "site": "suprema", "table": "455", "mode": "shadow", "street": "FLOP", "pos": "HJ", "hero": ["4d", "Kd"], "board": ["Jc", "Td", "8d"], "matched": 1, "total": 8, "db_size": 2658, "uids": {"seat3": 1000323, "seat6": 331696, "seat4": 763890, "seat7": 1153801, "seat5": 1670375, "seat2": 1704253, "seat1": 1477323, "seat0": 1840824}, "matched_seats": ["seat4"], "villain_seat": null, "villain_matched": false}
+[AG 14625_51737450_15] 22:18:48 >>> POS col=m0/1 pos=HJ hero=['4d', 'Kd'] board=['Jc', 'Td', '8d'] pot=9.12bb to_call=0.0bb CÉREBRO=check PLANO=check
+[AG 14625_51737450_15] 22:18:51 CLIQUE[m0/1] (fila=0.0s think=1.9s visão=0.2s lock=0.0s exec=0.7s telas=1): {'action': 'check', 'screen': [(450, 1158)], 'clicked': True, 'reason': 'CLICOU'}
+[NET-DIAG] 5s  read=10/9kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=10/13kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=9/8kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=10/7kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=7/4kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=6/3kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=4/4kb  read_ex=0/0kb  game_events=0
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=76 field=0.5677
+[villain_stats:coverage] {"ts": "2026-12-16T01:20:07.168657+00:00", "kind": "coverage", "site": "suprema", "table": "455", "mode": "shadow", "street": "TURN", "pos": "HJ", "hero": ["4d", "Kd"], "board": ["Jc", "Td", "8d", "Kh"], "matched": 1, "total": 8, "db_size": 2658, "uids": {"seat3": 1000323, "seat6": 331696, "seat4": 763890, "seat7": 1153801, "seat5": 1670375, "seat2": 1704253, "seat1": 1477323, "seat0": 1840824}, "matched_seats": ["seat4"], "villain_seat": null, "villain_matched": false}
+[AG 14625_51737450_15] 22:20:07 >>> POS col=m0/1 pos=HJ hero=['4d', 'Kd'] board=['Jc', 'Td', '8d', 'Kh'] pot=9.12bb to_call=0.0bb CÉREBRO=check PLANO=check
+[NET-DIAG] 5s  read=12/14kb  read_ex=0/0kb  game_events=4
+[AG 14625_51737450_15] 22:20:09 CLIQUE[m0/1] (fila=0.0s think=1.7s visão=0.1s lock=0.0s exec=0.6s telas=1): {'action': 'check', 'screen': [(450, 1158)], 'clicked': True, 'reason': 'CLICOU'}
+[NET-DIAG] 5s  read=9/9kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=3/0kb  read_ex=0/0kb  game_events=0
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=79 field=0.5725
+[villain_stats:coverage] {"ts": "2026-12-16T01:20:34.269263+00:00", "kind": "coverage", "site": "suprema", "table": "455", "mode": "shadow", "street": "RIVER", "pos": "HJ", "hero": ["4d", "Kd"], "board": ["Jc", "Td", "8d", "Kh", "Ac"], "matched": 1, "total": 8, "db_size": 2658, "uids": {"seat3": 1000323, "seat6": 331696, "seat4": 763890, "seat7": 1153801, "seat5": 1670375, "seat2": 1704253, "seat1": 1477323, "seat0": 1840824}, "matched_seats": ["seat4"], "villain_seat": null, "villain_matched": false}
+[AG 14625_51737450_15] 22:20:34 >>> POS col=m0/1 pos=HJ hero=['4d', 'Kd'] board=['Jc', 'Td', '8d', 'Kh', 'Ac'] pot=9.12bb to_call=0.0bb CÉREBRO=check PLANO=check
+[NET-DIAG] 5s  read=11/10kb  read_ex=0/0kb  game_events=4
+[AG 14625_51737450_15] 22:20:40 CLIQUE[m0/1] (fila=0.0s think=5.0s visão=0.1s lock=0.0s exec=0.9s telas=1): {'action': 'check', 'screen': [(450, 1158)], 'clicked': True, 'reason': 'CLICOU'}
+[NET-DIAG] 5s  read=11/9kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/3kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=1
+  [H2N] mão #455 | OK
+[NET-DIAG] 5s  read=10/15kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=7/5kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=29/36kb  read_ex=0/0kb  game_events=17
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=80 field=0.5762
+[AG 14625_51737450_15] 22:21:15 >>> PRE col=m0/1 pos=LJ hero=['7c', 'Ac'] board=[] pot=2.62bb to_call=1.0bb CÉREBRO=raise PLANO=raise 8000.0 [2X]
+[NET-DIAG] 5s  read=10/14kb  read_ex=0/0kb  game_events=3
+[AG 14625_51737450_15] 22:21:19 CLIQUE[m0/1] (fila=0.0s think=1.4s visão=0.1s lock=0.0s exec=2.7s telas=1): {'action': 'raise', 'screen': [(654, 1158), (191, 1157), (654, 1157)], 'clicked': True, 'reason': 'CLICOU'}
+[NET-DIAG] 5s  read=9/11kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=8/10kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=10/12kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=8/12kb  read_ex=0/0kb  game_events=1
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=82 field=0.5772
+[AG 14625_51737450_15] 22:21:43 PRE mão=456 já agiu (to_call 2.0<=1.0) -> IGNORA (1 tentativa só)
+[NET-DIAG] 5s  read=14/19kb  read_ex=0/0kb  game_events=7
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=81 field=0.5735
+[AG 14625_51737450_15] 22:21:51 PRE mão=456 já agiu (to_call 0.0<=1.0) -> IGNORA (1 tentativa só)
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=83 field=0.5766
+[villain_stats:coverage] {"ts": "2026-12-16T01:21:52.381446+00:00", "kind": "coverage", "site": "suprema", "table": "456", "mode": "shadow", "street": "FLOP", "pos": "LJ", "hero": ["7c", "Ac"], "board": ["8h", "Ks", "Kc"], "matched": 1, "total": 8, "db_size": 2658, "uids": {"seat3": 1000323, "seat6": 331696, "seat4": 763890, "seat7": 1153801, "seat5": 1670375, "seat2": 1704253, "seat1": 1477323, "seat0": 1840824}, "matched_seats": ["seat4"], "villain_seat": "seat2", "villain_matched": false}
+[AG 14625_51737450_15] 22:21:52 >>> POS col=m0/1 pos=LJ hero=['7c', 'Ac'] board=['8h', 'Ks', 'Kc'] pot=13.62bb to_call=0.0bb CÉREBRO=check PLANO=check
+[AG 14625_51737450_15] 22:21:52 LOBBY ABERTO / mesa não preenche a janela -> ABSTÉM (não clico no lobby) [check]
+[NET-DIAG] 5s  read=11/11kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=15/18kb  read_ex=0/0kb  game_events=5
+[NET-DIAG] 5s  read=6/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=9/6kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=4/1kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/2kb  read_ex=0/0kb  game_events=0
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=80 field=0.5636
+[villain_stats:coverage] {"ts": "2026-12-16T01:22:25.676582+00:00", "kind": "coverage", "site": "suprema", "table": "456", "mode": "shadow", "street": "TURN", "pos": "LJ", "hero": ["7c", "Ac"], "board": ["8h", "Ks", "Kc", "Qd"], "matched": 1, "total": 8, "db_size": 2658, "uids": {"seat3": 1000323, "seat6": 331696, "seat4": 763890, "seat7": 1153801, "seat5": 1670375, "seat2": 1704253, "seat1": 1477323, "seat0": 1840824}, "matched_seats": ["seat4"], "villain_seat": "seat2", "villain_matched": false}
+[AG 14625_51737450_15] 22:22:25 >>> POS col=m0/1 pos=LJ hero=['7c', 'Ac'] board=['8h', 'Ks', 'Kc', 'Qd'] pot=13.62bb to_call=0.0bb CÉREBRO=check PLANO=check
+[NET-DIAG] 5s  read=8/6kb  read_ex=0/0kb  game_events=2
+[AG 14625_51737450_15] 22:22:30 CLIQUE[m0/1] (fila=0.0s think=4.0s visão=0.3s lock=0.0s exec=0.8s telas=1): {'action': 'check', 'screen': [(450, 1158)], 'clicked': True, 'reason': 'CLICOU'}
+[NET-DIAG] 5s  read=11/10kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=9/8kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=1
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=79 field=0.558
+[villain_stats:coverage] {"ts": "2026-12-16T01:22:48.663937+00:00", "kind": "coverage", "site": "suprema", "table": "456", "mode": "shadow", "street": "TURN", "pos": "LJ", "hero": ["7c", "Ac"], "board": ["8h", "Ks", "Kc", "Qd"], "matched": 1, "total": 8, "db_size": 2658, "uids": {"seat3": 1000323, "seat6": 331696, "seat4": 763890, "seat7": 1153801, "seat5": 1670375, "seat2": 1704253, "seat1": 1477323, "seat0": 1840824}, "matched_seats": ["seat4"], "villain_seat": "seat2", "villain_matched": false}
+[AG 14625_51737450_15] 22:22:48 >>> POS col=m0/1 pos=LJ hero=['7c', 'Ac'] board=['8h', 'Ks', 'Kc', 'Qd'] pot=19.94bb to_call=6.31bb CÉREBRO=fold PLANO=fold
+[NET-DIAG] 5s  read=10/11kb  read_ex=0/0kb  game_events=4
+[AG 14625_51737450_15] 22:22:52 CLIQUE[m0/1] (fila=0.0s think=2.5s visão=0.1s lock=0.0s exec=0.8s telas=1): {'action': 'fold', 'screen': [(240, 1156)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
+[NET-DIAG] 5s  read=11/11kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=9/9kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=8/9kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=6/3kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+  [H2N] mão #456 | OK
+[NET-DIAG] 5s  read=8/14kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=7/3kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=27/34kb  read_ex=0/0kb  game_events=17
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=77 field=0.5507
+[AG 14625_51737450_15] 22:23:43 >>> PRE col=m0/1 pos=UTG+2 hero=['6h', '7d'] board=[] pot=2.4bb to_call=0.5bb CÉREBRO=fold PLANO=fold
+[AG 14625_51737450_15] 22:23:44 CLIQUE[m0/1] (fila=0.0s think=0.1s visão=0.1s lock=0.0s exec=0.9s telas=1): {'action': 'fold', 'screen': [(240, 1156)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
+[NET-DIAG] 5s  read=14/20kb  read_ex=0/0kb  game_events=5
+[NET-DIAG] 5s  read=7/7kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=13/18kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=7/6kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=9/11kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=7/6kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/4kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=9/9kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=12/14kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/1kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=10/7kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=7/4kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=7/8kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=7/9kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=9/10kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=6/4kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=12/21kb  read_ex=0/0kb  game_events=4
+[NET-DIAG] 5s  read=5/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=11/13kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=5/2kb  read_ex=0/0kb  game_events=0
+  [H2N] mão #457 | OK
+[NET-DIAG] 5s  read=10/13kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=16/9kb  read_ex=0/0kb  game_events=10
+[NET-DIAG] 5s  read=21/26kb  read_ex=0/0kb  game_events=13
+[NET-DIAG] 5s  read=9/10kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=9/8kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=4/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=8/9kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=14/13kb  read_ex=0/0kb  game_events=6
+[NET-DIAG] 5s  read=8/7kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=6/9kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=8/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=11/12kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=6/3kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=8/9kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=10/13kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=10/8kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=9/11kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=11/11kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=7/7kb  read_ex=0/0kb  game_events=1
+  [H2N] mão #458 | OK
+[NET-DIAG] 5s  read=10/11kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=4/3kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=22/25kb  read_ex=0/0kb  game_events=14
+[NET-DIAG] 5s  read=12/15kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=6/5kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=5/2kb  read_ex=0/0kb  game_events=1
+[NET-DIAG] 5s  read=13/19kb  read_ex=0/0kb  game_events=4
+[SUPREMA][ICM-AUTO] chip_ev/mid (LONGE_CHIP_EV) pressure=medium dist=79 field=0.531
+[AG 14625_51737450_15] 22:28:12 >>> PRE col=m0/1 pos=SB hero=['9h', '9c'] board=[] pot=2.3bb to_call=2.5bb CÉREBRO=call PLANO=call
+[AG 14625_51737450_15] 22:28:12 LOBBY ABERTO / mesa não preenche a janela -> ABSTÉM (não clico no lobby) [call]
+[NET-DIAG] 5s  read=10/11kb  read_ex=0/0kb  game_events=2
+[NET-DIAG] 5s  read=6/2kb  read_ex=0/0kb  game_events=0
+[NET-DIAG] 5s  read=12/11kb  read_ex=0/0kb  game_events=3
+[NET-DIAG] 5s  read=11/16kb  read_ex=0/0kb  game_events=4
+  [H2N] mão #459 | OK
+[NET-DIAG] 5s  read=27/46kb  read_ex=0/0kb  game_events=8
+[REENTRY] janela sem captura (minimizada/fora da tela?) — detecção pausada até voltar.
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+[GUARDIÃO] QUEDA detectada: Suprema  (22:28:41)
+  Veredito: sem_registro_wer (travou/fechado/encerrado — não gerou falha clássica)
+  registrado em logs/crashes.jsonl
+  >>> REABRA o Suprema na mão. (o guardião NÃO reabre sozinho) <<<
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+
+>>> HENRIQUE DISABLED <<<
+
+[AG] parada LIMPA (Ctrl+Alt+D (DESABILITADO)) -> unload+detach do Frida.
+[AG] fim. ações=20 | salas(vivas)=['14625_51737450_15'] | todas=['14625_51737450_15'] | mãos H2N: 16 OK, 0 saldo!=0, 0 falha | arquivos: 1

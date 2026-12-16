@@ -1,0 +1,9 @@
+CAPTURA FASE 5 — all-in — 2026-12-15
+mesa 14625_51737450_15, hero BTN 9c Ah, open_shove 16bb, pot 5.0bb, to_call 1.0bb
+
+[AG 14625_51737450_15] 22:02:31 >>> PRE col=m0/1 pos=SB hero=['6d', '8c'] board=[] pot=4.62bb to_call=1.5bb CÉREBRO=fold PLANO=fold
+[AG 14625_51737450_15] 22:02:34 CLIQUE[m0/1] (fila=0.0s think=1.3s visão=0.2s lock=0.0s exec=0.8s telas=1): {'action': 'fold', 'screen': [(240, 1156)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
+[AG 14625_51737450_15] 22:04:17 >>> PRE col=m0/1 pos=BTN hero=['9c', 'Ah'] board=[] pot=5.0bb to_call=1.0bb CÉREBRO=all_in PLANO=all_in
+[AG 14625_51737450_15] 22:04:22 CLIQUE[m0/1] (fila=0.0s think=1.8s visão=0.1s lock=0.0s exec=2.2s telas=1): {'action': 'all_in', 'screen': [(654, 1158), (503, 1157), (654, 1157)], 'clicked': True, 'reason': 'CLICOU'}
+[AG 14625_51737450_15] 22:05:47 >>> PRE col=m0/1 pos=CO hero=['4c', '6d'] board=[] pot=4.0bb to_call=1.0bb CÉREBRO=fold PLANO=fold
+[AG 14625_51737450_15] 22:05:49 CLIQUE[m0/1] (fila=0.0s think=0.9s visão=0.1s lock=0.0s exec=0.8s telas=1): {'action': 'fold', 'screen': [(240, 1156)], 'clicked': True, 'reason': 'CLICOU_VISAO'}
