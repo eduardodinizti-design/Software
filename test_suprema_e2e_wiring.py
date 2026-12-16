@@ -15,8 +15,8 @@ EIXOS (atualizado no Passo 2):
   - VEZ (V1+V2, morte pós-flop): VERDE após o Passo 2 — relógio consultivo, board ingerido do
     moveturn, spot-gate invalida na troca de rua, abstenção nomeada. (No Passo 1 este eixo provou o
     defeito REPROVANDO: ~46s sem engajamento no turn do 4dKd.)
-  - RUA (V3, clique em rua stale): VERMELHO de propósito — conserto no Passo 3 (suprema_agente
-    _click_worker).
+  - RUA (V3, clique em rua stale): VERDE após o Passo 3 — a re-validação do _click_worker agora
+    compara o board da decisão com o board vivo e ABORTA se a rua avançou.
   - SUBIDA (S1/S2, RECUSADO + limpeza cega ao frozen): VERMELHO de propósito — conserto no Passo 4
     (test_suprema_bringup_frozen.py).
 """
@@ -288,11 +288,12 @@ def test_e2e_vez_do_hero_nunca_fica_sem_decisao(monkeypatch):
         "(assistir_suprema.py on_state)." % (violations, VEZ_LATENCY_MAX_S))
 
 
-def test_e2e_rua_worker_nao_aborta_troca_de_rua(monkeypatch):
-    """RUA (captura V3): o _click_worker re-valida CALL/CHECK/RAISE/ALL_IN por (hand_id, to_call)
-    (suprema_agente.py:304-322) mas NÃO pela RUA. Enfileira uma decisão de CHECK do TURN e, no
-    instante do clique, a mão JÁ está no RIVER (mesma hand_id, to_call 0). Um worker correto
-    ABORTARIA (rua mudou); o atual CLICA -> clique em rua stale. assert 'não clicou' REPROVA hoje."""
+def test_e2e_rua_worker_aborta_troca_de_rua_stale(monkeypatch):
+    """RUA (V3): o _click_worker re-valida CALL/CHECK/RAISE/ALL_IN por (hand_id, to_call) E AGORA pela
+    RUA (board). Enfileira uma decisão de CHECK do TURN (board=4) e, no instante do clique, a mão JÁ
+    está no RIVER (mesma hand_id, to_call 0, board=5). O worker tem de ABORTAR (rua avançou), sem
+    clicar e sem re-enfileirar. VERDE após o Passo 3. (No Passo 1/2 este eixo REPROVAVA: clicava a rua
+    velha.)"""
     import suprema_agente as AG
     import suprema_act as A
     clicks = _patch_click_layer(monkeypatch)
@@ -301,13 +302,13 @@ def test_e2e_rua_worker_nao_aborta_troca_de_rua(monkeypatch):
     stop = threading.Event()
     stats = {"acoes": 0}
     HAND = 999001
-    # revalidate devolve o VIVO: mesma mão, nada a pagar — MAS a mão já virou river (o worker não
-    # recebe a rua, então não tem como saber). Um contrato correto incluiria a rua e abortaria.
-    revalidate_fn = lambda: (HAND, 0.0)
+    # revalidate devolve o VIVO: mesma mão, nada a pagar, MAS board=5 (river) — a rua avançou desde a
+    # decisão (board=4, turn). O contrato V3 (3-tupla) carrega a rua e o worker aborta.
+    revalidate_fn = lambda: (HAND, 0.0, 5)
     plan = {"action": A.CHECK, "chips": None, "preset": None}
-    # tupla IDÊNTICA à que auto_emit enfileira (suprema_agente.py:493-494)
+    # tupla IDÊNTICA à que auto_emit enfileira (suprema_agente.py): 11º campo = (fn, mão, board_decidido)
     item = (time.time(), plan, 1, 0, 1, True, A.CHECK, 0.0, 0.0, "[e2e]",
-            (revalidate_fn, HAND), 0, 1)
+            (revalidate_fn, HAND, 4), 0, 1)
 
     th = threading.Thread(target=AG._click_worker, args=(q, stats, stop), daemon=True)
     th.start()
@@ -320,4 +321,4 @@ def test_e2e_rua_worker_nao_aborta_troca_de_rua(monkeypatch):
 
     assert not clicks, (
         "worker CLICOU um CHECK do turn com a mão já no river (cliques=%s) -- V3: a re-validação "
-        "anti-stale (suprema_agente.py:304-322) não cobre TROCA DE RUA, só (hand_id,to_call)." % clicks)
+        "anti-stale precisa ABORTAR quando a rua avança (board decidido=4 < board vivo=5)." % clicks)

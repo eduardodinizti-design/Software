@@ -303,13 +303,27 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
             # Só ABORTA com sinal CONFIRMADO (hand/to_call numéricos); flicker None NÃO aborta (não trava ação).
             if revalidate is not None and act in (A.CALL, A.CHECK, A.RAISE, A.ALL_IN):
                 try:
-                    _rfn, _dec_hand = revalidate
+                    _rfn = revalidate[0] if revalidate else None
+                    _dec_hand = revalidate[1] if len(revalidate) > 1 else None
+                    _dec_board = revalidate[2] if len(revalidate) > 2 else None   # V3: board da DECISÃO
                     _snap = _rfn() if _rfn else None
                     if _snap is not None:
-                        _live_hand, _live_tc = _snap
+                        _live_hand, _live_tc = _snap[0], _snap[1]
+                        _live_board = _snap[2] if len(_snap) > 2 else None        # V3: board VIVO no clique
                         if _dec_hand is not None and _live_hand is not None and _live_hand != _dec_hand:
                             print("%s %s ABORTA %s: mão mudou (decidiu h=%s, vivo h=%s) -> não clica stale"
                                   % (tag, time.strftime("%H:%M:%S"), act, _dec_hand, _live_hand), flush=True)
+                            continue
+                        # V3 (15/12, condição Camille): a MESMA mão pode ter TROCADO DE RUA entre a decisão e
+                        # o clique (board cresceu: flop->turn->river). A re-validação por (mão, to_call) NÃO
+                        # pega isso quando o to_call não sobe (ex.: CHECK do turn clicado já no river). Clicar
+                        # o plano da rua VELHA é clique em rua stale -> ABORTA; a rua nova nasce do caminho
+                        # normal (vez + SpotGate, já corrigidos no Passo 2), sem re-enfileirar daqui.
+                        if (isinstance(_dec_board, int) and isinstance(_live_board, int)
+                                and _live_board > _dec_board):
+                            print("%s %s ABORTA %s: rua avançou (board %d->%d cartas após a decisão) -> não "
+                                  "clica rua velha, re-decide"
+                                  % (tag, time.strftime("%H:%M:%S"), act, _dec_board, _live_board), flush=True)
                             continue
                         _base = float(tocall) if isinstance(tocall, (int, float)) else 0.0
                         _thresh = max(_base, 0.0) + max(1.5, 0.5 * max(_base, 0.0))
@@ -486,12 +500,13 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
             if _pre_ms > 1000.0:                             # >1s aqui = a ação já nasce velha (sit-out)
                 print("%s %s LATÊNCIA auto_emit->fila: %.0fms (shadow=%.0f binder=%.0f) [%s]"
                       % (_tag, time.strftime("%H:%M:%S"), _pre_ms, _sh_ms, _bi_ms, act), flush=True)
-            # 11º campo = (revalidate_fn, mão_decidida) p/ a RE-VALIDAÇÃO anti-call-off no worker (relê o
-            # to_call VIVO no instante do clique; aborta CALL/CHECK se entrou raise/shove ou mudou a mão).
+            # 11º campo = (revalidate_fn, mão_decidida, board_decidido) p/ a RE-VALIDAÇÃO anti-stale no
+            # worker (relê mão/to_call/BOARD VIVO no instante do clique; aborta CALL/CHECK/RAISE/ALL_IN se
+            # mudou a mão, entrou raise/shove OU a rua avançou — V3, não clica rua velha).
             _tidx = tile_index_fn() if tile_index_fn else None     # coluna do TILE (roteamento por banda de feltro)
             _tcnt = tile_count_fn() if tile_count_fn else None     # nº de tiles vivos (consistência: 1 banda/tile)
             click_q.put((time.time(), plan, hwnd, ri, nr, posflop, act, tocall, delay, _tag,
-                         (revalidate_fn, (state or {}).get("hand_id")), _tidx, _tcnt))
+                         (revalidate_fn, (state or {}).get("hand_id"), len(board)), _tidx, _tcnt))
         else:
             think = _human_delay(posflop, act, tocall)
             if think > 0:
@@ -802,8 +817,9 @@ def main():
         return None
 
     def _live_snap(room):
-        """(hand_id, to_call_bb) VIVO da sala p/ a RE-VALIDAÇÃO anti-call-off no instante do clique
-        (o worker aborta CALL/CHECK se a mão mudou ou o to_call subiu entre a decisão e o clique)."""
+        """(hand_id, to_call_bb, board_len) VIVO da sala p/ a RE-VALIDAÇÃO anti-stale no instante do
+        clique (o worker aborta CALL/CHECK/RAISE/ALL_IN se a mão mudou, o to_call subiu OU a rua
+        avançou — V3 — entre a decisão e o clique)."""
         try:
             t = router.table(room)
             if t is None:
@@ -811,7 +827,8 @@ def main():
             st, _r = t.to_table_state()
             if st is None:
                 return None
-            return (st.get("hand_id"), (st.get("to_call") or {}).get("to_call_bb"))
+            return (st.get("hand_id"), (st.get("to_call") or {}).get("to_call_bb"),
+                    len(st.get("board") or []))
         except Exception:
             return None
 
