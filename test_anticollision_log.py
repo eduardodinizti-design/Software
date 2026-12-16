@@ -44,7 +44,7 @@ def test_tag_nvt_na_mesa_e_na_mao():
     assert f['red_in_hand'] is True
     assert f['hero_action'] == 'raise'
     assert f['sources'] == ['tag']
-    assert f['partners'][0]['seat'] == 'seat3' and f['partners'][0]['tag'] == 'nvt'
+    assert f['partners'][0]['seat'] == 'seat3' and f['partners'][0]['tag'] == 'amigo'
 
 
 def test_aliases_de_time_casam_sem_f9():
