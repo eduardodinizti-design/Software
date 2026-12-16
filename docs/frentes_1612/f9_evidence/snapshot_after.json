@@ -1,0 +1,761 @@
+{
+ "canonical": {
+  "'  Maníaco  '": "maníaco",
+  "' nvt '": "amigo",
+  "''": "",
+  "'BOT'": "bote",
+  "'Bote'": "bote",
+  "'MANIACO'": "maníaco",
+  "'MANÍACO'": "maníaco",
+  "'Maniaco'": "maníaco",
+  "'STATION'": "fish",
+  "'agressivo_demais'": "agressivo_demais",
+  "'amigo'": "amigo",
+  "'bom'": "bom",
+  "'bom_jogador'": "bom",
+  "'bot'": "bote",
+  "'bote'": "bote",
+  "'calling_station'": "fish",
+  "'durinho'": "nit",
+  "'fish'": "fish",
+  "'forte'": "bom",
+  "'maniaco'": "maníaco",
+  "'maníaco'": "maníaco",
+  "'nit'": "nit",
+  "'nvt'": "amigo",
+  "'paga_tudo'": "fish",
+  "'parceiro'": "amigo",
+  "'peixe'": "peixe",
+  "'reg'": "bom",
+  "'robo'": "bote",
+  "'robô'": "bote",
+  "'station'": "fish",
+  "'time'": "amigo",
+  "'time_nvt'": "amigo",
+  "'xyz'": "xyz",
+  "None": null
+ },
+ "plan": {
+  "'  Maníaco  '": {
+   "aggression": "value",
+   "apply": null,
+   "hostile": true,
+   "known": true,
+   "label": "Maníaco (hiperagressivo)",
+   "needs_definition": false,
+   "tag": "maníaco"
+  },
+  "' nvt '": {
+   "aggression": "avoid",
+   "apply": "nvt_policy.apply",
+   "hostile": false,
+   "known": true,
+   "label": "Amigo / Time NVT (parceiro)",
+   "needs_definition": false,
+   "tag": "amigo"
+  },
+  "''": {
+   "aggression": "neutral",
+   "apply": null,
+   "hostile": false,
+   "known": false,
+   "label": "",
+   "needs_definition": true,
+   "tag": ""
+  },
+  "'BOT'": {
+   "aggression": "max",
+   "apply": "bot_exploit.exploit_vs_bot",
+   "hostile": true,
+   "known": true,
+   "label": "Bote (bot)",
+   "needs_definition": false,
+   "tag": "bote"
+  },
+  "'Bote'": {
+   "aggression": "max",
+   "apply": "bot_exploit.exploit_vs_bot",
+   "hostile": true,
+   "known": true,
+   "label": "Bote (bot)",
+   "needs_definition": false,
+   "tag": "bote"
+  },
+  "'MANIACO'": {
+   "aggression": "value",
+   "apply": null,
+   "hostile": true,
+   "known": true,
+   "label": "Maníaco (hiperagressivo)",
+   "needs_definition": false,
+   "tag": "maníaco"
+  },
+  "'MANÍACO'": {
+   "aggression": "value",
+   "apply": null,
+   "hostile": true,
+   "known": true,
+   "label": "Maníaco (hiperagressivo)",
+   "needs_definition": false,
+   "tag": "maníaco"
+  },
+  "'Maniaco'": {
+   "aggression": "value",
+   "apply": null,
+   "hostile": true,
+   "known": true,
+   "label": "Maníaco (hiperagressivo)",
+   "needs_definition": false,
+   "tag": "maníaco"
+  },
+  "'STATION'": {
+   "aggression": "value",
+   "apply": "postflop_exploit.exploit_postflop",
+   "hostile": true,
+   "known": true,
+   "label": "Fish (peixe) — station/paga-tudo",
+   "needs_definition": false,
+   "tag": "fish"
+  },
+  "'agressivo_demais'": {
+   "aggression": "neutral",
+   "apply": null,
+   "hostile": false,
+   "known": false,
+   "label": "agressivo_demais",
+   "needs_definition": true,
+   "tag": "agressivo_demais"
+  },
+  "'amigo'": {
+   "aggression": "avoid",
+   "apply": "nvt_policy.apply",
+   "hostile": false,
+   "known": true,
+   "label": "Amigo / Time NVT (parceiro)",
+   "needs_definition": false,
+   "tag": "amigo"
+  },
+  "'bom'": {
+   "aggression": "solid",
+   "apply": null,
+   "hostile": false,
+   "known": true,
+   "label": "Bom jogador (reg)",
+   "needs_definition": false,
+   "tag": "bom"
+  },
+  "'bom_jogador'": {
+   "aggression": "solid",
+   "apply": null,
+   "hostile": false,
+   "known": true,
+   "label": "Bom jogador (reg)",
+   "needs_definition": false,
+   "tag": "bom"
+  },
+  "'bot'": {
+   "aggression": "max",
+   "apply": "bot_exploit.exploit_vs_bot",
+   "hostile": true,
+   "known": true,
+   "label": "Bote (bot)",
+   "needs_definition": false,
+   "tag": "bote"
+  },
+  "'bote'": {
+   "aggression": "max",
+   "apply": "bot_exploit.exploit_vs_bot",
+   "hostile": true,
+   "known": true,
+   "label": "Bote (bot)",
+   "needs_definition": false,
+   "tag": "bote"
+  },
+  "'calling_station'": {
+   "aggression": "value",
+   "apply": "postflop_exploit.exploit_postflop",
+   "hostile": true,
+   "known": true,
+   "label": "Fish (peixe) — station/paga-tudo",
+   "needs_definition": false,
+   "tag": "fish"
+  },
+  "'durinho'": {
+   "aggression": "solid",
+   "apply": null,
+   "hostile": true,
+   "known": true,
+   "label": "Nit (durão/durinho)",
+   "needs_definition": false,
+   "tag": "nit"
+  },
+  "'fish'": {
+   "aggression": "value",
+   "apply": "postflop_exploit.exploit_postflop",
+   "hostile": true,
+   "known": true,
+   "label": "Fish (peixe) — station/paga-tudo",
+   "needs_definition": false,
+   "tag": "fish"
+  },
+  "'forte'": {
+   "aggression": "solid",
+   "apply": null,
+   "hostile": false,
+   "known": true,
+   "label": "Bom jogador (reg)",
+   "needs_definition": false,
+   "tag": "bom"
+  },
+  "'maniaco'": {
+   "aggression": "value",
+   "apply": null,
+   "hostile": true,
+   "known": true,
+   "label": "Maníaco (hiperagressivo)",
+   "needs_definition": false,
+   "tag": "maníaco"
+  },
+  "'maníaco'": {
+   "aggression": "value",
+   "apply": null,
+   "hostile": true,
+   "known": true,
+   "label": "Maníaco (hiperagressivo)",
+   "needs_definition": false,
+   "tag": "maníaco"
+  },
+  "'nit'": {
+   "aggression": "solid",
+   "apply": null,
+   "hostile": true,
+   "known": true,
+   "label": "Nit (durão/durinho)",
+   "needs_definition": false,
+   "tag": "nit"
+  },
+  "'nvt'": {
+   "aggression": "avoid",
+   "apply": "nvt_policy.apply",
+   "hostile": false,
+   "known": true,
+   "label": "Amigo / Time NVT (parceiro)",
+   "needs_definition": false,
+   "tag": "amigo"
+  },
+  "'paga_tudo'": {
+   "aggression": "value",
+   "apply": "postflop_exploit.exploit_postflop",
+   "hostile": true,
+   "known": true,
+   "label": "Fish (peixe) — station/paga-tudo",
+   "needs_definition": false,
+   "tag": "fish"
+  },
+  "'parceiro'": {
+   "aggression": "avoid",
+   "apply": "nvt_policy.apply",
+   "hostile": false,
+   "known": true,
+   "label": "Amigo / Time NVT (parceiro)",
+   "needs_definition": false,
+   "tag": "amigo"
+  },
+  "'peixe'": {
+   "aggression": "neutral",
+   "apply": null,
+   "hostile": false,
+   "known": false,
+   "label": "peixe",
+   "needs_definition": true,
+   "tag": "peixe"
+  },
+  "'reg'": {
+   "aggression": "solid",
+   "apply": null,
+   "hostile": false,
+   "known": true,
+   "label": "Bom jogador (reg)",
+   "needs_definition": false,
+   "tag": "bom"
+  },
+  "'robo'": {
+   "aggression": "max",
+   "apply": "bot_exploit.exploit_vs_bot",
+   "hostile": true,
+   "known": true,
+   "label": "Bote (bot)",
+   "needs_definition": false,
+   "tag": "bote"
+  },
+  "'robô'": {
+   "aggression": "max",
+   "apply": "bot_exploit.exploit_vs_bot",
+   "hostile": true,
+   "known": true,
+   "label": "Bote (bot)",
+   "needs_definition": false,
+   "tag": "bote"
+  },
+  "'station'": {
+   "aggression": "value",
+   "apply": "postflop_exploit.exploit_postflop",
+   "hostile": true,
+   "known": true,
+   "label": "Fish (peixe) — station/paga-tudo",
+   "needs_definition": false,
+   "tag": "fish"
+  },
+  "'time'": {
+   "aggression": "avoid",
+   "apply": "nvt_policy.apply",
+   "hostile": false,
+   "known": true,
+   "label": "Amigo / Time NVT (parceiro)",
+   "needs_definition": false,
+   "tag": "amigo"
+  },
+  "'time_nvt'": {
+   "aggression": "avoid",
+   "apply": "nvt_policy.apply",
+   "hostile": false,
+   "known": true,
+   "label": "Amigo / Time NVT (parceiro)",
+   "needs_definition": false,
+   "tag": "amigo"
+  },
+  "'xyz'": {
+   "aggression": "neutral",
+   "apply": null,
+   "hostile": false,
+   "known": false,
+   "label": "xyz",
+   "needs_definition": true,
+   "tag": "xyz"
+  },
+  "None": null
+ },
+ "shadow": {
+  "'  Maníaco  '": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "value",
+    "apply": null,
+    "hostile": true,
+    "label": "Maníaco (hiperagressivo)",
+    "tag": "maníaco",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "' nvt '": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "avoid",
+    "apply": "nvt_policy.apply",
+    "hostile": false,
+    "label": "Amigo / Time NVT (parceiro)",
+    "tag": "amigo",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "''": {
+   "recommended": "call",
+   "shadow_seat": null,
+   "size_bb": 2.5
+  },
+  "'BOT'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "max",
+    "apply": "bot_exploit.exploit_vs_bot",
+    "hostile": true,
+    "label": "Bote (bot)",
+    "tag": "bote",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'Bote'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "max",
+    "apply": "bot_exploit.exploit_vs_bot",
+    "hostile": true,
+    "label": "Bote (bot)",
+    "tag": "bote",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'MANIACO'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "value",
+    "apply": null,
+    "hostile": true,
+    "label": "Maníaco (hiperagressivo)",
+    "tag": "maníaco",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'MANÍACO'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "value",
+    "apply": null,
+    "hostile": true,
+    "label": "Maníaco (hiperagressivo)",
+    "tag": "maníaco",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'Maniaco'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "value",
+    "apply": null,
+    "hostile": true,
+    "label": "Maníaco (hiperagressivo)",
+    "tag": "maníaco",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'STATION'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "value",
+    "apply": "postflop_exploit.exploit_postflop",
+    "hostile": true,
+    "label": "Fish (peixe) — station/paga-tudo",
+    "tag": "fish",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'agressivo_demais'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "neutral",
+    "apply": null,
+    "hostile": false,
+    "label": "agressivo_demais",
+    "tag": "agressivo_demais",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'amigo'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "avoid",
+    "apply": "nvt_policy.apply",
+    "hostile": false,
+    "label": "Amigo / Time NVT (parceiro)",
+    "tag": "amigo",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'bom'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "solid",
+    "apply": null,
+    "hostile": false,
+    "label": "Bom jogador (reg)",
+    "tag": "bom",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'bom_jogador'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "solid",
+    "apply": null,
+    "hostile": false,
+    "label": "Bom jogador (reg)",
+    "tag": "bom",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'bot'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "max",
+    "apply": "bot_exploit.exploit_vs_bot",
+    "hostile": true,
+    "label": "Bote (bot)",
+    "tag": "bote",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'bote'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "max",
+    "apply": "bot_exploit.exploit_vs_bot",
+    "hostile": true,
+    "label": "Bote (bot)",
+    "tag": "bote",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'calling_station'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "value",
+    "apply": "postflop_exploit.exploit_postflop",
+    "hostile": true,
+    "label": "Fish (peixe) — station/paga-tudo",
+    "tag": "fish",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'durinho'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "solid",
+    "apply": null,
+    "hostile": true,
+    "label": "Nit (durão/durinho)",
+    "tag": "nit",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'fish'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "value",
+    "apply": "postflop_exploit.exploit_postflop",
+    "hostile": true,
+    "label": "Fish (peixe) — station/paga-tudo",
+    "tag": "fish",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'forte'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "solid",
+    "apply": null,
+    "hostile": false,
+    "label": "Bom jogador (reg)",
+    "tag": "bom",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'maniaco'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "value",
+    "apply": null,
+    "hostile": true,
+    "label": "Maníaco (hiperagressivo)",
+    "tag": "maníaco",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'maníaco'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "value",
+    "apply": null,
+    "hostile": true,
+    "label": "Maníaco (hiperagressivo)",
+    "tag": "maníaco",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'nit'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "solid",
+    "apply": null,
+    "hostile": true,
+    "label": "Nit (durão/durinho)",
+    "tag": "nit",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'nvt'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "avoid",
+    "apply": "nvt_policy.apply",
+    "hostile": false,
+    "label": "Amigo / Time NVT (parceiro)",
+    "tag": "amigo",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'paga_tudo'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "value",
+    "apply": "postflop_exploit.exploit_postflop",
+    "hostile": true,
+    "label": "Fish (peixe) — station/paga-tudo",
+    "tag": "fish",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'parceiro'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "avoid",
+    "apply": "nvt_policy.apply",
+    "hostile": false,
+    "label": "Amigo / Time NVT (parceiro)",
+    "tag": "amigo",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'peixe'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "neutral",
+    "apply": null,
+    "hostile": false,
+    "label": "peixe",
+    "tag": "peixe",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'reg'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "solid",
+    "apply": null,
+    "hostile": false,
+    "label": "Bom jogador (reg)",
+    "tag": "bom",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'robo'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "max",
+    "apply": "bot_exploit.exploit_vs_bot",
+    "hostile": true,
+    "label": "Bote (bot)",
+    "tag": "bote",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'robô'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "max",
+    "apply": "bot_exploit.exploit_vs_bot",
+    "hostile": true,
+    "label": "Bote (bot)",
+    "tag": "bote",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'station'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "value",
+    "apply": "postflop_exploit.exploit_postflop",
+    "hostile": true,
+    "label": "Fish (peixe) — station/paga-tudo",
+    "tag": "fish",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'time'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "avoid",
+    "apply": "nvt_policy.apply",
+    "hostile": false,
+    "label": "Amigo / Time NVT (parceiro)",
+    "tag": "amigo",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'time_nvt'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": true,
+    "aggression": "avoid",
+    "apply": "nvt_policy.apply",
+    "hostile": false,
+    "label": "Amigo / Time NVT (parceiro)",
+    "tag": "amigo",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  },
+  "'xyz'": {
+   "recommended": "call",
+   "shadow_seat": {
+    "actionable": false,
+    "aggression": "neutral",
+    "apply": null,
+    "hostile": false,
+    "label": "xyz",
+    "tag": "xyz",
+    "uid": "777"
+   },
+   "size_bb": 2.5
+  }
+ }
+}

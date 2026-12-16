@@ -16,13 +16,15 @@ import json
 import os
 
 from player_tags import TagStore
-from tag_plan import canonical, plan_for_tag
+from tag_plan import CANONICAL_TAGS, canonical, plan_for_tag
 
 _REPO = os.path.dirname(os.path.abspath(__file__))
 _RICH = os.path.join(_REPO, 'logs', 'live_seats_rich.json')
 
-# ordem do ciclo ao clicar/ciclar; depois da última volta ao "sem tag" (remove)
-CYCLE = ('bote', 'station', 'bom', 'nvt')
+# ordem do ciclo ao clicar/ciclar; depois da última volta ao "sem tag" (remove).
+# Alinhado à LEI (F9): consome a FONTE CANÔNICA ÚNICA `tag_plan.CANONICAL_TAGS`
+# (bote, bom, amigo, fish, maníaco, nit) — sem vocabulário próprio.
+CYCLE = CANONICAL_TAGS
 
 
 # ---------------- (b) anotação do HUD + sombra no advice ----------------
@@ -178,7 +180,7 @@ def _main():
     ap.add_argument('--table', default=None, help='ref da mesa (chave do live_seats_rich)')
     ap.add_argument('--seat', type=int, default=None)
     ap.add_argument('--uid', default=None)
-    ap.add_argument('--tag', default=None, help='bote|station|bom|nvt|<custom>')
+    ap.add_argument('--tag', default=None, help='bote|bom|amigo|fish|maníaco|nit|<custom>')
     ap.add_argument('--cycle', action='store_true', help='cicla a tag do assento')
     ap.add_argument('--list', action='store_true', help='mostra a mesa com as tags atuais')
     a = ap.parse_args()
