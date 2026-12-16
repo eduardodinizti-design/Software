@@ -791,7 +791,8 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   }
 
   /* ---------- F2: Mãos & Rotas / Jogadores / HUD / Torneios (DISPLAY + MARCAÇÃO) ---------- */
-  const COLOR_HEX={red:"#e5484d",orange:"#e8963f",green:"#30a46c",blue:"#4a7bd6",gray:"#8a8f98"};
+  // LEI DAS CORES: 🟡bot ·🔴amigo ·🟣fish ·🔵reg ·🟠maníaco ·⬜nit/durinho · 🟢verde RESERVADO
+  const COLOR_HEX={yellow:"#e8c020",red:"#e5484d",purple:"#8e4ec6",blue:"#4a7bd6",orange:"#e8963f",white:"#d7dadf",gray:"#8a8f98",green:"#30a46c"};
   const escH=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   function cdot(color,title){return '<span class="chip" style="width:12px;height:12px;border-radius:50%;display:inline-block;background:'+(COLOR_HEX[color]||COLOR_HEX.gray)+'" title="'+escH(title||color||"")+'"></span>';}
   const STREET_LABEL={preflop:"Pré",flop:"Flop",turn:"Turn",river:"River",postflop:"Pós"};

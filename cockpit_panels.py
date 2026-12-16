@@ -46,19 +46,30 @@ _MARKS = os.path.join(_LOGS, "cockpit_marks.json")
 
 # ======================================================================= lei das cores (DISPLAY)
 # Convenção de cor do cockpit (o laudo confirma: NÃO há cor-por-tag no código do agente; a cor é
-# uma camada de APRESENTAÇÃO, dona do cockpit). Mapeia a tag CANÔNICA (tag_plan.canonical) na cor.
+# uma camada de APRESENTAÇÃO, dona do cockpit). MAPA EXATO da LEI DAS CORES (Eduardo):
+#   🟡 amarelo = bot   ·  🔴 vermelho = amigo  ·  🟣 roxo = fish  ·  🔵 azul = reg
+#   🟠 laranja = maníaco  ·  ⬜ branco/cinza = nit / durinho  ·  🟢 verde = RESERVADO (nenhuma tag)
+#
+# As CHAVES abaixo são a tag CANÔNICA (tag_plan.canonical): 'bot'->'bote' e 'reg'->'bom' casam 1:1
+# com o vocabulário canônico do tag_plan; os demais rótulos da LEI (amigo/fish/maníaco/nit/durinho)
+# NÃO têm tag canônica no tag_plan — ficam com o próprio rótulo como chave (ponto de decisão do
+# Eduardo, ver reporte). 'station' e 'nvt' (canônicos do tag_plan) NÃO estão na LEI -> cinza (default).
 LEI_DAS_CORES = {
-    "bote": "red",        # bot / range face-up: exploração máxima (hostil)
-    "station": "orange",  # paga-tudo: só valor grande, zero blefe
-    "bom": "green",       # sólido / respeitar
-    "nvt": "blue",        # time nosso / parceiro
+    "bote": "yellow",      # 🟡 bot  (canônico via alias bot->bote)
+    "amigo": "red",        # 🔴 amigo (sem tag canônica no tag_plan)
+    "fish": "purple",      # 🟣 fish  (sem tag canônica no tag_plan)
+    "bom": "blue",         # 🔵 reg   (canônico via alias reg->bom)
+    "maníaco": "orange",   # 🟠 maníaco (sem tag canônica no tag_plan)
+    "nit": "white",        # ⬜ nit    (sem tag canônica no tag_plan)
+    "durinho": "white",    # ⬜ durinho (sem tag canônica no tag_plan)
 }
-_COLOR_DEFAULT = "gray"   # tag custom sem plano / sem tag
+# 🟢 "green" é RESERVADO: nunca é valor de nenhuma tag nesta tabela.
+_COLOR_DEFAULT = "gray"    # tag fora da LEI (ex.: station, nvt, custom) / sem tag
 
 
 def color_for_tag(tag):
-    """Cor de DISPLAY (lei das cores) p/ uma tag. Canonicaliza o alias ('bot'->'bote') via tag_plan
-    quando disponível; desconhecida/None -> cinza."""
+    """Cor de DISPLAY (lei das cores) p/ uma tag. Canonicaliza o alias (bot->bote, reg->bom) via
+    tag_plan quando disponível; rótulo fora da LEI / None -> cinza. Verde é reservado (nunca sai aqui)."""
     if not tag:
         return _COLOR_DEFAULT
     canon = _canonical(tag) or str(tag).strip().lower()

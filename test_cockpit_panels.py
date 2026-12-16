@@ -157,13 +157,13 @@ class PlayersCase(unittest.TestCase):
             "222": {"hands": 3, "stats": {"vpip": 20, "pfr": 18}},
         }))
         _write(self.ptags, json.dumps({
-            "111": {"tag": "station", "source": "manual"},
+            "111": {"tag": "bot", "source": "manual"},   # alias -> canônico 'bote' -> 🟡 amarelo
         }))
         out = cp.build_players(db_path=self.db, tags_path=self.ptags, marks={}, min_hands=30)
         self.assertEqual(out["n"], 2)
         by_pid = {p["pid"]: p for p in out["players"]}
-        self.assertEqual(by_pid["111"]["manual_tag"], "station")
-        self.assertEqual(by_pid["111"]["color"], "orange")
+        self.assertEqual(by_pid["111"]["manual_tag"], "bote")
+        self.assertEqual(by_pid["111"]["color"], "yellow")
         self.assertFalse(by_pid["111"]["low_sample"])
         self.assertTrue(by_pid["222"]["low_sample"])
         self.assertEqual(by_pid["222"]["color"], "gray")   # sem tag
@@ -174,7 +174,7 @@ class PlayersCase(unittest.TestCase):
         out = cp.build_players(db_path=self.db, tags_path=self.ptags, marks=marks)
         p = out["players"][0]
         self.assertEqual(p["cockpit_mark"], "bote")
-        self.assertEqual(p["cockpit_mark_color"], "red")
+        self.assertEqual(p["cockpit_mark_color"], "yellow")   # 🟡 bot
         # a base do agente permanece intacta (só a leitura)
         with open(self.db, encoding="utf-8") as fh:
             raw = json.load(fh)
@@ -206,6 +206,46 @@ class TournamentsCase(unittest.TestCase):
     def test_empty_rows(self):
         out = cp.build_tournaments(rows=[])
         self.assertEqual(out["n"], 0)
+
+
+class LeiDasCoresCase(unittest.TestCase):
+    """TRAVA da paleta — a LEI DAS CORES (mapa exato do Eduardo). Falha se alguém mudar uma cor.
+    🟡 bot · 🔴 amigo · 🟣 fish · 🔵 reg · 🟠 maníaco · ⬜ nit/durinho · 🟢 verde = RESERVADO."""
+
+    def test_palette_exact_map(self):
+        # o dicionário canônico, CHAVE = tag canônica (bot->bote, reg->bom)
+        self.assertEqual(cp.LEI_DAS_CORES, {
+            "bote": "yellow",
+            "amigo": "red",
+            "fish": "purple",
+            "bom": "blue",
+            "maníaco": "orange",
+            "nit": "white",
+            "durinho": "white",
+        })
+
+    def test_color_for_tag_locks_each_lei_color(self):
+        # cada rótulo da LEI -> a cor exata (via canonicalização do tag_plan onde aplicável)
+        self.assertEqual(cp.color_for_tag("bot"), "yellow")       # alias -> bote
+        self.assertEqual(cp.color_for_tag("bote"), "yellow")
+        self.assertEqual(cp.color_for_tag("amigo"), "red")
+        self.assertEqual(cp.color_for_tag("fish"), "purple")
+        self.assertEqual(cp.color_for_tag("reg"), "blue")         # alias -> bom
+        self.assertEqual(cp.color_for_tag("bom"), "blue")
+        self.assertEqual(cp.color_for_tag("maníaco"), "orange")
+        self.assertEqual(cp.color_for_tag("nit"), "white")
+        self.assertEqual(cp.color_for_tag("durinho"), "white")
+
+    def test_green_is_reserved(self):
+        # verde JAMAIS é cor de uma tag
+        self.assertNotIn("green", cp.LEI_DAS_CORES.values())
+
+    def test_tags_outside_lei_and_none_are_gray(self):
+        # 'station'/'nvt' existem no tag_plan mas NÃO estão na LEI -> cinza (default); idem None/custom
+        self.assertEqual(cp.color_for_tag("station"), "gray")
+        self.assertEqual(cp.color_for_tag("nvt"), "gray")
+        self.assertEqual(cp.color_for_tag("qualquer_coisa"), "gray")
+        self.assertEqual(cp.color_for_tag(None), "gray")
 
 
 class EndpointsCase(unittest.TestCase):
