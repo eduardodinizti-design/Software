@@ -453,17 +453,35 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
             chamável também do worker (thread do clique) p/ o caminho enfileirado."""
             if shadow is None:
                 return
+            # CONSERTO DE LOG (16/12, NEUTRO — só telemetria, não toca decisão/plano/clique/fila):
+            # pós-flop é carve-out DELIBERADO do portão de autoridade (commit_authority.py:39, rótulo
+            # 'POSTFLOP_FRACTION'). Antes o shadow logava authority=None/spot=None/node_id=None pós-flop,
+            # o que lia como "agressão sem autoridade" (falso alarme da medição 16/12). Aqui só ROTULAMOS
+            # a linha de telemetria quando é pós-flop e o advice não trouxe autoridade; preenchemos valor
+            # ausente, nunca sobrescrevemos autoridade/nó reais quando o advice os tem.
+            _adv = advice or {}
+            _log_spot = _adv.get("spot")
+            _log_node = _adv.get("node_id") or _adv.get("node")
+            _log_authority = _adv.get("authority")
+            if posflop and not _log_authority:
+                _log_authority = "POSTFLOP_FRACTION"   # mesma string de commit_authority.commit_authority_label
+                _st = (state or {}).get("street") or (
+                    "river" if len(board) >= 5 else "turn" if len(board) == 4 else "flop")
+                if not _log_spot:
+                    _log_spot = "postflop"
+                if not _log_node:
+                    _log_node = "postflop|%s|%s" % (_st, pos if pos not in ("?", None) else "-")
             try:
                 shadow.observe(
                     frame=(state or {}).get("hand_id"), table=room, hero_cards=hero,
                     position=(pos if pos not in ("?", None) else None),
                     stack_bb=((_seats.get("hero") or {}).get("stack_bb")),
-                    to_call_bb=tocall, spot=(advice or {}).get("spot"),
-                    node_id=((advice or {}).get("node_id") or (advice or {}).get("node")),
+                    to_call_bb=tocall, spot=_log_spot,
+                    node_id=_log_node,
                     validated=(advice or {}).get("validated"),
                     gto_status=(advice or {}).get("status"),
                     gto_recommended=(advice or {}).get("recommended"),
-                    bot_action=act, authority=(advice or {}).get("authority"),
+                    bot_action=act, authority=_log_authority,
                     result_state=result_state, click_result=click_result)
             except Exception:
                 pass
