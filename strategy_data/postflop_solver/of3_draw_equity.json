@@ -1,0 +1,961 @@
+{
+ "schema": "nvt-of3-draw-equity.v1",
+ "node_class": "OF-3",
+ "title": "OF-3 — draws/air por equity/implied-odds por combo",
+ "grading": "equity",
+ "method": {
+  "equity": "enumeracao Monte Carlo (preflop_equity.eval7 avaliador exato de 7 cartas), semente fixa -> deterministico",
+  "iters": 40000,
+  "seed": 0,
+  "required_equity": "pot-odds = to_call/(pot+to_call) (preflop_equity.required_equity)"
+ },
+ "prices": [
+  {
+   "label": "srp_small_f0.33",
+   "frac": 0.3333,
+   "pot_odds": 0.2,
+   "source": "F10 no bluff-catch SRP (f~1/3, pot_odds~0.20)"
+  },
+  {
+   "label": "srp_half_f0.50",
+   "frac": 0.5,
+   "pot_odds": 0.25,
+   "source": "F10 no bluff-catch SRP (f~0.5, pot_odds~0.25)"
+  },
+  {
+   "label": "srp_big_f0.60",
+   "frac": 0.6,
+   "pot_odds": 0.2727,
+   "source": "F10 no bluff-catch SRP (f~0.6, pot_odds~0.273)"
+  },
+  {
+   "label": "3bet_shove_spr1.2",
+   "frac": null,
+   "pot_odds": 0.3,
+   "source": "guia squeeze SPR~1,2: odds contra ~25-33% (nota idx 1466/1483)"
+  }
+ ],
+ "boards": [
+  {
+   "board": [
+    "Kd",
+    "Td",
+    "6c"
+   ],
+   "texture": "two-tone, 1 overcard-gap",
+   "anchor_corpus": "corpus idx 1466 (KdTd6c, draw) / F10 OF-3 draw node",
+   "villain_value_range_declared": [
+    "AA",
+    "KK",
+    "QQ",
+    "TT",
+    "66",
+    "AK",
+    "KQ",
+    "KT",
+    "AT",
+    "KJ"
+   ],
+   "villain_combos_count": 78,
+   "combos": [
+    {
+     "hero_hand": "Ad5d",
+     "draw_class": "nut_flush_draw",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.3847,
+     "equity_mc_spread_pp": 0.35,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 18.5
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 13.5
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 11.2
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 8.5
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "8d3d",
+     "draw_class": "flush_draw_low",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.3437,
+     "equity_mc_spread_pp": 0.59,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 14.4
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 9.4
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 7.1
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 4.4
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "QdJd",
+     "draw_class": "combo_draw_fd_oesd",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.536,
+     "equity_mc_spread_pp": 0.13,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 33.6
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 28.6
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 26.3
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 23.6
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "QhJc",
+     "draw_class": "oesd",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.3164,
+     "equity_mc_spread_pp": 0.1,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 11.6
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 6.6
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 4.4
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 1.6
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "AcQh",
+     "draw_class": "two_overcards_gutshot",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.2118,
+     "equity_mc_spread_pp": 0.11,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 1.2
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": false,
+       "margin_pp": -3.8
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": false,
+       "margin_pp": -6.1
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": false,
+       "margin_pp": -8.8
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "8c3h",
+     "draw_class": "air",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.0267,
+     "equity_mc_spread_pp": 0.25,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": false,
+       "margin_pp": -17.3
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": false,
+       "margin_pp": -22.3
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": false,
+       "margin_pp": -24.6
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": false,
+       "margin_pp": -27.3
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    }
+   ]
+  },
+  {
+   "board": [
+    "9h",
+    "8s",
+    "2s"
+   ],
+   "texture": "connected, two-tone spades",
+   "anchor_corpus": "corpus idx 1483 (9h8s2s, draw, SPR~1,5)",
+   "villain_value_range_declared": [
+    "AA",
+    "KK",
+    "QQ",
+    "TT",
+    "99",
+    "22",
+    "98s",
+    "T9s",
+    "A9s"
+   ],
+   "villain_combos_count": 38,
+   "combos": [
+    {
+     "hero_hand": "As3s",
+     "draw_class": "nut_flush_draw",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.3993,
+     "equity_mc_spread_pp": 0.45,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 19.9
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 14.9
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 12.7
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 9.9
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "Ks4s",
+     "draw_class": "flush_draw_high",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.3654,
+     "equity_mc_spread_pp": 0.06,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 16.5
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 11.5
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 9.3
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 6.5
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "7c6c",
+     "draw_class": "oesd",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.2916,
+     "equity_mc_spread_pp": 0.05,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 9.2
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 4.2
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 1.9
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": false,
+       "margin_pp": -0.8
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "JsTs",
+     "draw_class": "combo_draw_fd_oesd",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.519,
+     "equity_mc_spread_pp": 0.48,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 31.9
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 26.9
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 24.6
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 21.9
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "AhKc",
+     "draw_class": "two_overcards",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.1258,
+     "equity_mc_spread_pp": 0.01,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": false,
+       "margin_pp": -7.4
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": false,
+       "margin_pp": -12.4
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": false,
+       "margin_pp": -14.7
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": false,
+       "margin_pp": -17.4
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "Kd4c",
+     "draw_class": "air",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.0618,
+     "equity_mc_spread_pp": 0.04,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": false,
+       "margin_pp": -13.8
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": false,
+       "margin_pp": -18.8
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": false,
+       "margin_pp": -21.1
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": false,
+       "margin_pp": -23.8
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    }
+   ]
+  },
+  {
+   "board": [
+    "8d",
+    "7h",
+    "5h"
+   ],
+   "texture": "wet low, two-tone hearts",
+   "anchor_corpus": "corpus idx 1471 (8d7h5h) / F10 board-conectado",
+   "villain_value_range_declared": [
+    "AA",
+    "KK",
+    "QQ",
+    "88",
+    "77",
+    "55",
+    "T9s",
+    "98s",
+    "87s",
+    "76s",
+    "65s"
+   ],
+   "villain_combos_count": 42,
+   "combos": [
+    {
+     "hero_hand": "Ah2h",
+     "draw_class": "nut_flush_draw",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.4177,
+     "equity_mc_spread_pp": 0.22,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 21.8
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 16.8
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 14.5
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 11.8
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "Kh3h",
+     "draw_class": "flush_draw_high",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.3939,
+     "equity_mc_spread_pp": 0.25,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 19.4
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 14.4
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 12.1
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 9.4
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "Tc9d",
+     "draw_class": "oesd",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.3263,
+     "equity_mc_spread_pp": 0.14,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 12.6
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 7.6
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 5.4
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 2.6
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "Th9h",
+     "draw_class": "combo_draw_fd_oesd",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.5276,
+     "equity_mc_spread_pp": 0.04,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 32.8
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 27.8
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 25.5
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 22.8
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "AcKd",
+     "draw_class": "two_overcards",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.1573,
+     "equity_mc_spread_pp": 0.69,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": false,
+       "margin_pp": -4.3
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": false,
+       "margin_pp": -9.3
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": false,
+       "margin_pp": -11.5
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": false,
+       "margin_pp": -14.3
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "Kc2c",
+     "draw_class": "air",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.1035,
+     "equity_mc_spread_pp": 0.42,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": false,
+       "margin_pp": -9.7
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": false,
+       "margin_pp": -14.7
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": false,
+       "margin_pp": -16.9
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": false,
+       "margin_pp": -19.7
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    }
+   ]
+  },
+  {
+   "board": [
+    "As",
+    "7c",
+    "4d"
+   ],
+   "texture": "dry, A-high (air-dominant)",
+   "anchor_corpus": "corpus idx 1458/1479 (As7c.. seco) / F10 classe air",
+   "villain_value_range_declared": [
+    "AK",
+    "AQ",
+    "AJ",
+    "AT",
+    "A7s",
+    "77",
+    "44",
+    "A4s",
+    "55",
+    "66"
+   ],
+   "villain_combos_count": 70,
+   "combos": [
+    {
+     "hero_hand": "6h5h",
+     "draw_class": "oesd",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.334,
+     "equity_mc_spread_pp": 0.05,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": true,
+       "margin_pp": 13.4
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": true,
+       "margin_pp": 8.4
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": true,
+       "margin_pp": 6.1
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": true,
+       "margin_pp": 3.4
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "KhQh",
+     "draw_class": "two_overcards_bdfd",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.0673,
+     "equity_mc_spread_pp": 0.01,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": false,
+       "margin_pp": -13.3
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": false,
+       "margin_pp": -18.3
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": false,
+       "margin_pp": -20.5
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": false,
+       "margin_pp": -23.3
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    },
+    {
+     "hero_hand": "JcTh",
+     "draw_class": "air",
+     "hero_flop_category": 0,
+     "equity_vs_declared_value_range": 0.0845,
+     "equity_mc_spread_pp": 0.04,
+     "prices": [
+      {
+       "price_label": "srp_small_f0.33",
+       "pot_odds_required": 0.2,
+       "equity_covers_potodds": false,
+       "margin_pp": -11.6
+      },
+      {
+       "price_label": "srp_half_f0.50",
+       "pot_odds_required": 0.25,
+       "equity_covers_potodds": false,
+       "margin_pp": -16.5
+      },
+      {
+       "price_label": "srp_big_f0.60",
+       "pot_odds_required": 0.2727,
+       "equity_covers_potodds": false,
+       "margin_pp": -18.8
+      },
+      {
+       "price_label": "3bet_shove_spr1.2",
+       "pot_odds_required": 0.3,
+       "equity_covers_potodds": false,
+       "margin_pp": -21.5
+      }
+     ],
+     "implied_odds_note": "SPR~1,2: implied-odds ~0 (stacks ja comprometidos, commit-or-fold). SRP flop: ha 2 ruas de stack atras -> implied-odds positivas p/ draws nut.",
+     "provenance": {
+      "equity": "ENUMERACAO Monte Carlo preflop_equity.equity_vs_range (eval7 7-card exato), iters=40000, seed=0",
+      "villain_range": "PREMISSA DECLARADA (range de valor/commit do vilao neste board) — NAO e range GTO de solver (LACUNA CFR)",
+      "rule_of_2_and_4": "cross-check do guia (heuristica de outs); nao usado como numero do pack"
+     }
+    }
+   ]
+  }
+ ],
+ "LACUNA": {
+  "villain_range_gto": "PENDENTE — range do vilao e PREMISSA declarada por nos, nao saida de solver CFR. Equity e real dado o input; a escolha do range nao e GTO. NAO fabricar range de solver.",
+  "mix_frequency": "PENDENTE — frequencia GTO de call/fold perto do limiar (quando equity ~ pot-odds) exige CFR per-no; aqui so ha o dado de equity x limiar, nao o mix.",
+  "turn_river_runout": "PENDENTE — equity e all-in ate o showdown; linha de turn/river por carta nao foi destilada (como no pacote SRP)."
+ },
+ "consumption_note": "Uma politica futura leria equity_vs_declared_value_range por combo e compararia com pot_odds_required do preco do no (equity_covers_potodds / margin_pp) para a decisao de pagar draw/air por implied-odds. NADA aqui esta ligado ao motor."
+}
