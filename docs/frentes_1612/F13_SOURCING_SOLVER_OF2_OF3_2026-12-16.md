@@ -11,9 +11,13 @@ tudo que o solver local não cobre vira **LACUNA/PENDENTE explícita — sem fab
 
 ---
 
-## 0. Restrição de sourcing (honestidade)
+> **ATUALIZAÇÃO (rodadas TexasSolver autorizadas):** o §0 abaixo valia para a worktree. Depois um binário
+> TexasSolver **foi localizado na máquina** e as rodadas CFR foram executadas — ver **§7 (Rodadas TexasSolver)**
+> e os packs `*_solver.json`. O §0 fica como registro da primeira entrega (guia + enumerador).
 
-**Não há binário TexasSolver / estudo CFR de pote 3bet nesta worktree.** Os packs de solver que já existem em
+## 0. Restrição de sourcing (primeira entrega — guia + enumerador)
+
+**Na worktree não havia binário TexasSolver / estudo CFR de pote 3bet.** Os packs de solver que já existem em
 `strategy_data/postflop_solver/` (`btn_vs_bb_*`, `as7d2c_pr12_*`, `sb40_srp_*`) são **todos de pote single-raised
 (SRP)**, importados de estudos externos por `import_texas_srp.py` — **nenhum cobre pote de 3bet nem mix por combo
 de draw**. Portanto:
@@ -134,16 +138,82 @@ binário/estudo, **não há número a fabricar** — fica PENDENTE.
 
 ---
 
+## 7. Rodadas TexasSolver (SOLVER — segunda entrega)
+
+**Solver localizado:** `C:\Users\tacao\OneDrive\Área de Trabalho\texas\console_solver.exe` — **TexasSolver
+v0.2.0 (Windows, console)**, discounted CFR, com `resources/` e pipeline de estudo (`rodar.bat`, `entradas/`,
+`resultados/`). Rodado **fora da worktree** (onde está instalado); os **packs voltam para a branch**. Smoke test
++ 8 solves executados, todos `exit 0`, **exploitability final 0,03%–0,18%** (convergência boa).
+
+**Procedência SOLVER (rotulada em cada board, campo `provenance`):** `TexasSolver v0.2.0 ... discounted CFR,
+isomorphism on`; `exploitability/iters` lidos do log; ranges/stacks/SPR do input `.txt`. **Distinta** da
+procedência "guia"/"premissa declarada" dos packs da 1ª entrega.
+
+Importador: `f13_import_solver.py` (offline; lê os dumps do solver, destila a estratégia GTO por combo no nó de
+decisão; **não** importa motor). `python f13_import_solver.py --dir <pasta_dos_dumps>`.
+
+### 7.1 OF-2 — pote 3bet squeeze, SPR~1,2 — `of2_3bet_spr_solver.json` (schema `nvt-of2-3bet-spr-solver.v1`)
+- **Config registrada:** pot=14, effective_stack=17 → **SPR ~1,21**; menu commit-or-fold (flop bet 33 + allin;
+  turn/river allin); 4 boards do corpus squeeze (As7c4d, Jc5d2d, QhTc4s, 9c6c5c).
+- **Procedência dupla rotulada:** o **MIX pós-flop é SOLVER** (frequência GTO por combo); os **ranges preflop são
+  PREMISSA DECLARADA ~22bb** (squeeze OOP / flat IP) — **não** saída de solve preflop. LACUNA explícita no pack.
+- **O que fecha:** a lacuna nº1 da 1ª entrega (mix GTO per-combo do pote 3bet, que o guia não dava). Agora há,
+  por combo: `squeezer_oop_line` (check/bet/commit) e `caller_ip_response` (call/fold ao allin). Ex. coerente:
+  underpair à carta alta (99 em A-high/QT) **check** ~99%; overpair (99 em J52) **commit** ~98%; set (99 em 965)
+  **commit** ~99,8%.
+
+### 7.2 OF-3 — draws/air vs c-bet — `of3_draw_solver.json` (schema `nvt-of3-draw-solver.v1`)
+- **Config:** nó SRP (BTN IP c-bet × BB OOP), pot 5.5, **38bb** efetivo, ranges HRC chip-EV 40bb (reuso do estudo
+  SRP), flop+turn+river. Boards de draw: KdTd6c, 9h8s2s.
+- **O que fecha:** o **MIX GTO call/fold/raise por combo de draw** (que a 1ª entrega marcou PENDENTE; a equity por
+  combo já estava no `of3_draw_equity.json`). **Consumir os dois juntos** (equity do enumerador + mix do solver).
+- **Achado (confirma o leak):** draws **continuam** (nunca foldam) — nut FD/combo draw **raise** ~100%
+  (semi-blefe); OESD **call** 67–100%; **air folda** ~100% (Kd4c fold 99,99%). Ou seja: o over-fold de **draw** é
+  um leak real (GTO raramente folda draw); o fold de **air** é correto.
+
+### 7.3 Resíduo de OF-1 — par feito vs c-bet em board que esmaga o range — `of1_residue_solver.json`
+- **Config:** mesmo nó SRP (38bb, ranges HRC 40bb); boards **range-crushing** AsKsQd e KhQdTc. Combos-alvo do F10
+  (2nd pair): AsKsQd/Kc5c, KhQdTc/Qs5s.
+- **ACHADO HONESTO (campo `solver_finding`, contraria a premissa — não escondido):** nestes boards o solver manda
+  o **par feito (2nd pair) CALL ~99%, NÃO fold** (Kc5c call 1,00; Qs5s call 1,00). **O separador de textura que o
+  F10 Passo 2 buscava — "par feito folda em board que esmaga o range" — NÃO é confirmado pelo solver neste depth.**
+  Se algo, **aproxima o pacote (call) do GTO** mesmo nesses boards.
+- **CAVEAT decisivo:** profundidade **38bb** (ranges/stack do estudo SRP) **≠** ~25bb do nó vivo do F10. A textura
+  casa; SPR/implied-odds não. **Re-rodar a ~25bb antes de concluir = PENDENTE.**
+
+### 7.4 LACUNAS que CONTINUAM (não aproximadas em silêncio)
+| Item | Classe | Status |
+|---|---|---|
+| Range preflop GTO do squeeze/flat (OF-2) | OF-2 | **PENDENTE** — ranges ~22bb são premissa declarada, não solve preflop |
+| Varredura de SPR do pote 3bet (só ~1,21 rodado) | OF-2 | **PENDENTE** |
+| Re-rodar OF-1/OF-3 a ~25bb (nó vivo do F10) | OF-1/OF-3 | **PENDENTE** — rodadas atuais a 38bb (depth do estudo SRP) |
+| Nó de TURN isolado Kc5h3s4c (low_pair) | OF-1 | **PENDENTE** — exige solve a partir do turn |
+| Equity per-combo do solver (só frequência exportada) | todos | o dump dá o **mix**; equity por combo fica no `of3_draw_equity.json` (enumerador) |
+
+> **Honestidade de sourcing:** o dump do TexasSolver v0.2.0 exporta **estratégia (frequências)** por combo, não EV/
+> equity por combo. Por isso a equity por combo continua vindo do enumerador próprio (`of3_draw_equity.json`) e o
+> **mix GTO** vem do solver (`*_solver.json`). Nenhuma classe foi aproximada sem rótulo.
+
+---
+
 ## 5. Arquivos (prova de motor intocado)
 
 **Criados (offline; nenhum importado pelo caminho vivo):**
-- `f13_sourcing_of2_of3.py` — gerador (lê o corpus = dado; usa `preflop_equity` = matemática pura; escreve os 2
-  JSON). `python f13_sourcing_of2_of3.py` gera; `--check` valida schema/round-trip.
-- `strategy_data/postflop_solver/of2_3bet_spr_guide.json` — pack OF-2 (guia).
-- `strategy_data/postflop_solver/of3_draw_equity.json` — pack OF-3 (equity enumerada).
-- `test_f13_sourcing.py` — 11 testes (schema, round-trip, LACUNA declarada, equity∈[0,1], nenhum draw=mão feita,
-  ordenação de equity, pot-odds, e **pureza**: o gerador não importa motor/estado/executor).
+- `f13_sourcing_of2_of3.py` — gerador 1ª entrega (corpus + `preflop_equity`; escreve os 2 JSON guia/equity).
+- `f13_import_solver.py` — importador das rodadas TexasSolver (lê dumps do solver; `preflop_equity` só p/ categoria
+  de mão; escreve os 3 packs `*_solver.json`). `python f13_import_solver.py --dir <dumps>`.
+- `strategy_data/postflop_solver/of2_3bet_spr_guide.json` — OF-2 (guia).
+- `strategy_data/postflop_solver/of3_draw_equity.json` — OF-3 (equity enumerada).
+- `strategy_data/postflop_solver/of2_3bet_spr_solver.json` — OF-2 (SOLVER, mix GTO 3bet SPR~1,2).
+- `strategy_data/postflop_solver/of3_draw_solver.json` — OF-3 (SOLVER, mix GTO draws/air).
+- `strategy_data/postflop_solver/of1_residue_solver.json` — resíduo OF-1 (SOLVER + `solver_finding` honesto).
+- `test_f13_sourcing.py` — 15 testes (1ª entrega + packs SOLVER: procedência SOLVER, LACUNA, freq somam 1, finding
+  honesto, e **pureza**: gerador E importador não importam motor/estado/executor).
 - `docs/frentes_1612/F13_SOURCING_SOLVER_OF2_OF3_2026-12-16.md` (este).
+
+> As rodadas do solver (inputs `.txt`, dumps `.json`, logs) ficam no scratchpad da sessão, fora da worktree/git
+> (são grandes, ~30 MB cada). Só os **packs destilados** entram na branch. Reproduzível: inputs re-geráveis pelo
+> `f13_import_solver.py` + os `.txt` descritos em §7.
 
 **NÃO tocados (caminho vivo):** `suprema_agente.py`, `suprema_state.py`, `table_advisor.py`,
 `postflop_advisor.py`, `commit_authority.py`, executor/clique — e nenhum flag/kill-switch. `preflop_equity.py` foi
@@ -153,9 +223,14 @@ só **importado** (não alterado). Nada está wired em decisão nenhuma.
 
 ## 6. O que precisa de decisão do Eduardo (§7)
 
-1. **Rodar o CFR de 3bet SPR~1,2?** É o único caminho para fechar o mix per-combo de OF-2/OF-3 sem fabricar.
-   Precisa do binário TexasSolver + configs (ranges do squeeze, 22bb, menu do slider) — fora desta worktree.
-2. **A premissa de range de OF-3** (range de valor do vilão por board) é nossa, declarada — homologar ou
-   substituir pela saída do CFR quando houver.
-3. **Armar qualquer consumo** destes packs (sidecar de sombra) segue §7 + palavra do Eduardo — **fora desta
-   frente**. Aqui é só a base de dados.
+1. **~~Rodar o CFR de 3bet SPR~1,2?~~ FEITO** (§7): TexasSolver v0.2.0 localizado e rodado; mix GTO per-combo de
+   OF-2/OF-3 produzido (packs `*_solver.json`). Falta **homologar os ranges premissa ~22bb** do OF-2 (ou substituir
+   por um solve preflop) e **varrer mais SPR**.
+2. **Resíduo de OF-1 — o solver CONTRARIA a premissa do gate de textura:** em AsKsQd/KhQdTc o par feito (2nd pair)
+   **paga ~99%**, não folda (§7.3). Decisão: **o gate de textura do OF-1 (F10 Passo 2) ainda se justifica?** O dado
+   diz que, nesses boards, o pacote (call) está mais perto do GTO. **Antes de concluir, re-rodar a ~25bb** (o nó
+   vivo do F10; as rodadas atuais são a 38bb) — **PENDENTE**.
+3. **A premissa de range de OF-3** (range de valor do vilão por board, no pack `_equity`) é nossa, declarada —
+   homologar ou substituir pela saída do solver.
+4. **Armar qualquer consumo** destes packs (sidecar de sombra) segue §7-Eduardo + palavra dele — **fora desta
+   frente**. Aqui é só a base de dados; motor intocado.

@@ -99,5 +99,63 @@ class F13Pureza(unittest.TestCase):
         self.assertIn('preflop_equity', sys.modules)
 
 
+SOLVER_PACKS = ('of2_3bet_spr_solver.json', 'of1_residue_solver.json',
+                'of3_draw_solver.json')
+_D = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                  'strategy_data', 'postflop_solver')
+
+
+@unittest.skipUnless(all(os.path.exists(os.path.join(_D, f)) for f in SOLVER_PACKS),
+                     'packs de solver nao gerados')
+class F13SolverPacks(unittest.TestCase):
+    """Trava os packs importados do TexasSolver (procedencia SOLVER)."""
+    @classmethod
+    def setUpClass(cls):
+        cls.packs = {}
+        for f in SOLVER_PACKS:
+            with open(os.path.join(_D, f), encoding='utf-8') as fh:
+                cls.packs[f] = json.load(fh)
+
+    def test_procedencia_solver_e_lacuna(self):
+        for f, p in self.packs.items():
+            self.assertIn('LACUNA', p, f)
+            self.assertIn('consumption_note', p, f)
+            self.assertTrue(p['boards'], f)
+            for b in p['boards']:
+                self.assertIn('TexasSolver', b['provenance'], f)
+                self.assertIn('solver_meta', b, f)
+
+    def test_freq_somam_1_por_combo(self):
+        # mix GTO: as frequencias de um no somam ~1
+        p = self.packs['of3_draw_solver.json']
+        for b in p['boards']:
+            for lbl, combos in b['oop_facing_cbet'].items():
+                for combo, rec in list(combos.items())[:30]:
+                    s = sum(rec['strategy'].values())
+                    self.assertAlmostEqual(s, 1.0, places=2,
+                                           msg='%s %s %s' % (b['board'], lbl, combo))
+
+    def test_of1_finding_presente_e_honesto(self):
+        p = self.packs['of1_residue_solver.json']
+        self.assertIn('solver_finding', p)
+        self.assertTrue(p['solver_finding']['f10_target_combos'])
+        for rec in p['solver_finding']['f10_target_combos']:
+            self.assertIsNotNone(rec['call'])
+            self.assertIsNotNone(rec['fold'])
+
+
+class F13ImporterPureza(unittest.TestCase):
+    FORBIDDEN = ('suprema_agente', 'suprema_state', 'table_advisor', 'postflop_advisor',
+                 'commit_authority', 'executor', 'painel_cockpit')
+
+    def test_importer_nao_importa_motor(self):
+        import f13_import_solver as imp
+        with open(imp.__file__, encoding='utf-8') as fh:
+            src = fh.read()
+        for mod in self.FORBIDDEN:
+            self.assertNotIn('import %s' % mod, src)
+            self.assertNotIn('from %s' % mod, src)
+
+
 if __name__ == '__main__':
     unittest.main()

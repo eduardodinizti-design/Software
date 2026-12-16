@@ -1,0 +1,5555 @@
+{
+ "schema": "nvt-of2-3bet-spr-solver.v1",
+ "node_class": "OF-2",
+ "title": "OF-2 — 3bet squeeze SPR~1,2 — ESTRATEGIA GTO por combo (SOLVER)",
+ "grading": "gto_frequency",
+ "context": {
+  "pot_type": "three_bet",
+  "spr": "~1.21 (pot 14 / stack 17)",
+  "menu": "flop bet33 + allin; turn/river allin (commit-or-fold)",
+  "ranges_provenance": "PREMISSA DECLARADA ~22bb (NAO GTO preflop)"
+ },
+ "boards": [
+  {
+   "solve": "of2_As7c4d",
+   "board": [
+    "As",
+    "7c",
+    "4d"
+   ],
+   "config": {
+    "set_pot": "14.0",
+    "set_effective_stack": "17.0",
+    "set_board": "As,7c,4d",
+    "set_range_ip": "TT,99,88,77,66,AQs,AJs,ATs,KQs,KJs,QJs,JTs,T9s,98s,AQo,AJo",
+    "set_range_oop": "AA,KK,QQ,JJ,TT,99,AKs,AQs,AJs,ATs,A5s,A4s,KQs,KJs,QJs,JTs,AKo,AQo",
+    "set_accuracy": "0.3",
+    "set_max_iteration": "200"
+   },
+   "solver_meta": {
+    "exploitability_pct": 0.14022759,
+    "iterations": null
+   },
+   "squeezer_oop_line": {
+    "9d9c": {
+     "strategy": {
+      "CHECK": 0.9968,
+      "BET 17.000000": 0.0032
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9h9c": {
+     "strategy": {
+      "CHECK": 0.9966,
+      "BET 17.000000": 0.0034
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9h9d": {
+     "strategy": {
+      "CHECK": 0.9966,
+      "BET 17.000000": 0.0034
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9s9c": {
+     "strategy": {
+      "CHECK": 0.9967,
+      "BET 17.000000": 0.0033
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9s9d": {
+     "strategy": {
+      "CHECK": 0.9968,
+      "BET 17.000000": 0.0032
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9s9h": {
+     "strategy": {
+      "CHECK": 0.9966,
+      "BET 17.000000": 0.0034
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "Ac4c": {
+     "strategy": {
+      "CHECK": 0.9939,
+      "BET 17.000000": 0.0061
+     },
+     "flop_category": 2,
+     "flop_category_name": "dois_pares"
+    },
+    "Ac5c": {
+     "strategy": {
+      "CHECK": 0.998,
+      "BET 17.000000": 0.002
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcJc": {
+     "strategy": {
+      "CHECK": 0.9932,
+      "BET 17.000000": 0.0068
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcKc": {
+     "strategy": {
+      "CHECK": 0.9524,
+      "BET 17.000000": 0.0476
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcKd": {
+     "strategy": {
+      "CHECK": 0.2688,
+      "BET 17.000000": 0.7312
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcKh": {
+     "strategy": {
+      "CHECK": 0.2816,
+      "BET 17.000000": 0.7184
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcKs": {
+     "strategy": {
+      "CHECK": 0.4276,
+      "BET 17.000000": 0.5724
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcQc": {
+     "strategy": {
+      "CHECK": 0.9689,
+      "BET 17.000000": 0.0311
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcQd": {
+     "strategy": {
+      "CHECK": 0.2204,
+      "BET 17.000000": 0.7796
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcQh": {
+     "strategy": {
+      "CHECK": 0.2779,
+      "BET 17.000000": 0.7221
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcQs": {
+     "strategy": {
+      "CHECK": 0.4365,
+      "BET 17.000000": 0.5635
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcTc": {
+     "strategy": {
+      "CHECK": 0.997,
+      "BET 17.000000": 0.003
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "Ad5d": {
+     "strategy": {
+      "CHECK": 0.998,
+      "BET 17.000000": 0.002
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdAc": {
+     "strategy": {
+      "CHECK": 0.9997,
+      "BET 17.000000": 0.0003
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "AdJd": {
+     "strategy": {
+      "CHECK": 0.9937,
+      "BET 17.000000": 0.0063
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdKc": {
+     "strategy": {
+      "CHECK": 0.3329,
+      "BET 17.000000": 0.6671
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdKd": {
+     "strategy": {
+      "CHECK": 0.9776,
+      "BET 17.000000": 0.0224
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdKh": {
+     "strategy": {
+      "CHECK": 0.3472,
+      "BET 17.000000": 0.6528
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdKs": {
+     "strategy": {
+      "CHECK": 0.5037,
+      "BET 17.000000": 0.4963
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdQc": {
+     "strategy": {
+      "CHECK": 0.2724,
+      "BET 17.000000": 0.7276
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdQd": {
+     "strategy": {
+      "CHECK": 0.9838,
+      "BET 17.000000": 0.0162
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdQh": {
+     "strategy": {
+      "CHECK": 0.3361,
+      "BET 17.000000": 0.6639
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdQs": {
+     "strategy": {
+      "CHECK": 0.5018,
+      "BET 17.000000": 0.4982
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdTd": {
+     "strategy": {
+      "CHECK": 0.9969,
+      "BET 17.000000": 0.0031
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "Ah4h": {
+     "strategy": {
+      "CHECK": 0.9906,
+      "BET 17.000000": 0.0094
+     },
+     "flop_category": 2,
+     "flop_category_name": "dois_pares"
+    },
+    "Ah5h": {
+     "strategy": {
+      "CHECK": 0.9964,
+      "BET 17.000000": 0.0036
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhAc": {
+     "strategy": {
+      "CHECK": 0.9998,
+      "BET 17.000000": 0.0002
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "AhAd": {
+     "strategy": {
+      "CHECK": 0.9998,
+      "BET 17.000000": 0.0002
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "AhJh": {
+     "strategy": {
+      "CHECK": 0.986,
+      "BET 17.000000": 0.014
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhKc": {
+     "strategy": {
+      "CHECK": 0.3675,
+      "BET 17.000000": 0.6325
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhKd": {
+     "strategy": {
+      "CHECK": 0.3978,
+      "BET 17.000000": 0.6022
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhKh": {
+     "strategy": {
+      "CHECK": 0.4004,
+      "BET 17.000000": 0.5996
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhKs": {
+     "strategy": {
+      "CHECK": 0.5414,
+      "BET 17.000000": 0.4586
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhQc": {
+     "strategy": {
+      "CHECK": 0.3271,
+      "BET 17.000000": 0.6729
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhQd": {
+     "strategy": {
+      "CHECK": 0.3519,
+      "BET 17.000000": 0.6481
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhQh": {
+     "strategy": {
+      "CHECK": 0.3895,
+      "BET 17.000000": 0.6105
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhQs": {
+     "strategy": {
+      "CHECK": 0.5464,
+      "BET 17.000000": 0.4536
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhTh": {
+     "strategy": {
+      "CHECK": 0.993,
+      "BET 17.000000": 0.007
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JcTc": {
+     "strategy": {
+      "CHECK": 0.4675,
+      "BET 17.000000": 0.5325
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "JdJc": {
+     "strategy": {
+      "CHECK": 0.996,
+      "BET 17.000000": 0.004
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JdTd": {
+     "strategy": {
+      "CHECK": 0.4513,
+      "BET 17.000000": 0.5487
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "JhJc": {
+     "strategy": {
+      "CHECK": 0.9957,
+      "BET 17.000000": 0.0043
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JhJd": {
+     "strategy": {
+      "CHECK": 0.9958,
+      "BET 17.000000": 0.0042
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JhTh": {
+     "strategy": {
+      "CHECK": 0.6349,
+      "BET 17.000000": 0.3651
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "JsJc": {
+     "strategy": {
+      "CHECK": 0.9959,
+      "BET 17.000000": 0.0041
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JsJd": {
+     "strategy": {
+      "CHECK": 0.9959,
+      "BET 17.000000": 0.0041
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JsJh": {
+     "strategy": {
+      "CHECK": 0.9958,
+      "BET 17.000000": 0.0042
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JsTs": {
+     "strategy": {
+      "CHECK": 0.4652,
+      "BET 17.000000": 0.5348
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KcJc": {
+     "strategy": {
+      "CHECK": 0.7466,
+      "BET 17.000000": 0.2534
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KcQc": {
+     "strategy": {
+      "CHECK": 0.9583,
+      "BET 17.000000": 0.0417
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KdJd": {
+     "strategy": {
+      "CHECK": 0.7166,
+      "BET 17.000000": 0.2834
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KdKc": {
+     "strategy": {
+      "CHECK": 0.9985,
+      "BET 17.000000": 0.0015
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KdQd": {
+     "strategy": {
+      "CHECK": 0.9648,
+      "BET 17.000000": 0.0352
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KhJh": {
+     "strategy": {
+      "CHECK": 0.9564,
+      "BET 17.000000": 0.0436
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KhKc": {
+     "strategy": {
+      "CHECK": 0.9985,
+      "BET 17.000000": 0.0015
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KhKd": {
+     "strategy": {
+      "CHECK": 0.9985,
+      "BET 17.000000": 0.0015
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KhQh": {
+     "strategy": {
+      "CHECK": 0.9895,
+      "BET 17.000000": 0.0105
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KsJs": {
+     "strategy": {
+      "CHECK": 0.4963,
+      "BET 17.000000": 0.5037
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KsKc": {
+     "strategy": {
+      "CHECK": 0.9986,
+      "BET 17.000000": 0.0014
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsKd": {
+     "strategy": {
+      "CHECK": 0.9986,
+      "BET 17.000000": 0.0014
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsKh": {
+     "strategy": {
+      "CHECK": 0.9986,
+      "BET 17.000000": 0.0014
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsQs": {
+     "strategy": {
+      "CHECK": 0.683,
+      "BET 17.000000": 0.317
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "QcJc": {
+     "strategy": {
+      "CHECK": 0.0052,
+      "BET 17.000000": 0.9948
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "QdJd": {
+     "strategy": {
+      "CHECK": 0.0058,
+      "BET 17.000000": 0.9942
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "QdQc": {
+     "strategy": {
+      "CHECK": 0.996,
+      "BET 17.000000": 0.004
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QhJh": {
+     "strategy": {
+      "CHECK": 0.0093,
+      "BET 17.000000": 0.9907
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "QhQc": {
+     "strategy": {
+      "CHECK": 0.9958,
+      "BET 17.000000": 0.0042
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QhQd": {
+     "strategy": {
+      "CHECK": 0.9958,
+      "BET 17.000000": 0.0042
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QsJs": {
+     "strategy": {
+      "CHECK": 0.0032,
+      "BET 17.000000": 0.9968
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "QsQc": {
+     "strategy": {
+      "CHECK": 0.9961,
+      "BET 17.000000": 0.0039
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QsQd": {
+     "strategy": {
+      "CHECK": 0.9961,
+      "BET 17.000000": 0.0039
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QsQh": {
+     "strategy": {
+      "CHECK": 0.9959,
+      "BET 17.000000": 0.0041
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TdTc": {
+     "strategy": {
+      "CHECK": 0.9971,
+      "BET 17.000000": 0.0029
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "ThTc": {
+     "strategy": {
+      "CHECK": 0.997,
+      "BET 17.000000": 0.003
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "ThTd": {
+     "strategy": {
+      "CHECK": 0.9969,
+      "BET 17.000000": 0.0031
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TsTc": {
+     "strategy": {
+      "CHECK": 0.9977,
+      "BET 17.000000": 0.0023
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TsTd": {
+     "strategy": {
+      "CHECK": 0.9976,
+      "BET 17.000000": 0.0024
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TsTh": {
+     "strategy": {
+      "CHECK": 0.9976,
+      "BET 17.000000": 0.0024
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    }
+   },
+   "caller_ip_response": {
+    "BET 17.000000": {
+     "6d6c": {
+      "strategy": {
+       "CALL": 0.0199,
+       "FOLD": 0.9801
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6h6c": {
+      "strategy": {
+       "CALL": 0.007,
+       "FOLD": 0.993
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6h6d": {
+      "strategy": {
+       "CALL": 0.0068,
+       "FOLD": 0.9932
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6s6c": {
+      "strategy": {
+       "CALL": 0.0162,
+       "FOLD": 0.9838
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6s6d": {
+      "strategy": {
+       "CALL": 0.0139,
+       "FOLD": 0.9861
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6s6h": {
+      "strategy": {
+       "CALL": 0.0063,
+       "FOLD": 0.9937
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7h7d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     },
+     "7s7d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     },
+     "7s7h": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     },
+     "8d8c": {
+      "strategy": {
+       "CALL": 0.0019,
+       "FOLD": 0.9981
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8h8c": {
+      "strategy": {
+       "CALL": 0.0015,
+       "FOLD": 0.9985
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8h8d": {
+      "strategy": {
+       "CALL": 0.0015,
+       "FOLD": 0.9985
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8c": {
+      "strategy": {
+       "CALL": 0.0018,
+       "FOLD": 0.9982
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8d": {
+      "strategy": {
+       "CALL": 0.0018,
+       "FOLD": 0.9982
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8h": {
+      "strategy": {
+       "CALL": 0.0014,
+       "FOLD": 0.9986
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9c8c": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9d8d": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9d9c": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9h8h": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9h9c": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9h9d": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9s8s": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9s9c": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9s9d": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9s9h": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcJc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcJh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcQd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcQh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcQs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcTc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdJc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdJh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdQd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdQh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdQs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdTd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhJc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhJh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhQd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhQh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhQs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhTh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "JcTc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "JdTd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "JhTh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "JsTs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KcJc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KcQc": {
+      "strategy": {
+       "CALL": 0.14,
+       "FOLD": 0.86
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KdJd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KdQd": {
+      "strategy": {
+       "CALL": 0.2685,
+       "FOLD": 0.7315
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KhJh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KhQh": {
+      "strategy": {
+       "CALL": 0.1911,
+       "FOLD": 0.8089
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KsJs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KsQs": {
+      "strategy": {
+       "CALL": 0.1454,
+       "FOLD": 0.8546
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "QcJc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "QdJd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "QhJh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "QsJs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "Tc9c": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "Td9d": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "TdTc": {
+      "strategy": {
+       "CALL": 0.0003,
+       "FOLD": 0.9997
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "Th9h": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "ThTc": {
+      "strategy": {
+       "CALL": 0.0003,
+       "FOLD": 0.9997
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "ThTd": {
+      "strategy": {
+       "CALL": 0.0003,
+       "FOLD": 0.9997
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "Ts9s": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "TsTc": {
+      "strategy": {
+       "CALL": 0.0003,
+       "FOLD": 0.9997
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "TsTd": {
+      "strategy": {
+       "CALL": 0.0003,
+       "FOLD": 0.9997
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "TsTh": {
+      "strategy": {
+       "CALL": 0.0003,
+       "FOLD": 0.9997
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     }
+    }
+   },
+   "provenance": "SOLVER=TexasSolver v0.2.0 (console_solver.exe, discounted CFR, isomorphism on); ranges/stacks/SPR do input .txt; exploitability/iters do log | ranges=PREMISSA DECLARADA ~22bb (squeeze/flat)"
+  },
+  {
+   "solve": "of2_Jc5d2d",
+   "board": [
+    "Jc",
+    "5d",
+    "2d"
+   ],
+   "config": {
+    "set_pot": "14.0",
+    "set_effective_stack": "17.0",
+    "set_board": "Jc,5d,2d",
+    "set_range_ip": "TT,99,88,77,66,AQs,AJs,ATs,KQs,KJs,QJs,JTs,T9s,98s,AQo,AJo",
+    "set_range_oop": "AA,KK,QQ,JJ,TT,99,AKs,AQs,AJs,ATs,A5s,A4s,KQs,KJs,QJs,JTs,AKo,AQo",
+    "set_accuracy": "0.3",
+    "set_max_iteration": "200"
+   },
+   "solver_meta": {
+    "exploitability_pct": 0.0929296,
+    "iterations": null
+   },
+   "squeezer_oop_line": {
+    "9d9c": {
+     "strategy": {
+      "CHECK": 0.0188,
+      "BET 17.000000": 0.9812
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9h9c": {
+     "strategy": {
+      "CHECK": 0.0214,
+      "BET 17.000000": 0.9786
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9h9d": {
+     "strategy": {
+      "CHECK": 0.1721,
+      "BET 17.000000": 0.8279
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9s9c": {
+     "strategy": {
+      "CHECK": 0.0214,
+      "BET 17.000000": 0.9786
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9s9d": {
+     "strategy": {
+      "CHECK": 0.1721,
+      "BET 17.000000": 0.8279
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9s9h": {
+     "strategy": {
+      "CHECK": 0.4991,
+      "BET 17.000000": 0.5009
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "Ac4c": {
+     "strategy": {
+      "CHECK": 0.0024,
+      "BET 17.000000": 0.9976
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "Ac5c": {
+     "strategy": {
+      "CHECK": 0.9942,
+      "BET 17.000000": 0.0058
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcKc": {
+     "strategy": {
+      "CHECK": 0.6651,
+      "BET 17.000000": 0.3349
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcKd": {
+     "strategy": {
+      "CHECK": 0.3627,
+      "BET 17.000000": 0.6373
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcKh": {
+     "strategy": {
+      "CHECK": 0.7893,
+      "BET 17.000000": 0.2107
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcKs": {
+     "strategy": {
+      "CHECK": 0.7893,
+      "BET 17.000000": 0.2107
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcQc": {
+     "strategy": {
+      "CHECK": 0.0048,
+      "BET 17.000000": 0.9952
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcQd": {
+     "strategy": {
+      "CHECK": 0.0023,
+      "BET 17.000000": 0.9977
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcQh": {
+     "strategy": {
+      "CHECK": 0.8953,
+      "BET 17.000000": 0.1047
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcQs": {
+     "strategy": {
+      "CHECK": 0.8953,
+      "BET 17.000000": 0.1047
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcTc": {
+     "strategy": {
+      "CHECK": 0.4757,
+      "BET 17.000000": 0.5243
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "Ad4d": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdAc": {
+     "strategy": {
+      "CHECK": 0.2088,
+      "BET 17.000000": 0.7912
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdJd": {
+     "strategy": {
+      "CHECK": 0.0423,
+      "BET 17.000000": 0.9577
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdKc": {
+     "strategy": {
+      "CHECK": 0.2159,
+      "BET 17.000000": 0.7841
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdKd": {
+     "strategy": {
+      "CHECK": 0.405,
+      "BET 17.000000": 0.595
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdKh": {
+     "strategy": {
+      "CHECK": 0.0113,
+      "BET 17.000000": 0.9887
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdKs": {
+     "strategy": {
+      "CHECK": 0.0113,
+      "BET 17.000000": 0.9887
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdQc": {
+     "strategy": {
+      "CHECK": 0.0051,
+      "BET 17.000000": 0.9949
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdQd": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdQh": {
+     "strategy": {
+      "CHECK": 0.0038,
+      "BET 17.000000": 0.9962
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdQs": {
+     "strategy": {
+      "CHECK": 0.0038,
+      "BET 17.000000": 0.9962
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdTd": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "Ah4h": {
+     "strategy": {
+      "CHECK": 0.0159,
+      "BET 17.000000": 0.9841
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "Ah5h": {
+     "strategy": {
+      "CHECK": 0.9985,
+      "BET 17.000000": 0.0015
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhAc": {
+     "strategy": {
+      "CHECK": 0.9873,
+      "BET 17.000000": 0.0127
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhAd": {
+     "strategy": {
+      "CHECK": 0.5619,
+      "BET 17.000000": 0.4381
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhJh": {
+     "strategy": {
+      "CHECK": 0.0042,
+      "BET 17.000000": 0.9958
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhKc": {
+     "strategy": {
+      "CHECK": 0.9881,
+      "BET 17.000000": 0.0119
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhKd": {
+     "strategy": {
+      "CHECK": 0.5374,
+      "BET 17.000000": 0.4626
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhKh": {
+     "strategy": {
+      "CHECK": 0.6139,
+      "BET 17.000000": 0.3861
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhKs": {
+     "strategy": {
+      "CHECK": 0.6138,
+      "BET 17.000000": 0.3862
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhQc": {
+     "strategy": {
+      "CHECK": 0.9957,
+      "BET 17.000000": 0.0043
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhQd": {
+     "strategy": {
+      "CHECK": 0.0025,
+      "BET 17.000000": 0.9975
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhQh": {
+     "strategy": {
+      "CHECK": 0.6101,
+      "BET 17.000000": 0.3899
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhQs": {
+     "strategy": {
+      "CHECK": 0.61,
+      "BET 17.000000": 0.39
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhTh": {
+     "strategy": {
+      "CHECK": 0.9953,
+      "BET 17.000000": 0.0047
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "As4s": {
+     "strategy": {
+      "CHECK": 0.0159,
+      "BET 17.000000": 0.9841
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "As5s": {
+     "strategy": {
+      "CHECK": 0.9985,
+      "BET 17.000000": 0.0015
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsAc": {
+     "strategy": {
+      "CHECK": 0.9873,
+      "BET 17.000000": 0.0127
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsAd": {
+     "strategy": {
+      "CHECK": 0.5619,
+      "BET 17.000000": 0.4381
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsAh": {
+     "strategy": {
+      "CHECK": 0.9908,
+      "BET 17.000000": 0.0092
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsJs": {
+     "strategy": {
+      "CHECK": 0.0042,
+      "BET 17.000000": 0.9958
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsKc": {
+     "strategy": {
+      "CHECK": 0.9881,
+      "BET 17.000000": 0.0119
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsKd": {
+     "strategy": {
+      "CHECK": 0.5374,
+      "BET 17.000000": 0.4626
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsKh": {
+     "strategy": {
+      "CHECK": 0.6138,
+      "BET 17.000000": 0.3862
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsKs": {
+     "strategy": {
+      "CHECK": 0.6139,
+      "BET 17.000000": 0.3861
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsQc": {
+     "strategy": {
+      "CHECK": 0.9957,
+      "BET 17.000000": 0.0043
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsQd": {
+     "strategy": {
+      "CHECK": 0.0025,
+      "BET 17.000000": 0.9975
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsQh": {
+     "strategy": {
+      "CHECK": 0.61,
+      "BET 17.000000": 0.39
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsQs": {
+     "strategy": {
+      "CHECK": 0.6101,
+      "BET 17.000000": 0.3899
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsTs": {
+     "strategy": {
+      "CHECK": 0.9953,
+      "BET 17.000000": 0.0047
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "JdTd": {
+     "strategy": {
+      "CHECK": 0.2336,
+      "BET 17.000000": 0.7664
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JhJd": {
+     "strategy": {
+      "CHECK": 0.9982,
+      "BET 17.000000": 0.0018
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "JhTh": {
+     "strategy": {
+      "CHECK": 0.0016,
+      "BET 17.000000": 0.9984
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JsJd": {
+     "strategy": {
+      "CHECK": 0.9982,
+      "BET 17.000000": 0.0018
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "JsJh": {
+     "strategy": {
+      "CHECK": 0.9983,
+      "BET 17.000000": 0.0017
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "JsTs": {
+     "strategy": {
+      "CHECK": 0.0016,
+      "BET 17.000000": 0.9984
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KcQc": {
+     "strategy": {
+      "CHECK": 0.0104,
+      "BET 17.000000": 0.9896
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KdJd": {
+     "strategy": {
+      "CHECK": 0.3256,
+      "BET 17.000000": 0.6744
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KdKc": {
+     "strategy": {
+      "CHECK": 0.3002,
+      "BET 17.000000": 0.6998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KdQd": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KhJh": {
+     "strategy": {
+      "CHECK": 0.0014,
+      "BET 17.000000": 0.9986
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KhKc": {
+     "strategy": {
+      "CHECK": 0.0581,
+      "BET 17.000000": 0.9419
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KhKd": {
+     "strategy": {
+      "CHECK": 0.2729,
+      "BET 17.000000": 0.7271
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KhQh": {
+     "strategy": {
+      "CHECK": 0.5997,
+      "BET 17.000000": 0.4003
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KsJs": {
+     "strategy": {
+      "CHECK": 0.0014,
+      "BET 17.000000": 0.9986
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsKc": {
+     "strategy": {
+      "CHECK": 0.0581,
+      "BET 17.000000": 0.9419
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsKd": {
+     "strategy": {
+      "CHECK": 0.2729,
+      "BET 17.000000": 0.7271
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsKh": {
+     "strategy": {
+      "CHECK": 0.0567,
+      "BET 17.000000": 0.9433
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsQs": {
+     "strategy": {
+      "CHECK": 0.5997,
+      "BET 17.000000": 0.4003
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "QdJd": {
+     "strategy": {
+      "CHECK": 0.95,
+      "BET 17.000000": 0.05
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QdQc": {
+     "strategy": {
+      "CHECK": 0.0043,
+      "BET 17.000000": 0.9957
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QhJh": {
+     "strategy": {
+      "CHECK": 0.0214,
+      "BET 17.000000": 0.9786
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QhQc": {
+     "strategy": {
+      "CHECK": 0.005,
+      "BET 17.000000": 0.995
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QhQd": {
+     "strategy": {
+      "CHECK": 0.0053,
+      "BET 17.000000": 0.9947
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QsJs": {
+     "strategy": {
+      "CHECK": 0.0214,
+      "BET 17.000000": 0.9786
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QsQc": {
+     "strategy": {
+      "CHECK": 0.005,
+      "BET 17.000000": 0.995
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QsQd": {
+     "strategy": {
+      "CHECK": 0.0053,
+      "BET 17.000000": 0.9947
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QsQh": {
+     "strategy": {
+      "CHECK": 0.0068,
+      "BET 17.000000": 0.9932
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TdTc": {
+     "strategy": {
+      "CHECK": 0.0027,
+      "BET 17.000000": 0.9973
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "ThTc": {
+     "strategy": {
+      "CHECK": 0.0035,
+      "BET 17.000000": 0.9965
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "ThTd": {
+     "strategy": {
+      "CHECK": 0.0033,
+      "BET 17.000000": 0.9967
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TsTc": {
+     "strategy": {
+      "CHECK": 0.0035,
+      "BET 17.000000": 0.9965
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TsTd": {
+     "strategy": {
+      "CHECK": 0.0033,
+      "BET 17.000000": 0.9967
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TsTh": {
+     "strategy": {
+      "CHECK": 0.1257,
+      "BET 17.000000": 0.8743
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    }
+   },
+   "caller_ip_response": {
+    "BET 17.000000": {
+     "6d6c": {
+      "strategy": {
+       "CALL": 0.9988,
+       "FOLD": 0.0012
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6h6c": {
+      "strategy": {
+       "CALL": 0.3338,
+       "FOLD": 0.6662
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6h6d": {
+      "strategy": {
+       "CALL": 0.9987,
+       "FOLD": 0.0013
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6s6c": {
+      "strategy": {
+       "CALL": 0.3338,
+       "FOLD": 0.6662
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6s6d": {
+      "strategy": {
+       "CALL": 0.9987,
+       "FOLD": 0.0013
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6s6h": {
+      "strategy": {
+       "CALL": 0.2912,
+       "FOLD": 0.7088
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7d7c": {
+      "strategy": {
+       "CALL": 0.99,
+       "FOLD": 0.01
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7h7c": {
+      "strategy": {
+       "CALL": 0.0169,
+       "FOLD": 0.9831
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7h7d": {
+      "strategy": {
+       "CALL": 0.9853,
+       "FOLD": 0.0147
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7s7c": {
+      "strategy": {
+       "CALL": 0.0169,
+       "FOLD": 0.9831
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7s7d": {
+      "strategy": {
+       "CALL": 0.9853,
+       "FOLD": 0.0147
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7s7h": {
+      "strategy": {
+       "CALL": 0.0162,
+       "FOLD": 0.9838
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8d8c": {
+      "strategy": {
+       "CALL": 0.99,
+       "FOLD": 0.01
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8h8c": {
+      "strategy": {
+       "CALL": 0.0169,
+       "FOLD": 0.9831
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8h8d": {
+      "strategy": {
+       "CALL": 0.9853,
+       "FOLD": 0.0147
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8c": {
+      "strategy": {
+       "CALL": 0.0169,
+       "FOLD": 0.9831
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8d": {
+      "strategy": {
+       "CALL": 0.9853,
+       "FOLD": 0.0147
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8h": {
+      "strategy": {
+       "CALL": 0.0162,
+       "FOLD": 0.9838
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9c8c": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9d8d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9d9c": {
+      "strategy": {
+       "CALL": 0.9994,
+       "FOLD": 0.0006
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9h8h": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9h9c": {
+      "strategy": {
+       "CALL": 0.9946,
+       "FOLD": 0.0054
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9h9d": {
+      "strategy": {
+       "CALL": 0.9994,
+       "FOLD": 0.0006
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9s8s": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9s9c": {
+      "strategy": {
+       "CALL": 0.9946,
+       "FOLD": 0.0054
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9s9d": {
+      "strategy": {
+       "CALL": 0.9994,
+       "FOLD": 0.0006
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9s9h": {
+      "strategy": {
+       "CALL": 0.9943,
+       "FOLD": 0.0057
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcJh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcQc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcQd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcQh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcQs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcTc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdJh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdQc": {
+      "strategy": {
+       "CALL": 0.0001,
+       "FOLD": 0.9999
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdQd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdQh": {
+      "strategy": {
+       "CALL": 0.1381,
+       "FOLD": 0.8619
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdQs": {
+      "strategy": {
+       "CALL": 0.1381,
+       "FOLD": 0.8619
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdTd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhJh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhQc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhQd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhQh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhQs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhTh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AsJh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AsJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AsQc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsQd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsQh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsQs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsTs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "JdTd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "JhTh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "JsTs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "KcQc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KdJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "KdQd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KhJh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "KhQh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KsJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "KsQs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "QdJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "QhJh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "QsJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "Tc9c": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "Td9d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "TdTc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "Th9h": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "ThTc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "ThTd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "Ts9s": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "TsTc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "TsTd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "TsTh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     }
+    }
+   },
+   "provenance": "SOLVER=TexasSolver v0.2.0 (console_solver.exe, discounted CFR, isomorphism on); ranges/stacks/SPR do input .txt; exploitability/iters do log | ranges=PREMISSA DECLARADA ~22bb (squeeze/flat)"
+  },
+  {
+   "solve": "of2_QhTc4s",
+   "board": [
+    "Qh",
+    "Tc",
+    "4s"
+   ],
+   "config": {
+    "set_pot": "14.0",
+    "set_effective_stack": "17.0",
+    "set_board": "Qh,Tc,4s",
+    "set_range_ip": "TT,99,88,77,66,AQs,AJs,ATs,KQs,KJs,QJs,JTs,T9s,98s,AQo,AJo",
+    "set_range_oop": "AA,KK,QQ,JJ,TT,99,AKs,AQs,AJs,ATs,A5s,A4s,KQs,KJs,QJs,JTs,AKo,AQo",
+    "set_accuracy": "0.3",
+    "set_max_iteration": "200"
+   },
+   "solver_meta": {
+    "exploitability_pct": 0.077069655,
+    "iterations": null
+   },
+   "squeezer_oop_line": {
+    "9d9c": {
+     "strategy": {
+      "CHECK": 0.9892,
+      "BET 17.000000": 0.0108
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9h9c": {
+     "strategy": {
+      "CHECK": 0.99,
+      "BET 17.000000": 0.01
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9h9d": {
+     "strategy": {
+      "CHECK": 0.9236,
+      "BET 17.000000": 0.0764
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9s9c": {
+     "strategy": {
+      "CHECK": 0.9889,
+      "BET 17.000000": 0.0111
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9s9d": {
+     "strategy": {
+      "CHECK": 0.9087,
+      "BET 17.000000": 0.0913
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "9s9h": {
+     "strategy": {
+      "CHECK": 0.9098,
+      "BET 17.000000": 0.0902
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "Ac4c": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "Ac5c": {
+     "strategy": {
+      "CHECK": 0.0467,
+      "BET 17.000000": 0.9533
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcJc": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcKc": {
+     "strategy": {
+      "CHECK": 0.0207,
+      "BET 17.000000": 0.9793
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcKd": {
+     "strategy": {
+      "CHECK": 0.0136,
+      "BET 17.000000": 0.9864
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcKh": {
+     "strategy": {
+      "CHECK": 0.0097,
+      "BET 17.000000": 0.9903
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcKs": {
+     "strategy": {
+      "CHECK": 0.0087,
+      "BET 17.000000": 0.9913
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcQc": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcQd": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AcQs": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "Ad4d": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "Ad5d": {
+     "strategy": {
+      "CHECK": 0.088,
+      "BET 17.000000": 0.912
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdAc": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdJd": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdKc": {
+     "strategy": {
+      "CHECK": 0.0168,
+      "BET 17.000000": 0.9832
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdKd": {
+     "strategy": {
+      "CHECK": 0.0165,
+      "BET 17.000000": 0.9835
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdKh": {
+     "strategy": {
+      "CHECK": 0.0109,
+      "BET 17.000000": 0.9891
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdKs": {
+     "strategy": {
+      "CHECK": 0.0105,
+      "BET 17.000000": 0.9895
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdQc": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdQd": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdQs": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdTd": {
+     "strategy": {
+      "CHECK": 0.0305,
+      "BET 17.000000": 0.9695
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "Ah4h": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "Ah5h": {
+     "strategy": {
+      "CHECK": 0.0201,
+      "BET 17.000000": 0.9799
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhAc": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhAd": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhJh": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhKc": {
+     "strategy": {
+      "CHECK": 0.0124,
+      "BET 17.000000": 0.9876
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhKd": {
+     "strategy": {
+      "CHECK": 0.0124,
+      "BET 17.000000": 0.9876
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhKh": {
+     "strategy": {
+      "CHECK": 0.0054,
+      "BET 17.000000": 0.9946
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhKs": {
+     "strategy": {
+      "CHECK": 0.0073,
+      "BET 17.000000": 0.9927
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhQc": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhQd": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhQs": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhTh": {
+     "strategy": {
+      "CHECK": 0.0148,
+      "BET 17.000000": 0.9852
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "As5s": {
+     "strategy": {
+      "CHECK": 0.0255,
+      "BET 17.000000": 0.9745
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsAc": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsAd": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsAh": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsJs": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsKc": {
+     "strategy": {
+      "CHECK": 0.0118,
+      "BET 17.000000": 0.9882
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsKd": {
+     "strategy": {
+      "CHECK": 0.0119,
+      "BET 17.000000": 0.9881
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsKh": {
+     "strategy": {
+      "CHECK": 0.0075,
+      "BET 17.000000": 0.9925
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsKs": {
+     "strategy": {
+      "CHECK": 0.0047,
+      "BET 17.000000": 0.9953
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsQc": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsQd": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsQs": {
+     "strategy": {
+      "CHECK": 0.0004,
+      "BET 17.000000": 0.9996
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsTs": {
+     "strategy": {
+      "CHECK": 0.0286,
+      "BET 17.000000": 0.9714
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JdJc": {
+     "strategy": {
+      "CHECK": 0.042,
+      "BET 17.000000": 0.958
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JdTd": {
+     "strategy": {
+      "CHECK": 0.4114,
+      "BET 17.000000": 0.5886
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JhJc": {
+     "strategy": {
+      "CHECK": 0.1366,
+      "BET 17.000000": 0.8634
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JhJd": {
+     "strategy": {
+      "CHECK": 0.0068,
+      "BET 17.000000": 0.9932
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JhTh": {
+     "strategy": {
+      "CHECK": 0.4262,
+      "BET 17.000000": 0.5738
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JsJc": {
+     "strategy": {
+      "CHECK": 0.0782,
+      "BET 17.000000": 0.9218
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JsJd": {
+     "strategy": {
+      "CHECK": 0.0069,
+      "BET 17.000000": 0.9931
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JsJh": {
+     "strategy": {
+      "CHECK": 0.0076,
+      "BET 17.000000": 0.9924
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JsTs": {
+     "strategy": {
+      "CHECK": 0.3858,
+      "BET 17.000000": 0.6142
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KcJc": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KcQc": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KdJd": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KdKc": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KdQd": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KhJh": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KhKc": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KhKd": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsJs": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KsKc": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsKd": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsKh": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsQs": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QcJc": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QdJd": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QdQc": {
+     "strategy": {
+      "CHECK": 0.2046,
+      "BET 17.000000": 0.7954
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "QsJs": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QsQc": {
+     "strategy": {
+      "CHECK": 0.163,
+      "BET 17.000000": 0.837
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "QsQd": {
+     "strategy": {
+      "CHECK": 0.2102,
+      "BET 17.000000": 0.7898
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "ThTd": {
+     "strategy": {
+      "CHECK": 0.7336,
+      "BET 17.000000": 0.2664
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "TsTd": {
+     "strategy": {
+      "CHECK": 0.6964,
+      "BET 17.000000": 0.3036
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "TsTh": {
+     "strategy": {
+      "CHECK": 0.6873,
+      "BET 17.000000": 0.3127
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    }
+   },
+   "caller_ip_response": {
+    "BET 17.000000": {
+     "6d6c": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6h6c": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6h6d": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6s6c": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6s6d": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "6s6h": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7d7c": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7h7c": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7h7d": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7s7c": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7s7d": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7s7h": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8d8c": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8h8c": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8h8d": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8c": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8d": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8h": {
+      "strategy": {
+       "CALL": 0.0002,
+       "FOLD": 0.9998
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9c8c": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9d8d": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9d9c": {
+      "strategy": {
+       "CALL": 0.0004,
+       "FOLD": 0.9996
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9h8h": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9h9c": {
+      "strategy": {
+       "CALL": 0.0004,
+       "FOLD": 0.9996
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9h9d": {
+      "strategy": {
+       "CALL": 0.0003,
+       "FOLD": 0.9997
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9s8s": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "9s9c": {
+      "strategy": {
+       "CALL": 0.0004,
+       "FOLD": 0.9996
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9s9d": {
+      "strategy": {
+       "CALL": 0.0004,
+       "FOLD": 0.9996
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9s9h": {
+      "strategy": {
+       "CALL": 0.0004,
+       "FOLD": 0.9996
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcJc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcJd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcJh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcJs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcQd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AcQs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdJc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdJd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdJh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdJs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdQd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdQs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AdTd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhJc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhJd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhJh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhJs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhQd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhQs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AhTh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AsJc": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsJd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsJh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsJs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AsQd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AsQs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "AsTs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "JdTd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "JhTh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "JsTs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "KcJc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KcQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "KdJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KdQd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "KhJh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KsJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KsQs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "QcJc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "QdJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "QsJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "Td9d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "Th9h": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "ThTd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     },
+     "Ts9s": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "TsTd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     },
+     "TsTh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     }
+    }
+   },
+   "provenance": "SOLVER=TexasSolver v0.2.0 (console_solver.exe, discounted CFR, isomorphism on); ranges/stacks/SPR do input .txt; exploitability/iters do log | ranges=PREMISSA DECLARADA ~22bb (squeeze/flat)"
+  },
+  {
+   "solve": "of2_9c6c5c",
+   "board": [
+    "9c",
+    "6c",
+    "5c"
+   ],
+   "config": {
+    "set_pot": "14.0",
+    "set_effective_stack": "17.0",
+    "set_board": "9c,6c,5c",
+    "set_range_ip": "TT,99,88,77,66,AQs,AJs,ATs,KQs,KJs,QJs,JTs,T9s,98s,AQo,AJo",
+    "set_range_oop": "AA,KK,QQ,JJ,TT,99,AKs,AQs,AJs,ATs,A5s,A4s,KQs,KJs,QJs,JTs,AKo,AQo",
+    "set_accuracy": "0.3",
+    "set_max_iteration": "200"
+   },
+   "solver_meta": {
+    "exploitability_pct": 0.026658602,
+    "iterations": null
+   },
+   "squeezer_oop_line": {
+    "9h9d": {
+     "strategy": {
+      "CHECK": 0.0016,
+      "BET 17.000000": 0.9984
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "9s9d": {
+     "strategy": {
+      "CHECK": 0.0038,
+      "BET 17.000000": 0.9962
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "9s9h": {
+     "strategy": {
+      "CHECK": 0.0038,
+      "BET 17.000000": 0.9962
+     },
+     "flop_category": 3,
+     "flop_category_name": "trinca"
+    },
+    "Ac4c": {
+     "strategy": {
+      "CHECK": 0.0053,
+      "BET 17.000000": 0.9947
+     },
+     "flop_category": 5,
+     "flop_category_name": "flush"
+    },
+    "AcJc": {
+     "strategy": {
+      "CHECK": 0.0758,
+      "BET 17.000000": 0.9242
+     },
+     "flop_category": 5,
+     "flop_category_name": "flush"
+    },
+    "AcKc": {
+     "strategy": {
+      "CHECK": 0.0051,
+      "BET 17.000000": 0.9949
+     },
+     "flop_category": 5,
+     "flop_category_name": "flush"
+    },
+    "AcKd": {
+     "strategy": {
+      "CHECK": 0.0005,
+      "BET 17.000000": 0.9995
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcKh": {
+     "strategy": {
+      "CHECK": 0.0005,
+      "BET 17.000000": 0.9995
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcKs": {
+     "strategy": {
+      "CHECK": 0.0011,
+      "BET 17.000000": 0.9989
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcQc": {
+     "strategy": {
+      "CHECK": 0.4495,
+      "BET 17.000000": 0.5505
+     },
+     "flop_category": 5,
+     "flop_category_name": "flush"
+    },
+    "AcQd": {
+     "strategy": {
+      "CHECK": 0.001,
+      "BET 17.000000": 0.999
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcQh": {
+     "strategy": {
+      "CHECK": 0.001,
+      "BET 17.000000": 0.999
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcQs": {
+     "strategy": {
+      "CHECK": 0.1633,
+      "BET 17.000000": 0.8367
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AcTc": {
+     "strategy": {
+      "CHECK": 0.0146,
+      "BET 17.000000": 0.9854
+     },
+     "flop_category": 5,
+     "flop_category_name": "flush"
+    },
+    "Ad4d": {
+     "strategy": {
+      "CHECK": 0.9934,
+      "BET 17.000000": 0.0066
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "Ad5d": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdAc": {
+     "strategy": {
+      "CHECK": 0.3275,
+      "BET 17.000000": 0.6725
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AdJd": {
+     "strategy": {
+      "CHECK": 0.999,
+      "BET 17.000000": 0.001
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdKc": {
+     "strategy": {
+      "CHECK": 0.0067,
+      "BET 17.000000": 0.9933
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdKd": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdKh": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdKs": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdQc": {
+     "strategy": {
+      "CHECK": 0.2808,
+      "BET 17.000000": 0.7192
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdQd": {
+     "strategy": {
+      "CHECK": 0.0006,
+      "BET 17.000000": 0.9994
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdQh": {
+     "strategy": {
+      "CHECK": 0.0006,
+      "BET 17.000000": 0.9994
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdQs": {
+     "strategy": {
+      "CHECK": 0.0149,
+      "BET 17.000000": 0.9851
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AdTd": {
+     "strategy": {
+      "CHECK": 0.0397,
+      "BET 17.000000": 0.9603
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "Ah4h": {
+     "strategy": {
+      "CHECK": 0.9934,
+      "BET 17.000000": 0.0066
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "Ah5h": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhAc": {
+     "strategy": {
+      "CHECK": 0.3275,
+      "BET 17.000000": 0.6725
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhAd": {
+     "strategy": {
+      "CHECK": 0.4467,
+      "BET 17.000000": 0.5533
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AhJh": {
+     "strategy": {
+      "CHECK": 0.999,
+      "BET 17.000000": 0.001
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhKc": {
+     "strategy": {
+      "CHECK": 0.0067,
+      "BET 17.000000": 0.9933
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhKd": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhKh": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhKs": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhQc": {
+     "strategy": {
+      "CHECK": 0.2808,
+      "BET 17.000000": 0.7192
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhQd": {
+     "strategy": {
+      "CHECK": 0.0006,
+      "BET 17.000000": 0.9994
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhQh": {
+     "strategy": {
+      "CHECK": 0.0006,
+      "BET 17.000000": 0.9994
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhQs": {
+     "strategy": {
+      "CHECK": 0.0149,
+      "BET 17.000000": 0.9851
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AhTh": {
+     "strategy": {
+      "CHECK": 0.0397,
+      "BET 17.000000": 0.9603
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "As4s": {
+     "strategy": {
+      "CHECK": 0.9993,
+      "BET 17.000000": 0.0007
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "As5s": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsAc": {
+     "strategy": {
+      "CHECK": 0.6977,
+      "BET 17.000000": 0.3023
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsAd": {
+     "strategy": {
+      "CHECK": 0.8956,
+      "BET 17.000000": 0.1044
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsAh": {
+     "strategy": {
+      "CHECK": 0.8956,
+      "BET 17.000000": 0.1044
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "AsJs": {
+     "strategy": {
+      "CHECK": 0.9988,
+      "BET 17.000000": 0.0012
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsKc": {
+     "strategy": {
+      "CHECK": 0.1713,
+      "BET 17.000000": 0.8287
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsKd": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsKh": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsKs": {
+     "strategy": {
+      "CHECK": 0.0008,
+      "BET 17.000000": 0.9992
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsQc": {
+     "strategy": {
+      "CHECK": 0.2199,
+      "BET 17.000000": 0.7801
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsQd": {
+     "strategy": {
+      "CHECK": 0.0011,
+      "BET 17.000000": 0.9989
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsQh": {
+     "strategy": {
+      "CHECK": 0.0011,
+      "BET 17.000000": 0.9989
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsQs": {
+     "strategy": {
+      "CHECK": 0.0068,
+      "BET 17.000000": 0.9932
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "AsTs": {
+     "strategy": {
+      "CHECK": 0.0054,
+      "BET 17.000000": 0.9946
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "JcTc": {
+     "strategy": {
+      "CHECK": 0.3228,
+      "BET 17.000000": 0.6772
+     },
+     "flop_category": 5,
+     "flop_category_name": "flush"
+    },
+    "JdJc": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JdTd": {
+     "strategy": {
+      "CHECK": 0.0007,
+      "BET 17.000000": 0.9993
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "JhJc": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JhJd": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JhTh": {
+     "strategy": {
+      "CHECK": 0.0007,
+      "BET 17.000000": 0.9993
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "JsJc": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JsJd": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JsJh": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "JsTs": {
+     "strategy": {
+      "CHECK": 0.0005,
+      "BET 17.000000": 0.9995
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KcJc": {
+     "strategy": {
+      "CHECK": 0.0038,
+      "BET 17.000000": 0.9962
+     },
+     "flop_category": 5,
+     "flop_category_name": "flush"
+    },
+    "KcQc": {
+     "strategy": {
+      "CHECK": 0.0039,
+      "BET 17.000000": 0.9961
+     },
+     "flop_category": 5,
+     "flop_category_name": "flush"
+    },
+    "KdJd": {
+     "strategy": {
+      "CHECK": 0.0163,
+      "BET 17.000000": 0.9837
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KdKc": {
+     "strategy": {
+      "CHECK": 0.0004,
+      "BET 17.000000": 0.9996
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KdQd": {
+     "strategy": {
+      "CHECK": 0.0011,
+      "BET 17.000000": 0.9989
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KhJh": {
+     "strategy": {
+      "CHECK": 0.0163,
+      "BET 17.000000": 0.9837
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KhKc": {
+     "strategy": {
+      "CHECK": 0.0004,
+      "BET 17.000000": 0.9996
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KhKd": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KhQh": {
+     "strategy": {
+      "CHECK": 0.0011,
+      "BET 17.000000": 0.9989
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KsJs": {
+     "strategy": {
+      "CHECK": 0.0029,
+      "BET 17.000000": 0.9971
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "KsKc": {
+     "strategy": {
+      "CHECK": 0.0008,
+      "BET 17.000000": 0.9992
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsKd": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsKh": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "KsQs": {
+     "strategy": {
+      "CHECK": 0.0006,
+      "BET 17.000000": 0.9994
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "QcJc": {
+     "strategy": {
+      "CHECK": 0.1767,
+      "BET 17.000000": 0.8233
+     },
+     "flop_category": 5,
+     "flop_category_name": "flush"
+    },
+    "QdJd": {
+     "strategy": {
+      "CHECK": 0.2178,
+      "BET 17.000000": 0.7822
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "QdQc": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QhJh": {
+     "strategy": {
+      "CHECK": 0.2178,
+      "BET 17.000000": 0.7822
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "QhQc": {
+     "strategy": {
+      "CHECK": 0.0003,
+      "BET 17.000000": 0.9997
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QhQd": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QsJs": {
+     "strategy": {
+      "CHECK": 0.0071,
+      "BET 17.000000": 0.9929
+     },
+     "flop_category": 0,
+     "flop_category_name": "carta_alta"
+    },
+    "QsQc": {
+     "strategy": {
+      "CHECK": 0.0005,
+      "BET 17.000000": 0.9995
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QsQd": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "QsQh": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TdTc": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "ThTc": {
+     "strategy": {
+      "CHECK": 0.0001,
+      "BET 17.000000": 0.9999
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "ThTd": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TsTc": {
+     "strategy": {
+      "CHECK": 0.0002,
+      "BET 17.000000": 0.9998
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TsTd": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    },
+    "TsTh": {
+     "strategy": {
+      "CHECK": 0.0,
+      "BET 17.000000": 1.0
+     },
+     "flop_category": 1,
+     "flop_category_name": "par"
+    }
+   },
+   "caller_ip_response": {
+    "BET 17.000000": {
+     "6h6d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     },
+     "6s6d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     },
+     "6s6h": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     },
+     "7d7c": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7h7c": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7h7d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7s7c": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7s7d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "7s7h": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8d8c": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8h8c": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8h8d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8c": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "8s8h": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9d8d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9h8h": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9h9d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     },
+     "9s8s": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "9s9d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     },
+     "9s9h": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 3,
+      "flop_category_name": "trinca"
+     },
+     "AcJc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 5,
+      "flop_category_name": "flush"
+     },
+     "AcJd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcJh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcJs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 5,
+      "flop_category_name": "flush"
+     },
+     "AcQd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcQh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcQs": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AcTc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 5,
+      "flop_category_name": "flush"
+     },
+     "AdJc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdJd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdJh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdJs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdQd": {
+      "strategy": {
+       "CALL": 0.0131,
+       "FOLD": 0.9869
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdQh": {
+      "strategy": {
+       "CALL": 0.0396,
+       "FOLD": 0.9604
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdQs": {
+      "strategy": {
+       "CALL": 0.2326,
+       "FOLD": 0.7674
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AdTd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhJc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhJd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhJh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhJs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhQd": {
+      "strategy": {
+       "CALL": 0.0396,
+       "FOLD": 0.9604
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhQh": {
+      "strategy": {
+       "CALL": 0.0131,
+       "FOLD": 0.9869
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhQs": {
+      "strategy": {
+       "CALL": 0.2326,
+       "FOLD": 0.7674
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AhTh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsJc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsJd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsJh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsJs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsQd": {
+      "strategy": {
+       "CALL": 0.3606,
+       "FOLD": 0.6394
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsQh": {
+      "strategy": {
+       "CALL": 0.3606,
+       "FOLD": 0.6394
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsQs": {
+      "strategy": {
+       "CALL": 0.4102,
+       "FOLD": 0.5898
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "AsTs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "JcTc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 5,
+      "flop_category_name": "flush"
+     },
+     "JdTd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "JhTh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "JsTs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KcJc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 5,
+      "flop_category_name": "flush"
+     },
+     "KcQc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 5,
+      "flop_category_name": "flush"
+     },
+     "KdJd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KdQd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KhJh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KhQh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KsJs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "KsQs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "QcJc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 5,
+      "flop_category_name": "flush"
+     },
+     "QdJd": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "QhJh": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "QsJs": {
+      "strategy": {
+       "CALL": 0.0,
+       "FOLD": 1.0
+      },
+      "flop_category": 0,
+      "flop_category_name": "carta_alta"
+     },
+     "Td9d": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "TdTc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "Th9h": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "ThTc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "ThTd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "Ts9s": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "TsTc": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "TsTd": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     },
+     "TsTh": {
+      "strategy": {
+       "CALL": 1.0,
+       "FOLD": 0.0
+      },
+      "flop_category": 1,
+      "flop_category_name": "par"
+     }
+    }
+   },
+   "provenance": "SOLVER=TexasSolver v0.2.0 (console_solver.exe, discounted CFR, isomorphism on); ranges/stacks/SPR do input .txt; exploitability/iters do log | ranges=PREMISSA DECLARADA ~22bb (squeeze/flat)"
+  }
+ ],
+ "LACUNA": {
+  "range_preflop_gto": "PENDENTE — ranges de squeeze/flat sao premissa declarada ~22bb, nao saida de solve preflop. O MIX pos-flop e do solver; o range preflop nao.",
+  "spr_exato_por_cenario": "SPR fixado em ~1,21; variacao por tamanho de squeeze/stack real nao varrida."
+ },
+ "consumption_note": "Politica futura leria squeezer_oop_line (commit/check por combo) e caller_ip_response (call/fold ao allin por combo) como commit-or-fold GTO do pote 3bet. NADA wired no motor."
+}
