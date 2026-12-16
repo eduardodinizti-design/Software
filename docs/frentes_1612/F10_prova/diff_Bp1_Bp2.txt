@@ -1,0 +1,40 @@
+282c282
+< bluff_catch|FLOP|AsKsQd|Kc5c|fold|call
+---
+> bluff_catch|FLOP|AsKsQd|Kc5c|fold|fold
+320c320
+< bluff_catch|FLOP|KhQdTc|Qs5s|fold|call
+---
+> bluff_catch|FLOP|KhQdTc|Qs5s|fold|fold
+450c450
+< bluff_catch|TURN|As9s4s5d|8h4h|call|call
+---
+> bluff_catch|TURN|As9s4s5d|8h4h|call|fold
+452c452
+< bluff_catch|TURN|Kc5h3s4c|Ts3h|fold|call
+---
+> bluff_catch|TURN|Kc5h3s4c|Ts3h|fold|fold
+948c948
+< float|FLOP|AhKdJc|Kh3h|call|call
+---
+> float|FLOP|AhKdJc|Kh3h|call|fold
+971c971
+< float|FLOP|AsQdJc|Qh3s|call|call
+---
+> float|FLOP|AsQdJc|Qh3s|call|fold
+1060c1060
+< float|FLOP|KsJdTc|Jc7c|call|call
+---
+> float|FLOP|KsJdTc|Jc7c|call|fold
+1089c1089
+< float|FLOP|QhJhTd|Jd9s|call|call
+---
+> float|FLOP|QhJhTd|Jd9s|call|fold
+1164c1164
+< float|TURN|JhTd7dKs|AcJc|call|call
+---
+> float|TURN|JhTd7dKs|AcJc|call|fold
+1166c1166
+< float|TURN|JsTc3cAs|Jc9c|call|call
+---
+> float|TURN|JsTc3cAs|Jc9c|call|fold

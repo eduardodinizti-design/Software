@@ -58,9 +58,49 @@ _COVERED_MADE = frozenset({'second_pair', 'third_pair', 'low_pair'})
 _COVERED_STREETS = frozenset({'FLOP', 'TURN'})
 
 
+# ===========================================================================
+# GATE DE TEXTURA (Passo 2) — dimensao de board que separa "par feito bluff-
+# cathavel" de "estrutura que ESMAGA o range do vilao". OPCIONAL (default OFF ->
+# o pacote v1/p1 fica identico). DIMENSAO = VANTAGEM DE RANGE DO AGRESSOR:
+#   - estrutura A/H (broadway) densa -> o PFR/agressor domina em valor (top pair+,
+#     dois-pares de broadway, sequencias) -> bluff-catcher fraco folda.
+#   - par de BAIXO com muitas overcards em board coordenado -> idem.
+# FONTE: skill poker-fundamentos-posflop (estrutura A/H/M/L + vantagem de range/nut);
+#        guia pos-flop (teoria de vantagem de range em board alto).                    [CITADO]
+# AVISO MEDIDO (honesto): a textura SO do board NAO separa limpo os 3 desacordos do
+# p1 sem colateral (o guia tambem PAGA 2o par em board broadway quando o combo tem
+# blocker/backdoor/equity de sequencia). O separador real e EQUITY PER-COMBO vs o
+# range do agressor -> PENDENTE (base de solver F13). Este gate e a aproximacao de
+# board; a medicao _p2 reporta o custo liquido. NAO e armavel sozinho sem F13.         [PENDENTE]
+# ===========================================================================
+def board_favors_aggressor(board, made):
+    """True quando a ESTRUTURA do board da ao agressor vantagem de range que esmaga
+    o bluff-catcher feito do hero. Deterministico (so textura do board + classe da
+    mao); nao chama solver. Ver AVISO MEDIDO acima."""
+    try:
+        from postflop_eval import classify_board
+        from preflop_equity import parse_card
+    except Exception:  # pragma: no cover
+        return False
+    try:
+        bc = classify_board(board)
+    except Exception:  # pragma: no cover
+        return False
+    n_broadway = sum(1 for fam in bc.get('structure') or [] if fam in ('A', 'H'))
+    stish = bc.get('straightish') or 0
+    # (1) board broadway-denso: >=3 cartas A/K/Q/J/T -> agressor domina 2o/top par.
+    if n_broadway >= 3 and made in ('second_pair', 'top_pair'):
+        return True
+    # (2) par de BAIXO em board coordenado com topo alto (straightish>=3) -> catcher
+    #     mais fraco esmagado por Kx/sequencias do agressor.
+    if made == 'low_pair' and stish >= 3 and (bc.get('high_rank') or 0) >= 12:
+        return True
+    return False
+
+
 def would_defend(*, recommended, made, pot_odds, street, n_opp,
                  facing, villain_line, pot_type, villain_passive,
-                 big_bet=_BIG_BET_POT_ODDS):
+                 big_bet=_BIG_BET_POT_ODDS, texture_gate=False, board=None):
     """True quando o FOLD e um OVER-FOLD do no OF-1 e o pacote recomendaria CALL.
 
     Travas (todas obrigatorias):
@@ -68,6 +108,10 @@ def would_defend(*, recommended, made, pot_odds, street, n_opp,
       enfrentando UMA aposta (facing and villain_line not in _RAISE_LINES);
       single-raised (pot_type != 'three_bet'); preco pagavel (0<pot_odds<=big_bet);
       SEM read passivo (villain_passive is not True).
+
+    `texture_gate=True` (Passo 2, OPCIONAL, precisa de `board`): tambem EXCLUI do call
+    os boards que dao vantagem de range ao agressor (`board_favors_aggressor`). Default
+    OFF -> comportamento p1 identico. Ver AVISO MEDIDO em board_favors_aggressor.
     """
     if recommended != 'fold':
         return False
@@ -86,6 +130,8 @@ def would_defend(*, recommended, made, pot_odds, street, n_opp,
     if villain_passive is True:
         return False
     if not isinstance(pot_odds, (int, float)) or not (0.0 < pot_odds <= big_bet):
+        return False
+    if texture_gate and board is not None and board_favors_aggressor(board, made):
         return False
     return True
 

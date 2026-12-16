@@ -61,3 +61,31 @@ def test_mdf_in_defensible_band():
     assert 0.60 <= pkg.mdf(0.284) <= 0.78
     assert 0.60 <= pkg.mdf(0.206) <= 0.80
     assert pkg.mdf(0.5) is None
+
+
+# ---- Passo 2: gate de textura (OPCIONAL, default OFF) ----
+
+def test_texture_gate_default_off_preserves_p1():
+    # sem texture_gate, board broadway-denso ainda dispara (p1 intacto)
+    assert pkg.would_defend(**_base(made='second_pair')) is True
+    assert pkg.would_defend(**_base(made='second_pair',
+                                    texture_gate=True, board=['As', 'Ks', 'Qd'])) is False
+
+
+def test_board_favors_aggressor_broadway_dense():
+    # os 2 boards broadway dos desacordos enumerados
+    assert pkg.board_favors_aggressor(['As', 'Ks', 'Qd'], 'second_pair') is True
+    assert pkg.board_favors_aggressor(['Kh', 'Qd', 'Tc'], 'second_pair') is True
+    # board baixo/desconexo NAO favorece o agressor -> mantem o call
+    assert pkg.board_favors_aggressor(['8s', '6c', '2c'], 'second_pair') is False
+
+
+def test_board_favors_aggressor_low_pair_coordinated_high():
+    # Kc5h3s4c: low_pair, straightish>=3, topo alto -> esmaga
+    assert pkg.board_favors_aggressor(['Kc', '5h', '3s', '4c'], 'low_pair') is True
+
+
+def test_texture_gate_keeps_call_on_bluffcatchable_board():
+    # board baixo: o gate NAO exclui -> segue call
+    assert pkg.would_defend(**_base(made='second_pair', texture_gate=True,
+                                    board=['8s', '6c', '2c'])) is True

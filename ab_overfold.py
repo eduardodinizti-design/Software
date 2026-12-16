@@ -26,7 +26,7 @@ import postflop_overfold_shadow as pkg
 from multiway_equity import count_opponents
 
 
-def _eval_all():
+def _eval_all(texture_gate=False):
     with open(sc.CORPUS, 'r', encoding='utf-8') as f:
         data = json.load(f)
     rows = []
@@ -42,7 +42,7 @@ def _eval_all():
             recommended=recA, made=adv.get('made'), pot_odds=adv.get('pot_odds'),
             street=fx['street'], n_opp=n_opp, facing=spot['facing'],
             villain_line=spot.get('villain_line'), pot_type=spot['pot_type'],
-            villain_passive=None)
+            villain_passive=None, texture_gate=texture_gate, board=fx['board'])
         if fired:
             recB = 'call'
         gfam = sc.guia_family(fx['action'], spot['facing'])
@@ -68,7 +68,8 @@ def _snapshot(rows, which):
 
 
 def main():
-    rows = _eval_all()
+    texture_gate = '--p2' in sys.argv
+    rows = _eval_all(texture_gate=texture_gate)
     if '--snapshot' in sys.argv:
         which = sys.argv[sys.argv.index('--snapshot') + 1]
         print(_snapshot(rows, which))
@@ -85,6 +86,7 @@ def main():
     p = print
     p('=' * 72)
     p('A/B OVER-FOLD — motor atual (A) x motor+pacote (B)   [OFFLINE/SOMBRA]')
+    p('VARIANTE B: %s' % ('p2 (OF-1 + gate de textura)' if texture_gate else 'p1 (OF-1 puro)'))
     p('=' * 72)
     p('fixtures: %d' % n)
     p('')
