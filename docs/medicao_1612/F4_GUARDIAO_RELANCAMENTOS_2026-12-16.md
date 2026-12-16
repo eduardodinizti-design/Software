@@ -3,6 +3,12 @@
 **Despacho:** Camille — F4 GUARDIÃO (read-only): explicar os 33 relançamentos da sessão (cadência, gatilhos, o padrão `ações=0`) só com logs; relatório, sem tocar código.
 **Fonte:** `logs/suprema_c0.log` (stdout do agente). **Nenhum código tocado.**
 
+> **ERRATA (pós-homologação Camille) — 2 números do Achado 2 corrigidos. Rastro preservado: o corpo abaixo fica como estava; só esta nota corrige.**
+> 1. **Distribuição por hora (RUNNING):** a lista impressa no Achado 2 soma **32, não 33** — faltou a transição **sem timestamp resolvível (`??:1`)** (marcador cujo último `[AG] HH:MM:SS` corrente não resolveu). Correto: `11h:1 · 12h:2 · 13h:3 · 14h:6 · 15h:3 · 16h:3 · 18h:5 · 20h:1 · 21h:2 · 22h:5 · 23h:1 · **??:1**` = **33**.
+> 2. **Dentro da janela armada (13:00–13:50):** o correto é **2**, não "≈3". O "3" é a **hora 13 inteira**; uma das 3 transições caiu **após 13:50**, fora da janela estrita. A conclusão (cadência normal na sessão medida — 2 transições, intervalos de dezenas de minutos) **não muda**.
+>
+> Os demais números (33 RUNNING, 33 `fim`, `ações=0` = 6/33, zero crash) seguem verificados contra o log.
+
 ---
 
 ## Achado 1 — o marcador NÃO é "boot de processo"; é transição de estado do controle
