@@ -124,6 +124,16 @@ def _rebuy_loop(hwnd, armed, seconds, stop):
         time.sleep(1.5)
 
 
+POSTFLOP_THINK_FLOOR_S = 3.0   # I1 (LEI Eduardo): pós-flop pondera >=3s (nunca insta). Pré-flop curto = desenho.
+
+
+def _postflop_think_floor(think, posflop, floor=POSTFLOP_THINK_FLOOR_S):
+    """HARD-GATE do piso de reflexão pós-flop (I1, laudo 8c87740). PURO/testável. Pós-flop nunca pondera
+    menos que `floor`; pré-flop (posflop=False) passa INALTERADO (ritmo curto é desenho). NÃO encurta o
+    piso — só IMPEDE clicar pós-flop com think abaixo dele."""
+    return max(think, floor) if posflop else think
+
+
 def _human_delay(posflop, act, tocall):
     """Delay HUMANIZADO e RANDOMIZADO (LEI Eduardo): varia por mão — às vezes insta, às vezes
     'hmm... foldo', e quanto mais COMPLEXA (3bet/4bet/squeeze) ou PÓS-FLOP, mais pondera. PÓS-FLOP
@@ -131,14 +141,19 @@ def _human_delay(posflop, act, tocall):
 
     FONTE ÚNICA (Eduardo 26/11): o timing agora vive em human_timing.human_delay, compartilhado com o
     PPPoker — as DUAS plataformas usam a MESMA distribuição (qualidade idêntica). A Suprema delega aqui;
-    comportamento inalterado (A.FOLD='fold'/A.ALL_IN='all_in'; human_timing normaliza o case)."""
+    comportamento inalterado (A.FOLD='fold'/A.ALL_IN='all_in'; human_timing normaliza o case).
+
+    I1 (laudo 8c87740): o valor do human_timing (acelerado por multi-tela) pode cair abaixo de 3s pós-flop
+    (ex.: flop check 1.9s, turn raise 2.8s na Fase5). ESTE é o caminho de execução do agente Suprema (o
+    worker e o fallback síncrono chamam só aqui antes de clicar); logo o piso ≥3s pós-flop é imposto como
+    HARD-GATE AQUI, não só no desenho compartilhado do human_timing. Pré-flop inalterado."""
     import human_timing
     try:                                   # MOTOR DE ACELERAÇÃO (Eduardo 26/11): mais TELAS (Suprema+PPPoker)
         import screen_count                # -> decide mais rápido, p/ não estourar o tempo das outras mesas.
         _n = screen_count.total()
     except Exception:
         _n = 1
-    return human_timing.human_delay(posflop, act, tocall, n_tables=_n)
+    return _postflop_think_floor(human_timing.human_delay(posflop, act, tocall, n_tables=_n), posflop)
 
 
 def _click_worker(q, stats, stop, *, stale_s=6.0):

@@ -56,8 +56,9 @@ class Ramos(unittest.TestCase):
 
 
 class EquivalenciaSuprema(unittest.TestCase):
-    """A Suprema (perfeita) delega a human_timing -> MESMA distribuição p/ a mesma seed/entradas."""
-    def test_identico_para_mesma_seed(self):
+    """A Suprema delega a human_timing -> MESMA distribuição p/ a mesma seed/entradas NO PRÉ-FLOP; no
+    PÓS-FLOP impõe o PISO ≥3s como hard-gate de execução (I1, laudo 8c87740). Então a == piso(b)."""
+    def test_identico_no_preflop_e_piso_no_posflop(self):
         try:
             import suprema_agente
             import screen_count
@@ -68,12 +69,20 @@ class EquivalenciaSuprema(unittest.TestCase):
         try:
             casos = [(False, 'fold', 0.0), (True, 'call', 0.0), (False, 'raise', 3.0),
                      (False, 'all_in', 2.0), (False, 'call', 0.0), (True, 'bet', 1.5), (False, 'fold', 5.0)]
+            viu_posflop_piso = False
             for args in casos:
+                posflop = args[0]
                 random.seed(20261126)
                 a = suprema_agente._human_delay(*args)
                 random.seed(20261126)
                 b = H.human_delay(*args)
-                self.assertEqual(a, b, 'divergiu em %r: suprema=%s human_timing=%s' % (args, a, b))
+                esperado = suprema_agente._postflop_think_floor(b, posflop)   # I1: pré-flop=b; pós-flop=max(b,3)
+                self.assertEqual(a, esperado, 'divergiu em %r: suprema=%s esperado=%s (human_timing=%s)'
+                                 % (args, a, esperado, b))
+                if posflop and b < suprema_agente.POSTFLOP_THINK_FLOOR_S:
+                    viu_posflop_piso = True
+                    self.assertEqual(a, suprema_agente.POSTFLOP_THINK_FLOOR_S)   # provou o hard-gate elevando
+            self.assertTrue(viu_posflop_piso, 'nenhum caso pós-flop exerceu o piso (teste perdeu o ponto)')
         finally:
             screen_count.total = _orig
 
