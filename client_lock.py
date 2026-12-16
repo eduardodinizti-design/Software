@@ -99,6 +99,27 @@ class ClientLock:
         except Exception:
             return "desconhecido"
 
+    def _holder_pid(self):
+        """pid gravado no lockfile (None se ausente/ilegível)."""
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                for tok in f.read().split():
+                    if tok.startswith("pid="):
+                        return int(tok[4:])
+        except Exception:
+            return None
+        return None
+
+    def _lockfile_stale_or_free(self):
+        """A2 — FALLBACK (sem o mutex REAL do SO: não-Windows, ou CreateMutex falhou): o lockfile é o
+        ÚNICO sinal. True = NÃO bloqueia (ausente, nosso, ou STALE = pid do dono MORTO -> reapado ao
+        sobrescrever). False = há dono VIVO e diferente -> bloqueia. Coerente com S1/S2 (Passo 4):
+        Henrique vivo de verdade RECUSA (saída limpa); lockfile velho nunca trava nem libera errado."""
+        pid = self._holder_pid()
+        if pid is None or pid == os.getpid():
+            return True
+        return not _pid_alive(pid)
+
     def _write_lockfile(self):
         try:
             os.makedirs(_LOCKDIR, exist_ok=True)
@@ -110,8 +131,14 @@ class ClientLock:
 
     # ------------------------------------------------------------------
     def acquire(self):
-        """Toma o lock. Levanta ClientBusy se o cliente já tem dono vivo."""
+        """Toma o lock. Levanta ClientBusy se o cliente já tem dono VIVO. O mutex do SO é a verdade no
+        Windows (libera na morte do dono -> nunca stale). No FALLBACK (não-Windows / mutex não criado) o
+        lockfile decide pelo _pid_alive: dono VIVO bloqueia; lockfile STALE (pid morto) NÃO trava nem é
+        liberado errado — é reapado ao sobrescrever (A2, coerente com o S1/S2 do Passo 4)."""
         if not self._acquire_mutex():
+            raise ClientBusy("cliente '%s' já tem um hook ativo (dono: %s)" % (
+                self.key, self._read_holder()))
+        if self._mutex is None and not self._lockfile_stale_or_free():
             raise ClientBusy("cliente '%s' já tem um hook ativo (dono: %s)" % (
                 self.key, self._read_holder()))
         self._write_lockfile()
