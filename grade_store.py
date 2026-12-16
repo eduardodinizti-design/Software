@@ -590,11 +590,21 @@ class GradeStore:
                 'em_andamento': em_andamento, 'aguardando': aguardando,
                 'buyins_programados': round(buyins, 2)}
 
-    def next_due(self, date, now):
+    def next_due(self, date, now, tables_active=0, max_tables=MAX_TABLES):
         """Torneio que o agente deve ACIONAR agora: active + auto_join e status
-        (computado) PROXIMO ou INICIANDO. Prefere INICIANDO (começando já) e, em
-        empate, o horário mais cedo. Devolve o dict, ou None. É o gancho grade->runner;
-        o clique real vem depois (operar_mesa/handoff de HWND)."""
+        (computado) PROXIMO ou INICIANDO. Devolve o dict, ou None. É o gancho grade->runner;
+        o clique real vem depois (operar_mesa/handoff de HWND).
+
+        TETO DE 4 (Eduardo 16/12, F5): a via NORMAL também respeita o teto de telas — se as telas
+        já estão cheias (`tables_active >= max_tables`), NÃO abre torneio novo (devolve None); o
+        torneio segue PROXIMO/INICIANDO e volta a ser elegível quando uma mesa cair. `tables_active`
+        é injetado (contagem viva de telas); default 0/MAX_TABLES preserva o comportamento antigo.
+
+        ORDEM DE PRIORIDADE (exata): INICIANDO antes de PROXIMO -> SÉRIE antes de comum ->
+        horário mais cedo -> id."""
+        if (tables_active is not None and max_tables is not None
+                and tables_active >= max_tables):
+            return None                         # telas cheias -> nada de novo (reta segura do teto)
         now_min = _to_minutes(now)
         win_start_min = hhmm_to_min(self.get_window(date).get('start'))
         best = None
@@ -611,6 +621,7 @@ class GradeStore:
                 continue
             tstart = _to_minutes(t.get('time'))
             key = (0 if st == INICIANDO else 1,
+                   0 if t.get('serie') else 1,           # SÉRIE antes de comum (prioridade do Eduardo)
                    tstart if tstart is not None else 10 ** 9,
                    str(t.get('id') or ''))
             if best_key is None or key < best_key:
@@ -639,21 +650,26 @@ class GradeStore:
             start = _to_minutes(t.get('time'))
             if reg is None or start is None or not (reg <= now_min < start):
                 continue                                   # fora da janela de registro antecipado
-            key = (reg, str(t.get('id') or ''))
+            key = (0 if t.get('serie') else 1, reg, str(t.get('id') or ''))  # SÉRIE antes de comum
             if best_key is None or key < best_key:
                 best_key, best = key, t
         return dict(best) if best is not None else None
 
     def next_enter_due(self, date, now, tables_active=0, max_tables=MAX_TABLES):
         """TIME CHIP — torneio já REGISTRADO a ENTRAR na mesa agora: status REGISTRADO, active+auto_join,
-        entry_eta <= now, E há VAGA de tela (tables_active < max_tables). Prefere entry_eta mais cedo.
-        Telas CHEIAS -> None (o chamador mostra 'aguardando vaga' e tenta de novo quando cair uma mesa).
-        `tables_active` é injetado (contagem viva de telas abertas). Devolve o dict ou None. PURO."""
+        entry_eta <= now, E há VAGA de tela (tables_active < max_tables). Prefere SÉRIE, depois entry_eta
+        mais cedo.
+
+        RETA SEGURA (regra formal, Eduardo 16/12 F5): telas CHEIAS -> None, MAS o torneio PERMANECE
+        REGISTRADO (a inscrição NUNCA é abandonada; o store só promove p/ EM_EXECUCAO quando entra de
+        fato). A vaga fica garantida na Suprema e a entrada só acontece quando uma mesa cair — nunca
+        estourando o teto de `max_tables`. `tables_active` é injetado (contagem viva de telas). Devolve
+        o dict ou None. PURO."""
         now_min = _to_minutes(now)
         if now_min is None:
             return None
         if tables_active is not None and max_tables is not None and tables_active >= max_tables:
-            return None                                    # 4 telas cheias -> espera cair uma
+            return None                                    # 4 telas cheias -> espera cair uma (reta segura)
         best = best_key = None
         for t in self._tours:
             if t.get('date') != date or t.get('status') != REGISTRADO:
@@ -663,7 +679,7 @@ class GradeStore:
             eta = entry_eta_min(t)
             if eta is None or now_min < eta:
                 continue                                   # ainda não é hora de entrar
-            key = (eta, str(t.get('id') or ''))
+            key = (0 if t.get('serie') else 1, eta, str(t.get('id') or ''))  # SÉRIE antes de comum
             if best_key is None or key < best_key:
                 best_key, best = key, t
         return dict(best) if best is not None else None

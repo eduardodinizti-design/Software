@@ -7,7 +7,7 @@ import unittest
 
 from grade_store import (
     GradeStore, PROGRAMADO, AGUARDANDO, PROXIMO, INICIANDO, EM_EXECUCAO,
-    FINALIZADO, CANCELADO, FALHA, IGNORADO,
+    FINALIZADO, CANCELADO, FALHA, IGNORADO, REGISTRADO, MAX_TABLES,
     PROXIMO_LEAD_MIN, INICIANDO_SPAN_MIN,
 )
 
@@ -238,6 +238,55 @@ class NextDueTests(unittest.TestCase):
         tid = _t(self.s, time='20:00')
         self.s.mark(tid, FALHA)
         self.assertIsNone(self.s.next_due(DATE, '20:00'))
+
+    def test_teto_de_telas_na_via_normal(self):
+        # F5: a via NORMAL respeita o teto — telas cheias -> None (não abre torneio novo).
+        _t(self.s, time='20:00')
+        self.assertIsNotNone(self.s.next_due(DATE, '20:00', tables_active=3, max_tables=4))
+        self.assertIsNone(self.s.next_due(DATE, '20:00', tables_active=4, max_tables=4))
+        # cair uma mesa reabre a elegibilidade (reta segura do teto)
+        self.assertIsNotNone(self.s.next_due(DATE, '20:00', tables_active=3, max_tables=4))
+
+    def test_prioridade_serie_antes_de_comum(self):
+        # mesmo status (INICIANDO) e mesmo horário: SÉRIE vence o comum.
+        comum = _t(self.s, time='20:00', name='COMUM', serie=False)
+        serie = _t(self.s, time='20:00', name='SERIE', serie=True)
+        due = self.s.next_due(DATE, '20:00')
+        self.assertEqual(due['id'], serie)
+
+    def test_iniciando_vence_serie_proximo(self):
+        # a ordem é INICIANDO primeiro; uma SÉRIE só-PROXIMO não passa à frente de um comum INICIANDO.
+        _t(self.s, time='19:50', name='SERIE_PROX', serie=True)   # PROXIMO
+        ini = _t(self.s, time='20:00', name='COMUM_INI', serie=False)  # INICIANDO
+        due = self.s.next_due(DATE, '20:00')
+        self.assertEqual(due['id'], ini)
+
+
+class TimechipRetaSeguraTests(unittest.TestCase):
+    """Teto + reta segura + prioridade de SÉRIE nas vias time-chip."""
+    def setUp(self):
+        self.s = GradeStore()
+        self.s.set_window(DATE, '08:00', '23:59')
+
+    def _reg(self, name, entry_time='20:05', serie=False):
+        tid = self.s.add(dict(name=name, platform='Suprema', date=DATE, time='20:00',
+                              buyin=10.0, time_chip=True, entry_time=entry_time, serie=serie))
+        self.s.mark_registered(tid)
+        return tid
+
+    def test_enter_segura_quando_telas_cheias_sem_abandonar(self):
+        tid = self._reg('TC')
+        # telas cheias -> None, mas o torneio SEGUE REGISTRADO (nunca abandona a inscrição)
+        self.assertIsNone(self.s.next_enter_due(DATE, '20:06', tables_active=MAX_TABLES))
+        self.assertEqual(self.s.get(tid)['status'], REGISTRADO)
+        # cair uma mesa -> entra
+        self.assertEqual(self.s.next_enter_due(DATE, '20:06', tables_active=MAX_TABLES - 1)['id'], tid)
+
+    def test_enter_prioriza_serie(self):
+        self._reg('COMUM', serie=False)
+        serie = self._reg('SERIE', serie=True)
+        due = self.s.next_enter_due(DATE, '20:06', tables_active=0)
+        self.assertEqual(due['id'], serie)
 
 
 if __name__ == '__main__':
