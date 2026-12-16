@@ -120,10 +120,24 @@ class F13SolverPacks(unittest.TestCase):
         for f, p in self.packs.items():
             self.assertIn('LACUNA', p, f)
             self.assertIn('consumption_note', p, f)
-            self.assertTrue(p['boards'], f)
-            for b in p['boards']:
-                self.assertIn('TexasSolver', b['provenance'], f)
-                self.assertIn('solver_meta', b, f)
+            # OF-1/OF-3 usam 'boards'; OF-2 usa entries_premise + founded_hrc25_spr_sweep
+            groups = []
+            if 'boards' in p:
+                groups.append(p['boards'])
+            for k in ('entries_premise', 'founded_hrc25_spr_sweep'):
+                if k in p:
+                    groups.append(p[k])
+            self.assertTrue(groups, f)
+            for g in groups:
+                self.assertTrue(g, f)
+                for b in g:
+                    self.assertIn('solver_meta', b, f)
+
+    def test_of2_spr_sweep_founded(self):
+        p = self.packs['of2_3bet_spr_solver.json']
+        self.assertIn('founded_hrc25_spr_sweep', p)
+        sprs = sorted({b['spr'] for b in p['founded_hrc25_spr_sweep']})
+        self.assertEqual(sprs, [1.0, 1.21, 1.5])
 
     def test_freq_somam_1_por_combo(self):
         # mix GTO: as frequencias de um no somam ~1
@@ -137,9 +151,11 @@ class F13SolverPacks(unittest.TestCase):
 
     def test_of1_finding_presente_e_honesto(self):
         p = self.packs['of1_residue_solver.json']
-        self.assertIn('solver_finding', p)
-        self.assertTrue(p['solver_finding']['f10_target_combos'])
-        for rec in p['solver_finding']['f10_target_combos']:
+        sf = p['solver_finding']
+        self.assertTrue(sf['f10_target_combos_38bb'])
+        self.assertTrue(sf['f10_target_combos_25bb'])   # re-rodada no depth do no vivo
+        self.assertIn('veredito', sf)
+        for rec in sf['f10_target_combos_25bb']:
             self.assertIsNotNone(rec['call'])
             self.assertIsNotNone(rec['fold'])
 

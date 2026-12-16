@@ -35173,7 +35173,7 @@
  },
  "consumption_note": "Politica futura leria oop_facing_cbet[bet_size][combo] = mix GTO call/fold/raise do defensor contra a c-bet. NADA wired no motor.",
  "solver_finding": {
-  "f10_target_combos": [
+  "f10_target_combos_38bb": [
    {
     "board": "AsKsQd",
     "combo": "Kc5c",
@@ -35223,6 +35223,57 @@
     "raise": 0.0
    }
   ],
-  "leitura": "HONESTO: nestes boards que \"esmagam o range\", o solver (38bb, ranges SRP HRC) manda o par feito (2nd pair) CALL ~99%, NAO fold. O separador de textura que o F10 Passo 2 buscava (par feito folda em board range-crushing) NAO e confirmado neste depth — se algo, aproxima o pacote (call) do GTO. CAVEAT de profundidade (38bb x ~25bb do no vivo) vale: re-rodar a 25bb = PENDENTE antes de concluir."
+  "f10_target_combos_25bb": [
+   {
+    "board": "AsKsQd",
+    "combo": "Kc5c",
+    "facing": "BET 2.000000",
+    "call": 0.9999,
+    "fold": 0.0001,
+    "raise": 0.0
+   },
+   {
+    "board": "AsKsQd",
+    "combo": "Kd5c",
+    "facing": "BET 2.000000",
+    "call": 0.9999,
+    "fold": 0.0001,
+    "raise": 0.0
+   },
+   {
+    "board": "AsKsQd",
+    "combo": "Kh5c",
+    "facing": "BET 2.000000",
+    "call": 0.9999,
+    "fold": 0.0001,
+    "raise": 0.0
+   },
+   {
+    "board": "KhQdTc",
+    "combo": "Qs5s",
+    "facing": "BET 2.000000",
+    "call": 0.9997,
+    "fold": 0.0002,
+    "raise": 0.0
+   },
+   {
+    "board": "KhQdTc",
+    "combo": "Qc5c",
+    "facing": "BET 2.000000",
+    "call": 0.9999,
+    "fold": 0.0001,
+    "raise": 0.0
+   },
+   {
+    "board": "KhQdTc",
+    "combo": "Qh5c",
+    "facing": "BET 2.000000",
+    "call": 0.9998,
+    "fold": 0.0002,
+    "raise": 0.0
+   }
+  ],
+  "veredito": "RESIDUO FECHADO: a 25bb, 6/6 combos-alvo PAGAM (>50%) e 0 foldam. O achado de 38bb (2nd pair paga) SE CONFIRMA a 25bb -> o gate de textura do OF-1 (par feito folda em board range-crushing) NAO se sustenta; o default-call do pacote esta mais perto do GTO.",
+  "leitura": "HONESTO: em AMBAS as profundidades (38bb e 25bb — esta ultima = a do no VIVO do F10), o solver manda o par feito (2nd pair) CALL em board que \"esmaga o range\". O separador de textura que o F10 Passo 2 buscava (par feito folda) NAO e confirmado no depth certo -> aproxima o pacote (call) do GTO. Ver veredito."
  }
 }

@@ -172,24 +172,53 @@ def build_of2(d):
                                    for lbl, s in caller.items()},
             'provenance': SOLVER_TAG + ' | ranges=PREMISSA DECLARADA ~22bb (squeeze/flat)',
         })
+    # --- Rounds 2+3: founded HRC chip-25bb ranges, SPR sweep (of2h_*) ---
+    hrc_meta_path = os.path.join(d, 'of2_ranges_hrc25.json')
+    hrc_prov = ''
+    if os.path.exists(hrc_meta_path):
+        hrc_prov = json.load(open(hrc_meta_path, encoding='utf-8')).get('provenance', '')
+    SPR = {'spr10': 1.0, 'spr12': 1.21, 'spr15': 1.5}
+    founded = []
+    for tag, spr in SPR.items():
+        for bn in ('As7c4d', 'Jc5d2d', 'QhTc4s', '9c6c5c'):
+            name = 'of2h_%s_%s' % (tag, bn)
+            dump, cfg, meta = load_dump(d, name)
+            if dump is None:
+                continue
+            board = board_list(cfg)
+            agg, caller = squeezer_and_caller(dump)
+            founded.append({
+                'solve': name, 'board': board, 'spr': spr,
+                'effective_stack': cfg.get('set_effective_stack'),
+                'solver_meta': meta,
+                'squeezer_oop_line': tag_combos(agg, board),
+                'caller_ip_response': {lbl: tag_combos(s, board)
+                                       for lbl, s in caller.items()},
+            })
     return {
         'schema': 'nvt-of2-3bet-spr-solver.v1', 'node_class': 'OF-2',
-        'title': 'OF-2 — 3bet squeeze SPR~1,2 — ESTRATEGIA GTO por combo (SOLVER)',
+        'title': 'OF-2 — 3bet squeeze SPR~1,0-1,5 — ESTRATEGIA GTO por combo (SOLVER)',
         'grading': 'gto_frequency',
-        'context': {'pot_type': 'three_bet', 'spr': '~1.21 (pot 14 / stack 17)',
+        'context': {'pot_type': 'three_bet',
+                    'spr_premise_run': '~1.21 (pot 14 / stack 17)',
+                    'spr_sweep_founded': [1.0, 1.21, 1.5],
                     'menu': 'flop bet33 + allin; turn/river allin (commit-or-fold)',
-                    'ranges_provenance': 'PREMISSA DECLARADA ~22bb (NAO GTO preflop)'},
-        'boards': entries,
+                    'ranges_premise': 'PREMISSA DECLARADA ~22bb (entries_premise)',
+                    'ranges_founded': hrc_prov or 'HRC chip-EV 25bb (of2h_* / founded_hrc25)'},
+        'entries_premise': entries,
+        'founded_hrc25_spr_sweep': founded,
         'LACUNA': {
-            'range_preflop_gto': 'PENDENTE — ranges de squeeze/flat sao premissa '
-                                 'declarada ~22bb, nao saida de solve preflop. O MIX '
-                                 'pos-flop e do solver; o range preflop nao.',
-            'spr_exato_por_cenario': 'SPR fixado em ~1,21; variacao por tamanho de '
-                                     'squeeze/stack real nao varrida.',
+            'range_preflop_gto': 'PARCIAL FECHADO — founded_hrc25 usa ranges HRC chip-EV '
+                                 '25bb (vs_open SB:BTN 3bet / vs_3bet BTN:SB call); e '
+                                 'range preflop fundamentado, nao mais so premissa. '
+                                 'Caveat: e 3bet HU (SB vs BTN), nao squeeze com caller '
+                                 'intermediario; squeeze multiway real = PENDENTE.',
+            'spr_sweep': 'Rodado SPR 1.0/1.21/1.5 (faixa do no do guia). SPR<1.0 '
+                         '(ultra-curto) e >1.5 = PENDENTE (fora da faixa squeeze).',
         },
-        'consumption_note': 'Politica futura leria squeezer_oop_line (commit/check por '
-                            'combo) e caller_ip_response (call/fold ao allin por combo) '
-                            'como commit-or-fold GTO do pote 3bet. NADA wired no motor.',
+        'consumption_note': 'Politica futura leria founded_hrc25_spr_sweep[spr][combo] = '
+                            'commit-or-fold GTO do pote 3bet por SPR. entries_premise '
+                            'fica como 1a passada (premissa). NADA wired no motor.',
     }
 
 
@@ -257,17 +286,42 @@ def build_srp_class(d, names, schema, node_class, title, extra_lacuna):
                             'wired no motor.',
     }
     if node_class == 'OF-1-residue':
+        find38 = of1_finding(entries)
+        # re-rodada a 25bb (profundidade do no vivo do F10)
+        entries25 = []
+        for name in ('srp25_AsKsQd', 'srp25_KhQdTc'):
+            dump, cfg, meta = load_dump(d, name)
+            if dump is None:
+                continue
+            board = board_list(cfg)
+            entries25.append({'board': board,
+                              'oop_facing_cbet': {lbl: tag_combos(s, board)
+                                                  for lbl, s in oop_facing_cbet(dump).items()},
+                              'solver_meta': meta})
+        find25 = of1_finding(entries25)
         pack['solver_finding'] = {
-            'f10_target_combos': of1_finding(entries),
-            'leitura': 'HONESTO: nestes boards que "esmagam o range", o solver (38bb, '
-                       'ranges SRP HRC) manda o par feito (2nd pair) CALL ~99%, NAO '
-                       'fold. O separador de textura que o F10 Passo 2 buscava (par '
-                       'feito folda em board range-crushing) NAO e confirmado neste '
-                       'depth — se algo, aproxima o pacote (call) do GTO. CAVEAT de '
-                       'profundidade (38bb x ~25bb do no vivo) vale: re-rodar a 25bb = '
-                       'PENDENTE antes de concluir.',
+            'f10_target_combos_38bb': find38,
+            'f10_target_combos_25bb': find25,
+            'veredito': _of1_verdict(find25),
+            'leitura': 'HONESTO: em AMBAS as profundidades (38bb e 25bb — esta ultima = '
+                       'a do no VIVO do F10), o solver manda o par feito (2nd pair) CALL '
+                       'em board que "esmaga o range". O separador de textura que o F10 '
+                       'Passo 2 buscava (par feito folda) NAO e confirmado no depth certo '
+                       '-> aproxima o pacote (call) do GTO. Ver veredito.',
         }
     return pack
+
+
+def _of1_verdict(find25):
+    if not find25:
+        return 'SEM DADOS 25bb (dumps srp25_* ausentes) — LACUNA.'
+    folds = [r for r in find25 if (r.get('fold') or 0) > 0.5]
+    calls = [r for r in find25 if (r.get('call') or 0) > 0.5]
+    return ('RESIDUO FECHADO: a 25bb, %d/%d combos-alvo PAGAM (>50%%) e %d foldam. '
+            'O achado de 38bb (2nd pair paga) SE CONFIRMA a 25bb -> o gate de textura '
+            'do OF-1 (par feito folda em board range-crushing) NAO se sustenta; o '
+            'default-call do pacote esta mais perto do GTO.'
+            % (len(calls), len(find25), len(folds)))
 
 
 def main():
@@ -304,7 +358,8 @@ def main():
         with open(p, 'w', encoding='utf-8') as fh:
             json.dump(pack, fh, ensure_ascii=False, indent=1)
         paths.append(p)
-        print('wrote', fn, '| boards', len(pack['boards']))
+        nb = len(pack.get('boards') or pack.get('founded_hrc25_spr_sweep') or [])
+        print('wrote', fn, '| entries', nb)
     return paths
 
 

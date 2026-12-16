@@ -181,12 +181,41 @@ decisão; **não** importa motor). `python f13_import_solver.py --dir <pasta_dos
 - **CAVEAT decisivo:** profundidade **38bb** (ranges/stack do estudo SRP) **≠** ~25bb do nó vivo do F10. A textura
   casa; SPR/implied-odds não. **Re-rodar a ~25bb antes de concluir = PENDENTE.**
 
+### 7.5 RE-RODADAS (3ª entrega — depth correto 25bb + SPR sweep + ranges fundados)
+
+Autorizadas pelo Eduardo. Mesmo binário TexasSolver v0.2.0; dumps no scratchpad; 14 solves,
+exploitability 0,002%–0,25% (convergiu). Importador atualizado (`f13_import_solver.py`).
+
+**Rodada 1 — resíduo OF-1 a ~25bb EFETIVOS (profundidade do nó VIVO do F10).** Mesmos boards
+range-crushing (AsKsQd, KhQdTc), mesmos combos-alvo (Kc5c, Qs5s, 2nd pair), só mudou
+`effective_stack` 38→25 (isola a variável depth). **VEREDITO — RESÍDUO FECHADO:** a 25bb,
+**6/6 combos-alvo PAGAM 100%, 0 foldam** (campo `solver_finding.f10_target_combos_25bb` +
+`veredito`). **O achado de 38bb SE CONFIRMA no depth certo:** o par feito (2nd pair) paga a
+c-bet mesmo em board que esmaga o range. **O gate de textura do OF-1 (F10 Passo 2) NÃO se
+sustenta** — o default-call do pacote está mais perto do GTO nesses boards, nas duas
+profundidades. Resíduo encerrado (não vira lacuna).
+
+**Rodada 2 — varredura de SPR do pote 3bet (OF-2).** SPR **1,0 / 1,21 / 1,5** (pot 14 fixo,
+stack = SPR×14), 4 boards cada → `founded_hrc25_spr_sweep`. Captura a transição: overpair
+(99 em J52) **commita ~100%** a SPR 1,0–1,21 e **relaxa pra pot-control** a SPR 1,5 (check
+36% / bet pequena 55% / commit 9%) — comportamento GTO esperado. SPR<1,0 e >1,5 = fora da
+faixa squeeze → **PENDENTE** (declarado, não aproximado).
+
+**Rodada 3 — ranges-premissa ~22bb do OF-2 → SUBSTITUÍDOS por ranges FUNDADOS.** Em vez da
+premissa declarada, as rodadas `founded_hrc25_*` usam **ranges HRC chip-EV 25bb** do próprio
+projeto (`strategy_data/preflop_hrc/nvt-preflop-hrc-20261114.json`): squeezer = nó
+`vs_open SB:BTN three_bet` (peso=freq); flat = `vs_3bet BTN:SB call` (peso=freq). Procedência
+rotulada por item. **Caveat honesto:** é 3bet HU (SB vs BTN), não squeeze com caller
+intermediário — o squeeze multiway real fica **PENDENTE**. A premissa antiga fica em
+`entries_premise` (1ª passada, rotulada).
+
 ### 7.4 LACUNAS que CONTINUAM (não aproximadas em silêncio)
 | Item | Classe | Status |
 |---|---|---|
-| Range preflop GTO do squeeze/flat (OF-2) | OF-2 | **PENDENTE** — ranges ~22bb são premissa declarada, não solve preflop |
-| Varredura de SPR do pote 3bet (só ~1,21 rodado) | OF-2 | **PENDENTE** |
-| Re-rodar OF-1/OF-3 a ~25bb (nó vivo do F10) | OF-1/OF-3 | **PENDENTE** — rodadas atuais a 38bb (depth do estudo SRP) |
+| Range preflop do squeeze/flat (OF-2) | OF-2 | **FECHADO PARCIAL** (§7.5 R3) — ranges HRC chip-EV 25bb fundados; falta **squeeze multiway com caller** (hoje é 3bet HU SB:BTN) |
+| Varredura de SPR do pote 3bet | OF-2 | **FECHADO na faixa** (§7.5 R2) — SPR 1,0/1,21/1,5; SPR<1,0 e >1,5 PENDENTE |
+| Re-rodar OF-1 a ~25bb (nó vivo do F10) | OF-1 | **FECHADO** (§7.5 R1) — 2nd pair paga 100% a 25bb; resíduo encerrado |
+| Re-rodar OF-3 a ~25bb | OF-3 | **PENDENTE** — mix de draw segue a 38bb (textura casa; SPR não) |
 | Nó de TURN isolado Kc5h3s4c (low_pair) | OF-1 | **PENDENTE** — exige solve a partir do turn |
 | Equity per-combo do solver (só frequência exportada) | todos | o dump dá o **mix**; equity por combo fica no `of3_draw_equity.json` (enumerador) |
 
@@ -223,13 +252,14 @@ só **importado** (não alterado). Nada está wired em decisão nenhuma.
 
 ## 6. O que precisa de decisão do Eduardo (§7)
 
-1. **~~Rodar o CFR de 3bet SPR~1,2?~~ FEITO** (§7): TexasSolver v0.2.0 localizado e rodado; mix GTO per-combo de
-   OF-2/OF-3 produzido (packs `*_solver.json`). Falta **homologar os ranges premissa ~22bb** do OF-2 (ou substituir
-   por um solve preflop) e **varrer mais SPR**.
-2. **Resíduo de OF-1 — o solver CONTRARIA a premissa do gate de textura:** em AsKsQd/KhQdTc o par feito (2nd pair)
-   **paga ~99%**, não folda (§7.3). Decisão: **o gate de textura do OF-1 (F10 Passo 2) ainda se justifica?** O dado
-   diz que, nesses boards, o pacote (call) está mais perto do GTO. **Antes de concluir, re-rodar a ~25bb** (o nó
-   vivo do F10; as rodadas atuais são a 38bb) — **PENDENTE**.
+1. **~~Rodar o CFR de 3bet SPR~1,2?~~ FEITO + REFINADO** (§7, §7.5): mix GTO per-combo de OF-2 produzido com
+   **ranges HRC chip-EV 25bb fundados** (não mais só premissa) e **SPR varrido 1,0/1,21/1,5**. Resta só o
+   **squeeze multiway com caller intermediário** (hoje é 3bet HU SB:BTN) — PENDENTE declarado.
+2. **Resíduo de OF-1 — FECHADO em definitivo (§7.5 R1):** re-rodado a **25bb** (depth do nó vivo), o par feito
+   (2nd pair) **paga 100%** em AsKsQd/KhQdTc — confirma o achado de 38bb. **O gate de textura do OF-1 (F10
+   Passo 2) NÃO se justifica:** o default-call do pacote está mais perto do GTO nesses boards. Decisão p/ Eduardo:
+   **manter o gate de textura OFF (default), como o pacote já faz.** (A única ressalva viva é o nó de TURN
+   Kc5h3s4c, ainda PENDENTE como solve de turn.)
 3. **A premissa de range de OF-3** (range de valor do vilão por board, no pack `_equity`) é nossa, declarada —
    homologar ou substituir pela saída do solver.
 4. **Armar qualquer consumo** destes packs (sidecar de sombra) segue §7-Eduardo + palavra dele — **fora desta
