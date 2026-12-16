@@ -177,7 +177,7 @@ def build_of2(d):
     hrc_prov = ''
     if os.path.exists(hrc_meta_path):
         hrc_prov = json.load(open(hrc_meta_path, encoding='utf-8')).get('provenance', '')
-    SPR = {'spr10': 1.0, 'spr12': 1.21, 'spr15': 1.5}
+    SPR = {'spr07': 0.7, 'spr10': 1.0, 'spr12': 1.21, 'spr15': 1.5, 'spr20': 2.0}
     founded = []
     for tag, spr in SPR.items():
         for bn in ('As7c4d', 'Jc5d2d', 'QhTc4s', '9c6c5c'):
@@ -195,26 +195,52 @@ def build_of2(d):
                 'caller_ip_response': {lbl: tag_combos(s, board)
                                        for lbl, s in caller.items()},
             })
+    # multiway: caller intermediario FOLDOU ao squeeze -> dead money no pote (SPR cai).
+    # TexasSolver v0.2.0 e HEADS-UP: 3-way-ate-o-flop e INSOLUVEL aqui (LACUNA dura).
+    multiway = []
+    for bn in ('As7c4d', 'Jc5d2d', 'QhTc4s', '9c6c5c'):
+        dump, cfg, meta = load_dump(d, 'of2mw_%s' % bn)
+        if dump is None:
+            continue
+        board = board_list(cfg)
+        agg, caller = squeezer_and_caller(dump)
+        multiway.append({
+            'solve': 'of2mw_%s' % bn, 'board': board,
+            'pot_bb': cfg.get('set_pot'), 'effective_stack': cfg.get('set_effective_stack'),
+            'model': 'caller FOLDOU ao squeeze -> dead money (pot 16.2, SPR ~1.05); '
+                     'ainda HU pos-flop',
+            'solver_meta': meta,
+            'squeezer_oop_line': tag_combos(agg, board),
+            'caller_ip_response': {lbl: tag_combos(s, board)
+                                   for lbl, s in caller.items()},
+        })
     return {
         'schema': 'nvt-of2-3bet-spr-solver.v1', 'node_class': 'OF-2',
-        'title': 'OF-2 — 3bet squeeze SPR~1,0-1,5 — ESTRATEGIA GTO por combo (SOLVER)',
+        'title': 'OF-2 — 3bet squeeze SPR~0,7-2,0 — ESTRATEGIA GTO por combo (SOLVER)',
         'grading': 'gto_frequency',
+        'homologacao': 'Ranges HRC chip-EV 25bb HOMOLOGADAS como premissa (Eduardo 16/12).',
+        'multiway_dead_money': multiway,
         'context': {'pot_type': 'three_bet',
                     'spr_premise_run': '~1.21 (pot 14 / stack 17)',
-                    'spr_sweep_founded': [1.0, 1.21, 1.5],
+                    'spr_sweep_founded': [0.7, 1.0, 1.21, 1.5, 2.0],
                     'menu': 'flop bet33 + allin; turn/river allin (commit-or-fold)',
                     'ranges_premise': 'PREMISSA DECLARADA ~22bb (entries_premise)',
                     'ranges_founded': hrc_prov or 'HRC chip-EV 25bb (of2h_* / founded_hrc25)'},
         'entries_premise': entries,
         'founded_hrc25_spr_sweep': founded,
         'LACUNA': {
-            'range_preflop_gto': 'PARCIAL FECHADO — founded_hrc25 usa ranges HRC chip-EV '
-                                 '25bb (vs_open SB:BTN 3bet / vs_3bet BTN:SB call); e '
-                                 'range preflop fundamentado, nao mais so premissa. '
-                                 'Caveat: e 3bet HU (SB vs BTN), nao squeeze com caller '
-                                 'intermediario; squeeze multiway real = PENDENTE.',
-            'spr_sweep': 'Rodado SPR 1.0/1.21/1.5 (faixa do no do guia). SPR<1.0 '
-                         '(ultra-curto) e >1.5 = PENDENTE (fora da faixa squeeze).',
+            'range_preflop': 'FECHADO (homologado) — founded_hrc25 usa ranges HRC chip-EV '
+                             '25bb (vs_open SB:BTN 3bet / vs_3bet BTN:SB call), premissa '
+                             'HOMOLOGADA pelo Eduardo.',
+            'spr_sweep': 'FECHADO na faixa util — rodado SPR 0.7/1.0/1.21/1.5/2.0. '
+                         'SPR<0.7 (praticamente pre-commitado) e >2.0 (sai do squeeze '
+                         'curto) nao rodados = PENDENTE marginal.',
+            'squeeze_multiway_3way_ate_o_flop': 'LACUNA DURA — TexasSolver v0.2.0 e '
+                             'HEADS-UP; um pote 3-way ATE O FLOP e INSOLUVEL com este '
+                             'binario. multiway_dead_money modela SO o caso em que o '
+                             'caller FOLDA ao squeeze (dead money -> SPR ~1.05, ainda HU). '
+                             'O 3-way real (caller paga e vai a 3 ao flop) = PENDENTE '
+                             '(exige solver multiway). NAO aproximado como se fosse HU.',
         },
         'consumption_note': 'Politica futura leria founded_hrc25_spr_sweep[spr][combo] = '
                             'commit-or-fold GTO do pote 3bet por SPR. entries_premise '
@@ -264,8 +290,9 @@ def build_srp_class(d, names, schema, node_class, title, extra_lacuna):
             'config': {k: cfg.get(k) for k in cfg if k != 'set_range_ip'
                        and k != 'set_range_oop'},
             'ranges_note': 'HRC chip-EV 40bb (reuso do input do estudo SRP; set_range_* '
-                           'no .txt). Profundidade 38bb efetivo — CAVEAT: no vivo do F10 '
-                           'o no e ~25bb; usar como referencia de textura, nao de SPR.',
+                           'no .txt), reusadas no depth deste solve (effective_stack=%s). '
+                           'CAVEAT: forma de range 40bb; profundidade variada por run.'
+                           % cfg.get('set_effective_stack'),
             'solver_meta': meta,
             'oop_facing_cbet': {lbl: tag_combos(s, board) for lbl, s in facing.items()},
             'provenance': SOLVER_TAG + ' | ranges=HRC chip-EV 40bb (estudo SRP)',
@@ -324,6 +351,40 @@ def _of1_verdict(find25):
             % (len(calls), len(find25), len(folds)))
 
 
+def build_turn_node(d):
+    """Nó de TURN Kc5h3s4c (F10: low_pair Ts3h enfrentando a barrela de turn). Solve a
+    partir do turn (board de 4 cartas). Extrai o mix call/fold do par baixo-alvo."""
+    dump, cfg, meta = load_dump(d, 'turn_Kc5h3s4c')
+    if dump is None:
+        return {'status': 'PENDENTE — dump turn_Kc5h3s4c ausente'}
+    board = board_list(cfg)
+    facing = oop_facing_cbet(dump)
+    targets = ['Ts3h', 'Td3h', 'Th3d', 'Ts3d']   # low pair (par de 3) tipo F10
+    finding = []
+    if facing:
+        lbl = sorted(facing.keys(),
+                     key=lambda x: float(x.split()[-1]) if ' ' in x else 0)[0]
+        combos = facing[lbl]
+        for t in targets:
+            if t in combos:
+                s = combos[t]            # facing e strat cru: {combo: {action: freq}}
+                finding.append({'combo': t, 'facing': lbl, 'call': s.get('CALL'),
+                                'fold': s.get('FOLD'),
+                                'raise': next((v for k, v in s.items()
+                                               if k.upper().startswith('RAISE')), None)})
+    return {
+        'board_turn': board, 'pot_bb': cfg.get('set_pot'),
+        'effective_stack': cfg.get('set_effective_stack'), 'solver_meta': meta,
+        'oop_facing_turn_barrel': {lbl: tag_combos(s, board)
+                                   for lbl, s in facing.items()},
+        'low_pair_target': finding,
+        'ranges_caveat': 'range OOP = range PRE-FLOP (HRC 40bb), NAO filtrado pela '
+                         'linha de call do flop -> superestima maos fracas no turn. '
+                         'Ler o par baixo como referencia; filtragem de flop = PENDENTE.',
+        'provenance': SOLVER_TAG + ' | solve a partir do TURN (board 4 cartas)',
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dir', required=True)
@@ -340,15 +401,17 @@ def main():
                       'Combos-alvo: AsKsQd/Kc5c (2nd pair), KhQdTc/Qs5s (2nd pair). '
                       'O mix call/fold do solver diz se o fold e correto -> justifica '
                       'o gate de textura do OF-1 Passo 2.',
-         'turn_case': 'Kc5h3s4c (low_pair, TURN) NAO rodado como no de turn isolado — '
-                      'PENDENTE (exigiria solve a partir do turn).'})
+         'turn_case': 'Ver turn_node_Kc5h3s4c (rodado — §R4).'})
+    of1['turn_node_Kc5h3s4c'] = build_turn_node(d)
     of3 = build_srp_class(
-        d, ['srp_KdTd6c', 'srp_9h8s2s'],
+        d, ['srp_KdTd6c', 'srp_9h8s2s', 'srp25_KdTd6c', 'srp25_9h8s2s'],
         'nvt-of3-draw-solver.v1', 'OF-3',
-        'OF-3 — draws/air vs c-bet — ESTRATEGIA GTO por combo (SOLVER)',
+        'OF-3 — draws/air vs c-bet — ESTRATEGIA GTO por combo (SOLVER, 38bb + 25bb)',
         {'equity_per_combo': 'equity por combo esta no pack of3_draw_equity.json '
                              '(enumerador); AQUI esta o MIX GTO call/fold do solver. '
-                             'Consumir os dois juntos.'})
+                             'Consumir os dois juntos.',
+         'depth': 'boards incluem effective_stack 38 (srp_*) e 25 (srp25_*) — comparar '
+                  'o mix de draw nas duas profundidades (config.set_effective_stack).'})
 
     paths = []
     for fn, pack in (('of2_3bet_spr_solver.json', of2),

@@ -137,7 +137,20 @@ class F13SolverPacks(unittest.TestCase):
         p = self.packs['of2_3bet_spr_solver.json']
         self.assertIn('founded_hrc25_spr_sweep', p)
         sprs = sorted({b['spr'] for b in p['founded_hrc25_spr_sweep']})
-        self.assertEqual(sprs, [1.0, 1.21, 1.5])
+        self.assertEqual(sprs, [0.7, 1.0, 1.21, 1.5, 2.0])
+        self.assertTrue(p['multiway_dead_money'])          # R1 (caller-folds model)
+
+    def test_of1_turn_node_rodado(self):
+        p = self.packs['of1_residue_solver.json']
+        t = p['turn_node_Kc5h3s4c']
+        self.assertEqual(t['board_turn'], ['Kc', '5h', '3s', '4c'])
+        self.assertTrue(t['low_pair_target'])
+
+    def test_of3_tem_25bb_e_38bb(self):
+        p = self.packs['of3_draw_solver.json']
+        depths = {str(b['config'].get('set_effective_stack')) for b in p['boards']}
+        self.assertIn('25.0', depths)
+        self.assertIn('38.0', depths)
 
     def test_freq_somam_1_por_combo(self):
         # mix GTO: as frequencias de um no somam ~1

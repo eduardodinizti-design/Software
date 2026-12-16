@@ -9,6 +9,14 @@ tudo que o solver local não cobre vira **LACUNA/PENDENTE explícita — sem fab
 > Insumo: `_wt_f10/docs/frentes_1612/F10_PACOTE_OVERFOLD_POSFLOP_2026-12-16.md` (§2 classes fora do pacote v1;
 > §5.3 "OF-2 e OF-3 só avançam com base de solver dedicada — não inventar número").
 
+> ## CARIMBOS DE HOMOLOGAÇÃO (Eduardo, 16/12 — via Camille)
+> 1. **OF-1 — gate de textura OFF é o DEFAULT CONFIRMADO.** O solver fecha nas **duas profundidades (38bb e
+>    25bb)** que o par feito paga a c-bet em board que esmaga o range (§7.3 / §7.5 R1); o gate de textura **não se
+>    sustenta**. Decisão do Eduardo: mantém OFF. Resíduo de OF-1 encerrado (salvo o nó de turn, agora rodado — §7.6 R4).
+> 2. **OF-2 — ranges fundados HRC chip-EV 25bb HOMOLOGADOS como premissa.** O que era "premissa declarada" vira
+>    **premissa homologada (Eduardo)**: `founded_hrc25_spr_sweep` (vs_open SB:BTN 3bet / vs_3bet BTN:SB call). A
+>    premissa antiga fica preservada em `entries_premise` (rotulada, 1ª passada). Consumo segue §7 — nada no motor.
+
 ---
 
 > **ATUALIZAÇÃO (rodadas TexasSolver autorizadas):** o §0 abaixo valia para a worktree. Depois um binário
@@ -209,14 +217,47 @@ rotulada por item. **Caveat honesto:** é 3bet HU (SB vs BTN), não squeeze com 
 intermediário — o squeeze multiway real fica **PENDENTE**. A premissa antiga fica em
 `entries_premise` (1ª passada, rotulada).
 
+### 7.6 RODADAS PENDENTES (4ª entrega — autorizadas pelo Eduardo via Camille)
+
+Mesmo binário/disciplina; 15 solves, exploitability ~0%–0,29%; dumps no scratchpad.
+
+**R1 — squeeze multiway COM CALLER.** **LACUNA DURA declarada:** TexasSolver v0.2.0 é
+**heads-up** — um pote **3-way até o flop é INSOLÚVEL** com este binário. O que foi rodado
+(`multiway_dead_money`): o caso em que o **caller FOLDA ao squeeze** → dead money no pote
+(pot 16,2 / stack 17 → **SPR ~1,05**), ainda HU pós-flop. Comportamento: igual ao commit de
+SPR baixo (overpair QQ commita ~100%). O **3-way real (caller paga e vai a 3 ao flop)** fica
+**PENDENTE** (exige solver multiway) — **não aproximado como HU**.
+
+**R2 — SPR fora da faixa 1,0–1,5.** Rodado **SPR 0,7 e 2,0** (além de 1,0/1,21/1,5). Achado:
+o **commit-or-fold se mantém a SPR ≤ ~1,21** (overpair QQ jam ~100% a 0,7/1,0/1,21) e
+**dissolve em pot-control a partir de ~1,5** (QQ passa a bet pequena ~89% a 1,5 e ~93% a 2,0,
+commit quase some). Ou seja, a "lei" commit-or-fold do guia vale na **janela SPR≲1,2** e some
+acima. SPR<0,7 e >2,0 = **PENDENTE marginal** (fora do squeeze curto).
+
+**R3 — OF-3 draws a ~25bb.** Re-rodado os boards de draw (KdTd6c, 9h8s2s) a `effective_stack`
+25 (além de 38). Achado: **draws continuam nunca foldando a 25bb** — nut FD Ad5d: a 25bb
+CALL 27% / RAISE 73% / **FOLD 0%** (a 38bb era RAISE 98%); o semi-blefe-raise encolhe no
+stack curto, mas a continuação é total. O leak de over-fold de draw é confirmado também no
+depth vivo. Pack `of3_draw_solver.json` agora tem boards a 38bb (`srp_*`) e 25bb (`srp25_*`).
+
+**R4 — nó de TURN Kc5h3s4c (low_pair), solve A PARTIR DO TURN.** `turn_node_Kc5h3s4c` no
+pack OF-1. Achado: o **par baixo (par de 3, Ts3h) FOLDA ~95%** à barrela de turn (bet ~50%)
+no board K5 3 4. **Isso CONFIRMA que o fold do F10 nesse caso é CORRETO** — é over-fold de
+*par feito forte* (2nd pair) que não existe; *par baixo* na turn folda mesmo (GTO). Distinção
+registrada: **flop 2nd-pair paga (§7.5 R1) × turn low-pair folda (aqui)** — classes
+diferentes. Caveat honesto: o range OOP no turn é o **pré-flop (HRC 40bb), não filtrado pela
+linha de call do flop** → superestima mãos fracas; ler o par baixo como referência, filtragem
+de flop = PENDENTE.
+
 ### 7.4 LACUNAS que CONTINUAM (não aproximadas em silêncio)
 | Item | Classe | Status |
 |---|---|---|
-| Range preflop do squeeze/flat (OF-2) | OF-2 | **FECHADO PARCIAL** (§7.5 R3) — ranges HRC chip-EV 25bb fundados; falta **squeeze multiway com caller** (hoje é 3bet HU SB:BTN) |
-| Varredura de SPR do pote 3bet | OF-2 | **FECHADO na faixa** (§7.5 R2) — SPR 1,0/1,21/1,5; SPR<1,0 e >1,5 PENDENTE |
+| Range preflop do squeeze/flat (OF-2) | OF-2 | **FECHADO (homologado)** — ranges HRC chip-EV 25bb (Eduardo) |
+| Varredura de SPR do pote 3bet | OF-2 | **FECHADO na faixa útil** (§7.6 R2) — SPR 0,7/1,0/1,21/1,5/2,0; SPR<0,7 e >2,0 PENDENTE marginal |
+| Squeeze multiway 3-way ATÉ O FLOP | OF-2 | **LACUNA DURA** (§7.6 R1) — TexasSolver é HU; só caller-folda (dead money) rodado; 3-way real PENDENTE |
 | Re-rodar OF-1 a ~25bb (nó vivo do F10) | OF-1 | **FECHADO** (§7.5 R1) — 2nd pair paga 100% a 25bb; resíduo encerrado |
-| Re-rodar OF-3 a ~25bb | OF-3 | **PENDENTE** — mix de draw segue a 38bb (textura casa; SPR não) |
-| Nó de TURN isolado Kc5h3s4c (low_pair) | OF-1 | **PENDENTE** — exige solve a partir do turn |
+| Re-rodar OF-3 a ~25bb | OF-3 | **FECHADO** (§7.6 R3) — draw nunca folda a 25bb (nut FD call27/raise73/fold0) |
+| Nó de TURN Kc5h3s4c (low_pair) | OF-1 | **FECHADO** (§7.6 R4) — par baixo folda ~95% (fold CORRETO); caveat de range não-filtrado |
 | Equity per-combo do solver (só frequência exportada) | todos | o dump dá o **mix**; equity por combo fica no `of3_draw_equity.json` (enumerador) |
 
 > **Honestidade de sourcing:** o dump do TexasSolver v0.2.0 exporta **estratégia (frequências)** por combo, não EV/
@@ -253,13 +294,14 @@ só **importado** (não alterado). Nada está wired em decisão nenhuma.
 ## 6. O que precisa de decisão do Eduardo (§7)
 
 1. **~~Rodar o CFR de 3bet SPR~1,2?~~ FEITO + REFINADO** (§7, §7.5): mix GTO per-combo de OF-2 produzido com
-   **ranges HRC chip-EV 25bb fundados** (não mais só premissa) e **SPR varrido 1,0/1,21/1,5**. Resta só o
-   **squeeze multiway com caller intermediário** (hoje é 3bet HU SB:BTN) — PENDENTE declarado.
+   **ranges HRC chip-EV 25bb HOMOLOGADOS** e **SPR varrido 0,7–2,0** (§7.6). Resta o **squeeze 3-way até o flop**
+   = **LACUNA DURA** (TexasSolver é heads-up; só o caso caller-folda foi rodado) — decisão: aceitar a lacuna ou
+   buscar um solver multiway.
 2. **Resíduo de OF-1 — FECHADO em definitivo (§7.5 R1):** re-rodado a **25bb** (depth do nó vivo), o par feito
    (2nd pair) **paga 100%** em AsKsQd/KhQdTc — confirma o achado de 38bb. **O gate de textura do OF-1 (F10
-   Passo 2) NÃO se justifica:** o default-call do pacote está mais perto do GTO nesses boards. Decisão p/ Eduardo:
-   **manter o gate de textura OFF (default), como o pacote já faz.** (A única ressalva viva é o nó de TURN
-   Kc5h3s4c, ainda PENDENTE como solve de turn.)
+   Passo 2) NÃO se justifica:** o default-call do pacote está mais perto do GTO nesses boards. Decisão do Eduardo
+   (carimbo): **gate de textura OFF confirmado.** O nó de TURN Kc5h3s4c foi rodado (§7.6 R4): o **par BAIXO folda
+   ~95%** à barrela — fold CORRETO; o over-fold é de *par feito forte*, que não existe. Classes distintas.
 3. **A premissa de range de OF-3** (range de valor do vilão por board, no pack `_equity`) é nossa, declarada —
    homologar ou substituir pela saída do solver.
 4. **Armar qualquer consumo** destes packs (sidecar de sombra) segue §7-Eduardo + palavra dele — **fora desta
