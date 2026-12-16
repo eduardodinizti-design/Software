@@ -7,6 +7,24 @@
 
 ---
 
+## 0. ERRATA (2026-12-16, pós-revisão de causa-raiz; rastro preservado)
+
+> A versão original deste laudo (commit `c171a19`) continha **erros de medição** que corrigo abaixo. **Causa do erro:** a regex do `medir_sessao.py` lia `hero=(\S+)`, que quebra no espaço de `['5c', 'Tc']` → **nenhuma linha de decisão (`>>> ...`) casava** → todos os cliques caíam em rua `?`, o pós-flop era contado como **0** e os raises pós-flop eram lidos como raises pré-flop. Regex corrigida para `hero=(\[.*?\])` + `PLANO=(.*)$`.
+
+**Correções (o que o laudo original errou → o que é verdade):**
+
+1. **"Todas as 37 decisões pré-flop" / "0 cliques pós-flop" → FALSO.** Houve **14 cliques pós-flop** (FLOP 6, TURN 5, RIVER 3).
+2. **"I1 (think pós-flop ≥3s) NÃO testado" → FALSO.** O piso **FOI exercido e PASSOU**: 14/14 cliques pós-flop com think ≥3.0s, **0 violações**. Buckets: FLOP 3.0/3.0/4.1 · TURN 3.0/3.6/4.4 · RIVER 3.0/3.0/3.0 (min/med/max). PRE n=22, 0.1/1.2/3.2.
+3. **"2 raises em `spot=None`/`authority=None` (re-clique da mesma mão)" → RE-ENQUADRADO.** São **apostas pós-flop** da mão `T5c`@BB: `16:29:33` = **TURN** (`4c9hTs4d`, bet 1/2 pot), `16:29:43` = **RIVER** (`...7s`, bet 1/2 pot). **Ruas distintas, não re-clique.** O `authority=None`/`spot=None` é **lacuna de LOG** — o pós-flop é carve-out deliberado do portão de autoridade (`commit_authority.py:39`, rótulo `POSTFLOP_FRACTION`), não execução sem autoridade.
+4. **Brecha de autoridade: NÃO houve.** Os 18 `authority=None` da sessão (inclusive 3 commits ≥2bb enfrentando aposta: calls de 8,17 / 20,42 / 127,95 bb) são **todos pós-flop** (carve-out). **Zero commit pré-flop sem autoridade.**
+5. **Tamanho dos raises:** o size **é calculado e aparece no PLANO** do stdout (pré: `900.0 [3X]`, `800.0 [2X]`; pós: `400.0 [1/2 POT]`). A limitação real é que o `click_result` do `decisoes.jsonl` não persiste esse valor — endereçado no Passo B.
+
+**O que o laudo original acertou e permanece:** subida sem auto-arme (§1); **A1 0 violações em 37** (§3); **0 abortos V3, 0 tracebacks, nenhuma condição de parada** (§7).
+
+> As seções abaixo foram reescritas para refletir a verdade; o texto original vive no histórico git (commit `c171a19`).
+
+---
+
 ## 1. Linha do tempo da subida (prova fechada)
 
 | Evento | Horário (local) | Prova |
@@ -16,7 +34,7 @@
 
 Não houve auto-arme: o cockpit subiu DRY e o arme foi gesto deliberado do Eduardo. Prova de subida fechada.
 
-> Nota operacional: o `guardião` reiniciou o agente **33 vezes** durante a sessão (banners `>>> HENRIQUE RUNNING <<<` no stdout). Comportamento esperado do guardião; a medição foi feita na **última incarnação viva** (A1/I1 sobre o stdout vivo) e sobre **todas as decisões** da janela de arme no `decisoes.jsonl`.
+> Nota operacional (OBSERVAÇÃO NOMEADA — olhar à parte, não bloqueia nada): o `guardião` relançou o agente **33 vezes** na sessão (banners `>>> HENRIQUE RUNNING <<<`). É o **ciclo normal de relançamento** — linhas adjacentes são calibração (`calibrado=True`), limpeza de órfãos (`matei cópias órfãs`) e fim de ciclo (`[AG] fim. ações=N`). **Nenhum traceback adjacente, nenhum crash.** Churn alto (vários ciclos com `ações=0`) fica registrado para investigação posterior; não houve queda no meio de mão detectada. A medição foi feita na **última incarnação viva** (stdout) e sobre **todas as decisões** da janela de arme (`decisoes.jsonl`).
 
 ---
 
@@ -32,43 +50,52 @@ Não houve auto-arme: o cockpit subiu DRY e o arme foi gesto deliberado do Eduar
 
 **37 decisões · 0 violações.** Todo `EXECUTED` correspondeu a `clicou=True`; nenhum `EXECUTED` sem clique nem clique sem `EXECUTED`.
 
-Autoridades observadas: `VALIDATED` (3), `REFERENCE` (maioria pré-flop), `SAFETY_PREMIUM` (1), `NONE`/`None` (casos sem nó resolvido — ver §6).
+Autoridades observadas: `VALIDATED` (3), `REFERENCE` (maioria pré-flop), `SAFETY_PREMIUM` (1), `NONE`/`None` (todos **pós-flop** = carve-out `POSTFLOP_FRACTION`; ver §0 Errata e §6).
 
-Todas as 37 decisões foram **pré-flop** (spots: `vs_open`, `open_raise`, `call_off_vs_3bet_shove`, `3bet_shove`, e 3 em `None`).
+Houve pré-flop (22 cliques) **e pós-flop** (14 cliques) — ver §4. Spots pré observados: `vs_open`, `open_raise`, `call_off_vs_3bet_shove`, `3bet_shove`; os `spot=None` são pós-flop (nó pré-flop é naturalmente nulo pós-flop).
 
 ---
 
-## 4. I1 — think pós-flop ≥ 3s
+## 4. I1 — think pós-flop ≥ 3s  ✅ **PASSOU**
 
-**Cliques pós-flop = 0 → piso I1 não exercido nesta sessão.**
+**14 cliques pós-flop · think ≥3.0s em 14/14 · 0 violações.** O piso foi exercido e respeitado em toda rua.
 
-Esperado: pós-flop o agente ABSTÉM (shadow); só pré-flop e spots armados clicam. Portanto não houve clique pós-flop para medir o piso de 3s. **Nenhuma violação possível, e nenhuma medição de think pós-flop obtida.** O piso I1 permanece **não testado ao vivo** (fica para uma sessão com ação pós-flop armada).
+Amostra (local): FLOP call 3.0s (13:23) · TURN call 3.0s (13:24) · RIVER fold 3.0s (13:24) · TURN check 3.6s (13:28) · FLOP check 3.0s (13:29) · **TURN raise 3.0s** (13:29) · **RIVER raise 3.0s** (13:29) · FLOP call 3.0s (13:38) · FLOP fold 3.0s (13:40). Inclui folds e checks pós-flop — o piso vale até para desistir, conforme a LEI.
 
 ---
 
 ## 5. Latência / think por rua
 
-Sem cliques pós-flop, não há buckets de think por rua FLOP/TURN/RIVER nesta sessão. Os cliques pré-flop do stdout vivo não traziam o bucket `think=` em todas as linhas (caminho sync sem bucket), então a tabela de latência prompt→clique por rua fica **vazia para esta sessão** — a medir numa sessão com cliques pós-flop (onde o bucket é sempre emitido).
+| rua | n | think min / med / max |
+|---|---|---|
+| PRE | 22 | 0.1 / 1.2 / 3.2 s |
+| FLOP | 6 | 3.0 / 3.0 / 4.1 s |
+| TURN | 5 | 3.0 / 3.6 / 4.4 s |
+| RIVER | 3 | 3.0 / 3.0 / 3.0 s |
+
+Pré-flop rápido (como esperado); pós-flop sempre ≥3.0s. Nenhum think pós-flop abaixo do piso.
 
 ---
 
-## 6. Spots de raise — tamanho decidido × aplicado (anexo Fase 5)
+## 6. Spots de raise/aposta — tamanho decidido × aplicado (anexo Fase 5)
 
-**7 spots de raise/all_in, todos clicaram (aplicado ⟺ decidido em 7/7).** `gto_recommended` bateu com a ação clicada em todos.
+**7 ações de raise/aposta/all_in, todas clicaram (aplicado ⟺ decidido 7/7).** O tamanho **é calculado e consta do PLANO** do stdout:
 
-| ts (UTC) | ação | spot | authority | decidido (gto) | clicou |
-|---|---|---|---|---|---|
-| 16:22:07 | raise | open_raise | REFERENCE | raise | ✅ |
-| 16:26:27 | raise | open_raise | REFERENCE | raise | ✅ |
-| 16:29:33 | raise | **None** | **None** | bet→raise | ✅ |
-| 16:29:43 | raise | **None** | **None** | bet→raise | ✅ (re-clique da mesma mão) |
-| 16:36:30 | raise | open_raise | REFERENCE | raise | ✅ |
-| 16:37:04 | raise | open_raise | SAFETY_PREMIUM | raise | ✅ |
-| 16:45:53 | **all_in** | 3bet_shove | **VALIDATED** | all_in | ✅ |
+| ts (local) | rua | ação | spot | authority | PLANO (size) | clicou |
+|---|---|---|---|---|---|---|
+| 13:22:07 | PRÉ | raise | open_raise | REFERENCE | `900.0 [3X]` | ✅ |
+| 13:26:27 | PRÉ | raise | open_raise | REFERENCE | `800.0 [2X]` | ✅ |
+| 13:29:33 | **TURN** | bet→raise | — (pós) | POSTFLOP_FRACTION* | `400.0 [1/2 POT]` | ✅ |
+| 13:29:43 | **RIVER** | bet→raise | — (pós) | POSTFLOP_FRACTION* | `400.0 [1/2 POT]` | ✅ |
+| 13:36:30 | PRÉ | raise | open_raise | REFERENCE | `800.0 [2X]` | ✅ |
+| 13:37:04 | PRÉ | raise | open_raise | SAFETY_PREMIUM | `800.0 [2X]` | ✅ |
+| 13:45:53 | PRÉ | all_in | 3bet_shove | VALIDATED | `all_in` | ✅ |
 
-**Limitação de medição:** o `click_result` **não grava o tamanho aplicado em bb** (`size`/`amount`/`to`/`bb` = `None`); grava as coordenadas do slider em `screen` (o X do slider variou: 319 / 198 / 192 / 560). Logo, "tamanho decidido × tamanho aplicado" só pôde ser conferido no **nível de ação** (raise⟺raise, all_in⟺all_in, 7/7 OK), **não no nível numérico de bb**. Para medir o size em bb ao vivo é preciso que o agente registre o valor aplicado no `click_result` — recomendação abaixo.
+\* As duas apostas pós-flop são carve-out de autoridade (`commit_authority.py:39`); o `decisoes.jsonl` as logava como `authority=None` por lacuna de log — corrigido no **Conserto de LOG** (commit separado) para gravar `POSTFLOP_FRACTION`.
 
-**⚠️ Achado para a Camille (não é condição de parada):** dois raises em **`spot=None` / `authority=None`** (16:29:33 e 16:29:43), com `gto_recommended='bet'` coagido para `raise`. O agente **clicou raise sem nó/autoridade resolvidos**. Não violou A1 (EXECUTED+clicou coerentes) e não disparou abort/erro, mas é decisão de agressão sem autoridade — território do P0 conhecido (raise frágil / nó `None`). O `:43` parece re-clique da mesma mão (mesmas coordenadas, 10s depois).
+**Limitação de medição (endereçada no Passo B):** o `click_result` do `decisoes.jsonl` **não persiste o size em bb** (grava só as coordenadas do slider em `screen`). Por isso "tamanho decidido × aplicado" foi conferível aqui via **PLANO do stdout** (size presente) e no **nível de ação** (7/7), mas o shadow estruturado não carrega o número. Passo B grava o size em bb no `click_result`.
+
+**Sobre as 2 apostas pós-flop (ex-"achado"):** re-enquadradas — são **turn e river** da mesma mão (`T5c`@BB, board `4c9hTs4d7s`), apostas 1/2 pot em pote sem dívida (`to_call=0.0`). **Não é re-clique** (ruas distintas) e **não é execução sem autoridade** (pós-flop é carve-out por LEI). Ver §0 Errata.
 
 ---
 
@@ -78,7 +105,7 @@ Sem cliques pós-flop, não há buckets de think por rua FLOP/TURN/RIVER nesta s
 |---|---|
 | Clique fora da vez / rua velha (V3) | **0** |
 | STALE na fila / aborto | **0** |
-| Think pós-flop < 3s | **0** (sem clique pós-flop) |
+| Think pós-flop < 3s | **0** (em 14 cliques pós-flop) |
 | Execução com `execution_allowed=False` | **0** |
 | Traceback / Exception / Error | **0** |
 
@@ -86,18 +113,22 @@ Sem cliques pós-flop, não há buckets de think por rua FLOP/TURN/RIVER nesta s
 
 ---
 
-## 8. Veredito da medição
+## 8. Veredito da medição (pós-errata)
 
 - **A1 (execução ⟺ clique): LIMPO** — 0 violações em 37 decisões.
+- **I1 (think pós-flop ≥3s): PASSOU** — 14/14 cliques pós-flop ≥3.0s, 0 violações.
 - **V3 (rua velha/stale): LIMPO** — 0 abortos.
 - **Erros: LIMPO** — 0 tracebacks.
-- **Raise/all_in: aplicado ⟺ decidido em 7/7** no nível de ação (incl. 1 all-in VALIDATED).
-- **I1 (think pós-flop ≥3s): NÃO TESTADO** — 0 cliques pós-flop (abstenção/shadow).
-- **Pendência de instrumentação:** `click_result` não registra size em bb (só coordenadas do slider).
-- **Achado aberto:** 2 raises em `spot=None`/`authority=None` (agressão sem autoridade resolvida).
+- **Raise/aposta/all_in: aplicado ⟺ decidido em 7/7**; size presente no PLANO (pré 2X/3X, pós 1/2 pot, all_in).
+- **Autoridade: LIMPA** — 0 commit pré-flop sem autoridade; todo `authority=None` era pós-flop (carve-out).
+- **Pendência de instrumentação:** `click_result` não persiste size em bb — endereçada no Passo B.
+- **Lacuna de LOG (não-comportamento):** pós-flop logava `authority=None`/`spot=None` em vez de `POSTFLOP_FRACTION` — endereçada no Conserto de LOG.
 
-## 9. Recomendações (para ordem do Eduardo / homologação da Camille)
+## 9. Encaminhamentos (homologados — Passo A cancelado)
 
-1. **Instrumentar size aplicado:** gravar o valor em bb no `click_result` dos raises (hoje só vai a coordenada do slider) — necessário para o anexo Fase 5 numérico.
-2. **Investigar `spot=None` em raise:** por que o roteador pré-flop não resolveu nó em 16:29:33/43 e ainda assim clicou raise — fechar o gap do P0 raise/nó `None`.
-3. **Agendar uma sessão com ação pós-flop armada** para exercer o piso I1 ao vivo (nesta não houve clique pós-flop).
+1. **Conserto de LOG (neutro):** shadow pós-flop grava `POSTFLOP_FRACTION` + rótulo do nó pós-flop em vez de `None`/`None`. Diff prova que decisão/clique não foram tocados.
+2. **Passo B (instrumentação):** gravar o size em bb no `click_result` dos raises — commit separado, sem mudar comportamento.
+3. **Observação nomeada:** churn do guardião (33 relançamentos, sem crash) — olhar à parte, não bloqueia.
+4. **Correção de ferramenta:** regex do `medir_sessao.py` corrigida (`hero=(\[.*?\])`), que originou os erros desta errata.
+
+> **Passo A (fail-closed de autoridade) CANCELADO:** aplicaria abstenção ao pós-flop e quebraria a LEI do Eduardo (carve-out `posflop_exec` / "nunca abstém"). A premissa (raise pré-flop sem autoridade + re-clique) era artefato do bug de medição corrigido nesta errata.
