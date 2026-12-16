@@ -45,7 +45,7 @@ def test_annotate_noop_without_store():
 
 # ---------- (b) attach_shadow ----------
 def test_attach_shadow_lists_tagged_and_suggestions():
-    store = TagStore(); store.set('13797173', 'nvt')
+    store = TagStore(); store.set('13797173', 'nvt')   # 'nvt' resolve p/ canônica 'amigo' (F9)
     hud = {
         's3': {'_uid': '13797173'},
         's5': {'_uid': '999', 'bot_suggestion': {'confidence': 'medium', 'reasons': ['x']}},
@@ -54,7 +54,7 @@ def test_attach_shadow_lists_tagged_and_suggestions():
     adv = {'status': 'ADVICE', 'recommended': 'call'}
     attach_shadow(adv, hud)
     sh = adv['tag_plan_shadow']
-    assert sh['seats']['s3']['tag'] == 'nvt' and sh['seats']['s3']['actionable'] is True
+    assert sh['seats']['s3']['tag'] == 'amigo' and sh['seats']['s3']['actionable'] is True
     assert sh['suggestions']['s5']['suggest_tag'] == 'bote'
     assert adv['recommended'] == 'call'                # SOMBRA: não mexe na decisão
 
@@ -78,11 +78,14 @@ def test_tag_empty_seat_returns_none():
 
 
 def test_cycle_seat_advances_and_clears():
+    # F9: CYCLE alinhado à LEI = ('bote','bom','amigo','fish','maníaco','nit')
+    from tag_live import CYCLE
+    assert CYCLE == ('bote', 'bom', 'amigo', 'fish', 'maníaco', 'nit')
     tl = TagLive(TagStore(), _RICH)
     assert tl.cycle_seat(3, table_ref='14698178') == ('13797173', 'bote')
-    assert tl.cycle_seat(3, table_ref='14698178')[1] == 'station'
+    assert tl.cycle_seat(3, table_ref='14698178')[1] == 'bom'
     # pula até o fim do ciclo -> remove
-    tl.store.set('13797173', 'nvt')                    # última do CYCLE
+    tl.store.set('13797173', 'nit')                    # última do CYCLE
     uid, nt = tl.cycle_seat(3, table_ref='14698178')
     assert nt is None and tl.store.tag_of('13797173') is None
 

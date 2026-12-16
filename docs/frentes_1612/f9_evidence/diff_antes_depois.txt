@@ -1,0 +1,76 @@
+======================================================================
+(a) RECOMMENDED / SIZE INVARIANCE over shadow pipeline
+======================================================================
+  NO recommended/size change across 33 tagged inputs. recommended stays 'call', size 2.5 for all.
+
+======================================================================
+(b1) canonical() MAPPING before -> after (only entries that CHANGED)
+======================================================================
+  ' nvt '               'nvt' -> 'amigo'
+  'MANIACO'             'maniaco' -> 'maníaco'
+  'Maniaco'             'maniaco' -> 'maníaco'
+  'STATION'             'station' -> 'fish'
+  'calling_station'     'station' -> 'fish'
+  'durinho'             'durinho' -> 'nit'
+  'maniaco'             'maniaco' -> 'maníaco'
+  'nvt'                 'nvt' -> 'amigo'
+  'paga_tudo'           'station' -> 'fish'
+  'parceiro'            'nvt' -> 'amigo'
+  'station'             'station' -> 'fish'
+  'time'                'nvt' -> 'amigo'
+  'time_nvt'            'nvt' -> 'amigo'
+
+======================================================================
+(b2) plan known/category gains (known False->True = new category recognized)
+======================================================================
+  '  Maníaco  '        known False->True  tag 'maníaco'->'maníaco'  aggr 'neutral'->'value'  apply None->None
+  ' nvt '              known True->True  tag 'nvt'->'amigo'  aggr 'avoid'->'avoid'  apply 'nvt_policy.apply'->'nvt_policy.apply'
+  'MANIACO'            known False->True  tag 'maniaco'->'maníaco'  aggr 'neutral'->'value'  apply None->None
+  'MANÍACO'            known False->True  tag 'maníaco'->'maníaco'  aggr 'neutral'->'value'  apply None->None
+  'Maniaco'            known False->True  tag 'maniaco'->'maníaco'  aggr 'neutral'->'value'  apply None->None
+  'STATION'            known True->True  tag 'station'->'fish'  aggr 'value'->'value'  apply 'postflop_exploit.exploit_postflop'->'postflop_exploit.exploit_postflop'
+  'amigo'              known False->True  tag 'amigo'->'amigo'  aggr 'neutral'->'avoid'  apply None->'nvt_policy.apply'
+  'calling_station'    known True->True  tag 'station'->'fish'  aggr 'value'->'value'  apply 'postflop_exploit.exploit_postflop'->'postflop_exploit.exploit_postflop'
+  'durinho'            known False->True  tag 'durinho'->'nit'  aggr 'neutral'->'solid'  apply None->None
+  'fish'               known False->True  tag 'fish'->'fish'  aggr 'neutral'->'value'  apply None->'postflop_exploit.exploit_postflop'
+  'maniaco'            known False->True  tag 'maniaco'->'maníaco'  aggr 'neutral'->'value'  apply None->None
+  'maníaco'            known False->True  tag 'maníaco'->'maníaco'  aggr 'neutral'->'value'  apply None->None
+  'nit'                known False->True  tag 'nit'->'nit'  aggr 'neutral'->'solid'  apply None->None
+  'nvt'                known True->True  tag 'nvt'->'amigo'  aggr 'avoid'->'avoid'  apply 'nvt_policy.apply'->'nvt_policy.apply'
+  'paga_tudo'          known True->True  tag 'station'->'fish'  aggr 'value'->'value'  apply 'postflop_exploit.exploit_postflop'->'postflop_exploit.exploit_postflop'
+  'parceiro'           known True->True  tag 'nvt'->'amigo'  aggr 'avoid'->'avoid'  apply 'nvt_policy.apply'->'nvt_policy.apply'
+  'station'            known True->True  tag 'station'->'fish'  aggr 'value'->'value'  apply 'postflop_exploit.exploit_postflop'->'postflop_exploit.exploit_postflop'
+  'time'               known True->True  tag 'nvt'->'amigo'  aggr 'avoid'->'avoid'  apply 'nvt_policy.apply'->'nvt_policy.apply'
+  'time_nvt'           known True->True  tag 'nvt'->'amigo'  aggr 'avoid'->'avoid'  apply 'nvt_policy.apply'->'nvt_policy.apply'
+
+======================================================================
+(b3) shadow seat label/tag/aggression changes (DISPLAY-level, actionable too)
+======================================================================
+  '  Maníaco  '        tag 'maníaco'->'maníaco' | actionable False->False | label 'maníaco'->'Maníaco (hiperagressivo)'
+  ' nvt '              tag 'nvt'->'amigo' | actionable True->True | label 'Time NVT (parceiro)'->'Amigo / Time NVT (parceiro)'
+  'MANIACO'            tag 'maniaco'->'maníaco' | actionable False->False | label 'maniaco'->'Maníaco (hiperagressivo)'
+  'MANÍACO'            tag 'maníaco'->'maníaco' | actionable False->False | label 'maníaco'->'Maníaco (hiperagressivo)'
+  'Maniaco'            tag 'maniaco'->'maníaco' | actionable False->False | label 'maniaco'->'Maníaco (hiperagressivo)'
+  'STATION'            tag 'station'->'fish' | actionable True->True | label 'Station (paga tudo)'->'Fish (peixe) — station/paga-tudo'
+  'amigo'              tag 'amigo'->'amigo' | actionable False->True | label 'amigo'->'Amigo / Time NVT (parceiro)'
+  'bom'                tag 'bom'->'bom' | actionable False->False | label 'Bom jogador (respeitar)'->'Bom jogador (reg)'
+  'bom_jogador'        tag 'bom'->'bom' | actionable False->False | label 'Bom jogador (respeitar)'->'Bom jogador (reg)'
+  'calling_station'    tag 'station'->'fish' | actionable True->True | label 'Station (paga tudo)'->'Fish (peixe) — station/paga-tudo'
+  'durinho'            tag 'durinho'->'nit' | actionable False->False | label 'durinho'->'Nit (durão/durinho)'
+  'fish'               tag 'fish'->'fish' | actionable False->True | label 'fish'->'Fish (peixe) — station/paga-tudo'
+  'forte'              tag 'bom'->'bom' | actionable False->False | label 'Bom jogador (respeitar)'->'Bom jogador (reg)'
+  'maniaco'            tag 'maniaco'->'maníaco' | actionable False->False | label 'maniaco'->'Maníaco (hiperagressivo)'
+  'maníaco'            tag 'maníaco'->'maníaco' | actionable False->False | label 'maníaco'->'Maníaco (hiperagressivo)'
+  'nit'                tag 'nit'->'nit' | actionable False->False | label 'nit'->'Nit (durão/durinho)'
+  'nvt'                tag 'nvt'->'amigo' | actionable True->True | label 'Time NVT (parceiro)'->'Amigo / Time NVT (parceiro)'
+  'paga_tudo'          tag 'station'->'fish' | actionable True->True | label 'Station (paga tudo)'->'Fish (peixe) — station/paga-tudo'
+  'parceiro'           tag 'nvt'->'amigo' | actionable True->True | label 'Time NVT (parceiro)'->'Amigo / Time NVT (parceiro)'
+  'reg'                tag 'bom'->'bom' | actionable False->False | label 'Bom jogador (respeitar)'->'Bom jogador (reg)'
+  'station'            tag 'station'->'fish' | actionable True->True | label 'Station (paga tudo)'->'Fish (peixe) — station/paga-tudo'
+  'time'               tag 'nvt'->'amigo' | actionable True->True | label 'Time NVT (parceiro)'->'Amigo / Time NVT (parceiro)'
+  'time_nvt'           tag 'nvt'->'amigo' | actionable True->True | label 'Time NVT (parceiro)'->'Amigo / Time NVT (parceiro)'
+
+======================================================================
+SUMMARY: inputs whose shadow seat is UNCHANGED
+======================================================================
+  unchanged (10): '', 'BOT', 'Bote', 'agressivo_demais', 'bot', 'bote', 'peixe', 'robo', 'robô', 'xyz'

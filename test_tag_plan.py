@@ -4,22 +4,61 @@ from tag_plan import canonical, plan_for_tag, resolve
 
 
 def test_aliases():
+    # F9: canônico alinhado à LEI — station->fish, nvt/time/parceiro->amigo, durinho->nit
     assert canonical('bot') == 'bote' and canonical('Bote') == 'bote'
-    assert canonical('time') == 'nvt' and canonical('parceiro') == 'nvt'
+    assert canonical('time') == 'amigo' and canonical('parceiro') == 'amigo'
+    assert canonical('nvt') == 'amigo'
     assert canonical('reg') == 'bom'
-    assert canonical('station') == 'station'
+    assert canonical('station') == 'fish' and canonical('calling_station') == 'fish'
+    assert canonical('paga_tudo') == 'fish'
+    assert canonical('durinho') == 'nit'
     assert canonical('xyz') == 'xyz'        # custom passa reto (minúscula)
     assert canonical(None) is None
+
+
+def test_canonical_normaliza_acento_e_caixa():
+    # 'maníaco' é canônica da LEI; apelido/variação sem acento e em qualquer caixa casa
+    assert canonical('maníaco') == 'maníaco'
+    assert canonical('maniaco') == 'maníaco'
+    assert canonical('MANIACO') == 'maníaco'
+    assert canonical('  Maníaco  ') == 'maníaco'
+
+
+def test_lei_canonical_so_devolve_canonica_da_lei():
+    # as 6 canônicas resolvem; custom/desconhecido/vazio -> None (p/ a camada de cor)
+    from tag_plan import CANONICAL_TAGS, lei_canonical
+    assert set(CANONICAL_TAGS) == {'bote', 'bom', 'amigo', 'fish', 'maníaco', 'nit'}
+    assert lei_canonical('station') == 'fish' and lei_canonical('nvt') == 'amigo'
+    assert lei_canonical('MANIACO') == 'maníaco'
+    assert lei_canonical('xyz') is None and lei_canonical('') is None
+    assert lei_canonical(None) is None
 
 
 def test_known_plans():
     p = plan_for_tag('bote')
     assert p['known'] and p['aggression'] == 'max' and p['hostile'] is True
     assert p['apply'] == 'bot_exploit.exploit_vs_bot'
-    assert plan_for_tag('station')['aggression'] == 'value'
+    # F9: 'fish' é a canônica (station=apelido); mesma leitura de valor
+    assert plan_for_tag('fish')['aggression'] == 'value' and plan_for_tag('fish')['tag'] == 'fish'
+    assert plan_for_tag('station')['tag'] == 'fish'        # apelido resolve p/ fish
+    assert plan_for_tag('station')['apply'] == 'postflop_exploit.exploit_postflop'
     assert plan_for_tag('bom')['hostile'] is False
-    assert plan_for_tag('nvt')['hostile'] is False and plan_for_tag('nvt')['aggression'] == 'avoid'
-    assert plan_for_tag('nvt')['apply'] == 'nvt_policy.apply'
+    # F9: 'amigo' é a canônica (nvt=apelido); mesmo plano de retirada
+    assert plan_for_tag('amigo')['hostile'] is False and plan_for_tag('amigo')['aggression'] == 'avoid'
+    assert plan_for_tag('amigo')['apply'] == 'nvt_policy.apply'
+    assert plan_for_tag('nvt')['tag'] == 'amigo'           # apelido resolve p/ amigo
+
+
+def test_novas_categorias_maniaco_e_nit():
+    # categorias NOVAS da LEI: reconhecidas (known), mas SEM hook de exploit (apply=None),
+    # logo não-acionáveis em sombra até o Eduardo homologar o enforce.
+    m = plan_for_tag('maníaco')
+    assert m['known'] is True and m['needs_definition'] is False
+    assert m['apply'] is None and m['hostile'] is True
+    n = plan_for_tag('nit')
+    assert n['known'] is True and n['needs_definition'] is False
+    assert n['apply'] is None
+    assert plan_for_tag('durinho')['tag'] == 'nit'         # durinho=apelido de nit
 
 
 def test_custom_tag_needs_definition():
