@@ -158,6 +158,64 @@ class DedupTests(unittest.TestCase):
             os.remove(path)
 
 
+class TetoEEventosTests(unittest.TestCase):
+    """F5: teto de 4 na via NORMAL + emissão de evento de telemetria (on_event / grade_events)."""
+    def test_teto_bloqueia_a_via_normal(self):
+        s = _store()
+        _add(s, time='20:00')
+        reg = _RecRegistrar(outcome=EM_EXECUCAO)
+        # telas cheias -> run_tick não aciona nada
+        res = R.run_tick(s, DATE, '20:00', armed=True, registrar=reg,
+                         tables_active=4, max_tables=4)
+        self.assertEqual(res['action'], 'NONE')
+        self.assertEqual(reg.calls, [])
+        # com vaga -> aciona
+        res2 = R.run_tick(s, DATE, '20:00', armed=True, registrar=reg,
+                          tables_active=3, max_tables=4)
+        self.assertEqual(res2['action'], 'ARMED')
+        self.assertEqual(len(reg.calls), 1)
+
+    def test_on_event_emitido_no_armado(self):
+        s = _store()
+        tid = _add(s, time='20:00')
+        reg = _RecRegistrar(outcome=EM_EXECUCAO)
+        evs = []
+        R.run_tick(s, DATE, '20:00', armed=True, registrar=reg,
+                   on_event=lambda kind, alvo, **ex: evs.append((kind, alvo['id'], ex)))
+        self.assertEqual(len(evs), 1)
+        self.assertEqual(evs[0][0], 'normal')
+        self.assertEqual(evs[0][1], tid)
+        self.assertEqual(evs[0][2]['status'], EM_EXECUCAO)
+
+    def test_dry_nao_emite_evento(self):
+        s = _store()
+        _add(s, time='20:00')
+        evs = []
+        R.run_tick(s, DATE, '20:00', armed=False, registrar=_RecRegistrar(),
+                   on_event=lambda *a, **k: evs.append(1))
+        self.assertEqual(evs, [])
+
+    def test_tick_from_path_persiste_grade_events(self):
+        import grade_events as GE
+        d = tempfile.mkdtemp()
+        store_p = os.path.join(d, 'grade.json')
+        ev_p = os.path.join(d, 'grade_events.jsonl')
+        try:
+            s = _store()
+            _add(s, time='20:00')
+            s.save(store_p)
+            reg = _RecRegistrar(outcome=EM_EXECUCAO)
+            R.tick_from_path(store_p, DATE, '20:00', armed=True, registrar=reg,
+                             count_tables=lambda: 0, events_path=ev_p)
+            rows = GE.load_events(ev_p)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]['status'], EM_EXECUCAO)
+            self.assertEqual(rows[0]['kind'], 'normal')
+        finally:
+            import shutil
+            shutil.rmtree(d, ignore_errors=True)
+
+
 class WindowAndGateTests(unittest.TestCase):
     def test_fora_da_janela_nao_faz_nada(self):
         fd, path = tempfile.mkstemp(suffix='.json')

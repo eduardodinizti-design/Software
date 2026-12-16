@@ -72,25 +72,37 @@ def _target_label(alvo):
 # --------------------------------------------------------------------------- #
 # NÚCLEO PURO — decide e (só se ARMADO) delega o registro.                       #
 # --------------------------------------------------------------------------- #
-def run_tick(store, date, now, *, armed, registrar=None, log=None, mark=None, save=True):
-    """Processa UM tick da grade (PURO: `now`/`date`/`registrar` injetados).
+def _emit(on_event, kind, alvo, **extra):
+    """Dispara `on_event(kind, alvo, **extra)` se houver (best-effort; nunca derruba o tick)."""
+    if on_event is None:
+        return
+    try:
+        on_event(kind, alvo, **extra)
+    except Exception:
+        pass
 
-    Pega o alvo de `store.next_due(date, now)` (active+auto_join e PROXIMO/INICIANDO;
-    prefere INICIANDO). Então:
-      - sem alvo               -> não faz nada.
-      - alvo + NÃO armado (DRY)-> só LOGA "faria REGISTRO ..."; NÃO marca, NÃO clica.
-      - alvo + ARMADO          -> marca INICIANDO, chama `registrar(alvo)` 1x e, pelo
-                                  resultado, marca EM_EXECUCAO / NAO_ENCONTRADO / FALHA;
-                                  grava (`store.save()`) para o cockpit refletir e para a
-                                  DEDUP persistir entre ticks.
 
-    `mark` (injetável p/ teste) substitui `store.mark`. Devolve um dict de resultado
+def run_tick(store, date, now, *, armed, registrar=None, log=None, mark=None, save=True,
+             tables_active=0, max_tables=MAX_TABLES, on_event=None):
+    """Processa UM tick da grade (PURO: `now`/`date`/`registrar`/`tables_active` injetados).
+
+    Pega o alvo de `store.next_due(date, now, tables_active, max_tables)` (active+auto_join e
+    PROXIMO/INICIANDO; prefere INICIANDO; SÉRIE antes de comum; respeita o TETO de telas). Então:
+      - sem alvo (ou telas cheias) -> não faz nada.
+      - alvo + NÃO armado (DRY)     -> só LOGA "faria REGISTRO ..."; NÃO marca, NÃO clica.
+      - alvo + ARMADO               -> marca INICIANDO, chama `registrar(alvo)` 1x e, pelo
+                                       resultado, marca EM_EXECUCAO / NAO_ENCONTRADO / FALHA;
+                                       grava (`store.save()`) para o cockpit refletir e para a
+                                       DEDUP persistir entre ticks.
+
+    TETO DE 4 (F5): a via normal agora respeita `tables_active < max_tables` (antes só o time-chip).
+    `mark`/`on_event` injetáveis (teste/telemetria). Devolve um dict de resultado
     ({'action': 'NONE'|'DRY'|'ARMED', ...}). NUNCA levanta por erro do registrar (um erro
     vira FALHA, nunca derruba a sessão)."""
     log = log or (lambda *a, **k: None)
     marker = mark if mark is not None else store.mark
 
-    alvo = store.next_due(date, now)
+    alvo = store.next_due(date, now, tables_active=tables_active, max_tables=max_tables)
     if alvo is None:
         return {'action': 'NONE', 'target': None}
 
@@ -120,6 +132,7 @@ def run_tick(store, date, now, *, armed, registrar=None, log=None, mark=None, sa
         except Exception as e:
             log('[GRADE] save falhou (%s) — estado só em memória neste tick.' % e)
     log('[GRADE][ARMADO] %s -> %s (%s)' % (label, status, res.get('reason') or ''))
+    _emit(on_event, 'normal', alvo, phase='full', status=status, reason=res.get('reason'))
     return {'action': 'ARMED', 'target': alvo, 'status': status, 'result': res}
 
 
@@ -143,7 +156,7 @@ def _default_count_tables():
 
 
 def run_timechip_tick(store, date, now, *, armed, registrar=None, tables_active=0,
-                      max_tables=MAX_TABLES, log=None, save=True):
+                      max_tables=MAX_TABLES, log=None, save=True, on_event=None):
     """UM tick da via TIME CHIP (PURO; `now`/`tables_active`/`registrar` injetados). Uma ação ARMADA
     por tick, com PRIORIDADE a ENTRAR (torneio já inscrito cuja hora chegou e há VAGA de tela) antes
     de REGISTRAR (antecipado). DRY = só loga. Mesmo contrato defensivo do run_tick (nunca levanta).
@@ -172,6 +185,7 @@ def run_timechip_tick(store, date, now, *, armed, registrar=None, tables_active=
             if save:
                 _safe_save(store, log)
             log('[GRADE][ARMADO] %s OK: %s -> %s' % (verb, label, done_status))
+            _emit(on_event, 'time_chip', alvo, phase=phase, status=done_status, reason=res.get('reason'))
             return {'action': 'ARMED', 'phase': phase, 'target': alvo, 'status': done_status, 'result': res}
         # não confirmou: NÃO queima o torneio -> segue no estado anterior p/ nova tentativa no próximo tick
         log('[GRADE][ARMADO] %s não confirmado (%s) -> re-tenta: %s' % (verb, res.get('reason'), label))
@@ -218,16 +232,35 @@ def _gate_open(bot_control):
         return False
 
 
+def _events_recorder(events_path, log):
+    """Constrói o callback `on_event(kind, alvo, **extra)` que persiste em `grade_events.jsonl`.
+    None/sem caminho -> None (telemetria desligada; comportamento inalterado). Best-effort: um erro
+    ao gravar vira log e não derruba o tick. Import tardio p/ não acoplar o núcleo puro."""
+    if not events_path:
+        return None
+
+    def _on_event(kind, alvo, **extra):
+        try:
+            import grade_events
+            grade_events.record_event(events_path, kind, alvo=alvo, **extra)
+        except Exception as e:
+            log('[GRADE] evento não gravado (%s).' % e)
+
+    return _on_event
+
+
 def tick_from_path(store_path, date, now, *, armed, registrar=None, bot_control=None,
-                   count_tables=None, max_tables=MAX_TABLES, log=None):
+                   count_tables=None, max_tables=MAX_TABLES, log=None, events_path=None):
     """Carrega a grade do disco, respeita a JANELA e o GATE (pausa/RUNNING) e roda UM tick.
     Recarregar do disco a cada tick faz a DEDUP persistir (o mark gravado no tick anterior já
     exclui o torneio). Fora da janela -> nada. PURO quanto a relógio (recebe `date`/`now`); o I/O
-    é o load/save do JSON + a contagem de telas (`count_tables`, injetável).
+    é o load/save do JSON + a contagem de telas (`count_tables`, injetável) + telemetria opcional
+    (`events_path` -> grade_events.jsonl; None desliga, sem mudar comportamento).
 
     Ordem: a via TIME CHIP (ENTRAR o já inscrito cuja hora chegou / REGISTRAR antecipado) corre
     PRIMEIRO; se ela tratou algo, é a ação do tick. Senão, a via NORMAL (run_tick: registrar+entrar
-    no início de torneios NÃO time-chip). Gate EXTRA: mesmo ARMADO, pausa/não-RUNNING -> DRY."""
+    no início de torneios NÃO time-chip, agora também sob o TETO de telas). Gate EXTRA: mesmo ARMADO,
+    pausa/não-RUNNING -> DRY."""
     log = log or (lambda *a, **k: None)
     store = GradeStore.load(store_path)
     if not _within_window(store, date, now):
@@ -240,12 +273,14 @@ def tick_from_path(store_path, date, now, *, armed, registrar=None, bot_control=
         tables = int(counter())
     except Exception:
         tables = 0
+    on_event = _events_recorder(events_path, log)
     tc = run_timechip_tick(store, date, now, armed=eff_armed, registrar=registrar,
-                           tables_active=tables, max_tables=max_tables, log=log)
+                           tables_active=tables, max_tables=max_tables, log=log, on_event=on_event)
     if tc.get('action') != 'NONE':
         tc['via'] = 'time_chip'
         return tc
-    res = run_tick(store, date, now, armed=eff_armed, registrar=registrar, log=log)
+    res = run_tick(store, date, now, armed=eff_armed, registrar=registrar, log=log,
+                   tables_active=tables, max_tables=max_tables, on_event=on_event)
     res['via'] = 'normal'
     return res
 
@@ -264,11 +299,12 @@ def _now_hhmm():
 def watch_grade(store_path=DEFAULT_PATH, *, armed=False, registrar=None, bot_control=None,
                 count_tables=None, max_tables=MAX_TABLES,
                 date_fn=_today_str, now_fn=_now_hhmm, interval=20.0, stop=None,
-                log=None, sleep=None):
+                log=None, sleep=None, events_path=None):
     """LOOP (feito p/ rodar numa thread): a cada `interval`s roda `tick_from_path` até o
     `stop` (threading.Event) ser setado. DRY por default. Respeita janela + pausa/armed.
     Best-effort: um erro num tick vira log, nunca mata o loop. `sleep`/`now_fn`/`date_fn`
-    injetáveis para teste. Dedup do log em DRY (só loga quando o alvo muda)."""
+    injetáveis para teste. Dedup do log em DRY (só loga quando o alvo muda). `events_path`
+    (opcional) liga a telemetria em grade_events.jsonl."""
     log = log or print
     stop = stop or threading.Event()
     sleep_fn = sleep if sleep is not None else stop.wait
@@ -278,7 +314,7 @@ def watch_grade(store_path=DEFAULT_PATH, *, armed=False, registrar=None, bot_con
         res = tick_from_path(store_path, date_fn(), now_fn(), armed=armed,
                              registrar=registrar, bot_control=bot_control,
                              count_tables=count_tables, max_tables=max_tables,
-                             log=_dry_dedup_log)
+                             log=_dry_dedup_log, events_path=events_path)
         return res
 
     def _dry_dedup_log(msg):
