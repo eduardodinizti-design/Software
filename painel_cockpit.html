@@ -178,6 +178,10 @@
       <a data-k="galeria"><span class="ic">🖼️</span> Galeria</a>
       <a data-k="historico"><span class="ic">🕑</span> Histórico</a>
       <a data-k="carreira"><span class="ic">📈</span> Carreira</a>
+      <a data-k="maos"><span class="ic">🃏</span> Mãos &amp; Rotas</a>
+      <a data-k="jogadores"><span class="ic">👥</span> Jogadores</a>
+      <a data-k="hud"><span class="ic">🎯</span> HUD</a>
+      <a data-k="torneios"><span class="ic">🏟️</span> Torneios</a>
       <a data-k="controle"><span class="ic">🎛️</span> Controle do Agente</a>
     </nav>
     <div class="wm">♠</div>
@@ -313,6 +317,37 @@
         </div>
         <div class="meta" id="day-msg" style="color:var(--muted);text-align:right;margin-top:8px"></div>
       </div>
+    </section>
+
+    <!-- ===== MÃOS & ROTAS (F2) ===== -->
+    <section class="screen" id="s-maos">
+      <div class="card"><div class="ch"><div class="t">🃏 Mãos &amp; Rotas <small>— rota do cérebro por rua (logs/shadow/decisoes.jsonl) + histórico H2N</small></div>
+        <a class="link" id="maos-refresh">↻ Atualizar</a></div>
+        <div class="meta" id="maos-sub" style="color:var(--muted);margin-bottom:10px"></div>
+        <div id="maos-list"></div></div>
+    </section>
+
+    <!-- ===== JOGADORES (F2) — lei das cores ===== -->
+    <section class="screen" id="s-jogadores">
+      <div class="card"><div class="ch"><div class="t">👥 Jogadores <small>— stats da nossa base (somente leitura) + tag/plano pela lei das cores</small></div>
+        <a class="link" id="jog-refresh">↻ Atualizar</a></div>
+        <div class="meta" id="jog-sub" style="color:var(--muted);margin-bottom:10px"></div>
+        <div style="overflow-x:auto"><table class="tbl" id="jog-tbl"></table></div></div>
+    </section>
+
+    <!-- ===== HUD CENTRAL (F2) ===== -->
+    <section class="screen" id="s-hud">
+      <div class="card"><div class="ch"><div class="t">🎯 HUD Central <small>— estado vivo das mesas + stats dos assentos + rota recente</small></div>
+        <a class="link" id="hud-refresh">↻ Atualizar</a></div>
+        <div id="hud-body"></div></div>
+    </section>
+
+    <!-- ===== TORNEIOS COERENTES (F2) ===== -->
+    <section class="screen" id="s-torneios">
+      <div class="card"><div class="ch"><div class="t">🏟️ Torneios <small>— buy-in → posição/queda → lucro, com fase e PKO</small></div>
+        <a class="link" id="tor-refresh">↻ Atualizar</a></div>
+        <div class="meta" id="tor-sub" style="color:var(--muted);margin-bottom:10px"></div>
+        <div style="overflow-x:auto"><table class="tbl" id="tor-tbl"></table></div></div>
     </section>
 
     <!-- ===== STUBS (próximas fases) ===== -->
@@ -755,10 +790,91 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
       <div class="cap"><span>${it.ts}</span><span>${it.size_kb} KB <button class="ico-btn" data-gal-del="${it.dir_idx}|${it.file}" title="remover">🗑️</button></span></div></div>`).join("");
   }
 
+  /* ---------- F2: Mãos & Rotas / Jogadores / HUD / Torneios (DISPLAY + MARCAÇÃO) ---------- */
+  const COLOR_HEX={red:"#e5484d",orange:"#e8963f",green:"#30a46c",blue:"#4a7bd6",gray:"#8a8f98"};
+  const escH=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function cdot(color,title){return '<span class="chip" style="width:12px;height:12px;border-radius:50%;display:inline-block;background:'+(COLOR_HEX[color]||COLOR_HEX.gray)+'" title="'+escH(title||color||"")+'"></span>';}
+  const STREET_LABEL={preflop:"Pré",flop:"Flop",turn:"Turn",river:"River",postflop:"Pós"};
+
+  async function renderMaos(){
+    const box=$("#maos-list"); if(!SERVER){box.innerHTML='<div class="meta">Disponível no modo servidor.</div>';return;}
+    let D={hands:[],n:0,h2n:{}}; try{D=await api("/api/hands");}catch(e){}
+    const h2n=D.h2n||{}; $("#maos-sub").textContent=(D.n||0)+" mão(s) com rota · H2N: "+(h2n.count||0)+" mão(s) no histórico"+(h2n.available?"":" (sem arquivo)");
+    if(!(D.hands||[]).length){box.innerHTML='<div class="meta">Nenhuma rota registrada ainda (logs/shadow/decisoes.jsonl vazio/ausente).</div>';return;}
+    box.innerHTML=D.hands.map(h=>{
+      const rows=(h.route||[]).map(r=>{
+        const sz=r.size_bb!=null?r.size_bb+" bb":(r.postflop_fraction!=null?("fr "+r.postflop_fraction):"—");
+        return '<tr><td>'+escH(STREET_LABEL[r.street]||r.street)+'</td><td>'+escH(r.spot||r.node_id||"—")+'</td><td>'+escH(r.gto_recommended||"—")+'</td><td>'+escH(r.bot_action||"—")+'</td><td>'+escH(r.authority||"—")+'</td><td class="r">'+sz+'</td><td>'+escH(r.result_state||"—")+'</td></tr>';
+      }).join("");
+      return '<div class="card" style="margin-bottom:12px"><div class="ch"><div class="t">'
+        +'<span data-fav="'+escH(h.hand_id)+'" style="cursor:pointer;margin-right:8px" title="favoritar">'+(h.fav?"★":"☆")+'</span>'
+        +escH(h.hero_cards||"??")+' <small>'+escH(h.position||"")+' · mesa '+escH(h.table||"—")+' · '+escH(h.started||"")+' · '+(h.executed?'<span class="yes">executou</span>':'só plano')+'</small></div></div>'
+        +(h.note?'<div class="meta" style="color:var(--muted);padding:0 4px 8px">📝 '+escH(h.note)+'</div>':'')
+        +'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Rua</th><th>Spot/Nó</th><th>GTO</th><th>Ação</th><th>Autoridade</th><th class="r">Size</th><th>Resultado</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+    }).join("");
+  }
+
+  async function renderJogadores(){
+    const tbl=$("#jog-tbl"); if(!SERVER){tbl.innerHTML='<tbody><tr><td class="meta">Disponível no modo servidor.</td></tr></tbody>';return;}
+    let D={players:[],n:0}; try{D=await api("/api/players");}catch(e){}
+    const law=D.lei_das_cores||{}; const legend=Object.keys(COLOR_HEX).filter(c=>c!=="gray").map(c=>{
+      const tag=Object.keys(law).find(k=>law[k]===c); return tag?cdot(c,tag)+' '+tag:"";}).filter(Boolean).join(" &nbsp; ");
+    $("#jog-sub").innerHTML=(D.n||0)+" jogador(es) na base"+(D.db_available?"":" (exploit_db.json ausente)")+" &nbsp;·&nbsp; lei das cores: "+legend+" &nbsp;·&nbsp; <em>marcação do cockpit é local (não escreve na base do agente)</em>";
+    if(!(D.players||[]).length){tbl.innerHTML='<tbody><tr><td class="meta">Base de vilões vazia/ausente.</td></tr></tbody>';return;}
+    const st=(s,k)=>(s&&s[k]!=null)?s[k]:"—";
+    tbl.innerHTML='<thead><tr><th></th><th>ID</th><th class="r">Mãos</th><th class="r">VPIP</th><th class="r">PFR</th><th class="r">3Bet</th><th>Tag</th><th>Plano</th><th>Marca cockpit</th></tr></thead><tbody>'
+      +D.players.map(p=>{
+        const s=p.stats||{};
+        const plan=p.plan?escH(p.plan.label||p.plan.tag||""):"—";
+        const mk=p.cockpit_mark?(cdot(p.cockpit_mark_color,p.cockpit_mark)+" "+escH(p.cockpit_mark)):"";
+        return '<tr'+(p.low_sample?' style="opacity:.55"':'')+'><td>'+cdot(p.color,p.manual_tag||"sem tag")+'</td>'
+          +'<td>'+escH(p.pid)+(p.low_sample?' <small>(amostra baixa)</small>':'')+'</td>'
+          +'<td class="r">'+(p.hands||0)+'</td><td class="r">'+st(s,"vpip")+'</td><td class="r">'+st(s,"pfr")+'</td><td class="r">'+st(s,"threebet")+'</td>'
+          +'<td>'+(p.manual_tag?escH(p.manual_tag):"—")+'</td><td>'+plan+'</td>'
+          +'<td>'+mk+' <a class="link" data-pmark="'+escH(p.pid)+'">marcar</a></td></tr>';
+      }).join("")+"</tbody>";
+  }
+
+  async function renderHud(){
+    const box=$("#hud-body"); if(!SERVER){box.innerHTML='<div class="meta">Disponível no modo servidor.</div>';return;}
+    let D={tables:[],recent_route:[]}; try{D=await api("/api/hud");}catch(e){}
+    let html='<div style="margin-bottom:12px"><span class="badge '+(D.online?"live":"done")+'">'+(D.online?"AO VIVO":"offline")+'</span> &nbsp; '+(D.n_tables||0)+' mesa(s)</div>';
+    (D.tables||[]).forEach(t=>{
+      const seats=(t.seats||[]).map(se=>'<tr><td>'+cdot(se.color)+' assento '+escH(se.seat)+'</td><td class="r">'+((se.stats||{}).vpip!=null?se.stats.vpip:"—")+'</td><td class="r">'+((se.stats||{}).pfr!=null?se.stats.pfr:"—")+'</td><td class="r">'+(se.hands!=null?se.hands:"—")+'</td></tr>').join("");
+      html+='<div class="card" style="margin-bottom:10px"><div class="ch"><div class="t">Mesa '+escH(t.table)+' <small>'+escH(t.hero_cards||"")+' · '+(t.n_seats_known||0)+' assento(s) na base</small></div></div>'
+        +(seats?'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Assento</th><th class="r">VPIP</th><th class="r">PFR</th><th class="r">Mãos</th></tr></thead><tbody>'+seats+'</tbody></table></div>':'<div class="meta">Sem assento casado na nossa base.</div>')+'</div>';
+    });
+    const rr=(D.recent_route||[]).map(r=>'<tr><td>'+escH(STREET_LABEL[r.street]||r.street)+'</td><td>'+escH(r.spot||r.node_id||"—")+'</td><td>'+escH(r.bot_action||"—")+'</td><td>'+escH(r.authority||"—")+'</td><td>'+escH(r.result_state||"—")+'</td></tr>').join("");
+    html+='<div class="card"><div class="ch"><div class="t">Rota recente do cérebro</div></div>'+(rr?'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Rua</th><th>Spot/Nó</th><th>Ação</th><th>Autoridade</th><th>Resultado</th></tr></thead><tbody>'+rr+'</tbody></table></div>':'<div class="meta">Sem decisão recente.</div>')+'</div>';
+    box.innerHTML=html;
+  }
+
+  async function renderTorneios(){
+    const tbl=$("#tor-tbl"); if(!SERVER){tbl.innerHTML='<tbody><tr><td class="meta">Disponível no modo servidor.</td></tr></tbody>';return;}
+    let D={tournaments:[],n:0}; try{D=await api("/api/tournaments");}catch(e){}
+    const lb=D.live_bounty; $("#tor-sub").textContent=(D.n||0)+" torneio(s)"+(lb&&lb.available?(" · bounty vivo: "+(lb.fresh?"fresco":"stale")):"");
+    if(!(D.tournaments||[]).length){tbl.innerHTML='<tbody><tr><td class="meta">Sem torneios registrados.</td></tr></tbody>';return;}
+    tbl.innerHTML='<thead><tr><th>Data</th><th>Torneio</th><th>Sala</th><th class="r">Buy-in</th><th class="r">Campo</th><th>Desfecho</th><th class="r">Prêmio</th><th class="r">Lucro</th><th class="r">ROI</th></tr></thead><tbody>'
+      +D.tournaments.map(t=>'<tr><td>'+escH(t.date||"—")+'</td><td>'+escH(t.name)+(t.is_pko?' <span class="badge live">PKO</span>':'')+'</td><td>'+escH(t.room||"—")+'</td>'
+        +'<td class="r">'+fmtBRL(t.buyin)+'</td><td class="r">'+(t.field!=null?t.field:"—")+'</td><td>'+escH(t.outcome||"—")+'</td>'
+        +'<td class="r">'+fmtBRL(t.prize)+'</td><td class="r '+cls(t.profit)+'">'+(t.profit!=null?(t.profit>0?"+":"")+fmtBRL(t.profit):"—")+'</td><td class="r '+cls(t.roi)+'">'+fmtPct(t.roi,true)+'</td></tr>').join("")+"</tbody>";
+  }
+
+  // marcação (DISPLAY/estado local do cockpit — NUNCA escreve na base do agente)
+  document.body.addEventListener("click",async e=>{
+    const fv=e.target.closest("[data-fav]"); if(fv){ const id=fv.dataset.fav; const on=fv.textContent.trim()==="★";
+      try{ await api("/api/marks/hand",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hand_id:id,fav:!on})}); renderMaos(); }catch(_){ } return; }
+    const pm=e.target.closest("[data-pmark]"); if(pm){ const pid=pm.dataset.pmark; const v=prompt("Marca do cockpit p/ o jogador "+pid+" (ex.: bote, station, bom, nvt) — marcação LOCAL, não altera a base do agente:");
+      if(v!=null){ try{ await api("/api/marks/player",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pid:pid,mark:v})}); renderJogadores(); }catch(_){ } } return; }
+  });
+  ["maos-refresh","jog-refresh","hud-refresh","tor-refresh"].forEach(id=>{const el=$("#"+id); if(el)el.addEventListener("click",()=>{({"maos-refresh":renderMaos,"jog-refresh":renderJogadores,"hud-refresh":renderHud,"tor-refresh":renderTorneios})[id]();});});
+
   /* ---------- navegação ---------- */
   const TITLES={visao:["HENRIQUE","Cockpit de Operação e Performance"],grade:["Grade do Dia","Planejamento e execução da operação do dia"],
     resultados:["Resultados","Confirme prêmios e veja o desempenho por conta"],galeria:["Galeria","Prints das mesas finais e premiações"],
     historico:["Histórico","Consulte e compare períodos da carreira"],carreira:["Carreira","Perfil estatístico do Henrique"],
+    maos:["Mãos & Rotas","Rota do cérebro por rua + favoritar mãos"],jogadores:["Jogadores","Stats da base + tag/plano pela lei das cores"],
+    hud:["HUD Central","Mesas ao vivo, assentos e rota recente"],torneios:["Torneios","Buy-in → posição/queda → lucro, fase e PKO"],
     controle:["Controle do Agente","Operação em tempo real"]};
   function show(k){
     $$("#nav a").forEach(a=>a.classList.toggle("active",a.dataset.k===k));
@@ -772,6 +888,10 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
     else if(k==="galeria"){$("#s-galeria").classList.add("on"); renderGaleria();}
     else if(k==="historico"){$("#s-historico").classList.add("on"); renderHistorico();}
     else if(k==="carreira"){$("#s-carreira").classList.add("on"); renderCarreira();}
+    else if(k==="maos"){$("#s-maos").classList.add("on"); renderMaos();}
+    else if(k==="jogadores"){$("#s-jogadores").classList.add("on"); renderJogadores();}
+    else if(k==="hud"){$("#s-hud").classList.add("on"); renderHud();}
+    else if(k==="torneios"){$("#s-torneios").classList.add("on"); renderTorneios();}
     else if(k==="controle"){$("#s-controle").classList.add("on"); renderControle(); loadDay();}
     else{$("#s-soon").classList.add("on"); $("#soon-txt").textContent="Módulo \""+tt+"\" — próxima fase do cockpit.";}
   }
