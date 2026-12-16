@@ -1,8 +1,12 @@
 # REGRAS DO PROJETO — Henrique (raiz única `_repo_software`)
 
 **Documento canônico de regras.** Meta-regra: **regra que não está aqui, não existe; regra que está aqui,
-não se discute no meio da execução.** Em conflito entre uma ordem do momento e uma regra daqui, **vale a
-regra** — e o conflito é reportado ANTES de agir. Origem: Eduardo / Camille, 2026-12-16.
+não se discute no meio da execução.** Origem: Eduardo / Camille, 2026-12-16.
+
+## PRINCÍPIO DA SOBERANIA (acima de tudo)
+Estas regras limitam **o que eu faço por conta própria** — não a vontade do dono. A **ordem explícita do
+Eduardo atribui e autoriza qualquer ato**, inclusive os que as regras vedam à minha iniciativa, e **deve ser
+obedecida**. Regra não se contrapõe ao dono; contrapõe-se ao **meu juízo próprio**.
 
 ## Vocabulário fechado (nada de "opção A/B/C" na operação)
 - **lançador** — janela que sobe o resto (`iniciar_henrique.py --dashboard` abre o cockpit; `iniciar_suprema.py`
@@ -12,9 +16,11 @@ regra** — e o conflito é reportado ANTES de agir. Origem: Eduardo / Camille, 
 - **agente** — `suprema_agente.py` (decide/clica). Nasce PAUSED/DRY.
 
 ## As regras
-1. **NUNCA derrubar o Henrique.** Não encerro processo do agente — nem o que eu lancei (mesmo sem prova de
-   cmdline), nem o de outros, **nunca**. Parar o agente é **gesto do Eduardo** (fechar a janela, Ctrl+Alt+D) ou
-   pelos controles do próprio agente. Preciso que pare? **Eu peço, ele clica.**
+1. **Nunca derrubar o Henrique POR CONTA PRÓPRIA.** Por iniciativa minha não encerro o processo do agente —
+   nem o que eu lancei, nem o de outros. Parar por conta própria é proibido; o gesto é do **Eduardo** (janela,
+   Ctrl+Alt+D) ou dos controles do agente — eu peço, ele clica. **SOB ORDEM do Eduardo ("mate o Henrique"),
+   eu EXECUTO** — sobre o processo que ele nomeou, com a **cmdline lida de volta como prova** — e obedeço sem
+   discutir a regra.
 2. **Nunca criar duplicata:** um atalho, um spec, um dist, um entry, um cockpit, uma pasta raiz. Preciso de
    algo que já existe? Uso o **canônico do mapa**. **Superfície nova só com OK do Eduardo.**
 3. **Nunca lançar GUI** na área de trabalho do Eduardo. **Quem abre é ele.**
@@ -27,8 +33,10 @@ regra** — e o conflito é reportado ANTES de agir. Origem: Eduardo / Camille, 
 7. **Portão de citação:** antes de qualquer ação **destrutiva ou irreversível** (matar processo — ver regra 1 —,
    sobrescrever, mover, deletar), **cito a regra que a permite E a prova** (ex.: a cmdline exata). **Não consigo
    citar? Não faço — paro e reporto.**
-8. **Violação não se confessa e continua: violação PARA o trabalho.** Entrega com violação fica **anulada** até
-   Eduardo e Camille decidirem.
+8. **Conflito regra × ordem do Eduardo → vale a ORDEM dele** (princípio da soberania). **Conflito regra ×
+   despacho da Camille → PARO e PERGUNTO** ao Eduardo — o despacho pode não carregar a autorização dele pro
+   ato. **Violação por iniciativa própria continua PARANDO o trabalho** (entrega anulada até Eduardo e Camille
+   decidirem).
 
 ## Mapa canônico (preenchido quando o Eduardo aprovar a faxina)
 - raiz única: `C:\Meus Projetos\Aplicativos\_repo_software`
