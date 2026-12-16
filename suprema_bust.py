@@ -17,6 +17,8 @@ Camadas:
 """
 from __future__ import annotations
 
+from click_arbiter import click_lock, ClickBusy   # C1: o clique de SAIR também passa pelo árbitro de cursor
+
 _TESS = (r"C:\Program Files\Tesseract-OCR\tesseract.exe",
          r"C:\Users\tacao\AppData\Local\Programs\Tesseract-OCR\tesseract.exe")
 
@@ -122,7 +124,12 @@ def bust_watch(hwnd, control, stop, *, seconds=0.0, period=4.0, cooldown=25.0, c
                 sx, sy = tx + int(pos[0]), ty + int(pos[1])
                 print("[AG] BUSTOU do torneio (coluna %d/%d) -> clico SAIR em (%d,%d)"
                       % (i, n, sx, sy), flush=True)
-                click(sx, sy)
+                try:                              # C1: SAIR pelo ÁRBITRO do cursor (não colide no multi/duo)
+                    with click_lock():
+                        click(sx, sy)
+                except ClickBusy:                 # cursor ocupado -> PULA (não força); cooldown re-tenta depois
+                    print("[AG] BUST: cursor ocupado (outra plataforma) -> pulo o clique SAIR (coluna %d)"
+                          % i, flush=True)
         except Exception:
             pass
         stop.wait(period)

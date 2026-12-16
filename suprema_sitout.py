@@ -14,6 +14,8 @@ Camadas:
 """
 from __future__ import annotations
 
+from click_arbiter import click_lock, ClickBusy   # C1: todo clique passa pelo MESMO árbitro de cursor
+
 # Botão "Estou de volta": centro em fração do TILE (constante p/ 1/2/3/4 telas — mesmo layout de tile).
 SITOUT_BTN_FRAC = (0.823, 0.929)
 _MIN_PX = 200                 # px de verde-vivo mínimos p/ considerar o botão presente (sit-out=1259; jogando=0)
@@ -92,7 +94,13 @@ def sitout_watch(hwnd, control, stop, *, seconds=0.0, period=3.0, cooldown=6.0, 
                 x, y = C.frac_to_screen_room(hwnd, fx, fy, i, n)
                 print("[AG] SIT-OUT detectado (coluna %d/%d) -> clico 'Estou de volta' em (%d,%d)"
                       % (i, n, x, y), flush=True)
-                click(x, y)
+                try:                              # C1: pelo ÁRBITRO (não colide com o PPPoker no mesmo cursor)
+                    with click_lock():
+                        click(x, y)
+                except ClickBusy:                 # cursor ocupado por outra plataforma -> PULA (não força);
+                    print("[AG] SIT-OUT: cursor ocupado (outra plataforma) -> pulo o clique (coluna %d)"
+                          % i, flush=True)
+                    continue                      # não marca cooldown -> re-tenta no próximo período
                 last[i] = time.time()
         except Exception:
             pass
