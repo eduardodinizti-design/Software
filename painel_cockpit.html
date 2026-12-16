@@ -281,19 +281,19 @@
           <div class="acts" id="ctl-primary" style="margin-top:14px"></div>
           <div class="meta" id="ctl-msg" style="color:var(--muted);margin-top:10px"></div>
           <details class="adv" style="margin-top:14px">
-            <summary style="cursor:pointer;color:var(--muted);font-weight:700">Avançado (observar / launcher técnico)</summary>
+            <summary style="cursor:pointer;color:var(--muted);font-weight:700">Avançado (launcher técnico)</summary>
             <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px;align-items:flex-start">
-              <button class="btn" data-act="start">▶ Iniciar em modo observação (DRY — NÃO clica)</button>
-              <button class="btn gold" id="open-launcher">🧰 Abrir launcher técnico (armar / avançado)</button>
-              <div class="meta" style="color:var(--muted2)">Modo observação sobe o Henrique sem clicar (legado, só para auditar). O launcher técnico abre a tela clássica (checkboxes / Armar).</div>
+              <button class="btn gold" id="open-launcher">🧰 Abrir launcher técnico (avançado)</button>
+              <div class="meta" style="color:var(--muted2)">O launcher técnico abre a tela clássica (checkboxes / Armar). Partir o Henrique é pelo botão <b>Iniciar</b> acima (sobe em observação/DRY); armar os cliques é o gesto <b>Armar cliques</b>, deliberado.</div>
             </div>
           </details></div>
         <div class="card"><div class="ch"><div class="t">Indicadores de Saúde</div></div><div id="ctl-health"></div></div>
       </div>
 
-      <!-- OPERAÇÃO DO DIA: presets + Iniciar (ARMAR) — a rotina do Eduardo: montar a grade, definir os
-           presets, clicar Iniciar e o Henrique fica autônomo (registros/aberturas/cliques). -->
-      <div class="card" style="margin-top:14px"><div class="ch"><div class="t">▶ Operação do Dia <small>— presets &amp; iniciar o Henrique autônomo</small></div></div>
+      <!-- OPERAÇÃO DO DIA: PRESETS do Armar (financeiro/plataformas/grade/vilões). NÃO parte nem arma o
+           Henrique — só guarda a configuração que o gesto "Armar cliques" (no card de controle, com
+           confirmação) consome. Partir = Iniciar (DRY); armar = Armar cliques. UM caminho de cada. -->
+      <div class="card" style="margin-top:14px"><div class="ch"><div class="t">⚙️ Operação do Dia <small>— presets que o <b>Armar cliques</b> usa (não parte/arma sozinho)</small></div></div>
         <div class="form" id="day-form">
           <div class="fg"><label>Banca (buy-ins)</label><input id="d-bankroll" type="number" min="0" step="1" placeholder="ex.: 150"></div>
           <div class="fg"><label>Orçamento do dia</label><input id="d-budget" type="number" min="0" step="1" placeholder="inscrições/dia"></div>
@@ -309,7 +309,6 @@
         </div>
         <div class="formbar">
           <button class="btn s" id="day-save">Salvar presets</button>
-          <button class="btn go" id="day-arm" style="min-width:230px">▶ Iniciar Henrique (armado)</button>
         </div>
         <div class="meta" id="day-msg" style="color:var(--muted);text-align:right;margin-top:8px"></div>
       </div>
@@ -604,26 +603,31 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   /* ---------- CONTROLE DO AGENTE ---------- */
   function renderControle(){
     const a=D.agent||{}, paused=!!a.paused, on=(a.status||"").toUpperCase()==="ONLINE";
-    const label=paused?"PAUSADO":(on?"OPERANDO":"PARADO");
+    const label=paused?"PAUSADO":(on?(a.armed?"OPERANDO (ARMADO)":"OBSERVANDO (DRY)"):"PARADO");
     const rows=[["🖥️","Plataforma atual",a.platform||"—"],["🏆","Torneio atual",a.current_tournament||"—"],
       ["⏭️","Próximo torneio",a.next_tournament||"—"],["🪟","Mesas ativas",a.mesas_ativas!=null?a.mesas_ativas:"—"],
       ["🔎","Torneios detectados",a.torneios_detectados!=null?a.torneios_detectados:"—"],
       ["🃏","Mãos capturadas",a.maos_capturadas!=null?Number(a.maos_capturadas).toLocaleString("pt-BR"):"—"],
       ["⚡","Última ação",a.ultima_acao||"—"],["📸","Última captura",a.ultima_captura||"—"],["💚","Saúde",a.saude!=null?a.saude+"%":"—"]];
     $("#ctl-status").innerHTML=`<div class="st ${paused||!on?"off":""}"><div class="play">${paused?"⏸":"▶"}</div>
-      <div><b>${label}</b><small>${paused?"Em pausa — observa e decide, mas NÃO clica":(on?"Automação ativa e estável":"Agente desligado")}</small></div></div>
+      <div><b>${label}</b><small>${paused?"Em pausa — observa e decide, mas NÃO clica":(on?(a.armed?"Armado — clicando de verdade":"Observando — decide e loga, NÃO clica"):"Agente desligado")}</small></div></div>
       ${rows.map(([ic,k,v])=>`<div class="arow"><span class="k">${ic} ${k}</span><span class="v">${v}</span></div>`).join("")}`;
     const H=a.health||[];
     $("#ctl-health").innerHTML=H.length?H.map(h=>`<div class="arow"><span class="k">${h.ok===true?'<span class="yes">●</span>':(h.ok===false?'<span class="no">●</span>':'<span style="color:var(--muted2)">●</span>')} ${h.label}</span><span class="v">${h.ok===true?"OK":(h.ok===false?"Falha":"—")}</span></div>`).join(""):`<div class="empty">Sem telemetria — agente parado.</div>`;
-    // CONTROLE 1-BOTÃO (state-aware): Parado→Iniciar(armado); Operando→Pausar; Pausado→Retomar. ⏹ Parar ao lado quando ligado.
+    // CONTROLE (state-aware): UM Iniciar só (DRY). Armar e Desarmar são gestos DELIBERADOS à parte (Regra 4:
+    // nasce PAUSED/DRY, armar nunca por si). Parado→Iniciar(DRY); No ar DRY→Armar; Armado→Desarmar; sempre
+    // Pausar/Parar quando ligado; Pausado→Retomar.
+    const armed=!!a.armed;
     const prim=$("#ctl-primary"), msg=$("#ctl-msg");
     if(prim){
       if(paused){ prim.innerHTML=`<button class="btn go" style="flex:2" data-act="resume">⏯ Retomar</button><button class="btn stop" data-act="stop">⏹ Parar</button>`;
-        if(msg)msg.innerHTML="Em <b>pausa</b> — o Henrique observa e decide, mas NÃO clica. Retomar volta a clicar na hora."; }
-      else if(on){ prim.innerHTML=`<button class="btn pause" style="flex:2" data-act="pause">⏸ Pausar</button><button class="btn stop" data-act="stop">⏹ Parar</button>`;
-        if(msg)msg.innerHTML="<b>Operando</b> — Pausar interrompe os cliques instantaneamente; Parar encerra a sessão."; }
-      else{ prim.innerHTML=`<button class="btn go" style="flex:1" data-ctl="arm">▶ Iniciar Henrique (armado)</button>`;
-        if(msg)msg.innerHTML="Ajuste os presets em <b>Operação do Dia</b> (abaixo) e clique <b>Iniciar</b> — ele registra, abre e joga sozinho."; }
+        if(msg)msg.innerHTML="Em <b>pausa</b> — o Henrique observa e decide, mas NÃO clica. Retomar volta a clicar na hora (sem rearmar)."; }
+      else if(on&&armed){ prim.innerHTML=`<button class="btn" data-ctl="disarm">🔓 Desarmar</button><button class="btn pause" data-act="pause">⏸ Pausar</button><button class="btn stop" data-act="stop">⏹ Parar</button>`;
+        if(msg)msg.innerHTML="<b>ARMADO</b> — clicando de verdade. <b>Desarmar</b> volta a só observar/decidir/logar (DRY) SEM encerrar; <b>Pausar</b> trava os cliques na hora; <b>Parar</b> encerra a sessão."; }
+      else if(on){ prim.innerHTML=`<button class="btn go" data-ctl="arm">🎯 Armar cliques</button><button class="btn pause" data-act="pause">⏸ Pausar</button><button class="btn stop" data-act="stop">⏹ Parar</button>`;
+        if(msg)msg.innerHTML="<b>Observando (DRY)</b> — decide e loga, mas NÃO clica. <b>Armar cliques</b> é um gesto deliberado (pede confirmação); ajuste os presets em <b>Operação do Dia</b> antes."; }
+      else{ prim.innerHTML=`<button class="btn go" style="flex:1" data-act="start">▶ Iniciar Henrique</button>`;
+        if(msg)msg.innerHTML="<b>Iniciar</b> sobe o Henrique em <b>observação (DRY)</b>: decide e loga, mas NÃO clica. Armar os cliques é um passo deliberado à parte, depois."; }
     }
   }
   async function agentAction(act){
@@ -634,8 +638,15 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
       setTimeout(()=>{loadData(); if($("#s-controle").classList.contains("on"))renderControle();},700);}
     catch(e){ if(m)m.textContent="Erro ao enviar: "+e.message; }
   }
+  // DESARMAR (gesto deliberado): volta o Henrique p/ observação (DRY) SEM encerrar a sessão. Confirma.
+  async function disarmAgent(){ if(!SERVER){alert("Abra o cockpit pelo app (Dashboard) para controlar o agente.");return;}
+    if(!confirm("DESARMAR o Henrique?\n\nEle volta a só OBSERVAR / DECIDIR / LOGAR (não clica). A sessão continua no ar; para clicar de novo é preciso ARMAR outra vez.")) return;
+    const m=$("#ctl-msg");
+    try{ await api("/api/agent/disarm",{method:"POST"}); if(m)m.textContent="🔓 Desarmado — Henrique voltou a observar (DRY). ✓";
+      setTimeout(()=>{loadData(); if($("#s-controle").classList.contains("on"))renderControle();},900); }
+    catch(e){ if(m)m.textContent="Erro ao desarmar: "+e.message; } }
 
-  /* ---------- OPERAÇÃO DO DIA (presets + Iniciar ARMAR) ---------- */
+  /* ---------- OPERAÇÃO DO DIA (presets p/ o Armar) ---------- */
   function readDay(){
     const pf=[];
     if($("#d-pf-suprema_duo").checked)pf.push("suprema_duo");
@@ -664,17 +675,19 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
     try{ await api("/api/day",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(readDay())});
       if(m)m.textContent="Presets do dia salvos ✓"; }
     catch(e){ if(m)m.textContent="Erro ao salvar: "+e.message; } }
-  async function armDay(){ if(!SERVER){alert("Abra o Dashboard pelo app para iniciar o Henrique.");return;}
+  // ARMAR CLIQUES (gesto deliberado, Regra 4): pede confirmação explícita e usa os presets da Operação do
+  // Dia. É o ÚNICO caminho que arma (POST /api/agent/arm). NADA arma por si — sempre por este clique.
+  async function armDay(){ if(!SERVER){alert("Abra o Dashboard pelo app para armar o Henrique.");return;}
     const p=readDay();
-    if(!p.platforms.length){ $("#day-msg").textContent="Marque ao menos uma plataforma."; return; }
-    if(!confirm("INICIAR o Henrique ARMADO (clica de verdade)?\n\nPlataformas: "+p.platforms.join(", ")
+    const m=$("#ctl-msg")||$("#day-msg");
+    if(!p.platforms.length){ if(m)m.textContent="Marque ao menos uma plataforma na Operação do Dia."; return; }
+    if(!confirm("ARMAR os cliques do Henrique (passa a clicar de verdade)?\n\nPlataformas: "+p.platforms.join(", ")
                 +"\nArmar grade (registra/entra sozinho): "+(p.arm_grade?"sim":"não")
                 +"\nExplorar vilões: "+(p.explore_villains?"sim":"não"))) return;
-    const m=$("#day-msg");
     try{ await api("/api/agent/arm",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});
-      if(m)m.textContent="▶ Iniciado ARMADO — Henrique autônomo (registros / entradas / cliques).";
+      if(m)m.textContent="🎯 ARMADO — Henrique passou a clicar (registros / entradas / cliques). Desarmar volta a observar.";
       setTimeout(()=>{loadData(); if($("#s-controle").classList.contains("on"))renderControle();},900); }
-    catch(e){ if(m)m.textContent="Erro ao iniciar: "+e.message; } }
+    catch(e){ if(m)m.textContent="Erro ao armar: "+e.message; } }
 
   /* ---------- RESULTADOS (confirmar prêmio / por conta / adicionar perdido) ---------- */
   let RES_EDIT=null;
@@ -778,7 +791,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   $("#nav").addEventListener("click",e=>{const a=e.target.closest("a");if(a)show(a.dataset.k);});
   document.body.addEventListener("click",e=>{
     const ac=e.target.closest("[data-act]"); if(ac){agentAction(ac.dataset.act); return;}
-    const ct=e.target.closest("[data-ctl]"); if(ct){ if(ct.dataset.ctl==="arm")armDay(); return;}
+    const ct=e.target.closest("[data-ctl]"); if(ct){ if(ct.dataset.ctl==="arm")armDay(); else if(ct.dataset.ctl==="disarm")disarmAgent(); return;}
     const go=e.target.closest("[data-go]"); if(go){const k=go.dataset.go; show(k==="cadastro-new"?"grade":k); if(k==="cadastro-new")$("#cad-form").scrollIntoView({behavior:"smooth"}); return;}
     const re=e.target.closest("[data-res-edit]"); if(re){try{openResModal(JSON.parse(decodeURIComponent(re.dataset.resEdit)),false);}catch(_){} return;}
     const rd=e.target.closest("[data-res-del]"); if(rd){ if(confirm("Remover este resultado adicionado à mão?")) api("/api/results/edit?key="+encodeURIComponent(decodeURIComponent(rd.dataset.resDel)),{method:"DELETE"}).then(async()=>{await loadData();renderResultados();}); return;}
@@ -814,9 +827,8 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
       try{ await api("/api/launcher/gui",{method:"POST"}); if(m)m.textContent="Launcher técnico abrindo… (checkboxes / Armar).";}
       catch(e){ if(m)m.textContent="Não consegui abrir o launcher: "+e.message; }
     });})();
-  (function(){const sv=$("#day-save"),ar=$("#day-arm");
-    if(sv)sv.addEventListener("click",saveDay);
-    if(ar)ar.addEventListener("click",armDay);})();
+  (function(){const sv=$("#day-save");
+    if(sv)sv.addEventListener("click",saveDay);})();
 
   buildForm({}); loadData();
   if(SERVER) setInterval(()=>{loadData(); if($("#s-grade").classList.contains("on"))loadGrade();

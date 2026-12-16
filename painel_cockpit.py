@@ -19,7 +19,8 @@ Modo SERVIDOR (stdlib http.server, SEM Flask/deps) — serve o SPA + a API JSON 
     GET  /                         -> painel_cockpit.html (sem injetar dados; o SPA busca a API)
     GET  /api/data[?period=…]      -> build_data() inteiro (os 3 períodos; o front filtra)
     GET  /api/agent                -> _agent() (status ao vivo + paused/health/conexao/ultima_captura)
-    POST /api/agent/{start|pause|resume|stop}  -> enfileira agent_cmd.json (seq++); {"ok":true}
+    POST /api/agent/{start|pause|resume|stop|disarm}  -> enfileira agent_cmd.json (seq++); {"ok":true}
+                                     (disarm = volta a DRY sem encerrar; start=DRY; arm=armado via /arm)
     GET  /api/grade[?date=…]       -> {window, tournaments, summary} (grade_store, import tolerante)
     POST /api/grade  (torneio)     -> {id}         | PUT /api/grade/<id> | DELETE /api/grade/<id>
     POST /api/grade/import {date?} -> importa a grade do dia da Suprema (site oficial) p/ o grade_store
@@ -50,6 +51,11 @@ _PPP_HANDS = os.path.join(_HERE, "logs", "pppoker_hands", "pppoker_hands.jsonl")
 # escrito pelo launcher no PAUSAR e lido pelos agentes (bot_control.execution_allowed) e por _agent().
 _CMD = os.path.join(_HERE, "logs", "agent_cmd.json")
 _PAUSE_FLAG = os.path.join(_HERE, "logs", "agent_pause.flag")
+# INTENÇÃO de clique comandada PELO COCKPIT (p/ o painel mostrar Armar × Desarmar). NÃO arma nada por si:
+# só registra o que o Eduardo comandou aqui — 'arm' marca, 'start'/'disarm'/'stop' (DRY) desmarcam; 'pause'/
+# 'resume' NÃO tocam (pausa é ortogonal ao armado). Reflete o comando DO COCKPIT (se o Eduardo armar pelo
+# launcher técnico, o cockpit não vê — ver _agent()). File-based, best-effort, nunca arma clique.
+_ARMED_FLAG = os.path.join(_HERE, "logs", "agent_armed.flag")
 # STOP canônico do DUO: o iniciar_suprema_duo observa este arquivo (default) e encerra LIMPO (desanexa
 # o Frida de cada conta). O cockpit cria no Parar. Ver iniciar_suprema_duo (--stop-file).
 _DUO_STOP = os.path.join(_HERE, "logs", "suprema_duo_stop.flag")
@@ -61,7 +67,7 @@ _GALERIA_DIRS = (os.path.join(_LIVEROOT, "premios"),
 _DAY_PRESETS = os.path.join(_HERE, "logs", "day_presets.json")
 # 'arm' = Iniciar AUTÔNOMO pelo Dashboard (presets do dia); o launcher executa ARMADO (ver
 # iniciar_henrique._run_command). 'start' segue DRY (legado). Ambos passam pela mesma ponte/seq.
-_CMD_ACTIONS = ("start", "arm", "pause", "resume", "stop")
+_CMD_ACTIONS = ("start", "arm", "disarm", "pause", "resume", "stop")
 _MARK_A, _MARK_B = "/*__NVT_DATA__*/", "/*__END__*/"
 
 
@@ -271,6 +277,22 @@ def _set_pause(on):
         pass
 
 
+def _set_armed(on):
+    """Registra a INTENÇÃO de clique comandada pelo cockpit (cria/remove `agent_armed.flag`). SÓ marca o
+    que o Eduardo comandou aqui — NUNCA arma clique por si (quem arma é o gesto 'arm' deliberado, com
+    confirmação, que sobe o agente com --armed via launcher). Best-effort: um erro de IO nunca pode
+    soltar nem travar o clique (o armado real é o spawn do agente, não este flag)."""
+    try:
+        os.makedirs(os.path.dirname(_ARMED_FLAG), exist_ok=True)
+        if on:
+            with open(_ARMED_FLAG, "w", encoding="utf-8") as fh:
+                fh.write(str(time.time()))
+        elif os.path.exists(_ARMED_FLAG):
+            os.remove(_ARMED_FLAG)
+    except Exception:
+        pass
+
+
 def _touch_duo_stop():
     """Cria o stop-file canônico do DUO -> o iniciar_suprema_duo encerra LIMPO (desanexa o Frida)."""
     try:
@@ -284,15 +306,22 @@ def _touch_duo_stop():
 def _control(action):
     """Controle AO VIVO dos botões do cockpit. Além de enfileirar o comando (legado p/ iniciar_henrique),
     aplica o EFEITO REAL que funciona no DUO: pausar escreve a flag (agentes param de clicar já);
-    retomar/iniciar removem a flag; parar remove a flag e toca o stop-file canônico do DUO."""
+    retomar/iniciar removem a flag; parar remove a flag e toca o stop-file canônico do DUO;
+    desarmar volta o estado p/ DRY (o launcher re-sobe os agentes SEM --armed)."""
     _write_cmd(action)
     if action == "pause":
         _set_pause(True)
-    elif action in ("resume", "start", "arm"):
+    elif action in ("resume", "start", "arm", "disarm"):
         _set_pause(False)
     elif action == "stop":
         _set_pause(False)
         _touch_duo_stop()
+    # INTENÇÃO de clique p/ o painel (Armar × Desarmar): só start/disarm/stop (-> DRY) e arm (-> armado)
+    # a mexem; pause/resume NÃO tocam (pausa é ortogonal ao armado). NÃO arma clique — ver _set_armed.
+    if action in ("start", "disarm", "stop"):
+        _set_armed(False)
+    elif action == "arm":
+        _set_armed(True)
     return {"ok": True}
 
 
@@ -346,7 +375,8 @@ def _arm_day(body):
     embutidos (o launcher aplica env + sobe ARMADO + grade armada). Devolve {ok, presets}."""
     presets = _save_day_presets(body)
     _write_cmd("arm", extra={"presets": presets})
-    _set_pause(False)   # iniciar armado limpa qualquer pausa anterior (não nasce pausado)
+    _set_pause(False)   # armar limpa qualquer pausa anterior (armado não nasce pausado)
+    _set_armed(True)    # INTENÇÃO: painel passa a oferecer Desarmar (o armado REAL é o --armed do agente)
     return {"ok": True, "presets": presets}
 
 
@@ -391,10 +421,16 @@ def _agent():
     uma lista de checagens best-effort pelos arquivos de estado. Campo sem base -> ok:None (NÃO inventa)."""
     ag = dict(status="OFFLINE", platform=None, current_tournament=None, next_tournament=None,
               mesas_ativas=None, torneios_detectados=None, maos_capturadas=None,
-              ultima_acao=None, saude=None, paused=False, ultima_captura=None,
+              ultima_acao=None, saude=None, paused=False, armed=False, ultima_captura=None,
               conexao=None, health=[])
     try:
         ag["paused"] = os.path.exists(_PAUSE_FLAG)
+    except Exception:
+        pass
+    try:
+        # Intenção de clique comandada pelo cockpit (arm). É o que o painel usa p/ escolher Armar×Desarmar.
+        # NÃO é o armado real do agente (spawn --armed); reflete só o último comando DAQUI.
+        ag["armed"] = os.path.exists(_ARMED_FLAG)
     except Exception:
         pass
     try:
@@ -1000,9 +1036,10 @@ class _CockpitHandler(BaseHTTPRequestHandler):
                 return self._json(_arm_day(self._body()))
             if path == "/api/day":
                 return self._json(_save_day_presets(self._body()))
-            m = re.match(r"^/api/agent/(start|pause|resume|stop)$", path)
+            m = re.match(r"^/api/agent/(start|pause|resume|stop|disarm)$", path)
             if m:
-                # Enfileira o comando E aplica o efeito real (flag de pausa / stop-file do DUO) — ver _control.
+                # Enfileira o comando E aplica o efeito real (flag de pausa / stop-file do DUO / intenção
+                # armado) — ver _control. 'disarm' volta a DRY sem encerrar (o launcher re-sobe sem --armed).
                 return self._json(_control(m.group(1)))
             if path == "/api/launcher/gui":
                 # abre o LAUNCHER TÉCNICO (armar / avançado). NÃO arma nada por si: só mostra a tela.

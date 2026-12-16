@@ -459,6 +459,24 @@ class LauncherCore:
                     self.start_runner()
                 self._log("[HENRIQUE] ARMADO pelo Dashboard: plataformas=%s armar_grade=%s vilões=%s."
                           % (keys, presets.get("arm_grade", True), bool(presets.get("explore_villains"))))
+            elif action == "disarm":
+                # DESARMAR AO VIVO (autorizado Eduardo 16/12): volta o Henrique p/ DRY SEM encerrar a
+                # operação. 'armed' é flag de NASCIMENTO do agente (--armed), então desarmar = parar os
+                # agentes/grade ARMADOS e re-subi-los em DRY (observa/decide/loga, NÃO clica). NÃO é pausa
+                # (temporária, Retomar reclica): remove a AUTORIDADE de clique; rearmar exige o gesto 'arm'
+                # deliberado (com confirmação). NADA auto-arma. No-op seguro se já está DRY/parado.
+                running = [k for k in list(self._platforms) if self.is_running(k)]
+                if not running and not self.runner_running():
+                    self._log("[HENRIQUE] desarmar sem sessão armada no ar -> nada a fazer (já DRY).")
+                else:
+                    self.stop_all()
+                    self._set_pause_flag(False)       # DRY já não clica -> pausa seria redundante
+                    if running:
+                        self.start_many(running, armed=False)
+                    self.start_guardiao()
+                    self.start_runner()               # runner volta DRY
+                    self._log("[HENRIQUE] DESARMADO: Henrique voltou a observar/decidir/logar (DRY). "
+                              "Rearmar só pelo gesto 'arm' (Armar, com confirmação).")
             elif action == "pause":
                 self._set_pause_flag(True)
             elif action == "resume":
