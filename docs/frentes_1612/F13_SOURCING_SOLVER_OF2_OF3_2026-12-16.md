@@ -16,6 +16,15 @@ tudo que o solver local não cobre vira **LACUNA/PENDENTE explícita — sem fab
 > 2. **OF-2 — ranges fundados HRC chip-EV 25bb HOMOLOGADOS como premissa.** O que era "premissa declarada" vira
 >    **premissa homologada (Eduardo)**: `founded_hrc25_spr_sweep` (vs_open SB:BTN 3bet / vs_3bet BTN:SB call). A
 >    premissa antiga fica preservada em `entries_premise` (rotulada, 1ª passada). Consumo segue §7 — nada no motor.
+> 3. **Squeeze 3-way até o flop — LACUNA ACEITA (Eduardo).** A lacuna dura (TexasSolver v0.2.0 é heads-up; 3-way
+>    até o flop insolúvel) fica **declarada**, **sem busca de solver multiway por agora**. `multiway_dead_money`
+>    cobre só o caso caller-folda (dead money, HU). Não se aproxima o 3-way real.
+> 4. **SPR <0,7 / >2,0 e filtragem de range do turn — PENDENTE (Eduardo), SEM rodadas novas.** Ficam registrados
+>    como pendentes; nenhum solve adicional autorizado por agora.
+> 5. **Refinamento candidato do OF-1 (registro de spec).** O **carve-out de turn low-pair** (lastro do §7.6 R4 —
+>    par baixo folda ~95% à barrela, fold CORRETO, classe distinta do flop 2nd-pair-forte que paga) entra como
+>    **refinamento CANDIDATO a quando o §7 do OF-1 abrir** — nota de candidatura, **NÃO política ligada**. Gravado
+>    na spec do pacote: `of1_residue_solver.json` → `pack_spec_notes.carve_out_turn_low_pair_CANDIDATO`.
 
 ---
 
@@ -254,7 +263,8 @@ de flop = PENDENTE.
 |---|---|---|
 | Range preflop do squeeze/flat (OF-2) | OF-2 | **FECHADO (homologado)** — ranges HRC chip-EV 25bb (Eduardo) |
 | Varredura de SPR do pote 3bet | OF-2 | **FECHADO na faixa útil** (§7.6 R2) — SPR 0,7/1,0/1,21/1,5/2,0; SPR<0,7 e >2,0 PENDENTE marginal |
-| Squeeze multiway 3-way ATÉ O FLOP | OF-2 | **LACUNA DURA** (§7.6 R1) — TexasSolver é HU; só caller-folda (dead money) rodado; 3-way real PENDENTE |
+| Squeeze multiway 3-way ATÉ O FLOP | OF-2 | **LACUNA DURA — ACEITA (Eduardo)** (§7.6 R1) — TexasSolver é HU; só caller-folda (dead money) rodado; 3-way real declarado, sem busca de solver multiway |
+| SPR <0,7 / >2,0 e filtragem de range do turn | OF-2/OF-1 | **PENDENTE (Eduardo)** — sem rodadas novas por agora |
 | Re-rodar OF-1 a ~25bb (nó vivo do F10) | OF-1 | **FECHADO** (§7.5 R1) — 2nd pair paga 100% a 25bb; resíduo encerrado |
 | Re-rodar OF-3 a ~25bb | OF-3 | **FECHADO** (§7.6 R3) — draw nunca folda a 25bb (nut FD call27/raise73/fold0) |
 | Nó de TURN Kc5h3s4c (low_pair) | OF-1 | **FECHADO** (§7.6 R4) — par baixo folda ~95% (fold CORRETO); caveat de range não-filtrado |

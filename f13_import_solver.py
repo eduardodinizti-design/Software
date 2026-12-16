@@ -336,6 +336,24 @@ def build_srp_class(d, names, schema, node_class, title, extra_lacuna):
                        'Passo 2 buscava (par feito folda) NAO e confirmado no depth certo '
                        '-> aproxima o pacote (call) do GTO. Ver veredito.',
         }
+        # SPEC do pacote OF-1 — nota de candidatura (NAO e politica ligada; motor intocado)
+        pack['pack_spec_notes'] = {
+            'gate_textura': 'OFF — DEFAULT CONFIRMADO (Eduardo 16/12). O solver fecha a '
+                            '38bb e 25bb que o par feito FORTE (2nd pair) paga a c-bet em '
+                            'board range-crushing; o gate de textura nao se sustenta.',
+            'carve_out_turn_low_pair_CANDIDATO': (
+                'REFINAMENTO CANDIDATO (lastro = R4, turn_node_Kc5h3s4c): par BAIXO (par '
+                'de 3) folda ~95% a barrela de turn -> fold CORRETO, classe DISTINTA do '
+                'flop 2nd-pair-forte que paga. Candidato a carve-out "turn low-pair folda" '
+                'a ENTRAR quando o §7 do OF-1 abrir. Hoje e so NOTA DE CANDIDATURA — nada '
+                'ligado no motor; decisao de armar e do Eduardo (§7).'),
+            'lacunas_aceitas_e_pendentes': {
+                'squeeze_3way_ate_o_flop': 'LACUNA ACEITA (Eduardo) — TexasSolver e HU; '
+                                           'fica declarada, sem busca de solver multiway.',
+                'spr_fora_0.7_2.0': 'PENDENTE (sem rodadas novas, decisao do Eduardo).',
+                'filtragem_range_turn': 'PENDENTE (sem rodadas novas, decisao do Eduardo).',
+            },
+        }
     return pack
 
 
