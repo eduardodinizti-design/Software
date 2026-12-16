@@ -1,0 +1,1137 @@
+{
+ "schema": "nvt-of2-3bet-spr-guide.v1",
+ "node_class": "OF-2",
+ "title": "OF-2 — pote de 3BET / squeeze, SPR ~1,2 (commit-or-fold)",
+ "grading": "guide_decision",
+ "context": {
+  "pot_type": "three_bet",
+  "spr_buckets_present": [
+   1.2,
+   1.5,
+   3.0
+  ],
+  "spr_target_of2": [
+   1.2,
+   1.5
+  ],
+  "street": "FLOP",
+  "positions_note": "squeeze: 3bettor (OOP/IP) vs open; pote de 3bet",
+  "pot_bb_flop": 18.0,
+  "source_scorecard_const": "scorecard_guia_posflop.POT_3BET"
+ },
+ "equity_thresholds_from_guide": {
+  "par_baixo_e_Ahigh": "~17-20% (nota do guia, idx 1461/1480/1487)",
+  "draw_vs_shove": "odds contra 25-33% sao boas (nota idx 1466/1483)"
+ },
+ "entries_of2_spr_low": [
+  {
+   "corpus_index": 1458,
+   "street": "FLOP",
+   "board": [
+    "As",
+    "7c",
+    "4d"
+   ],
+   "hero_hand": [
+    "Ac",
+    "Jc"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,2. Top pair ou melhor: com este SPR é",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1458 secao=squeeze"
+  },
+  {
+   "corpus_index": 1460,
+   "street": "FLOP",
+   "board": [
+    "9c",
+    "6c",
+    "5c"
+   ],
+   "hero_hand": [
+    "Ks",
+    "Qs"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "check_fold",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_checks_or_folds",
+   "guide_note": "SPR ~1,2. Board baixo/conectado acerta quem",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1460 secao=squeeze"
+  },
+  {
+   "corpus_index": 1461,
+   "street": "FLOP",
+   "board": [
+    "Qh",
+    "Tc",
+    "4s"
+   ],
+   "hero_hand": [
+    "6h",
+    "6c"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,2. Par baixo: precisa de ~17–20%",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1461 secao=squeeze"
+  },
+  {
+   "corpus_index": 1462,
+   "street": "FLOP",
+   "board": [
+    "6d",
+    "6c",
+    "4s"
+   ],
+   "hero_hand": [
+    "Kc",
+    "Qc"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,2. Overcards + backdoor: preço bom",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1462 secao=squeeze"
+  },
+  {
+   "corpus_index": 1465,
+   "street": "FLOP",
+   "board": [
+    "Jc",
+    "5d",
+    "2d"
+   ],
+   "hero_hand": [
+    "Ts",
+    "Th"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,2. Segundo par com SPR baixo contra",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1465 secao=squeeze"
+  },
+  {
+   "corpus_index": 1466,
+   "street": "FLOP",
+   "board": [
+    "Kd",
+    "Td",
+    "6c"
+   ],
+   "hero_hand": [
+    "Ah",
+    "Qc"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,2. Draw: as odds contra 25–33% são",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1466 secao=squeeze"
+  },
+  {
+   "corpus_index": 1468,
+   "street": "FLOP",
+   "board": [
+    "9c",
+    "7c",
+    "4c"
+   ],
+   "hero_hand": [
+    "8h",
+    "8c"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,2. Combo draw: fold equity + equity.",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1468 secao=squeeze"
+  },
+  {
+   "corpus_index": 1469,
+   "street": "FLOP",
+   "board": [
+    "Kc",
+    "7c",
+    "4d"
+   ],
+   "hero_hand": [
+    "Jh",
+    "Jc"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,2. Segundo par com SPR baixo contra",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1469 secao=squeeze"
+  },
+  {
+   "corpus_index": 1471,
+   "street": "FLOP",
+   "board": [
+    "8d",
+    "7h",
+    "5h"
+   ],
+   "hero_hand": [
+    "Ac",
+    "Kd"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "check_fold",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_checks_or_folds",
+   "guide_note": "SPR ~1,2. Board baixo/conectado acerta quem",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1471 secao=squeeze"
+  },
+  {
+   "corpus_index": 1473,
+   "street": "FLOP",
+   "board": [
+    "8c",
+    "7c",
+    "3c"
+   ],
+   "hero_hand": [
+    "6s",
+    "6c"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,5. Combo draw: fold equity + equity.",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1473 secao=squeeze"
+  },
+  {
+   "corpus_index": 1476,
+   "street": "FLOP",
+   "board": [
+    "Jh",
+    "6d",
+    "2s"
+   ],
+   "hero_hand": [
+    "9h",
+    "9c"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,5. Segundo par com SPR baixo contra",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1476 secao=squeeze"
+  },
+  {
+   "corpus_index": 1479,
+   "street": "FLOP",
+   "board": [
+    "As",
+    "7c",
+    "3d"
+   ],
+   "hero_hand": [
+    "Ah",
+    "Th"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,5. Top pair fraco: paga a aposta",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1479 secao=squeeze"
+  },
+  {
+   "corpus_index": 1480,
+   "street": "FLOP",
+   "board": [
+    "9h",
+    "7d",
+    "2h"
+   ],
+   "hero_hand": [
+    "6h",
+    "6c"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,5. Par baixo: precisa de ~17–20%",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1480 secao=squeeze"
+  },
+  {
+   "corpus_index": 1482,
+   "street": "FLOP",
+   "board": [
+    "Ah",
+    "Kd",
+    "5d"
+   ],
+   "hero_hand": [
+    "Jd",
+    "Td"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,5. Combo draw: fold equity + equity.",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1482 secao=squeeze"
+  },
+  {
+   "corpus_index": 1483,
+   "street": "FLOP",
+   "board": [
+    "9h",
+    "8s",
+    "2s"
+   ],
+   "hero_hand": [
+    "Qd",
+    "Jd"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,5. Draw: as odds contra 25–33% são",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1483 secao=squeeze"
+  }
+ ],
+ "entries_all_squeeze_context": [
+  {
+   "corpus_index": 1456,
+   "street": "FLOP",
+   "board": [
+    "Kc",
+    "Tc",
+    "2s"
+   ],
+   "hero_hand": [
+    "As",
+    "Qh"
+   ],
+   "spr_bucket": null,
+   "guide_action": "bet",
+   "guide_size_pct": 25,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "paga all-in",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1456 secao=squeeze"
+  },
+  {
+   "corpus_index": 1457,
+   "street": "FLOP",
+   "board": [
+    "9h",
+    "9c",
+    "5h"
+   ],
+   "hero_hand": [
+    "As",
+    "Ad"
+   ],
+   "spr_bucket": null,
+   "guide_action": "bet",
+   "guide_size_pct": 25,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "all-in no turn",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1457 secao=squeeze"
+  },
+  {
+   "corpus_index": 1458,
+   "street": "FLOP",
+   "board": [
+    "As",
+    "7c",
+    "4d"
+   ],
+   "hero_hand": [
+    "Ac",
+    "Jc"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,2. Top pair ou melhor: com este SPR é",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1458 secao=squeeze"
+  },
+  {
+   "corpus_index": 1459,
+   "street": "FLOP",
+   "board": [
+    "Td",
+    "6d",
+    "2h"
+   ],
+   "hero_hand": [
+    "Qs",
+    "Qc"
+   ],
+   "spr_bucket": null,
+   "guide_action": "bet",
+   "guide_size_pct": 25,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "all-in no turn",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1459 secao=squeeze"
+  },
+  {
+   "corpus_index": 1460,
+   "street": "FLOP",
+   "board": [
+    "9c",
+    "6c",
+    "5c"
+   ],
+   "hero_hand": [
+    "Ks",
+    "Qs"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "check_fold",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_checks_or_folds",
+   "guide_note": "SPR ~1,2. Board baixo/conectado acerta quem",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1460 secao=squeeze"
+  },
+  {
+   "corpus_index": 1461,
+   "street": "FLOP",
+   "board": [
+    "Qh",
+    "Tc",
+    "4s"
+   ],
+   "hero_hand": [
+    "6h",
+    "6c"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,2. Par baixo: precisa de ~17–20%",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1461 secao=squeeze"
+  },
+  {
+   "corpus_index": 1462,
+   "street": "FLOP",
+   "board": [
+    "6d",
+    "6c",
+    "4s"
+   ],
+   "hero_hand": [
+    "Kc",
+    "Qc"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,2. Overcards + backdoor: preço bom",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1462 secao=squeeze"
+  },
+  {
+   "corpus_index": 1463,
+   "street": "FLOP",
+   "board": [
+    "Ah",
+    "5d",
+    "2d"
+   ],
+   "hero_hand": [
+    "Ac",
+    "Kd"
+   ],
+   "spr_bucket": null,
+   "guide_action": "bet",
+   "guide_size_pct": 25,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "all-in no turn",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1463 secao=squeeze"
+  },
+  {
+   "corpus_index": 1464,
+   "street": "FLOP",
+   "board": [
+    "8h",
+    "7h",
+    "2s"
+   ],
+   "hero_hand": [
+    "Jh",
+    "Jc"
+   ],
+   "spr_bucket": null,
+   "guide_action": "bet",
+   "guide_size_pct": 25,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "all-in no turn",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1464 secao=squeeze"
+  },
+  {
+   "corpus_index": 1465,
+   "street": "FLOP",
+   "board": [
+    "Jc",
+    "5d",
+    "2d"
+   ],
+   "hero_hand": [
+    "Ts",
+    "Th"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,2. Segundo par com SPR baixo contra",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1465 secao=squeeze"
+  },
+  {
+   "corpus_index": 1466,
+   "street": "FLOP",
+   "board": [
+    "Kd",
+    "Td",
+    "6c"
+   ],
+   "hero_hand": [
+    "Ah",
+    "Qc"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,2. Draw: as odds contra 25–33% são",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1466 secao=squeeze"
+  },
+  {
+   "corpus_index": 1467,
+   "street": "FLOP",
+   "board": [
+    "8c",
+    "6d",
+    "5s"
+   ],
+   "hero_hand": [
+    "Ad",
+    "Kd"
+   ],
+   "spr_bucket": null,
+   "guide_action": "check",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_checks_or_folds",
+   "guide_note": "all-in",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1467 secao=squeeze"
+  },
+  {
+   "corpus_index": 1468,
+   "street": "FLOP",
+   "board": [
+    "9c",
+    "7c",
+    "4c"
+   ],
+   "hero_hand": [
+    "8h",
+    "8c"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,2. Combo draw: fold equity + equity.",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1468 secao=squeeze"
+  },
+  {
+   "corpus_index": 1469,
+   "street": "FLOP",
+   "board": [
+    "Kc",
+    "7c",
+    "4d"
+   ],
+   "hero_hand": [
+    "Jh",
+    "Jc"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,2. Segundo par com SPR baixo contra",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1469 secao=squeeze"
+  },
+  {
+   "corpus_index": 1470,
+   "street": "FLOP",
+   "board": [
+    "Ah",
+    "9s",
+    "3c"
+   ],
+   "hero_hand": [
+    "Ad",
+    "3d"
+   ],
+   "spr_bucket": null,
+   "guide_action": "bet",
+   "guide_size_pct": 25,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "all-in no turn",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1470 secao=squeeze"
+  },
+  {
+   "corpus_index": 1471,
+   "street": "FLOP",
+   "board": [
+    "8d",
+    "7h",
+    "5h"
+   ],
+   "hero_hand": [
+    "Ac",
+    "Kd"
+   ],
+   "spr_bucket": 1.2,
+   "guide_action": "check_fold",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_checks_or_folds",
+   "guide_note": "SPR ~1,2. Board baixo/conectado acerta quem",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1471 secao=squeeze"
+  },
+  {
+   "corpus_index": 1472,
+   "street": "FLOP",
+   "board": [
+    "Td",
+    "6h",
+    "4h"
+   ],
+   "hero_hand": [
+    "Ad",
+    "Kh"
+   ],
+   "spr_bucket": null,
+   "guide_action": "check",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_checks_or_folds",
+   "guide_note": "all-in",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1472 secao=squeeze"
+  },
+  {
+   "corpus_index": 1473,
+   "street": "FLOP",
+   "board": [
+    "8c",
+    "7c",
+    "3c"
+   ],
+   "hero_hand": [
+    "6s",
+    "6c"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,5. Combo draw: fold equity + equity.",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1473 secao=squeeze"
+  },
+  {
+   "corpus_index": 1474,
+   "street": "FLOP",
+   "board": [
+    "7s",
+    "4h",
+    "4d"
+   ],
+   "hero_hand": [
+    "Qh",
+    "Qd"
+   ],
+   "spr_bucket": null,
+   "guide_action": "bet",
+   "guide_size_pct": 25,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "all-in no turn",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1474 secao=squeeze"
+  },
+  {
+   "corpus_index": 1475,
+   "street": "FLOP",
+   "board": [
+    "Ah",
+    "9c",
+    "6h"
+   ],
+   "hero_hand": [
+    "Kh",
+    "Qh"
+   ],
+   "spr_bucket": null,
+   "guide_action": "bet",
+   "guide_size_pct": 25,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "paga all-in",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1475 secao=squeeze"
+  },
+  {
+   "corpus_index": 1476,
+   "street": "FLOP",
+   "board": [
+    "Jh",
+    "6d",
+    "2s"
+   ],
+   "hero_hand": [
+    "9h",
+    "9c"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,5. Segundo par com SPR baixo contra",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1476 secao=squeeze"
+  },
+  {
+   "corpus_index": 1477,
+   "street": "FLOP",
+   "board": [
+    "7h",
+    "4d",
+    "2s"
+   ],
+   "hero_hand": [
+    "Ah",
+    "Kh"
+   ],
+   "spr_bucket": null,
+   "guide_action": "check",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_checks_or_folds",
+   "guide_note": "all-in",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1477 secao=squeeze"
+  },
+  {
+   "corpus_index": 1478,
+   "street": "FLOP",
+   "board": [
+    "Th",
+    "3d",
+    "2h"
+   ],
+   "hero_hand": [
+    "As",
+    "Kh"
+   ],
+   "spr_bucket": null,
+   "guide_action": "check",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_checks_or_folds",
+   "guide_note": "all-in",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1478 secao=squeeze"
+  },
+  {
+   "corpus_index": 1479,
+   "street": "FLOP",
+   "board": [
+    "As",
+    "7c",
+    "3d"
+   ],
+   "hero_hand": [
+    "Ah",
+    "Th"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,5. Top pair fraco: paga a aposta",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1479 secao=squeeze"
+  },
+  {
+   "corpus_index": 1480,
+   "street": "FLOP",
+   "board": [
+    "9h",
+    "7d",
+    "2h"
+   ],
+   "hero_hand": [
+    "6h",
+    "6c"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,5. Par baixo: precisa de ~17–20%",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1480 secao=squeeze"
+  },
+  {
+   "corpus_index": 1481,
+   "street": "FLOP",
+   "board": [
+    "Kd",
+    "2s",
+    "2h"
+   ],
+   "hero_hand": [
+    "Ks",
+    "Kc"
+   ],
+   "spr_bucket": null,
+   "guide_action": "bet",
+   "guide_size_pct": 25,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "all-in no turn",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1481 secao=squeeze"
+  },
+  {
+   "corpus_index": 1482,
+   "street": "FLOP",
+   "board": [
+    "Ah",
+    "Kd",
+    "5d"
+   ],
+   "hero_hand": [
+    "Jd",
+    "Td"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "all_in",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~1,5. Combo draw: fold equity + equity.",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1482 secao=squeeze"
+  },
+  {
+   "corpus_index": 1483,
+   "street": "FLOP",
+   "board": [
+    "9h",
+    "8s",
+    "2s"
+   ],
+   "hero_hand": [
+    "Qd",
+    "Jd"
+   ],
+   "spr_bucket": 1.5,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~1,5. Draw: as odds contra 25–33% são",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1483 secao=squeeze"
+  },
+  {
+   "corpus_index": 1484,
+   "street": "FLOP",
+   "board": [
+    "9s",
+    "3d",
+    "3c"
+   ],
+   "hero_hand": [
+    "Qh",
+    "Qd"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "bet",
+   "guide_size_pct": 33,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~3. Valor: aposta pequena no flop e stack",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1484 secao=squeeze"
+  },
+  {
+   "corpus_index": 1485,
+   "street": "FLOP",
+   "board": [
+    "Qs",
+    "7s",
+    "7d"
+   ],
+   "hero_hand": [
+    "Ac",
+    "Qh"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "bet",
+   "guide_size_pct": 33,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~3. Valor: aposta pequena no flop e stack",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1485 secao=squeeze"
+  },
+  {
+   "corpus_index": 1486,
+   "street": "FLOP",
+   "board": [
+    "As",
+    "8c",
+    "4h"
+   ],
+   "hero_hand": [
+    "8s",
+    "8h"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~3. Top pair ou melhor: com este SPR é all-",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1486 secao=squeeze"
+  },
+  {
+   "corpus_index": 1487,
+   "street": "FLOP",
+   "board": [
+    "7c",
+    "4c",
+    "2d"
+   ],
+   "hero_hand": [
+    "Ac",
+    "Qh"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~3. A-high: precisa de ~17–20% contra",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1487 secao=squeeze"
+  },
+  {
+   "corpus_index": 1488,
+   "street": "FLOP",
+   "board": [
+    "Qd",
+    "Td",
+    "8d"
+   ],
+   "hero_hand": [
+    "Kh",
+    "Kd"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "bet",
+   "guide_size_pct": 33,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~3. Valor: aposta pequena no flop e stack",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1488 secao=squeeze"
+  },
+  {
+   "corpus_index": 1489,
+   "street": "FLOP",
+   "board": [
+    "Qs",
+    "8h",
+    "5d"
+   ],
+   "hero_hand": [
+    "Qh",
+    "Jh"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "bet",
+   "guide_size_pct": 33,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~3. Valor: aposta pequena no flop e stack",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1489 secao=squeeze"
+  },
+  {
+   "corpus_index": 1490,
+   "street": "FLOP",
+   "board": [
+    "Qs",
+    "Qh",
+    "9s"
+   ],
+   "hero_hand": [
+    "Th",
+    "Td"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~3. Segundo par: paga a aposta pequena.",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1490 secao=squeeze"
+  },
+  {
+   "corpus_index": 1491,
+   "street": "FLOP",
+   "board": [
+    "Qc",
+    "4s",
+    "4d"
+   ],
+   "hero_hand": [
+    "Qs",
+    "Js"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "raise",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~3. Top pair ou melhor: com este SPR é all-",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1491 secao=squeeze"
+  },
+  {
+   "corpus_index": 1492,
+   "street": "FLOP",
+   "board": [
+    "As",
+    "8s",
+    "6c"
+   ],
+   "hero_hand": [
+    "Ks",
+    "Qs"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "bet",
+   "guide_size_pct": 33,
+   "hero_node_role": "hero_aggressor",
+   "guide_note": "SPR ~3. Draw: aposte; com este SPR você tem",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1492 secao=squeeze"
+  },
+  {
+   "corpus_index": 1493,
+   "street": "FLOP",
+   "board": [
+    "9c",
+    "7s",
+    "4s"
+   ],
+   "hero_hand": [
+    "Kd",
+    "Qd"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "check_fold",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_checks_or_folds",
+   "guide_note": "SPR ~3. Board ruim para o squeeze: as",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1493 secao=squeeze"
+  },
+  {
+   "corpus_index": 1494,
+   "street": "FLOP",
+   "board": [
+    "Ad",
+    "3d",
+    "2c"
+   ],
+   "hero_hand": [
+    "8s",
+    "8c"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~3. Segundo par: paga a aposta pequena.",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1494 secao=squeeze"
+  },
+  {
+   "corpus_index": 1495,
+   "street": "FLOP",
+   "board": [
+    "As",
+    "Jh",
+    "4c"
+   ],
+   "hero_hand": [
+    "Qh",
+    "Qd"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "check_call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~3. Segundo par com SPR ~3: check-call",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1495 secao=squeeze"
+  },
+  {
+   "corpus_index": 1496,
+   "street": "FLOP",
+   "board": [
+    "Ad",
+    "7c",
+    "5d"
+   ],
+   "hero_hand": [
+    "Qs",
+    "Qh"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "check_call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~3. Segundo par com SPR ~3: check-call",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1496 secao=squeeze"
+  },
+  {
+   "corpus_index": 1497,
+   "street": "FLOP",
+   "board": [
+    "Qc",
+    "Tc",
+    "3s"
+   ],
+   "hero_hand": [
+    "Js",
+    "Jd"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "call",
+   "guide_size_pct": null,
+   "hero_node_role": "hero_defends",
+   "guide_note": "SPR ~3. Segundo par: paga a aposta pequena.",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1497 secao=squeeze"
+  },
+  {
+   "corpus_index": 1498,
+   "street": "FLOP",
+   "board": [
+    "Kh",
+    "4s",
+    "3c"
+   ],
+   "hero_hand": [
+    "9d",
+    "8d"
+   ],
+   "spr_bucket": 3.0,
+   "guide_action": "fold",
+   "guide_size_pct": null,
+   "hero_node_role": "other",
+   "guide_note": "SPR ~3. Sem par nem draw de verdade: fold,",
+   "provenance": "GUIA corpus pos-flop fixtures/guia_posflop_fixtures.json idx=1498 secao=squeeze"
+  }
+ ],
+ "LACUNA": {
+  "cfr_frequency_per_combo": "PENDENTE — nao ha binario TexasSolver/estudo de pote 3bet nesta worktree; a camada de MIX (frequencia GTO call/fold por combo) NAO foi produzida. O guia cobre a DECISAO e o limiar de equity, nao o mix per-combo. NAO fabricar.",
+  "range_do_vilao_per_combo": "PENDENTE — o corpus da a classe de mao e a acao, nao o range ponderado do 3bettor por combo."
+ },
+ "consumption_note": "Uma politica futura leria guide_action por (classe de mao, spr_bucket) como commit-or-fold e cruzaria equity do combo (OF-3 / enumerador) contra o limiar ~17-33%. NADA aqui esta ligado ao motor."
+}
