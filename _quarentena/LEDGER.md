@@ -34,7 +34,11 @@ do `Henrique-Next` foram trazidas para `refs/remotes/nvtnext/*` em `_repo_softwa
 - **Atalho "Henrique"** (OneDrive) → `pythonw iniciar_henrique.py --dashboard` (lançador B1). Reconferido.
 - **Flags** em `%LOCALAPPDATA%\NvtTracker` — intocadas.
 
-## PENDENTE (hold de segurança — ver relatório)
-- `.claude/worktrees/agent-*` (13 worktrees, ~3,4 GB) são worktrees do **repo VIVO** desta sessão.
-  Removê-los à força agora pode quebrar o git da sessão em curso. As branches que eles apontam já estão
-  preservadas em `refs/heads`. Proposta: `git worktree remove --force` (preserva as branches) — aguarda OK.
+## Worktrees `.claude/worktrees/agent-*` — REMOVIDOS (ordem do Eduardo, soberania/regra 8)
+Hold da regra 7 levantado por **ordem explícita do Eduardo**. Método: `git worktree remove --force`, um a um,
+pelo git (nunca apagar pasta na mão). **Prova:** 13/13 removidos, **0 resistiram**; branches locais
+**41→41 (idêntico)**; árvore principal sem mudança em arquivos rastreados. Nenhum processo encerrado.
+- 8 apontavam branches (`shadow/cbet-ip-sidecar`, `shadow/blind-war-sidecar`, `shadow/multiway-sidecar`,
+  `shadow/3bet-sidecar`, `s0/d1-forense-mtt-pko`, `s0/calibracao-trava3`, `d2b-cbet-ip-v2`, `wip`) — **branches ficam**.
+- 5 eram DETACHED (sem branch); SHAs registrados p/ recuperação (`git fsck --lost-found`, janela de GC):
+  `542ce2370`, `ae820cfe7`, `a84860022`, `1acc2de01`, `bfe3d8e75`.

@@ -47,11 +47,12 @@ rastreados). Detalhe por item em `_quarentena/LEDGER.md`. Resumo: `dist/` (build
   e movimentação de arquivos; compilação verde).
 - Regra 7 — portão de citação a cada movimento (autoridade `60af670` + prova de preservação).
 
-## 6. Pendente (hold de segurança)
-- **`.claude/worktrees/agent-*`** (13 worktrees, ~3,4 GB) são worktrees do **repo VIVO desta sessão**.
-  Forçar remoção/move agora pode quebrar o git da sessão em curso — não consigo *citar a prova* de que é
-  seguro no meio da sessão, então **paro e reporto** (regra 7). As branches que apontam já estão em
-  `refs/heads` (preservadas). Método limpo quando o Eduardo autorizar: `git worktree remove --force` (mantém
-  as branches). 
+## 6. Worktrees `agent-*` — REMOVIDOS (ordem do Eduardo, soberania/regra 8)
+O hold da regra 7 foi levantado por **ordem explícita do Eduardo** (a atribuição que faltava). Executado pelo
+método dele: `git worktree remove --force`, um a um, pelo git. **Prova: 13/13 removidos, 0 resistiram;
+branches locais 41→41 (idêntico); árvore principal sem mudança em rastreados; nenhum processo encerrado.**
+8 tinham branch (ficam); 5 eram DETACHED — SHAs registrados no `_quarentena/LEDGER.md` p/ recuperação.
+
+## 7. Pendente
 - **Prova de subida** (destravada pela faxina): o **Eduardo** abre pelo atalho "Henrique"; eu fotografo o
   `painel_cockpit` nascido **PAUSED/DRY**; a Camille verifica. Medição armada vem depois dela.
