@@ -759,6 +759,16 @@ def main(argv=None):
         if shadow is None:
             return
         ts = result.get('table_state') or {}
+        # F12 (16/12, SÓ-LOG): campo anti-colisão — 🔴 amigo/time na mesa/mão + ação do herói.
+        # Lido APENAS da sombra JÁ pendurada no advice (tag_plan_shadow/duo_avoid_shadow) + seats
+        # do estado (ativos na mão). PURO: não muta advice/plano, não toca decisão/clique.
+        _anticol = None
+        try:
+            import anticollision_log
+            _anticol = anticollision_log.anticollision_field(
+                adv or {}, hero_action=action, seats=ts.get('seats'))
+        except Exception:
+            _anticol = None
         _, health = shadow.observe(
             frame=n, table=tkey_local, hero_cards=result.get('hero_cards'),
             position=(ts.get('positions') or {}).get('hero'),
@@ -766,7 +776,7 @@ def main(argv=None):
             spot=adv.get('spot'), node_id=adv.get('node_id'), validated=adv.get('validated'),
             gto_status=adv.get('status'), gto_recommended=adv.get('recommended'),
             bot_action=action, authority=(out or {}).get('authority'),
-            result_state=(out or {}).get('state'))
+            result_state=(out or {}).get('state'), anticollision=_anticol)
         if health['status'] == 'off_rails':
             print('[SHADOW] *** CEREBRO FORA DOS TRILHOS *** %d/%d das ultimas decisoes comprometeram ficha contra o GTO'
                   % (health['off_rails'], health['window']), flush=True)

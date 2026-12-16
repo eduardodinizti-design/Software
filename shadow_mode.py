@@ -127,7 +127,8 @@ def classify_decision(rec):
 def make_record(*, frame=None, table=None, hero_cards=None, position=None,
                 stack_bb=None, to_call_bb=None, spot=None, node_id=None,
                 validated=None, gto_status=None, gto_recommended=None,
-                bot_action=None, authority=None, result_state=None, click_result=None, ts=None):
+                bot_action=None, authority=None, result_state=None, click_result=None,
+                anticollision=None, ts=None):
     # click_result (A1, 15/12): resultado REAL do clique quando result_state='EXECUTED' (dict do executor:
     # action/clicked/reason). None quando só planejada/abortada ('PLAN'). Opcional -> compat com callers antigos.
     rec = dict(ts=ts or datetime.now(timezone.utc).isoformat(), frame=frame, table=table,
@@ -136,6 +137,12 @@ def make_record(*, frame=None, table=None, hero_cards=None, position=None,
                gto_status=gto_status, gto_recommended=gto_recommended,
                bot_action=bot_action, authority=authority, result_state=result_state,
                click_result=click_result)
+    # anticollision (F12, 16/12): CAMPO de telemetria SÓ-LOG — presença de 🔴 amigo/time na mesa/
+    # na mão + ação do herói contra ele (ver anticollision_log.anticollision_field). Instrumentação
+    # PURA: NÃO entra em classify_decision (verdict abaixo é calculado sem ele) e NÃO toca a decisão.
+    # Omitido-quando-None -> linhas sem parceiro ficam byte-idênticas ao formato anterior.
+    if anticollision is not None:
+        rec['anticollision'] = anticollision
     rec['verdict'] = classify_decision(rec)
     return rec
 
