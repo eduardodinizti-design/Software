@@ -104,3 +104,12 @@ python ab_overfold.py --p2       # p2 (gate de textura)
 2. **Separador fino dos 3 residuais = per-combo equity vs range do agressor → PENDENTE-F13** (OF-3). Não fabriquei.
 3. **Read passivo não populado no vivo** (shadow default + db vazia): armar o OF-1 vivo exige read real
    (`villain_stats` armado + `exploit_db`) ou default de campo conservador homologado — decisão de §7.
+
+---
+
+## DECISÃO DO EDUARDO (16/12, via Camille) — registrada
+
+**p1 CONFIRMADO como default do OF-1.** O gate de textura (Passo 2) fica **opcional, default OFF**
+(é net-negativo: fecha os 3 desacordos mas re-folda 7 calls corretos). O separador fino dos 3 residuais
+= equity per-combo → PENDENTE-F13/OF-3. Arme do OF-1 vivo segue §7 + palavra do Eduardo, e depende dos
+reads chegarem populados (frente F14). Nada armado por esta decisão.
