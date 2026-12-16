@@ -94,6 +94,27 @@ class PresetsAndArmTests(unittest.TestCase):
         finally:
             core.stop_all(grace_s=0.2)
 
+    def test_disarm_resobe_plataformas_em_dry_sem_encerrar(self):
+        # ARMA -> DESARMA: o launcher re-sobe as MESMAS plataformas em DRY (armed=False), sessão continua.
+        spawns = []
+        core = IH.LauncherCore(spawn=lambda c: spawns.append(c) or _FakeProc(),
+                               spawn_watcher=lambda c: _FakeProc(), python_exe="py",
+                               sleep=lambda *a, **k: None, log=lambda *a, **k: None,
+                               cmd_file=self.cmd)
+        core._pause_flag = os.path.join(self.tmp, "agent_pause.flag")
+        PC._arm_day(dict(arm_grade=False, platforms=["pppoker"]))
+        core.poll_commands()                                   # arm
+        try:
+            self.assertTrue(core._armed.get("pppoker"))        # armado
+            PC._write_cmd("disarm")                            # cockpit enfileira 'disarm' (seq novo)
+            core.poll_commands()                               # launcher processa o disarm
+            self.assertTrue(core.is_running("pppoker"))        # sessão NÃO encerrou
+            self.assertFalse(core._armed.get("pppoker"))       # voltou DRY (SEM --armed)
+            self.assertFalse(core.grade_armed())               # grade não armada
+            self.assertFalse(os.path.exists(core._pause_flag)) # DRY não precisa de pausa
+        finally:
+            core.stop_all(grace_s=0.2)
+
     def test_arm_sem_arm_grade_usa_runner_dry(self):
         spawns = []
         core = IH.LauncherCore(spawn=lambda c: spawns.append(c) or _FakeProc(),
