@@ -127,12 +127,15 @@ def classify_decision(rec):
 def make_record(*, frame=None, table=None, hero_cards=None, position=None,
                 stack_bb=None, to_call_bb=None, spot=None, node_id=None,
                 validated=None, gto_status=None, gto_recommended=None,
-                bot_action=None, authority=None, result_state=None, ts=None):
+                bot_action=None, authority=None, result_state=None, click_result=None, ts=None):
+    # click_result (A1, 15/12): resultado REAL do clique quando result_state='EXECUTED' (dict do executor:
+    # action/clicked/reason). None quando só planejada/abortada ('PLAN'). Opcional -> compat com callers antigos.
     rec = dict(ts=ts or datetime.now(timezone.utc).isoformat(), frame=frame, table=table,
                hero_cards=hero_cards, position=position, stack_bb=stack_bb,
                to_call_bb=to_call_bb, spot=spot, node_id=node_id, validated=validated,
                gto_status=gto_status, gto_recommended=gto_recommended,
-               bot_action=bot_action, authority=authority, result_state=result_state)
+               bot_action=bot_action, authority=authority, result_state=result_state,
+               click_result=click_result)
     rec['verdict'] = classify_decision(rec)
     return rec
 

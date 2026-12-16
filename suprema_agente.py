@@ -152,6 +152,12 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
             item = q.get(timeout=0.5)
         except queue.Empty:
             continue
+        # A1 (laudo 8c87740): 14º campo = closure que grava a decisão com o ESTADO REAL do desfecho.
+        # EXECUTED só se o clique de fato saiu; TODO aborto (stale/lobby/visão/mão/rua) -> PLAN (aborto
+        # nomeado NÃO vira EXECUTED). Item antigo (<14 campos) não tem o closure -> sem shadow (compat).
+        _shadow_emit = item[13] if (isinstance(item, (tuple, list)) and len(item) > 13) else None
+        _executed = False
+        _res = None
         try:
             ts, plan, hwnd, ri, nr, posflop, act, tocall, delay, tag = item[:10]
             revalidate = item[10] if len(item) > 10 else None    # (revalidate_fn, mão_decidida) ou None
@@ -361,9 +367,16 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
             stats["acoes"] += 1
             print("%s %s CLIQUE[m%s/%s] (fila=%.1fs think=%.1fs visão=%.1fs lock=%.1fs exec=%.1fs telas=%s): %s"
                   % (tag, time.strftime("%H:%M:%S"), ri_eff, nr, waited, think, _vis, _tlock, _texec, _ntel, res), flush=True)
+            _executed = True                      # A1: clique REALMENTE executado neste item
+            _res = res
         except Exception as e:
             print("[AG] clique worker erro: %s" % e, flush=True)
         finally:
+            if _shadow_emit is not None:          # A1: grava EXECUTED (com resultado) ou PLAN (aborto)
+                try:
+                    _shadow_emit("EXECUTED" if _executed else "PLAN", _res if _executed else None)
+                except Exception:
+                    pass
             try:
                 q.task_done()
             except Exception:
@@ -410,13 +423,22 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
             print("%s %s %s pos=%s hero=%s board=%s -> %s (não age)" % (_tag, ts, fase, pos, hero, board, act), flush=True)
             return
         acted[akey] = _tc          # MARCA ANTES de clicar -> nunca re-clica a mesma ação
-        # SHADOW: registra a DECISÃO do hero (vale em DRY e ARMADO; é o PLANO = o que o cérebro
-        # resolveu). 1 por ação (o anti-thrash acima já deduplica). Best-effort: nunca derruba o jogo.
+        # SHADOW (A1, laudo 8c87740): registra a DECISÃO do hero UMA vez, com o ESTADO REAL do desfecho.
+        # Antes saía SEMPRE "PLAN" (até armado clicando) -> a prova da Fase 5 teve de vir do stdout, não
+        # do decisoes.jsonl. Agora: PLAN = só planejada (DRY/PAUSADO) OU abortada ANTES do clique (inclui
+        # o aborto NOMEADO do worker: rua stale/mão mudou/lobby/visão); EXECUTED = clique REALMENTE
+        # executado, com o resultado. Emitido no DESFECHO (abaixo e no worker), não aqui -> também sai do
+        # caminho de latência pré-enfileira (shadow deixa de pesar no hot path do callback do Frida).
+        # 1 por ação (o anti-thrash acima já deduplica). Best-effort: nunca derruba o jogo.
         _sh_ms = 0.0
-        if shadow is not None:
-            _tsh = time.time()
+        _seats = (state or {}).get("seats") or {}
+
+        def _emit_shadow(result_state, click_result=None):
+            """Grava a decisão com o estado REAL do desfecho. Captura o contexto da decisão (fecho);
+            chamável também do worker (thread do clique) p/ o caminho enfileirado."""
+            if shadow is None:
+                return
             try:
-                _seats = (state or {}).get("seats") or {}
                 shadow.observe(
                     frame=(state or {}).get("hand_id"), table=room, hero_cards=hero,
                     position=(pos if pos not in ("?", None) else None),
@@ -427,10 +449,9 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
                     gto_status=(advice or {}).get("status"),
                     gto_recommended=(advice or {}).get("recommended"),
                     bot_action=act, authority=(advice or {}).get("authority"),
-                    result_state="PLAN")
+                    result_state=result_state, click_result=click_result)
             except Exception:
                 pass
-            _sh_ms = (time.time() - _tsh) * 1000.0
         # COLUNA-na-tela (0-based) da mesa + nº de mesas vivas. Calculado e LOGADO também no DRY:
         # é o que o Eduardo confere na validação multi-tela (sala->coluna vs a tela) ANTES de armar.
         _tbi = time.time()
@@ -457,6 +478,7 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
             if not _routavel:
                 print("%s %s %s pos=%s hero=%s board=%s PLANO=%s -> ABSTÉM: coluna não localizada "
                       "(ação sem rota sem coluna)" % (_tag, ts, fase, pos, hero, board, act), flush=True)
+                _emit_shadow("PLAN")       # A1: abortada antes do clique (sem rota) -> PLAN
                 acted.pop(akey, None)      # desfaz a trava: ninguém agiu, a próxima atualização re-tenta
                 return
             # sem coluna: NÃO aborta -> enfileira com ri=None; o worker roteia/deriva a coluna por visão.
@@ -489,6 +511,7 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
             except Exception:
                 pass
         if not allowed:                                  # PAUSADO/DESABILITADO/DRY: loga+mostra, NÃO clica
+            _emit_shadow("PLAN")                          # A1: só planejada (não clica) -> PLAN
             return
         # CLIQUE DESACOPLADO (Eduardo 23/11): NÃO clica aqui — isto roda na THREAD DO CALLBACK do Frida;
         # clicar com sleeps BLOQUEIA a entrega de eventos -> backlog -> "mute"/sit-out (a causa real do
@@ -506,7 +529,8 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
             _tidx = tile_index_fn() if tile_index_fn else None     # coluna do TILE (roteamento por banda de feltro)
             _tcnt = tile_count_fn() if tile_count_fn else None     # nº de tiles vivos (consistência: 1 banda/tile)
             click_q.put((time.time(), plan, hwnd, ri, nr, posflop, act, tocall, delay, _tag,
-                         (revalidate_fn, (state or {}).get("hand_id"), len(board)), _tidx, _tcnt))
+                         (revalidate_fn, (state or {}).get("hand_id"), len(board)), _tidx, _tcnt,
+                         _emit_shadow))       # 14º campo (A1): o worker emite EXECUTED/PLAN no desfecho
         else:
             think = _human_delay(posflop, act, tocall)
             if think > 0:
@@ -519,6 +543,7 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
             res = C.execute(plan, hwnd, armed=True, step_delay=delay, room_index=ri, n_rooms=nr, n_tables=_nt2)
             stats["acoes"] += 1
             print("%s %s CLIQUE[m%s/%s]: %s" % (_tag, time.strftime("%H:%M:%S"), ri, nr, res), flush=True)
+            _emit_shadow("EXECUTED", res)              # A1: clique de fato executado (caminho síncrono)
 
     return auto_emit
 
