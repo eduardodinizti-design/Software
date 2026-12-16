@@ -215,6 +215,11 @@
           <button class="btn gold s" id="win-save">Salvar janela</button>
           <span class="meta" style="color:var(--muted);margin-left:8px" id="win-msg"></span></div></div>
       <div class="gsum" id="gsum"></div>
+      <!-- F5: fila de registro / vagas usadas × livres (reta segura) -->
+      <div class="card" id="regq-card" style="margin-bottom:14px;display:none">
+        <div class="ch"><div class="t">🪙 Fila de registro / Vagas <small>— reta segura: o inscrito aguarda uma mesa cair, nunca estoura 4</small></div>
+          <div class="meta" id="regq-slots" style="color:var(--gold);font-weight:700"></div></div>
+        <div id="regq-list" class="meta" style="color:var(--muted)"></div></div>
       <div class="card" style="margin-bottom:14px"><div class="ch"><div class="t">Timeline do Dia</div>
         <div style="display:flex;gap:12px;align-items:center">
           <a class="link" data-go="cadastro-new">+ Cadastrar torneio</a>
@@ -453,9 +458,25 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
     $("#gsum").innerHTML=[["Programados",s.programados,""],["Concluídos",s.concluidos,"pos"],["Em andamento",s.em_andamento,""],
       ["Aguardando",s.aguardando,""],["Buy-ins prog.",fmtBRL(s.buyins_programados),""]].map(([h,v,c])=>
       `<div class="b"><div class="h">${h}</div><div class="v ${c}">${v==null?"—":v}</div></div>`).join("");
+    renderRegQueue(GRADE.registration||null);
     try{ const tp=await api("/api/templates"); TEMPLATES=tp.templates||[]; }catch(e){ TEMPLATES=[]; }
     renderTemplates(TEMPLATES);
     renderTimeline();
+  }
+  function renderRegQueue(r){
+    const card=$("#regq-card"); if(!card)return;
+    if(!r){ card.style.display="none"; return; }
+    card.style.display="";
+    const used=r.tables_used||0, max=r.tables_max||4, free=(r.tables_free!=null?r.tables_free:Math.max(0,max-used));
+    const slots=$("#regq-slots"); if(slots)slots.textContent=`Telas ${used}/${max} · ${free} livre${free===1?"":"s"}`;
+    const q=r.queue||[]; const list=$("#regq-list"); if(!list)return;
+    if(!q.length){ list.innerHTML="Nenhum torneio inscrito aguardando vaga."; return; }
+    list.innerHTML=q.map(t=>{
+      const wait=t.waiting_table?' <span style="color:var(--orange)">⏳ aguardando vaga</span>':' <span style="color:var(--gold)">🪙 inscrito</span>';
+      const serie=t.serie?' ⭐':"";
+      const eta=t.entry_eta?` · entra ${t.entry_eta}`:"";
+      return `<div>• <b>${t.name||"—"}</b>${serie} <span style="color:var(--muted2)">(${t.time||"--:--"})</span>${eta}${wait}</div>`;
+    }).join("");
   }
   function gradeFilter(t){
     const b=($("#f-band")||{}).value||"", g=($("#f-game")||{}).value||"";

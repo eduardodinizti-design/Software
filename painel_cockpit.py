@@ -20,7 +20,8 @@ Modo SERVIDOR (stdlib http.server, SEM Flask/deps) — serve o SPA + a API JSON 
     GET  /api/data[?period=…]      -> build_data() inteiro (os 3 períodos; o front filtra)
     GET  /api/agent                -> _agent() (status ao vivo + paused/health/conexao/ultima_captura)
     POST /api/agent/{start|pause|resume|stop}  -> enfileira agent_cmd.json (seq++); {"ok":true}
-    GET  /api/grade[?date=…]       -> {window, tournaments, summary} (grade_store, import tolerante)
+    GET  /api/grade[?date=…]       -> {window, tournaments, summary, registration} (grade_store, tolerante)
+    GET  /api/grade/metrics        -> {day, week, month, ...} (grade_events.jsonl; §6b, F5)
     POST /api/grade  (torneio)     -> {id}         | PUT /api/grade/<id> | DELETE /api/grade/<id>
     POST /api/grade/import {date?} -> importa a grade do dia da Suprema (site oficial) p/ o grade_store
     POST /api/grade/window {date,start,end}
@@ -59,6 +60,8 @@ _LIVEROOT = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~
 _GALERIA_DIRS = (os.path.join(_LIVEROOT, "premios"),
                  os.path.join(_HERE, "logs", "premios"))
 _DAY_PRESETS = os.path.join(_HERE, "logs", "day_presets.json")
+# TELEMETRIA DA GRADE (F5): eventos de execução (registro/entrada/falha) p/ métricas dia/semana/mês.
+_GRADE_EVENTS_PATH = os.path.join(_HERE, "logs", "grade_events.jsonl")
 # 'arm' = Iniciar AUTÔNOMO pelo Dashboard (presets do dia); o launcher executa ARMADO (ver
 # iniciar_henrique._run_command). 'start' segue DRY (legado). Ambos passam pela mesma ponte/seq.
 _CMD_ACTIONS = ("start", "arm", "pause", "resume", "stop")
@@ -615,6 +618,38 @@ def _grade_store():
     return None
 
 
+def _registration_view(tours, tables_used):
+    """CARD 'fila de registro / vagas' (seção Grade): vagas usadas × livres (teto do time chip) + a
+    FILA de registro (torneios REGISTRADO / aguardando vaga = reta segura). PURO; tolerante."""
+    try:
+        import grade_store as _g
+        mx = int(getattr(_g, "MAX_TABLES", 4))
+    except Exception:
+        mx = 4
+    queue = []
+    for t in (tours or []):
+        st = t.get("status")
+        if st in ("REGISTRADO", "AGUARDA_MESA") or t.get("waiting_table"):
+            queue.append({"id": t.get("id"), "name": t.get("name"), "time": t.get("time"),
+                          "entry_eta": t.get("entry_eta"), "status": st,
+                          "serie": bool(t.get("serie")),
+                          "waiting_table": bool(t.get("waiting_table"))})
+    used = int(tables_used or 0)
+    return {"tables_used": used, "tables_max": mx, "tables_free": max(0, mx - used),
+            "queue": queue, "n_queue": len(queue)}
+
+
+def _grade_metrics():
+    """Métricas dia/semana/mês da GRADE (grade_events.jsonl), pelo modelo da spec §6b. Referencia o
+    desempenho do tracker (session_summary) SEM duplicar a fonte. Tolerante: módulo/arquivo ausente
+    -> baldes vazios."""
+    try:
+        import grade_events as _ge
+        return _ge.metrics(_GRADE_EVENTS_PATH)
+    except Exception:
+        return {"day": {}, "week": {}, "month": {}, "n_events": 0, "tracker_source": None}
+
+
 def _grade_save(store):
     """Persiste após cada escrita (best-effort: save/flush/persist, o que o store expuser)."""
     for name in ("save", "flush", "persist"):
@@ -654,7 +689,8 @@ def _grade_payload(date):
                 tours = la(date, now, tables_active=tables)
                 window = gw(date) if callable(gw) else {}
                 summary = sm(date, now) if callable(sm) else {}
-                return {"window": window or {}, "tournaments": tours or [], "summary": summary or {}}
+                return {"window": window or {}, "tournaments": tours or [], "summary": summary or {},
+                        "registration": _registration_view(tours, tables)}
             except Exception:
                 pass
         cs = getattr(store, "compute_states", None)
@@ -974,6 +1010,8 @@ class _CockpitHandler(BaseHTTPRequestHandler):
             if path == "/api/grade":
                 date = (qs.get("date") or [datetime.now().strftime("%Y-%m-%d")])[0]
                 return self._json(_grade_payload(date))
+            if path == "/api/grade/metrics":
+                return self._json(_grade_metrics())
             if path == "/api/templates":
                 return self._json(_tpl_payload())
             if path == "/api/day":
