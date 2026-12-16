@@ -1396,6 +1396,12 @@ def main():
                   % (args.mode, args.stage), flush=True)
     except Exception:
         pass
+    # F15 (flip): modo de villain_stats VISÍVEL no log de abertura (sem estado escondido).
+    try:
+        import villain_stats_shadow as _vss_boot
+        _vss_boot.emit_mode_banner(reason='boot')
+    except Exception:
+        pass
     try:
         suprema_net.run_live(bb_chips=args.bb, on_message=on_message, on_state=None,
                              seconds=args.seconds, process=args.process, pid=args.pid,
@@ -1423,6 +1429,12 @@ def main():
     print("[AG] fim. ações=%d | salas(vivas)=%s | todas=%s | mãos H2N: %d OK, %d saldo!=0, %d falha | arquivos: %d"
           % (stats["acoes"], order.live_rooms(), order.all_rooms(),
              save.ok, save.unbalanced, save.bad, len(sink.written)), flush=True)
+    # F15 (flip): cobertura de reads (taxa de chegada ao vivo) reportada ao fim da sessão.
+    try:
+        import villain_coverage_report as _vcr
+        print(_vcr.report(), flush=True)
+    except Exception:
+        pass
     return 0
 
 
