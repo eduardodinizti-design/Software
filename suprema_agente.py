@@ -478,6 +478,16 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
                 _pl = plan or {}
                 click_result = {**click_result, "size_bb": _pl.get("size_bb"),
                                 "size_chips": _pl.get("chips"), "preset": _pl.get("preset")}
+            # F12 (16/12, SÓ-LOG): campo anti-colisão — 🔴 amigo/time na mesa/mão + ação do herói.
+            # Lido APENAS da sombra JÁ pendurada no advice (tag_plan_shadow/duo_avoid_shadow) + _seats
+            # (ativos na mão), ambos já computados. PURO: não muta advice/plan, não toca decisão/clique.
+            _anticol = None
+            try:
+                import anticollision_log
+                _anticol = anticollision_log.anticollision_field(
+                    advice or {}, hero_action=act, seats=_seats)
+            except Exception:
+                _anticol = None
             try:
                 shadow.observe(
                     frame=(state or {}).get("hand_id"), table=room, hero_cards=hero,
@@ -489,7 +499,8 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
                     gto_status=(advice or {}).get("status"),
                     gto_recommended=(advice or {}).get("recommended"),
                     bot_action=act, authority=_log_authority,
-                    result_state=result_state, click_result=click_result)
+                    result_state=result_state, click_result=click_result,
+                    anticollision=_anticol)
             except Exception:
                 pass
         # COLUNA-na-tela (0-based) da mesa + nº de mesas vivas. Calculado e LOGADO também no DRY:
