@@ -985,6 +985,22 @@ class _CockpitHandler(BaseHTTPRequestHandler):
                 if data is None:
                     return self._err(404, "imagem não encontrada")
                 return self._send(data, ctype)
+            # ---- Passo 2 (F2 Tracker/HUD): painéis DISPLAY/MARCAÇÃO (read-only; marca = estado local)
+            if path == "/api/hands":
+                import cockpit_panels as cp
+                return self._json(cp.build_hands())
+            if path == "/api/players":
+                import cockpit_panels as cp
+                return self._json(cp.build_players())
+            if path == "/api/hud":
+                import cockpit_panels as cp
+                return self._json(cp.build_hud())
+            if path == "/api/tournaments":
+                import cockpit_panels as cp
+                return self._json(cp.build_tournaments())
+            if path == "/api/marks":
+                import cockpit_panels as cp
+                return self._json(cp.load_marks())
             return self._err(404, "not found: %s" % u.path)
         except Exception as e:
             return self._err(500, e)
@@ -1023,6 +1039,17 @@ class _CockpitHandler(BaseHTTPRequestHandler):
                 return self._json(_results_edit(self._body()))
             if path == "/api/results/manual":
                 return self._json(_results_manual(self._body()))
+            # ---- Passo 2: marcação do cockpit (estado LOCAL; NUNCA escreve na base do agente) ----
+            if path == "/api/marks/hand":
+                import cockpit_panels as cp
+                b = self._body()
+                return self._json(cp.set_hand_mark(b.get("hand_id"), fav=b.get("fav"),
+                                                   note=b.get("note")))
+            if path == "/api/marks/player":
+                import cockpit_panels as cp
+                b = self._body()
+                return self._json(cp.set_player_mark(b.get("pid"), mark=b.get("mark"),
+                                                     note=b.get("note")))
             return self._err(404, "not found: %s" % u.path)
         except Exception as e:
             return self._err(500, e)
@@ -1050,6 +1077,12 @@ class _CockpitHandler(BaseHTTPRequestHandler):
             if u.path.rstrip("/") == "/api/galeria/img":
                 return self._json(_galeria_delete((qs.get("d") or ["0"])[0],
                                                   unquote((qs.get("f") or [""])[0])))
+            if u.path.rstrip("/") == "/api/marks/hand":
+                import cockpit_panels as cp
+                return self._json(cp.remove_mark("hand", unquote((qs.get("id") or [""])[0])))
+            if u.path.rstrip("/") == "/api/marks/player":
+                import cockpit_panels as cp
+                return self._json(cp.remove_mark("player", unquote((qs.get("id") or [""])[0])))
             mt = re.match(r"^/api/templates/([^/]+)$", u.path.rstrip("/"))
             if mt:
                 return self._json(_tpl_remove(unquote(mt.group(1))))
