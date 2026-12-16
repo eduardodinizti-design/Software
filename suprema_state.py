@@ -790,7 +790,11 @@ def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
         import villain_stats_shadow
         try:
             _s2i = table.seat_to_id()
-            _db = villain_stats_shadow.load_db()
+            # F14 P2: a Suprema lê a base da SUA população (uid Suprema), NUNCA a cash PPPoker
+            # (populações não se misturam). Base ausente -> {} -> profile vazio -> comportamento
+            # de hoje byte a byte. Em shadow/off (default) isto só muda a MEDIÇÃO de sombra; o
+            # vivo segue advise_fn(None). O flip que alimenta decisão é flag (Eduardo).
+            _db = villain_stats_shadow.load_db(filename=villain_stats_shadow.SUPREMA_DB)
         except Exception:                               # noqa: BLE001 — ponte nunca derruba o vivo
             _s2i, _db = {}, {}
         advice, _ = villain_stats_shadow.apply(
@@ -825,7 +829,9 @@ def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
         import villain_stats_shadow as _vss
         if _vss.mode() == 'armed':
             import field_live as _fl
-            _hud = _fl.hud_from_seats(table.seat_to_id(), _vss.load_db())
+            # F14 P2: base SUPREMA-only (uid Suprema), nunca a cash. SÓ em armed -> shadow/off
+            # ficam IDÊNTICOS ao legado (sem hud = cai na base). Flag = Eduardo.
+            _hud = _fl.hud_from_seats(table.seat_to_id(), _vss.load_db(filename=_vss.SUPREMA_DB))
             if _hud:
                 state['hud'] = _hud
     except Exception:

@@ -39,31 +39,39 @@ def _log_path():
 
 
 # ------------------------------------------------------------------ DB cacheada
-_DB_CACHE = {'path': None, 'db': None, 'mtime': None}
+# Populações NÃO se misturam (F14 Passo 1 — achado de segurança): os id-spaces da Suprema e
+# da base cash PPPoker se sobrepõem numericamente, então casar o uid Suprema contra a cash =
+# ler população errada. Cada caminho carrega a base da SUA população (filename), nunca a outra.
+CASH_DB = 'exploit_db.json'            # cash PPPoker (default; caminho protobuf/cash)
+SUPREMA_DB = 'suprema_field_db.json'   # base construída SÓ do corpus Suprema (F14 Passo 2)
+
+_DB_CACHE = {}        # path -> {'db':..., 'mtime':...}  (uma fatia por base; não mistura)
 
 
-def load_db(path=None):
-    """Carrega o exploit_db.json CACHEADO (não relê a cada tick). Recarrega só se o mtime mudar.
-    {} se faltar/invalido. `path` None -> acha via app_paths.find_data."""
+def load_db(path=None, *, filename=CASH_DB):
+    """Carrega a base de stats CACHEADA por CAMINHO (não relê a cada tick; recarrega só se o
+    mtime mudar). {} se faltar/invalido (-> hud vazio -> profile vazio -> comportamento de hoje).
+    `path` None -> acha via app_paths.find_data(`filename`). `filename` escolhe QUAL população
+    (CASH_DB default, ou SUPREMA_DB) — o caller passa a base da sua própria população."""
     if path is None:
         try:
             from app_paths import find_data
-            path = find_data('exploit_db.json')
+            path = find_data(filename)
         except Exception:                                   # noqa: BLE001
-            return _DB_CACHE['db'] or {}
+            return {}
     try:
         mtime = os.path.getmtime(path)
     except OSError:
-        return _DB_CACHE['db'] or {}
-    if (_DB_CACHE['path'] == path and _DB_CACHE['mtime'] == mtime
-            and _DB_CACHE['db'] is not None):
-        return _DB_CACHE['db']
+        return {}
+    slot = _DB_CACHE.get(path)
+    if slot and slot['mtime'] == mtime and slot['db'] is not None:
+        return slot['db']
     try:
         import field_live
         db = field_live.load_exploit_db(path)
     except Exception:                                       # noqa: BLE001
         db = {}
-    _DB_CACHE.update(path=path, db=db, mtime=mtime)
+    _DB_CACHE[path] = {'db': db, 'mtime': mtime}
     return db
 
 
@@ -130,7 +138,7 @@ def _first_time(sig):
 
 def reset():
     """Zera caches (DB + dedupe). Para testes."""
-    _DB_CACHE.update(path=None, db=None, mtime=None)
+    _DB_CACHE.clear()
     _SEEN.clear()
 
 
@@ -165,7 +173,12 @@ def _emit_coverage(site, table_key, cov, state, hero, board):
                 hero=list(hero or []), board=list(board or []),
                 matched=cov['matched'], total=cov['total'], db_size=cov['db_size'],
                 uids=cov['uids'], matched_seats=cov['matched_seats'],
-                villain_seat=cov['villain_seat'], villain_matched=cov['villain_matched']))
+                villain_seat=cov['villain_seat'], villain_matched=cov['villain_matched'],
+                # INSTRUMENTAÇÃO DE CHEGADA (F14 P2, padrão F12): taxa de profile NÃO-VAZIO que
+                # alimentaria a decisão. Na MINHA camada de reads (este log próprio), NUNCA no
+                # shadow_mode.make_record / _emit_shadow (superfície do F12).
+                profile_category=cov.get('profile_category'),
+                profile_nonempty=cov.get('profile_nonempty')))
 
 
 def _dec(adv):
@@ -203,6 +216,15 @@ def _resolve(site, table_key, state, hero, board, seat_to_id, db):
     vseat = pick_villain_seat(state)
     vstats = _stats_of(hud, vseat)
     cov = _coverage(seat_to_id, hud, vseat, vstats, db)
+    # CHEGADA: o profile que ALIMENTARIA a decisão é não-vazio? (category != unknown). É o que
+    # o modo armado entregaria; em shadow/off é só medição (a decisão viva segue advise_fn(None)).
+    try:
+        import hud_exploit
+        _p = hud_exploit.classify_villain(vstats) if vstats else None
+        cov['profile_category'] = _p['category'] if _p else None
+        cov['profile_nonempty'] = bool(_p and _p['category'] != 'unknown')
+    except Exception:                                       # noqa: BLE001
+        cov['profile_category'], cov['profile_nonempty'] = None, False
     first = _first_time(_sig(site, table_key, state, hero, board))
     if first:
         _emit_coverage(site, table_key, cov, state, hero, board)
