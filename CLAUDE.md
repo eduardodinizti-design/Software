@@ -19,6 +19,8 @@ qualquer ato e deve ser obedecida** (regra se opõe ao meu juízo, não ao dono)
    não consigo citar, não faço — paro e reporto.
 8. **Conflito regra × ordem do Eduardo → vale a ordem dele**; conflito regra × despacho da Camille → **paro e
    pergunto** ao Eduardo. Violação **por iniciativa própria** PARA o trabalho (entrega anulada até decidirem).
+9. **Trabalho paralelo só com DONO ÚNICO por superfície + escopo declarado** (worktree própria). Duas frentes
+   na mesma superfície → as duas PARAM e reportam. Conflito de escopo é violação (regra 8).
 
 Vocabulário fechado: **lançador** / **cockpit** (`painel_cockpit`) / **agente** (`suprema_agente`).
 Raiz única = este diretório. Faxina/mapa: `docs/faxina_1612/`.

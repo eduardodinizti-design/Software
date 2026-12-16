@@ -37,6 +37,10 @@ obedecida**. Regra não se contrapõe ao dono; contrapõe-se ao **meu juízo pr�
    despacho da Camille → PARO e PERGUNTO** ao Eduardo — o despacho pode não carregar a autorização dele pro
    ato. **Violação por iniciativa própria continua PARANDO o trabalho** (entrega anulada até Eduardo e Camille
    decidirem).
+9. **Trabalho paralelo só com DONO ÚNICO por superfície e ESCOPO DECLARADO no despacho.** Cada frente paralela
+   tem sua **worktree própria** e uma superfície (arquivo/tarefa/painel) de que é dona exclusiva. **Duas frentes
+   na mesma superfície = as DUAS param e reportam.** **Conflito de escopo é violação como qualquer outra**
+   (regra 8: para o trabalho).
 
 ## Mapa canônico (preenchido quando o Eduardo aprovar a faxina)
 - raiz única: `C:\Meus Projetos\Aplicativos\_repo_software`
