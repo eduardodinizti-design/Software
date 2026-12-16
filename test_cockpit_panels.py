@@ -166,7 +166,7 @@ class PlayersCase(unittest.TestCase):
         self.assertEqual(by_pid["111"]["color"], "yellow")
         self.assertFalse(by_pid["111"]["low_sample"])
         self.assertTrue(by_pid["222"]["low_sample"])
-        self.assertEqual(by_pid["222"]["color"], "gray")   # sem tag
+        self.assertIsNone(by_pid["222"]["color"])   # sem tag -> SEM COR (None)
 
     def test_cockpit_mark_is_shown_not_written_to_db(self):
         _write(self.db, json.dumps({"999": {"hands": 100, "stats": {"vpip": 30}}}))
@@ -209,43 +209,52 @@ class TournamentsCase(unittest.TestCase):
 
 
 class LeiDasCoresCase(unittest.TestCase):
-    """TRAVA da paleta — a LEI DAS CORES (mapa exato do Eduardo). Falha se alguém mudar uma cor.
-    🟡 bot · 🔴 amigo · 🟣 fish · 🔵 reg · 🟠 maníaco · ⬜ nit/durinho · 🟢 verde = RESERVADO."""
+    """TRAVA da paleta via o cockpit (que CONSOME a fonte canônica única `tag_colors`).
+    🟡 bote(bot) · 🔵 bom(reg) · 🔴 amigo(nvt) · 🟣 fish(station) · 🟠 maníaco · ⬜ nit(durinho)
+    · 🟢 verde RESERVADO · sem tag/desconhecido = SEM COR (None, != nit)."""
+
+    def test_cockpit_consumes_single_source(self):
+        import tag_colors
+        self.assertIs(cp.LEI_DAS_CORES, tag_colors.LEI_DAS_CORES)       # mesma referência: sem cópia
+        self.assertIs(cp.color_for_tag, tag_colors.color_for_tag)
 
     def test_palette_exact_map(self):
-        # o dicionário canônico, CHAVE = tag canônica (bot->bote, reg->bom)
         self.assertEqual(cp.LEI_DAS_CORES, {
             "bote": "yellow",
+            "bom": "blue",
             "amigo": "red",
             "fish": "purple",
-            "bom": "blue",
             "maníaco": "orange",
             "nit": "white",
-            "durinho": "white",
         })
 
-    def test_color_for_tag_locks_each_lei_color(self):
-        # cada rótulo da LEI -> a cor exata (via canonicalização do tag_plan onde aplicável)
-        self.assertEqual(cp.color_for_tag("bot"), "yellow")       # alias -> bote
+    def test_each_canonical_lei_color(self):
         self.assertEqual(cp.color_for_tag("bote"), "yellow")
+        self.assertEqual(cp.color_for_tag("bom"), "blue")
         self.assertEqual(cp.color_for_tag("amigo"), "red")
         self.assertEqual(cp.color_for_tag("fish"), "purple")
-        self.assertEqual(cp.color_for_tag("reg"), "blue")         # alias -> bom
-        self.assertEqual(cp.color_for_tag("bom"), "blue")
         self.assertEqual(cp.color_for_tag("maníaco"), "orange")
         self.assertEqual(cp.color_for_tag("nit"), "white")
-        self.assertEqual(cp.color_for_tag("durinho"), "white")
+
+    def test_aliases(self):
+        self.assertEqual(cp.color_for_tag("bot"), "yellow")    # bot -> bote
+        self.assertEqual(cp.color_for_tag("reg"), "blue")      # reg -> bom
+        self.assertEqual(cp.color_for_tag("nvt"), "red")       # nvt -> amigo
+        self.assertEqual(cp.color_for_tag("station"), "purple")  # station -> fish
+        self.assertEqual(cp.color_for_tag("durinho"), "white")  # durinho -> nit
+
+    def test_normalizacao_acento_e_caixa(self):
+        self.assertEqual(cp.color_for_tag("maniaco"), "orange")   # sem acento
+        self.assertEqual(cp.color_for_tag("MANÍACO"), "orange")   # caixa alta + acento
+        self.assertEqual(cp.color_for_tag("Maniaco"), "orange")
 
     def test_green_is_reserved(self):
-        # verde JAMAIS é cor de uma tag
         self.assertNotIn("green", cp.LEI_DAS_CORES.values())
 
-    def test_tags_outside_lei_and_none_are_gray(self):
-        # 'station'/'nvt' existem no tag_plan mas NÃO estão na LEI -> cinza (default); idem None/custom
-        self.assertEqual(cp.color_for_tag("station"), "gray")
-        self.assertEqual(cp.color_for_tag("nvt"), "gray")
-        self.assertEqual(cp.color_for_tag("qualquer_coisa"), "gray")
-        self.assertEqual(cp.color_for_tag(None), "gray")
+    def test_sem_cor_nao_e_cinza_nem_nit(self):
+        # sem tag / desconhecido -> SEM COR (None), explicitamente != 'white' (nit) e != 'gray'
+        for v in (None, "", "qualquer_coisa", "xyz"):
+            self.assertIsNone(cp.color_for_tag(v))
 
 
 class EndpointsCase(unittest.TestCase):

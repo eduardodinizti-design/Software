@@ -45,35 +45,10 @@ _MARKS = os.path.join(_LOGS, "cockpit_marks.json")
 
 
 # ======================================================================= lei das cores (DISPLAY)
-# Convenção de cor do cockpit (o laudo confirma: NÃO há cor-por-tag no código do agente; a cor é
-# uma camada de APRESENTAÇÃO, dona do cockpit). MAPA EXATO da LEI DAS CORES (Eduardo):
-#   🟡 amarelo = bot   ·  🔴 vermelho = amigo  ·  🟣 roxo = fish  ·  🔵 azul = reg
-#   🟠 laranja = maníaco  ·  ⬜ branco/cinza = nit / durinho  ·  🟢 verde = RESERVADO (nenhuma tag)
-#
-# As CHAVES abaixo são a tag CANÔNICA (tag_plan.canonical): 'bot'->'bote' e 'reg'->'bom' casam 1:1
-# com o vocabulário canônico do tag_plan; os demais rótulos da LEI (amigo/fish/maníaco/nit/durinho)
-# NÃO têm tag canônica no tag_plan — ficam com o próprio rótulo como chave (ponto de decisão do
-# Eduardo, ver reporte). 'station' e 'nvt' (canônicos do tag_plan) NÃO estão na LEI -> cinza (default).
-LEI_DAS_CORES = {
-    "bote": "yellow",      # 🟡 bot  (canônico via alias bot->bote)
-    "amigo": "red",        # 🔴 amigo (sem tag canônica no tag_plan)
-    "fish": "purple",      # 🟣 fish  (sem tag canônica no tag_plan)
-    "bom": "blue",         # 🔵 reg   (canônico via alias reg->bom)
-    "maníaco": "orange",   # 🟠 maníaco (sem tag canônica no tag_plan)
-    "nit": "white",        # ⬜ nit    (sem tag canônica no tag_plan)
-    "durinho": "white",    # ⬜ durinho (sem tag canônica no tag_plan)
-}
-# 🟢 "green" é RESERVADO: nunca é valor de nenhuma tag nesta tabela.
-_COLOR_DEFAULT = "gray"    # tag fora da LEI (ex.: station, nvt, custom) / sem tag
-
-
-def color_for_tag(tag):
-    """Cor de DISPLAY (lei das cores) p/ uma tag. Canonicaliza o alias (bot->bote, reg->bom) via
-    tag_plan quando disponível; rótulo fora da LEI / None -> cinza. Verde é reservado (nunca sai aqui)."""
-    if not tag:
-        return _COLOR_DEFAULT
-    canon = _canonical(tag) or str(tag).strip().lower()
-    return LEI_DAS_CORES.get(canon, _COLOR_DEFAULT)
+# FONTE CANÔNICA ÚNICA: o mapa cor<->tag + apelidos + normalização vivem em `tag_colors` (camada
+# DISPLAY-ONLY, separada do `tag_plan` de DECISÃO). O cockpit CONSOME daqui — sem cópia hardcoded.
+# sem tag / desconhecido -> SEM COR (None), distinto do nit (⬜). Verde é reservado.
+from tag_colors import LEI_DAS_CORES, color_for_tag, normalize as _lei_normalize  # noqa: E402,F401
 
 
 # ======================================================================= marcação (estado LOCAL)
@@ -378,7 +353,7 @@ def build_players(*, db_path=None, tags_path=None, marks=None, min_hands=None, l
             cockpit_mark_color=color_for_tag(_canonical(pm.get("mark")) if pm.get("mark") else None)))
     players.sort(key=lambda p: p["hands"], reverse=True)
     return dict(players=players[:limit], n=len(players), min_hands=min_h,
-                lei_das_cores=dict(LEI_DAS_CORES, _default=_COLOR_DEFAULT),
+                lei_das_cores=dict(LEI_DAS_CORES, _default=None, _reserved="green"),
                 db_available=bool(db),
                 note="exploit_db e player_tags lidos SOMENTE p/ exibir; marcação do cockpit é local "
                      "(logs/cockpit_marks.json), nunca escrita nessas bases (portão da Camille).")

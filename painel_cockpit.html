@@ -794,7 +794,9 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   // LEI DAS CORES: 🟡bot ·🔴amigo ·🟣fish ·🔵reg ·🟠maníaco ·⬜nit/durinho · 🟢verde RESERVADO
   const COLOR_HEX={yellow:"#e8c020",red:"#e5484d",purple:"#8e4ec6",blue:"#4a7bd6",orange:"#e8963f",white:"#d7dadf",gray:"#8a8f98",green:"#30a46c"};
   const escH=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  function cdot(color,title){return '<span class="chip" style="width:12px;height:12px;border-radius:50%;display:inline-block;background:'+(COLOR_HEX[color]||COLOR_HEX.gray)+'" title="'+escH(title||color||"")+'"></span>';}
+  function cdot(color,title){const hex=COLOR_HEX[color];
+    const sty=hex?('background:'+hex):('background:transparent;border:1px solid var(--muted2)');  // SEM COR = oco (não é o nit branco)
+    return '<span class="chip" style="width:12px;height:12px;border-radius:50%;display:inline-block;'+sty+'" title="'+escH(title||color||"sem cor")+'"></span>';}
   const STREET_LABEL={preflop:"Pré",flop:"Flop",turn:"Turn",river:"River",postflop:"Pós"};
 
   async function renderMaos(){
@@ -818,8 +820,8 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   async function renderJogadores(){
     const tbl=$("#jog-tbl"); if(!SERVER){tbl.innerHTML='<tbody><tr><td class="meta">Disponível no modo servidor.</td></tr></tbody>';return;}
     let D={players:[],n:0}; try{D=await api("/api/players");}catch(e){}
-    const law=D.lei_das_cores||{}; const legend=Object.keys(COLOR_HEX).filter(c=>c!=="gray").map(c=>{
-      const tag=Object.keys(law).find(k=>law[k]===c); return tag?cdot(c,tag)+' '+tag:"";}).filter(Boolean).join(" &nbsp; ");
+    // legenda consome o MAPA da fonte canônica (lei_das_cores do servidor), sem paleta hardcoded
+    const law=D.lei_das_cores||{}; const legend=Object.keys(law).filter(k=>!k.startsWith("_")&&law[k]).map(k=>cdot(law[k],k)+' '+escH(k)).join(" &nbsp; ")+" &nbsp; "+cdot("green","reservado")+' <em>reservado</em>';
     $("#jog-sub").innerHTML=(D.n||0)+" jogador(es) na base"+(D.db_available?"":" (exploit_db.json ausente)")+" &nbsp;·&nbsp; lei das cores: "+legend+" &nbsp;·&nbsp; <em>marcação do cockpit é local (não escreve na base do agente)</em>";
     if(!(D.players||[]).length){tbl.innerHTML='<tbody><tr><td class="meta">Base de vilões vazia/ausente.</td></tr></tbody>';return;}
     const st=(s,k)=>(s&&s[k]!=null)?s[k]:"—";
