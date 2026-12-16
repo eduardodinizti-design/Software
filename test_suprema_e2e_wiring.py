@@ -11,10 +11,14 @@ com GRAVADOR DE CLIQUES no lugar do cursor, barra de visão sintética fixa, _hu
 REPLAY frame a frame do FIXTURE DE OURO (evidence_fase5_2026-12-15/suprema_raw.jsonl) usando o
 RELÓGIO VIRTUAL dos próprios frames (data.ts).
 
-CRITÉRIO INVERTIDO (de propósito): estes testes DEVEM REPROVAR no código atual — provam a CAPTURA
-offline dos defeitos V1/V2 (morte pós-flop, janela de ~46s perdida) e V3 (clique em rua stale).
-Se algum PASSAR hoje, o teste está errado. O conserto (Passo 2) é que deve fazê-los passar, e
-passa pela homologação da Camille.
+EIXOS (atualizado no Passo 2):
+  - VEZ (V1+V2, morte pós-flop): VERDE após o Passo 2 — relógio consultivo, board ingerido do
+    moveturn, spot-gate invalida na troca de rua, abstenção nomeada. (No Passo 1 este eixo provou o
+    defeito REPROVANDO: ~46s sem engajamento no turn do 4dKd.)
+  - RUA (V3, clique em rua stale): VERMELHO de propósito — conserto no Passo 3 (suprema_agente
+    _click_worker).
+  - SUBIDA (S1/S2, RECUSADO + limpeza cega ao frozen): VERMELHO de propósito — conserto no Passo 4
+    (test_suprema_bringup_frozen.py).
 """
 from __future__ import annotations
 
@@ -127,19 +131,31 @@ def _replay(mp):
     stats = {"acoes": 0}
     threading.Thread(target=AG._click_worker, args=(click_q, stats, stop), daemon=True).start()
 
+    # ENGAJAMENTO do cérebro por frame: a vez do hero é HONRADA se produzir OU uma DECISÃO (auto_emit
+    # chamado — inclui FOLD, que NÃO enfileira clique) OU uma ABSTENÇÃO NOMEADA (V2a: on_state loga o
+    # motivo e espera, "sem inventar estado"). A MORTE era o SILÊNCIO (nem uma nem outra). Datado por
+    # frame i.
+    engagements = []
+
     # on_state POR SALA (produção cria 1 por sala; o fixture é 1 mesa só)
     on_states = {}
 
     def _get_on_state(room):
         os_ = on_states.get(room)
         if os_ is None:
-            emit = AG.make_auto_emit(
+            auto = AG.make_auto_emit(
                 1, armed=True, delay=0.0, stats=stats, room=room,
                 room_index_fn=(lambda: 0), n_rooms_fn=(lambda: 1),
                 control=control, overlay=None, click_q=click_q, shadow=None,
                 revalidate_fn=(lambda r=room: _live_snap(r)),
                 tile_index_fn=(lambda: 0), tile_count_fn=(lambda: 1))
-            os_ = make_on_state(advisor, emit=emit)
+
+            def _rec_emit(state, advice, plan, hero, _auto=auto):
+                engagements.append({"i": _cur_frame_i["v"], "ts": _cur_frame_ts["v"],
+                                    "kind": "decisao", "act": (plan or {}).get("action")})
+                return _auto(state, advice, plan, hero)
+
+            os_ = make_on_state(advisor, emit=_rec_emit, stats=stats)
             on_states[room] = os_
         return os_
 
@@ -186,7 +202,11 @@ def _replay(mp):
                          "has_actions": has_actions, "hand_id": hid,
                          "board_len": len(t.board), "hero_seat": t.hero_seat,
                          "hero_turn_active": bool(getattr(t, "hero_turn_active", False))})
+        _before_abst = stats.get("abstencao_nomeada", 0)
         _get_on_state(room)(t)
+        if stats.get("abstencao_nomeada", 0) > _before_abst:
+            engagements.append({"i": i, "ts": _cur_frame_ts["v"], "kind": "espera_nomeada",
+                                "act": None})
 
     # drena o worker (think=0; sem IO real)
     deadline = time.time() + 10.0
@@ -194,7 +214,7 @@ def _replay(mp):
         time.sleep(0.02)
     time.sleep(0.2)
     stop.set()
-    return timeline, enqueues, clicks
+    return timeline, enqueues, clicks, engagements
 
 
 def _live_turn_spans(timeline):
@@ -225,48 +245,47 @@ def _live_turn_spans(timeline):
 
 
 def test_e2e_vez_do_hero_nunca_fica_sem_decisao(monkeypatch):
-    """VEZ (captura V1/V2 — morte pós-flop): toda vez do hero RECONHECIDA pela produção
-    (hero_turn_active=True, aberta por prompt real) tem de produzir a 1ª decisão enfileirada em até
-    VEZ_LATENCY_MAX_S. No turn do 4dKd a vez abre ~22:19:25 e a decisão só sai ~22:20:11 (~46s) ->
-    REPROVA hoje (reproduz a 'morte pós-flop' offline). O locus exato (turn-gate por countdown.seat
-    × assinatura de spot sobre board defasado) é o que o Passo 2 vai eleger e consertar."""
-    timeline, enqueues, clicks = _replay(monkeypatch)
+    """VEZ (V1+V2 — morte pós-flop): toda vez REAL do hero (hero_turn_active=True, aberta por prompt
+    com ações) tem de produzir ENGAJAMENTO do cérebro em até VEZ_LATENCY_MAX_S — uma DECISÃO
+    (auto_emit; inclui FOLD, que não enfileira clique) OU uma ABSTENÇÃO NOMEADA (V2a: loga o motivo e
+    espera, sem inventar estado). A MORTE era o SILÊNCIO: o turn do 4dKd ficava ~46s sem engajamento.
+    VERDE após o Passo 2 (relógio consultivo + board do moveturn + spot-gate por rua + abstenção
+    nomeada). Era este o eixo que o Passo 1 provou REPROVANDO."""
+    timeline, enqueues, clicks, engagements = _replay(monkeypatch)
     spans = _live_turn_spans(timeline)
     assert spans, "o fixture não expôs nenhuma vez do hero (replay quebrado)"
-    print("[e2e] spans de vez (hero_turn_active)=%d | enfileiradas=%d | cliques=%d"
-          % (len(spans), len(enqueues), len(clicks)))
+    print("[e2e] spans de vez=%d | engajamentos=%d (decisões+esperas) | enfileiradas=%d | cliques=%d"
+          % (len(spans), len(engagements), len(enqueues), len(clicks)))
 
-    # Guarda: nenhuma decisão enfileirada FORA de um span de vez (clique só na vez do hero).
+    # CONSTRAINT GÊMEA (não regredir 29/11): nenhum CLIQUE enfileirado FORA de um span de vez.
     span_frames = set()
     for s in spans:
         span_frames.update(range(s["i0"], s["i1"] + 1))
     fora_da_vez = [q["i"] for q in enqueues if q["i"] not in span_frames]
-    print("[e2e] enfileiradas fora de um span de vez=%d (guarda clique-só-na-vez)" % len(fora_da_vez))
+    assert not fora_da_vez, (
+        "CLIQUE enfileirado FORA da vez do hero (frames %s) -- regressão 29/11 (clique fora da vez). "
+        "A vez só liga por prompt real (relógio não-vilão) e só desliga por prova positiva." % fora_da_vez)
 
-    # DEFEITO: entre ABRIR a vez (span) e a PRÓXIMA vez reconhecida, a 1ª decisão tem de sair em
-    # até VEZ_LATENCY_MAX_S (relógio do fixture). Janela = [abertura_k, abertura_{k+1}) -> não
-    # cruza mãos (a próxima vez é outra). Sem decisão na janela OU latência alta = vez perdida.
-    # 4dKd no turn: abre 22:19:21 (prompt, relógio no hero); a decisão só sai ~22:20:07 (>46s) /
-    # depois do fim da vez -> REPROVA.
+    # VEZ HONRADA: entre ABRIR a vez (span) e a PRÓXIMA vez reconhecida, o 1º engajamento tem de sair
+    # em até VEZ_LATENCY_MAX_S (relógio do fixture). Janela = [abertura_k, abertura_{k+1}) -> não cruza
+    # mãos. Sem engajamento na janela OU latência alta = vez MORTA (silêncio) = o defeito.
     STREET = {0: "PRE", 3: "FLOP", 4: "TURN", 5: "RIVER"}
     spans = sorted(spans, key=lambda s: s["i0"])
     violations = []
     for k, s in enumerate(spans):
         nxt = spans[k + 1]["ts"] if k + 1 < len(spans) else float("inf")
-        cand = [q["ts"] for q in enqueues if q["i"] >= s["i0"] and q["ts"] < nxt]
+        cand = [e["ts"] for e in engagements if e["i"] >= s["i0"] and e["ts"] < nxt]
         lat = (min(cand) - s["ts"]) if cand else float("inf")
         if lat > VEZ_LATENCY_MAX_S:
             violations.append((s["i0"], STREET.get(s["board_len"], "?"),
                                ("inf" if lat == float("inf") else round(lat, 1))))
     assert not violations, (
-        "VEZ do hero PERDIDA — (frame_abertura, rua, latência_s até a 1ª decisão): %s "
-        "-- morte pós-flop reproduzida offline: a produção RECONHECEU a vez do hero "
-        "(hero_turn_active=True por prompt real) mas a 1ª decisão só saiu dezenas de segundos "
-        "depois (ou nunca dentro da vez). O 4dKd no turn abre ~22:19:25 e só decide ~22:20:11 "
-        "(~46s). Loci candidatos do caminho PERCEPÇÃO->VEZ (a eleger no Passo 2): o turn-gate por "
-        "countdown.seat desliga a vez quando o relógio vai a um vilão (suprema_state.py:224-236); "
-        "a assinatura de spot estável + board/leitura defasados seguram a re-decisão da nova rua "
-        "(assistir_suprema.py:70-105,149-154; suprema_state.py:445-457/:544)." % violations)
+        "VEZ do hero SEM ENGAJAMENTO — (frame_abertura, rua, latência_s até 1º engajamento): %s "
+        "-- morte pós-flop: a produção reconheceu a vez do hero mas o cérebro ficou calado (nem "
+        "decisão nem abstenção nomeada) por mais de %ss. Esperado VERDE após o Passo 2: relógio "
+        "consultivo (suprema_state.py turn-gate), board ingerido do moveturn (board defasado), "
+        "spot-gate invalida na troca de rua (assistir_suprema.py _SpotGate) e abstenção nomeada "
+        "(assistir_suprema.py on_state)." % (violations, VEZ_LATENCY_MAX_S))
 
 
 def test_e2e_rua_worker_nao_aborta_troca_de_rua(monkeypatch):

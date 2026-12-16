@@ -200,8 +200,17 @@ class SupremaTable:
                 self._counter = c
                 self._reset_hand()
             self._update_blinds(data.get('game_seat'))
+        # BOARD DEFASADO (morte pós-flop 15/12 — condição Camille V2b, "board velho"): o board
+        # (shared_cards) vinha SÓ de `gameinfo`, mas o `moveturn`/`prompt` que ABRE a vez da rua nova
+        # JÁ carrega o board novo (replay 4dKd: o moveturn das 22:19:21 traz 4 cartas + relógio no
+        # herói; o `gameinfo` com 4 cartas só chega ~22:19:45). Ignorar o board do moveturn mantinha o
+        # board VELHO por dezenas de segundos -> a assinatura do spot seguia a da rua anterior (já
+        # decidida) e a vez passava. Agora, fora do `gameinfo`, ingere SÓ o board (nunca o pote: o pote
+        # tem o tratamento P0 próprio — antecipá-lo quebraria o fallback pré-flop).
         if ev == 'gameinfo':
             self._gameinfo(data.get('game_info') or {})
+        elif isinstance(data.get('game_info'), dict):
+            self._ingest_board(data['game_info'])
         if isinstance(data.get('kodata'), list):
             self._kodata(data['kodata'])
         elif ev in ('moveturn', 'prompt'):
@@ -209,31 +218,41 @@ class SupremaTable:
                 self._seats(data['game_seat'])
         if ev == 'prompt' and isinstance(data.get('gamer_prompt'), dict):
             self.prompt = parse_prompt(data['gamer_prompt'])
-        # TURN-GATE (bug 29/11 ao vivo, 2 contas): o `prompt` do herói ficava STALE. O servidor NEM
+        # TURN-GATE. Bug 29/11 (ao vivo, 2 contas): o `prompt` do herói ficava STALE — o servidor NEM
         # SEMPRE manda o prompt-vazio de limpeza, então legal_actions() seguia CHEIO por dezenas de
-        # `moveturn` de vilão (replay do dump: até 22 eventos seguidos) -> o agente re-decidia/re-clicava
-        # FORA DA VEZ do herói, caindo no CHAT (canto inf. esq., onde não há botão de ação). Sinal
-        # AUTORITATIVO = `countdown.seat` (o assento no relógio). Regra: um `prompt` com ações REAIS liga
-        # a vez (o servidor só manda as ações legais ao PEDIR a ação do herói); um `countdown.seat` de
-        # assento VÁLIDO != herói (relógio num vilão) desliga. countdown.seat == -1 (sem relógio) é
-        # ambíguo -> NÃO mexe. Ver legal_actions() e [[nvt-click-so-na-vez-henrique]].
+        # `moveturn` de vilão (até 22 seguidos) -> o agente re-clicava FORA DA VEZ (caía no chat).
+        # MORTE PÓS-FLOP 15/12: o conserto de 29/11 usava `countdown.seat` como INTERRUPTOR (desligava
+        # a vez quando o relógio ia a um vilão), mas o relógio é RUIDOSO — pula p/ um vilão DURANTE a
+        # vez REAL do herói (replay 4dKd: 22:19:21 prompt no herói + board do turn; 22:19:43
+        # countdown.seat=1 de vilão com o prompt ABERTO e NÃO agido) -> a vez morria e a mão passava
+        # ~46s sem decisão.
+        # REGRA (condição Camille V1 15/12): o relógio é SÓ CONSULTIVO (gate de LIGAR). Ele NÃO desliga
+        # mais a vez. A vez LIGA com um `prompt` de ações REAIS cujo relógio NÃO aponta comprovadamente
+        # um vilão (o servidor só manda as ações legais ao PEDIR a ação; a Suprema oferece PRÉ-AÇÃO com
+        # o relógio num vilão -> não liga, LEI "clica só na vez"). A vez SÓ TERMINA por PROVA POSITIVA:
+        # prompt zerado (herói agiu), troca de rua (_gameinfo), mão nova (_reset_hand) ou gameover.
+        # Ver legal_actions() e [[nvt-click-so-na-vez-henrique]].
         cd = data.get('countdown')
         cd_seat = cd.get('seat') if isinstance(cd, dict) else None
         if isinstance(cd_seat, int):
-            self._turn_seat = cd_seat
-        if ev == 'prompt' and self.prompt.get('actions'):
-            # LEI INVIOLÁVEL (Eduardo): CLICA SÓ NA VEZ REAL do herói. Um `prompt` com ações NÃO prova a
-            # vez — a Suprema oferece PRÉ-AÇÃO (deixar Fold/Pagar marcado) ANTES da vez, enquanto o relógio
-            # ainda está num VILÃO. Ligar a vez em QUALQUER prompt deixava o agente DECIDIR+CLICAR cedo
-            # (replay dos dumps: 5 ativações com o relógio num vilão). Agora só liga se o sinal AUTORITATIVO
-            # (_turn_seat = countdown.seat) NÃO aponta p/ um vilão: None/-1 (sem relógio/ambíguo — no dump
-            # TODO prompt REAL do herói vem com _turn_seat em {hero,-1}, nunca num vilão, logo não congela)
-            # ou já no herói. Relógio num vilão = prompt de pré-ação -> NÃO liga. Ver nvt-click-so-na-vez-henrique.
-            _ts = self._turn_seat
-            if _ts is None or _ts < 0 or (self.hero_seat is not None and _ts == self.hero_seat):
-                self.hero_turn_active = True
-        if (isinstance(cd_seat, int) and cd_seat >= 0 and self.hero_seat is not None):
-            self.hero_turn_active = (cd_seat == self.hero_seat)
+            self._turn_seat = cd_seat      # sinal CONSULTIVO (gate de LIGAR); NUNCA desliga a vez
+        if ev == 'prompt':
+            if self.prompt.get('actions'):
+                _ts = self._turn_seat
+                if _ts is None or _ts < 0 or (self.hero_seat is not None and _ts == self.hero_seat):
+                    self.hero_turn_active = True
+            else:
+                # PROVA POSITIVA de FIM da vez: prompt ZERADO (sem ações) = a janela de ação do herói
+                # FECHOU (herói agiu / tempo passou). Não depende do relógio.
+                self.hero_turn_active = False
+        # O relógio só CONFIRMA a vez (nunca a mata — V1): se aponta o HERÓI e há um prompt ABERTO com
+        # ações, é a vez. Handoff pré-ação->vez observado nos dumps (29/11, 02/12): o servidor manda a
+        # pré-ação com o relógio num VILÃO (o prompt-ON acima NÃO liga) e depois SÓ MOVE o relógio p/ o
+        # herói, sem reenviar o prompt. LIGAR nessa direção é BENIGNO (o oposto da morte pós-flop, que
+        # era DESLIGAR quando o relógio ia a um vilão).
+        if (isinstance(cd_seat, int) and self.hero_seat is not None
+                and cd_seat == self.hero_seat and self.prompt.get('actions')):
+            self.hero_turn_active = True
         if ev in ('gameover', 'handover', 'gameResult', 'settle'):
             self.board, self.pot_chips, self.state = [], None, None
             self.prompt = {'actions': set(), 'call_amount': None, 'raise_range': None}
@@ -254,17 +273,29 @@ class SupremaTable:
                     self.mtt['_min_reward'] = float(r)
                     self.mtt['bounty_base'] = round(2.0 * float(r), 4)
 
-    def _gameinfo(self, gi):
-        if gi.get('dealer_seat') is not None:
-            self.dealer_seat = gi['dealer_seat']
+    def _ingest_board(self, gi):
+        """Ingere SÓ o board (shared_cards) — de `gameinfo` E dos `moveturn`/`prompt` que já trazem o
+        board da rua nova (board defasado 15/12). NÃO toca pote/dealer/validação: o pote tem o
+        tratamento P0 (fallback pré-flop) e NÃO pode ser antecipado por aqui."""
         if isinstance(gi.get('shared_cards'), list):
             nb = decode_cards(gi['shared_cards'])
             if len(nb) >= len(self.board):   # board só CRESCE na mão: ignora leitura PARCIAL do flop (2 de 3)
-                if len(nb) > len(self.board) and isinstance(self.pot_chips, (int, float)):
-                    # NOVA rua: fotografa o pote ANTES da ação (o update de pot_chips vem logo abaixo;
-                    # aqui ele ainda é o do FIM da rua anterior = pote-início da nova rua). hero_size_line.
-                    self._pot_at_street[len(nb)] = self.pot_chips
+                if len(nb) > len(self.board):
+                    # NOVA rua = PROVA POSITIVA de fim da vez anterior (V1 15/12): com o relógio agora
+                    # só consultivo, a vez LIGADA na rua anterior sobreviveria à troca de rua e deixaria
+                    # o agente decidir a rua nova ANTES do prompt dela (clique fora da vez = regressão
+                    # 29/11). Desliga aqui; o `prompt` da rua nova religa quando for de fato a vez.
+                    self.hero_turn_active = False
+                    if isinstance(self.pot_chips, (int, float)):
+                        # fotografa o pote ANTES da ação (pot_chips ainda é o do FIM da rua anterior =
+                        # pote-início da nova rua). hero_size_line.
+                        self._pot_at_street[len(nb)] = self.pot_chips
                 self.board = nb
+
+    def _gameinfo(self, gi):
+        if gi.get('dealer_seat') is not None:
+            self.dealer_seat = gi['dealer_seat']
+        self._ingest_board(gi)
         if isinstance(gi.get('pot'), (int, float)):
             # VALIDAÇÃO CONTÍNUA (P0 leitura 15/12, condição Camille): o pot OFICIAL GOVERNA sempre.
             # Se uma leitura usou o DERIVADO pré-flop nesta mão, registra o delta vs o oficial que

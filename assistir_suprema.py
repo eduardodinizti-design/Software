@@ -78,6 +78,7 @@ class _SpotGate:
 
     def __init__(self):
         self._decided = None     # PERSISTE entre flickers/empties -> não re-clica o mesmo spot (bug AK 3x)
+        self._street = None      # V2b: comprimento do board da última leitura (detecta troca de rua)
         self.reset()
 
     def reset(self):
@@ -91,6 +92,15 @@ class _SpotGate:
 
     def offer(self, sig):
         """Devolve 'decide' | 'wait' | 'unstable' para a leitura `sig` do evento atual."""
+        # V2b (morte pós-flop 15/12 — condição Camille): TROCA DE RUA = SPOT NOVO. A assinatura já
+        # carrega o board (sig[1]); se a rua AVANÇA (board CRESCE), invalida a decisão anterior AQUI,
+        # na hora — a rua nova decide de imediato, nunca segura a re-decisão sobre o board velho.
+        # (Board constante na mesma rua NÃO reseta -> anti-thrash segue valendo, sem re-clique.)
+        _bl = len(sig[1]) if isinstance(sig, tuple) and len(sig) > 1 and isinstance(sig[1], tuple) else 0
+        if self._street is not None and _bl > self._street:
+            self._decided = None
+            self.reset()
+        self._street = _bl
         self._frames += 1
         if sig == self._cand:
             self._n += 1
@@ -148,10 +158,21 @@ def make_on_state(advisor, *, mode='chip_ev', stage='mid', emit=None, stats=None
         # Trava: só decide quando a MESMA leitura se repete; se oscila, ABSTÉM e avisa.
         if not table.legal_actions():
             gate.reset()
-            return
+            return                       # não é a vez do herói (sem ações legais): silêncio legítimo
         state, reason = table.to_table_state()
         if state is None:
-            return                       # ainda sem herói; espera o prompt trazer as cartas
+            # ABSTENÇÃO NOMEADA (morte pós-flop 15/12 — condição Camille V2a): É a vez do herói (há
+            # ações legais) mas a LEITURA do estado falhou (reason: cartas do herói / board / posição
+            # ainda não resolvidos). Antes isto saía CALADO -> a morte pós-flop era INVISÍVEL no log.
+            # Agora NOMEIA o motivo e ESPERA o próximo frame resolver, SEM inventar estado (não
+            # enfileira decisão). Throttle por `reason` p/ não floodar a cada frame.
+            if stats.get("_last_abstain_reason") != reason:
+                stats["_last_abstain_reason"] = reason
+                print("[SUPREMA] ABSTENÇÃO (vez do herói, leitura incompleta): %s — aguardando "
+                      "resolver (board=%s legal=%s)"
+                      % (reason, table.board, sorted(table.legal_actions())), flush=True)
+            stats["abstencao_nomeada"] = stats.get("abstencao_nomeada", 0) + 1
+            return
         verdict = gate.offer(_spot_sig(state))
         if verdict == 'decide':
             # AUTO-ESTÁGIO ICM/BOLHA (Eduardo 28/11): a Suprema sempre decidia chip_ev/mid

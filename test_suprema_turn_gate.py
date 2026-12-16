@@ -22,28 +22,41 @@ def test_prompt_real_liga_a_vez():
     assert t.legal_actions()                      # é a vez do herói -> ações disponíveis
 
 
-def test_relogio_em_vilao_desliga_a_vez_prompt_stale_nao_vale():
+def test_relogio_em_vilao_NAO_desliga_a_vez_V1():
+    """V1 (morte pós-flop 15/12 — condição Camille): o relógio é SÓ CONSULTIVO — NUNCA o interruptor.
+    Um countdown.seat de VILÃO com o prompt do herói ABERTO e NÃO agido NÃO mata mais a vez (era a
+    morte: no turn do 4dKd, 22:19:43 countdown.seat=1 de vilão desligava a vez -> ~46s sem decisão).
+    A re-clique de 29/11 NÃO volta: a trava anti-thrash (_SpotGate) decide 1x por spot e a vez só
+    termina por PROVA POSITIVA (prompt zerado / troca de rua / mão nova / gameover)."""
     t = SupremaTable(bb_chips=800)
     t.hero_seat = 0
     t.feed_json(_prompt({'fold': True, 'call': True, 'all_in': True}))
     assert t.legal_actions()                      # vez do herói
-    # o relógio vai pra um VILÃO: NÃO é mais a vez, mesmo com o prompt ainda setado (stale)
+    # o relógio vai pra um VILÃO (ruído) com o prompt ainda aberto: a vez PERSISTE (consultivo)
     t.feed_json(_moveturn(1))
-    assert t.hero_turn_active is False
-    assert t.legal_actions() == set()             # <<< ANTES: seguia cheio -> clique no chat
-    # mais moveturns de vilão -> continua fora da vez (a corrida de 22 stale do dump)
+    assert t.hero_turn_active is True             # <<< V1: relógio de vilão NÃO mata a vez
+    assert t.legal_actions()
     t.feed_json(_moveturn(3))
     t.feed_json(_moveturn(5))
+    assert t.hero_turn_active is True             # corrida de moveturns de vilão não derruba
+    # PROVA POSITIVA de fim: o servidor manda o prompt ZERADO (null em tudo) -> AÍ a vez fecha
+    t.feed_json(_prompt({'fold': None, 'call': None, 'check': None, 'all_in': None}))
+    assert t.hero_turn_active is False
     assert t.legal_actions() == set()
 
 
-def test_vez_volta_ao_herterminado_com_novo_prompt():
+def test_vez_termina_por_prova_positiva_e_volta_com_novo_prompt():
+    """V1: a vez não termina mais pelo relógio; termina por PROVA POSITIVA (prompt zerado) e volta
+    com um NOVO prompt real (herói enfrenta um 3bet)."""
     t = SupremaTable(bb_chips=800)
     t.hero_seat = 0
     t.feed_json(_prompt({'fold': True, 'call': True, 'all_in': True}))
     t.feed_json(_moveturn(1))
+    assert t.hero_turn_active is True             # relógio de vilão não derruba (V1)
+    # prompt ZERADO (null em tudo) = herói agiu -> fim da vez (prova positiva)
+    t.feed_json(_prompt({'fold': None, 'call': None, 'all_in': None}))
     assert t.legal_actions() == set()
-    # relógio volta pro herói + novo prompt (ele enfrenta um 3bet) -> vez de novo
+    # novo prompt real (3bet) com o relógio já no herói -> vez de novo
     t.feed_json(_moveturn(0))
     t.feed_json(_prompt({'fold': True, 'call': True, 'raise': 'range,3200,35250', 'all_in': True}))
     assert t.hero_turn_active is True
