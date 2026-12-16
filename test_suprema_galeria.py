@@ -49,3 +49,36 @@ def test_best_effort_nunca_lanca(tmp_path):
     # sem imagem possível (sem hwnd/rect/tile) -> None, sem exceção
     G._last_save[0] = 0.0
     assert G.save_prize_shot(str(tmp_path), now=9000.0) is None
+
+
+def test_hwnd_captura_tela_cheia_nao_recorte(tmp_path):
+    """F5 (Eduardo 16/12): com hwnd (há jogo) e SEM _rect, o grab recebe o MONITOR PRINCIPAL inteiro
+    — não o recorte de uma janela. Imagem sintética (independe do fixture); injetamos _grab p/ provar
+    as coords sem tocar na tela real."""
+    synth = np.zeros((40, 60, 3), dtype='uint8')
+    got = {}
+
+    def grab(l, t, w, h):
+        got.update(l=l, t=t, w=w, h=h)
+        return Image.fromarray(synth)
+
+    G._last_save[0] = 0.0
+    p = G.save_prize_shot(str(tmp_path), hwnd=0xABC, _grab=grab, now=12000.0)
+    assert p and os.path.exists(p)
+    # A geometria veio do monitor principal (origem 0,0), NÃO do client de uma janela.
+    assert got.get('l') == 0 and got.get('t') == 0
+    # (num ambiente sem display w/h podem vir 0; o importante é NÃO ter usado client_rect de 1 janela)
+
+
+def test_rect_injetado_ainda_vale_assinatura_preservada(tmp_path):
+    """A injeção _rect+_grab (contrato dos testes) segue funcionando após a mudança p/ tela cheia."""
+    synth = np.zeros((30, 50, 3), dtype='uint8')
+    G._last_save[0] = 0.0
+    p = G.save_prize_shot(str(tmp_path), _rect=(5, 7, 50, 30),
+                          _grab=lambda l, t, w, h: Image.fromarray(synth), now=13000.0)
+    assert p and os.path.exists(p)
+
+
+def test_primary_monitor_rect_nunca_lanca():
+    r = G._primary_monitor_rect()
+    assert isinstance(r, tuple) and len(r) == 4
