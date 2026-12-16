@@ -28,3 +28,10 @@ build/
 dist/
 _h1.txt
 _h2.txt
+
+# Faxina 16/12 — quarentena (mover, nunca deletar). Blobs grandes ignorados;
+# _quarentena/specs/ e _quarentena/LEDGER.md ficam rastreados (git mv + ledger).
+/_quarentena/builds/
+/_quarentena/copias/
+/_quarentena/backups/
+/_quarentena/nvt_next/
