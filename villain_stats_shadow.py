@@ -34,6 +34,51 @@ def mode():
     return v if v in _MODES else 'shadow'
 
 
+# ------------------------------------------------- BANNER DE ABERTURA / TRANSIÇÃO (F15)
+# Condições do flip (preparar, NÃO executar):
+#  (1) o modo ATIVO do villain_stats é VISÍVEL no log de abertura — sem estado escondido;
+#  (2) voltar pra shadow é um passo EXPLÍCITO e TAMBÉM logado (não silencioso).
+# Este módulo é a FONTE da verdade do modo (mode()); o banner apenas o TORNA VISÍVEL. NADA arma
+# aqui: quem seta NVT_VILLAIN_STATS=armed é o Eduardo abrindo a sessão (lançador/env), nunca o banner.
+_MODE_DESC = {
+    'armed': 'ARMADO (stats de vilao ALIMENTAM a decisao; so vilao com >=30 maos na base)',
+    'shadow': 'SHADOW (stats so MEDEM/LOGAM; decisao viva = legado byte-a-byte)',
+    'off': 'OFF (reads desligados; comportamento pre-P1(b))',
+}
+
+
+def mode_banner():
+    """Linha ÚNICA de abertura com o modo VISÍVEL de villain_stats (lido de mode()). String pura;
+    não loga nem imprime (p/ o caller compor o banner de boot). Ver emit_mode_banner p/ o efeito."""
+    m = mode()
+    return '[villain_stats] modo=%s — %s' % (m, _MODE_DESC.get(m, m))
+
+
+def emit_mode_banner(previous=None, *, reason=None):
+    """TORNA O MODO VISÍVEL na abertura (condição 1) e LOGA a transição quando o modo mudou
+    (condição 2 — voltar pra shadow é explícito E logado). Imprime a linha de banner no stdout
+    (log de abertura) e grava 1 record kind='mode_banner' no JSONL próprio de cobertura.
+
+    `previous`: o modo da sessão anterior/estado anterior, se conhecido — marca a TRANSIÇÃO
+    (ex. armed -> shadow = volta ao shadow). `reason`: rótulo livre do gesto (ex. 'boot',
+    'volta_shadow'). NUNCA levanta; nunca arma; não lê tela nem clica. Devolve o modo ativo."""
+    m = mode()
+    line = mode_banner()
+    changed = previous is not None and previous != m
+    if changed:
+        line += ' (transição: %s -> %s)' % (previous, m)
+    try:
+        print(line, flush=True)
+    except Exception:                                       # noqa: BLE001
+        pass
+    try:
+        _write(dict(ts=_now(), kind='mode_banner', mode=m, previous=previous,
+                    changed=changed, reason=reason))
+    except Exception:                                       # noqa: BLE001
+        pass
+    return m
+
+
 def _log_path():
     return os.environ.get('NVT_VILLAIN_STATS_LOG') or _DEFAULT_LOG
 
