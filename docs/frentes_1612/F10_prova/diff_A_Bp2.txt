@@ -1,0 +1,136 @@
+119c119
+< blind_war|FLOP|8s6c2c|Kh6s|call|fold
+---
+> blind_war|FLOP|8s6c2c|Kh6s|call|call
+124,125c124,125
+< blind_war|FLOP|9d6d4s|4h3s|call|fold
+< blind_war|FLOP|9h8c2h|Ts8h|call|fold
+---
+> blind_war|FLOP|9d6d4s|4h3s|call|call
+> blind_war|FLOP|9h8c2h|Ts8h|call|call
+167c167
+< blind_war|FLOP|Ks9s7d|9h5h|call|fold
+---
+> blind_war|FLOP|Ks9s7d|9h5h|call|call
+234c234
+< bluff_catch|FLOP|9d6d5c|Qd5d|call|fold
+---
+> bluff_catch|FLOP|9d6d5c|Qd5d|call|call
+312c312
+< bluff_catch|FLOP|Kd8s4c|Qh8h|call|fold
+---
+> bluff_catch|FLOP|Kd8s4c|Qh8h|call|call
+436,438c436,438
+< bluff_catch|TURN|7s4d2cKd|5c2s|call|fold
+< bluff_catch|TURN|8c7c3dJc|Kh7d|call|fold
+< bluff_catch|TURN|8d6s4cQc|6h3c|call|fold
+---
+> bluff_catch|TURN|7s4d2cKd|5c2s|call|call
+> bluff_catch|TURN|8c7c3dJc|Kh7d|call|call
+> bluff_catch|TURN|8d6s4cQc|6h3c|call|call
+444,445c444,445
+< bluff_catch|TURN|Ad9d8cKc|9c6c|call|fold
+< bluff_catch|TURN|AdJs3c4h|Jc9c|call|fold
+---
+> bluff_catch|TURN|Ad9d8cKc|9c6c|call|call
+> bluff_catch|TURN|AdJs3c4h|Jc9c|call|call
+447c447
+< bluff_catch|TURN|Ah5d3cTc|Qc5h|call|fold
+---
+> bluff_catch|TURN|Ah5d3cTc|Qc5h|call|call
+449c449
+< bluff_catch|TURN|AhKh7d6h|Kc8s|call|fold
+---
+> bluff_catch|TURN|AhKh7d6h|Kc8s|call|call
+455,456c455,456
+< bluff_catch|TURN|QhTd8c3h|Kh8s|call|fold
+< bluff_catch|TURN|Qs6d3h4h|9c6c|call|fold
+---
+> bluff_catch|TURN|QhTd8c3h|Kh8s|call|call
+> bluff_catch|TURN|Qs6d3h4h|9c6c|call|call
+838c838
+< float|FLOP|6s4s2s|As4h|raise|fold
+---
+> float|FLOP|6s4s2s|As4h|raise|call
+867c867
+< float|FLOP|8c7c3d|9c7s|call|fold
+---
+> float|FLOP|8c7c3d|9c7s|call|call
+881c881
+< float|FLOP|8s7d6c|9h6h|call|fold
+---
+> float|FLOP|8s7d6c|9h6h|call|call
+892c892
+< float|FLOP|9d6d5c|8d5d|call|fold
+---
+> float|FLOP|9d6d5c|8d5d|call|call
+907c907
+< float|FLOP|9s8c4s|Ad4h|call|fold
+---
+> float|FLOP|9s8c4s|Ad4h|call|call
+909c909
+< float|FLOP|9s8s2s|Kh8h|call|fold
+---
+> float|FLOP|9s8s2s|Kh8h|call|call
+933c933
+< float|FLOP|AdJs3c|Qh3h|call|fold
+---
+> float|FLOP|AdJs3c|Qh3h|call|call
+939c939
+< float|FLOP|Ah5d3c|4s3d|call|fold
+---
+> float|FLOP|Ah5d3c|4s3d|call|call
+960c960
+< float|FLOP|As7d2c|7h6d|call|fold
+---
+> float|FLOP|As7d2c|7h6d|call|call
+977c977
+< float|FLOP|Jc5s4s|Qd4h|call|fold
+---
+> float|FLOP|Jc5s4s|Qd4h|call|call
+995c995
+< float|FLOP|Jh8h5h|8s7s|call|fold
+---
+> float|FLOP|Jh8h5h|8s7s|call|call
+999,1000c999,1000
+< float|FLOP|JhTh3s|KcTd|call|fold
+< float|FLOP|JhTh9s|Tc7s|call|fold
+---
+> float|FLOP|JhTh3s|KcTd|call|call
+> float|FLOP|JhTh9s|Tc7s|call|call
+1004,1006c1004,1006
+< float|FLOP|Js8d4c|5d4h|call|fold
+< float|FLOP|Js8d4c|Kd4d|call|fold
+< float|FLOP|Js8d5d|Th8h|call|fold
+---
+> float|FLOP|Js8d4c|5d4h|call|call
+> float|FLOP|Js8d4c|Kd4d|call|call
+> float|FLOP|Js8d5d|Th8h|call|call
+1056c1056
+< float|FLOP|Ks7d2c|7s6s|raise|fold
+---
+> float|FLOP|Ks7d2c|7s6s|raise|call
+1070c1070
+< float|FLOP|Qc9c3s|Kh3h|call|fold
+---
+> float|FLOP|Qc9c3s|Kh3h|call|call
+1080c1080
+< float|FLOP|QdTh8h|9c8s|call|fold
+---
+> float|FLOP|QdTh8h|9c8s|call|call
+1085c1085
+< float|FLOP|Qh8d3c|5c3s|call|fold
+---
+> float|FLOP|Qh8d3c|5c3s|call|call
+1101c1101
+< float|FLOP|Tc8h4h|Jh8s|call|fold
+---
+> float|FLOP|Tc8h4h|Jh8s|call|call
+1799c1799
+< triple_barrel|TURN|Jc5s4s2c|Ad2d|call|fold
+---
+> triple_barrel|TURN|Jc5s4s2c|Ad2d|call|call
+1802c1802
+< triple_barrel|TURN|JsTd8d5s|Th9s|call|fold
+---
+> triple_barrel|TURN|JsTd8d5s|Th9s|call|call
