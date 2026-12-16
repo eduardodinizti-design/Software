@@ -523,17 +523,33 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
     return auto_emit
 
 
+def _is_suprema_agent_proc(name, cmdline):
+    """EXATO: casa SO processo PROVADO nosso que roda o agente da Suprema — FONTE
+    (python.exe + 'suprema_agente.py' no cmdline) OU FROZEN (Henrique.exe + argumento EXATO
+    'suprema-agente', hifen). A limpeza antiga so via a fonte -> no .exe o agente ARMADO anterior
+    sobrevivia dono do mutex (laudo 8c87740, incidente c). Lei permanente (15/12, incidente do agente
+    ARMADO do Eduardo): o casamento e executavel + ARGUMENTO; NUNCA varredura generica de
+    python.exe/Henrique.exe."""
+    nm = (name or '').lower()
+    cl = cmdline or []
+    if nm == 'python.exe' and 'suprema_agente.py' in ' '.join(cl):
+        return True
+    if nm == 'henrique.exe' and 'suprema-agente' in cl:   # token EXATO = subcomando (nao substring)
+        return True
+    return False
+
+
 def _should_kill_agent(*, pid, name, cmdline, ppid, cohort, me, pp, my_cohort):
-    """PURA/testável: True se `pid` é uma cópia ÓRFÃ de suprema_agente.py que deve morrer na largada.
-    NUNCA mata a si (me), o pai (pp), nem um IRMÃO do MESMO launch — num launch MULTI-CONTA (duo) os
-    agentes são irmãos (mesmo pai = o launcher) e NÃO podem se matar (bug 29/11: c0 matava o c1 com
-    'matei cópias órfãs' -> 2ª conta nunca clicava). Irmão = mesmo pai (ppid==pp) OU mesmo cohort de
-    launch (NVT_PARENT_PID igual). Só morre quem é de SESSÃO ANTERIOR (pai diferente/morto, cohort !=)."""
+    """PURA/testável: True se `pid` é uma cópia ÓRFÃ do agente da Suprema (fonte OU frozen) que deve
+    morrer na largada. NUNCA mata a si (me), o pai (pp), nem um IRMÃO do MESMO launch — num launch
+    MULTI-CONTA (duo) os agentes são irmãos (mesmo pai = o launcher) e NÃO podem se matar (bug 29/11:
+    c0 matava o c1 com 'matei cópias órfãs' -> 2ª conta nunca clicava). Irmão = mesmo pai (ppid==pp) OU
+    mesmo cohort de launch (NVT_PARENT_PID igual). Só morre quem é de SESSÃO ANTERIOR (pai
+    diferente/morto, cohort !=). Identidade por _is_suprema_agent_proc (casamento executavel+argumento,
+    lei 15/12)."""
     if pid in (me, pp):
         return False
-    if (name or '').lower() != 'python.exe':
-        return False
-    if 'suprema_agente.py' not in ' '.join(cmdline or []):
+    if not _is_suprema_agent_proc(name, cmdline):
         return False
     if ppid is not None and ppid == pp:                 # irmão do mesmo launch (mesmo pai) -> não é órfão
         return False
@@ -557,10 +573,8 @@ def _kill_other_agents():
                 info = p.info
                 if info['pid'] in (me, pp):
                     continue
-                if (info.get('name') or '').lower() != 'python.exe':
-                    continue
-                if 'suprema_agente.py' not in ' '.join(info.get('cmdline') or []):
-                    continue
+                if not _is_suprema_agent_proc(info.get('name'), info.get('cmdline')):
+                    continue                              # identidade EXATA (fonte OU frozen), lei 15/12
                 if info.get('ppid') == pp:               # IRMÃO (mesmo pai) -> nunca mata o duo
                     continue
                 cohort = None

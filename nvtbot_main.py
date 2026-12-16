@@ -34,6 +34,21 @@ def main():
     rest = args[1:]
     # os submodulos usam argparse sobre sys.argv -> deixa so o resto p/ eles
     sys.argv = [sys.argv[0]] + rest
+    try:
+        _dispatch(sub, rest)
+    except RuntimeError as _e:
+        # LOCK LEGITIMO: outro Henrique vivo ja e dono do hook (ClientBusy) -> RuntimeError('RECUSADO:').
+        # Vira SAIDA LIMPA (SystemExit 3), sem o dialogo fatal 'Failed to execute script' do PyInstaller
+        # e com codigo proprio p/ o launcher NAO relancar (nao e crash). O handler ja existia nos
+        # worktrees (:109-111); trazido p/ a raiz e p/ DENTRO de main() (vale tbm quando o entrypoint
+        # frozen chama main() direto). Qualquer outro RuntimeError sobe normalmente.
+        if 'RECUSADO:' in str(_e):
+            print('[NVT] %s' % _e, flush=True)
+            raise SystemExit(3)
+        raise
+
+
+def _dispatch(sub, rest):
     if sub == 'operar':
         import operar_mesa
         operar_mesa.main(rest or None)

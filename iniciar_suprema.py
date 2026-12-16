@@ -183,18 +183,26 @@ def _cleanup_stale():
         import psutil
     except Exception:
         return killed
-    for p in list(psutil.process_iter(["pid", "cmdline"])):
+    for p in list(psutil.process_iter(["pid", "name", "cmdline"])):
         try:
             if p.info["pid"] == me:
                 continue
-            cmd = " ".join(p.info.get("cmdline") or [])
+            cmdl = p.info.get("cmdline") or []
+            cmd = " ".join(cmdl)
             if not cmd:
                 continue
             is_hook = any(s in cmd for s in hook_scripts)
             is_overlay = ("hud_overlay" in cmd and overlay_mark in cmd)
-            if not (is_hook or is_overlay):
+            # FROZEN (.exe): o agente real e `Henrique.exe suprema-agente` (hifen), NAO
+            # `python ... suprema_agente.py` (underscore) — a limpeza antiga era cega a ele e o agente
+            # ARMADO anterior sobrevivia dono do mutex (laudo 8c87740, incidente c). Casamento EXATO
+            # executavel + ARGUMENTO (lei permanente 15/12): so encerra processo provado nosso; NUNCA
+            # varredura generica de python.exe/Henrique.exe.
+            is_frozen_agent = ((p.info.get("name") or "").lower() == "henrique.exe"
+                               and "suprema-agente" in cmdl)
+            if not (is_hook or is_overlay or is_frozen_agent):
                 continue
-            if is_hook and brk is not None:
+            if (is_hook or is_frozen_agent) and brk is not None:
                 try:
                     os.kill(p.info["pid"], brk)
                 except Exception:
