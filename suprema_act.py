@@ -188,14 +188,19 @@ def plan_action(advice, table):
             # Agora EMITE a aposta mesmo assim (chips=None): o executor vivo resolve o size pelo
             # painel/slider. JAMAIS transforma um bet LEGAL recomendado em check.
             if target is None:
-                return dict(action=RAISE, chips=None, preset=None,
+                return dict(action=RAISE, chips=None, preset=None, size_bb=None,
                             reason=('jam_size_nao_lido' if want_jam else 'BET_SIZE_NAO_LIDO'))
             chips, preset = _clamp_and_preset(float(target), rr)
             # se bateu o teto (all-in efetivo) e o botão all_in existe, prefere all_in
             hi = rr.get('max')
             if ALL_IN in legal and isinstance(hi, (int, float)) and chips >= hi:
                 return dict(action=ALL_IN, reason='RAISE_NO_TETO->ALL_IN')
+            # TELEMETRIA (Passo B, 16/12): size DECIDIDO em bb — echo de chips/bb calculado AQUI, onde o
+            # bb em fichas existe (table.bb()). Campo ADITIVO: o executor lê action/chips/preset; size_bb
+            # é só para o click_result/shadow registrarem "decidido x aplicado". NÃO muda comportamento.
+            _bb = table.bb()
             return dict(action=RAISE, chips=chips, preset=preset,
+                        size_bb=(round(chips / _bb, 2) if isinstance(_bb, (int, float)) and _bb else None),
                         reason=(('jam_STACK_max' if _jam_via_stack else 'jam_slider_max')
                                 if want_jam else 'raise'))
         # SEM botão de aumentar/apostar (o hero NÃO pode agredir agora) -> call (põe fichas, JAMAIS

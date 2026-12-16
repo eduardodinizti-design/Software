@@ -471,6 +471,13 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
                     _log_spot = "postflop"
                 if not _log_node:
                     _log_node = "postflop|%s|%s" % (_st, pos if pos not in ("?", None) else "-")
+            # PASSO B (16/12, telemetria): grava o tamanho DECIDIDO no click_result (bb/chips/preset),
+            # p/ o laudo conferir decidido x aplicado. Rebind LOCAL (não muta o dict do executor);
+            # só acrescenta campos — 'action'/'clicked'/'reason' (base do A1) ficam intactos.
+            if isinstance(click_result, dict) and act in (A.RAISE, A.ALL_IN):
+                _pl = plan or {}
+                click_result = {**click_result, "size_bb": _pl.get("size_bb"),
+                                "size_chips": _pl.get("chips"), "preset": _pl.get("preset")}
             try:
                 shadow.observe(
                     frame=(state or {}).get("hand_id"), table=room, hero_cards=hero,
