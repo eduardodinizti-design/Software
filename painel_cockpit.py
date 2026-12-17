@@ -18,6 +18,7 @@ carreira/histórico e os controles do agente (Pausar/Parar/Iniciar) são as fase
 Modo SERVIDOR (stdlib http.server, SEM Flask/deps) — serve o SPA + a API JSON do MESMO dado real:
     GET  /                         -> painel_cockpit.html (sem injetar dados; o SPA busca a API)
     GET  /api/data[?period=…]      -> build_data() inteiro (os 3 períodos; o front filtra)
+    GET  /api/replay?hand_id=…     -> replay_reader.build_replay (F17: reconstrução read-only + rota)
     GET  /api/agent                -> _agent() (status ao vivo + paused/health/conexao/ultima_captura)
     POST /api/agent/{start|pause|resume|stop|disarm}  -> enfileira agent_cmd.json (seq++); {"ok":true}
                                      (disarm = volta a DRY sem encerrar; start=DRY; arm=armado via /arm)
@@ -1063,6 +1064,14 @@ class _CockpitHandler(BaseHTTPRequestHandler):
             if path == "/api/hands":
                 import cockpit_panels as cp
                 return self._json(cp.build_hands())
+            if path == "/api/replay":
+                # F17 Passo 2: REPLAY de UMA mão (clique em "Mãos & Rotas"). Read-only:
+                # reconstrói a mão em memória + junta a rota do cérebro. NÃO escreve nada.
+                import replay_reader as rp
+                hid = (qs.get("hand_id") or [""])[0]
+                if not hid:
+                    return self._err(400, "hand_id ausente")
+                return self._json(rp.build_replay(hid))
             if path == "/api/players":
                 import cockpit_panels as cp
                 return self._json(cp.build_players())
