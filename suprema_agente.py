@@ -967,6 +967,17 @@ def main():
                     import of1_shadow_live
                     of1_shadow_live.observe_live(
                         advice, _sd, table=room, hand_id=_sd.get("hand_id"))
+                if _board:
+                    # F23 (CBETS EM SOMBRA COMPARATIVA, SO-LOG): computa a recomendacao dos
+                    # motores de c-bet (cbet-IP: solver + teoria c-bet vs BB; cbet-OOP:
+                    # disciplina de check-range vs contrafactual naive) sobre o advice pos-flop
+                    # VIVO e grava 1 linha por FAMILIA em logs/shadow/cbet_shadow.jsonl.
+                    # READ-ONLY: observe_live NAO muta o advice (recommended/sizing/plan/caveats
+                    # intocados -> decisao viva byte-identica on/off) e e best-effort. Kill-switch
+                    # NVT_CBET_SHADOW. Pos-flop only (dentro do if _board) -> isolado do PRE-FLOP (F19).
+                    import cbet_shadow_live
+                    cbet_shadow_live.observe_live(
+                        advice, _sd, table=room, hand_id=_sd.get("hand_id"))
                 if isinstance(advice, dict) and (advice.get("antispew_shadow") or advice.get("rangebet_shadow")):
                     _asp = advice.get("antispew_shadow") or {}
                     _rb = advice.get("rangebet_shadow") or {}
