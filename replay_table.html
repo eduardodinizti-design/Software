@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>NVT Replay — mesa</title>
+<!--
+  F17 Passo 3 — RENDERIZADOR NVT REPLAY portado para o cockpit (LOCAL, display-only).
+  Fonte: "telas para NVT tracker/replayer/orientacao.txt" (código-fonte completo do NVT Replay,
+  https://nvt-replay.vercel.app). Portado tal-e-qual o VISUAL e o COMPORTAMENTO (mesa, cartas,
+  pote, playback rua a rua com velocidade, som), com 3 adaptações de cerca:
+    1. ZERO EGRESSO: removidos o carregador de .txt, o importador de link PPPoker e TODO fetch
+       externo; removido o <link> do Google Fonts (usa fontes do sistema). A única rede é o
+       fetch de MESMA ORIGEM /api/replay (servido pelo cockpit, local).
+    2. Alimentado pelo PAYLOAD DA F17 (reader/junção/pote-derivado continuam o motor): a mão vem
+       de /api/replay?hand_id=… como hand_text (Hand2Note reconstruído em memória) + rota + flags.
+    3. Rota do cérebro ao lado + parcialidades SINALIZADAS; ⭐/nota só pelo portão /api/marks/hand
+       -> logs/cockpit_marks.json (nunca a base do agente). NADA toca decisão/clique.
+-->
+<style>
+:root{
+  --bg:oklch(0.13 0.004 260); --bg2:oklch(0.155 0.005 260); --panel:oklch(0.18 0.005 260); --panel2:oklch(0.22 0.006 260); --line:oklch(0.27 0.006 260);
+  --fg:oklch(0.97 0.003 90); --muted:oklch(0.66 0.008 260); --dim:oklch(0.52 0.008 260);
+  --accent:oklch(0.76 0.16 65); --accent2:oklch(0.8 0.15 70); --accent-dim:color-mix(in oklab,oklch(0.76 0.16 65) 40%,oklch(0.13 0.004 260)); --accent-fg:oklch(0.15 0.01 60);
+  --good:oklch(0.74 0.15 150); --bad:oklch(0.63 0.2 25);
+  --rail:oklch(0.1 0.004 260); --table:oklch(0.17 0.006 260);
+  --playing-card:oklch(0.97 0.004 90); --card-back:oklch(0.22 0.02 60); --suit-red:oklch(0.55 0.21 25); --suit-black:oklch(0.18 0.01 260);
+  --card-s:var(--suit-black); --card-c:var(--suit-black); --card-h:var(--suit-red); --card-d:var(--suit-red);
+  --shadow-card:0 10px 24px -8px oklch(0 0 0 / .7);
+  --font-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif; --font-sans:"Barlow",system-ui,-apple-system,sans-serif; --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark; font-family:var(--font-sans);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);margin:0;overflow:hidden;font-family:var(--font-sans)}
+h1,h2,h3{font-family:var(--font-display);margin:0}
+.tnum{font-variant-numeric:tabular-nums}
+#app{display:flex;flex-direction:column;height:100%;min-height:0}
+header{display:flex;align-items:center;gap:12px;padding:9px 14px;background:var(--bg);border-bottom:1px solid var(--line);flex:0 0 auto}
+.brand{font-family:var(--font-display);font-weight:800;font-size:22px;text-transform:uppercase;letter-spacing:-.01em;line-height:1}
+.brand .r{color:var(--accent)}
+.brandsub{font-size:10px;text-transform:uppercase;letter-spacing:.28em;color:var(--muted)}
+header .spacer{flex:1}
+.sndbtn{background:none;border:1px solid var(--line);border-radius:6px;padding:6px 12px;font:12px var(--font-mono);color:var(--muted);cursor:pointer}
+.sndbtn:hover{color:var(--fg)}
+.matchbadge{font:700 11px var(--font-mono);padding:3px 9px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+.matchbadge.ok{color:var(--good);border-color:color-mix(in oklab,var(--good) 45%,transparent)}
+.matchbadge.warn{color:var(--accent2);border-color:var(--accent-dim)}
+.main{display:flex;flex:1;min-height:0}
+.side{width:300px;flex:0 0 300px;background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.side .sec{padding:12px;border-bottom:1px solid var(--line)}
+.side h3{font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-bottom:8px}
+.flagrow{display:flex;flex-wrap:wrap;gap:6px}
+.flag{font:600 10px var(--font-mono);padding:3px 7px;border-radius:5px;background:color-mix(in oklab,var(--accent) 12%,transparent);border:1px solid var(--accent-dim);color:var(--fg)}
+.rtable{width:100%;border-collapse:collapse;font-size:11px}
+.rtable th{font-family:var(--font-display);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-align:left;padding:3px 5px;border-bottom:1px solid var(--line)}
+.rtable td{padding:4px 5px;border-bottom:1px solid #1b1f27;color:var(--fg);font-family:var(--font-mono);font-size:11px}
+.rtable td.street{font-family:var(--font-display);color:var(--accent2)}
+.vd-segue_gto{color:var(--good)} .vd-fora_dos_trilhos{color:var(--bad)} .vd-sem_no,.vd-desvio_seguro{color:var(--muted)}
+.marks{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mkbtn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:600 12px var(--font-sans);color:var(--fg);cursor:pointer}
+.mkbtn:hover{border-color:var(--accent-dim)}
+.mkbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.notehint{font-size:10.5px;color:var(--dim);line-height:1.4}
+.toggles{display:flex;flex-direction:column;gap:7px}
+.tg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+.tg input{display:none}
+.sw{width:30px;height:17px;border-radius:20px;background:var(--panel2);position:relative;transition:.15s;flex:0 0 auto}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#7b8392;transition:.15s}
+.tg input:checked+.sw{background:var(--accent-dim)}
+.tg input:checked+.sw::after{left:15px;background:var(--accent)}
+.stage{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:radial-gradient(ellipse at top,oklch(0.19 0.012 60),var(--bg) 65%)}
+.feltwrap{flex:1;display:flex;align-items:center;justify-content:center;padding:18px;min-height:0;position:relative}
+.table-info{position:absolute;top:10px;left:14px;font-size:11px;color:var(--muted);line-height:1.5;font-family:var(--font-sans)}
+.table-info b{color:var(--fg);font-weight:600}
+.felt{position:relative;width:min(100%,780px);aspect-ratio:1.55/1;max-height:100%;container-type:inline-size;--cw:clamp(40px,8.4cqw,66px)}
+.felt-oval{position:absolute;inset:0;border-radius:50%/50%;background:var(--rail);box-shadow:inset 0 0 90px oklch(0 0 0 / .6),0 0 0 1px color-mix(in oklab,var(--accent) 22%,transparent),0 40px 80px -30px oklch(0 0 0 / .9)}
+.felt-oval::after{content:"";position:absolute;inset:3.2% 2.4%;border-radius:50%;border:1px solid color-mix(in oklab,var(--accent) 25%,transparent);background:radial-gradient(ellipse at center,oklch(0.21 0.008 260),var(--table) 70%)}
+.center{position:absolute;top:47%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:9px}
+.board{display:flex;gap:6px;justify-content:center;min-height:calc(var(--cw)*1.4);align-items:center}
+.pot{font-size:12px;color:var(--fg);background:color-mix(in oklab,var(--bg) 70%,transparent);border:1px solid color-mix(in oklab,var(--accent) 30%,transparent);padding:4px 12px;border-radius:20px;white-space:nowrap;font-family:var(--font-mono)}
+.pot b{color:var(--accent)}
+.card{width:38px;height:52px;border-radius:6px;background:var(--playing-card);border:1px solid oklch(0.97 0.003 90 / .1);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;box-shadow:var(--shadow-card);position:relative;flex:0 0 auto}
+.card .rk{font-size:19px;line-height:1}
+.card .st{font-size:14px;line-height:1}
+.card.s{color:var(--card-s)} .card.h{color:var(--card-h)} .card.d{color:var(--card-d)} .card.c{color:var(--card-c)}
+.card.sm{width:36px;height:50px} .card.sm .rk{font-size:19px} .card.sm .st{font-size:14px}
+.card.back{background:var(--card-back);border:1px solid color-mix(in oklab,var(--accent) 40%,transparent)}
+.card.deal{animation:deal-in .32s ease-out both}
+.seat{position:absolute;transform:translate(-50%,-50%);width:118px;display:flex;flex-direction:column;align-items:center;gap:4px;transition:.15s}
+.seat .cards{display:flex;gap:4px;height:auto}
+.seat.hero{z-index:3} .seat.hero .cards{gap:6px;margin-bottom:-10px}
+.seat.hero .card.sm,.board .card{width:var(--cw);height:calc(var(--cw)*1.4);border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+.seat.hero .card.sm .rk,.board .card .rk{font-size:calc(var(--cw)*.6);font-weight:700}
+.seat.hero .card.sm .st,.board .card .st{font-size:calc(var(--cw)*.42)}
+.plate{background:color-mix(in oklab,var(--panel) 95%,transparent);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-card);padding:5px 9px;width:118px;text-align:center;position:relative}
+.seat.hero .plate{border:2px solid var(--accent);box-shadow:0 0 0 1px color-mix(in oklab,var(--accent) 55%,transparent),0 0 18px -4px color-mix(in oklab,var(--accent) 45%,transparent);z-index:1}
+.seat.active .plate{border-color:oklch(0.97 0.003 90 / .5);box-shadow:var(--shadow-card)}
+.seat.winner .plate{border-color:var(--good);box-shadow:0 0 0 1px var(--good),0 0 16px -2px color-mix(in oklab,var(--good) 50%,transparent)}
+.seat.folded .plate,.seat.folded .bounty{opacity:.5;filter:grayscale(1)}
+.ppos{display:block;font-family:var(--font-display);font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg);line-height:1.1}
+.seat.hero .ppos{color:var(--accent)}
+.pname{font-family:var(--font-sans);font-size:11px;font-weight:600;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-size:9px;color:var(--muted);line-height:1.2;font-family:var(--font-mono)}
+.pstack{font-size:13px;color:var(--fg);font-weight:600;font-family:var(--font-mono)}
+.pstack.allin{color:var(--bad)}
+.bounty{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:400;color:var(--accent);text-shadow:0 1px 3px #000;font-family:var(--font-mono)}
+.dealer{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--fg);color:var(--bg);font-family:var(--font-display);font-weight:700;font-size:10px;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);box-shadow:0 1px 3px rgba(0,0,0,.5);z-index:5;border:1px solid var(--line)}
+.bet{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;white-space:nowrap;z-index:4}
+.bet.new{animation:chip-in .38s cubic-bezier(.2,.8,.2,1) both}
+.chipstack{position:relative;width:16px;height:16px;flex:0 0 auto}
+.chipstack i{position:absolute;inset:0;border-radius:50%;border:2px dashed oklch(0.95 0.02 85);background:var(--accent)}
+.chipstack i+i{top:-3px;bottom:3px}
+.bet .amt{background:color-mix(in oklab,var(--bg) 80%,transparent);border-radius:4px;padding:0 4px;font:600 11px var(--font-mono);color:var(--fg)}
+.bubble{position:absolute;transform:translate(-50%,-50%);background:var(--bg);border:1px solid var(--line);color:var(--muted);font:600 9px var(--font-mono);letter-spacing:.1em;padding:2px 7px;border-radius:4px;white-space:nowrap;z-index:6}
+.controls{flex:0 0 auto;border-top:1px solid var(--line);background:var(--bg);padding:9px 12px;display:flex;flex-direction:column;gap:8px}
+.streets{display:flex;gap:5px;justify-content:center}
+.street-tab{flex:0 1 150px;text-align:center;font-family:var(--font-display);font-weight:700;font-size:13px;letter-spacing:.08em;padding:6px 0;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--muted);cursor:pointer;text-transform:uppercase}
+.street-tab.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.street-tab.done{color:var(--accent2);border-color:var(--accent-dim)}
+.statusline{text-align:center;font-size:12px;color:var(--muted);min-height:16px}
+.statusline b{color:var(--fg)}
+.scrub{display:flex;align-items:center;gap:10px}
+.scrub input[type=range]{flex:1;accent-color:var(--accent);height:4px}
+.scrub .ct{font-size:11px;color:var(--dim);min-width:58px;text-align:right;font-family:var(--font-mono)}
+.spd{font-size:11px;color:var(--muted)}
+.spd select{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px}
+.transport{display:flex;align-items:center;gap:8px;justify-content:center}
+.tbtn{width:40px;height:40px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);color:var(--fg);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tbtn:hover{border-color:var(--accent-dim)}
+.tbtn.play{width:52px;background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-size:17px}
+.tbtn:disabled{opacity:.35;cursor:default}
+.loadmsg{padding:30px;text-align:center;color:var(--muted)}
+@keyframes deal-in{from{transform:translateY(-24px) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes chip-in{from{transform:translate(-50%,-50%) scale(.6);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.card,.bet{animation:none}}
+@media (max-width:860px){.main{flex-direction:column;overflow-y:auto}.side{width:100%;flex:0 0 auto;border-right:none;border-bottom:1px solid var(--line)}.stage{min-height:420px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">NVT <span class="r">Replay</span></div><span class="brandsub">Mão &amp; Rota</span>
+    <span class="matchbadge" id="matchBadge"></span>
+    <div class="spacer"></div>
+    <button class="sndbtn" id="sndBtn" aria-pressed="true">SOM ON</button>
+  </header>
+  <div class="main">
+    <aside class="side">
+      <div class="sec">
+        <h3>Parcialidades</h3>
+        <div class="flagrow" id="flagRow"><span class="notehint">—</span></div>
+      </div>
+      <div class="sec">
+        <h3>Rota do cérebro</h3>
+        <table class="rtable" id="routeTbl"><thead><tr><th>Rua</th><th>Spot/Nó</th><th>GTO</th><th>Ação</th><th>Veredito</th></tr></thead><tbody></tbody></table>
+        <div class="notehint" id="routeNote" style="margin-top:6px"></div>
+      </div>
+      <div class="sec">
+        <h3>Marcação (local do cockpit)</h3>
+        <div class="marks">
+          <button class="mkbtn" id="favBtn">☆ favoritar</button>
+          <button class="mkbtn" id="noteBtn">📝 anotar</button>
+        </div>
+        <div class="notehint" style="margin-top:7px">Grava só em <b>logs/cockpit_marks.json</b> — nunca na base do agente.</div>
+      </div>
+      <div class="sec">
+        <h3>Exibição</h3>
+        <div class="toggles">
+          <label class="tg"><input type="checkbox" id="tgBB" checked><span class="sw"></span>Converter em BB</label>
+          <label class="tg"><input type="checkbox" id="tgKnown"><span class="sw"></span>Revelar cartas antes</label>
+        </div>
+      </div>
+    </aside>
+    <section class="stage">
+      <div class="feltwrap">
+        <div class="table-info" id="tableInfo"></div>
+        <div class="felt" id="felt" hidden>
+          <div class="felt-oval"></div>
+          <div class="center">
+            <div class="board" id="board"></div>
+            <div class="pot" id="pot">POTE <b>0</b></div>
+          </div>
+        </div>
+        <div class="loadmsg" id="loadMsg">Carregando replay…</div>
+      </div>
+      <div class="controls">
+        <div class="streets" id="streets">
+          <div class="street-tab" data-s="preflop">Pré-flop</div>
+          <div class="street-tab" data-s="flop">Flop</div>
+          <div class="street-tab" data-s="turn">Turn</div>
+          <div class="street-tab" data-s="river">River</div>
+        </div>
+        <div class="statusline" id="status">—</div>
+        <div class="scrub">
+          <span class="spd">Veloc.
+            <select id="speedSel"><option value="1600">0.5×</option><option value="900" selected>1×</option><option value="500">2×</option><option value="260">4×</option></select>
+          </span>
+          <input type="range" id="scrub" min="0" max="0" value="0">
+          <span class="ct tnum" id="counter">0 / 0</span>
+        </div>
+        <div class="transport">
+          <button class="tbtn" id="btnFirst" title="Início">⏮</button>
+          <button class="tbtn" id="btnPrev" title="Anterior">◀</button>
+          <button class="tbtn play" id="btnPlay" title="Play/Pause">▶</button>
+          <button class="tbtn" id="btnNext" title="Próximo">▶</button>
+          <button class="tbtn" id="btnLast" title="Fim">⏭</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ============ ENGINE (parser NLHE + replay) — portado VERBATIM do NVT Replay ============ */
+(function(root){
+"use strict";
+var AMT="\\$?([\\d.,]+)";
+var HEADER=new RegExp("^(\\S+) Hand #(\\d+):\\s+(?:Tournament #(\\d+), )?(.*?)\\s*\\(\\D*?([\\d.,]+)\\/\\D*?([\\d.,]+)(?: - Ante \\D*?([\\d.,]+))?[^)]*\\) - (\\d{4}/\\d\\d/\\d\\d \\d+:\\d\\d:\\d\\d)");
+var GAME=/Hold'em No Limit|Hold'em Pot Limit|Hold'em Limit|Omaha[^-(]*|Short Deck[^-(]*/;
+var TABLE=/^Table '(?:ClubId:(\d+),)?(?:Table:)?([^' ]+)[^']*' (\d+)-max Seat #(\d+) is the button/;
+var SEAT=new RegExp("^Seat (\\d+): (.+?) \\("+AMT+" in chips\\)(.*)$");
+var STREET=/^\*\*\* (HOLE CARDS|FLOP|TURN|RIVER|SHOW ?DOWN|SUMMARY) \*\*\*(.*)$/;
+var CARDS=/\[([^\]]*)\]/g;
+var TOTAL_POT=new RegExp("^Total pot "+AMT+".*?\\| Rake "+AMT);
+var POST=new RegExp("^posts (the ante|small blind|big blind|.+?) "+AMT+"( and is all-in)?$");
+var ACTION=new RegExp("^(folds|checks|calls|bets|raises)(?: "+AMT+")?(?: to "+AMT+")?( and is all-in)?$");
+var SHOWS=/^shows \[([^\]]*)\]\s*(?:\((.*)\))?/;
+var COLLECTED=new RegExp("^collected "+AMT+" from (?:the )?(?:main |side )?pot");
+var UNCALLED=new RegExp("^Uncalled bet \\("+AMT+"\\) returned to (.+)$");
+var DEALT=/^Dealt to (.+?) \[([^\]]*)\]/;
+var CURRENCY=/\b(USD|CNY|EUR|BRL|GBP|INR|RMB)\b/;
+var POST_KIND={"the ante":"ante","small blind":"sb","big blind":"bb"};
+var STREET_BY_HEADER={FLOP:"flop",TURN:"turn",RIVER:"river"};
+function dec(s){if(!s)return 0;var n=parseFloat(String(s).replace(/,/g,""));return isNaN(n)?0:n;}
+function cards(s){return (s||"").trim().split(/\s+/).filter(Boolean);}
+function splitHands(text){var re=/^\S+ Hand #\d+:/gm,starts=[],m;while((m=re.exec(text)))starts.push(m.index);var blocks=[];for(var i=0;i<starts.length;i++){var end=i+1<starts.length?starts[i+1]:text.length;var chunk=text.slice(starts[i],end);if(chunk.indexOf("*** SUMMARY ***")===-1&&i+1===starts.length)break;blocks.push(chunk.trim());}return blocks;}
+var EARLY=["UTG","UTG1","UTG2","UTG3"],LATE=["LJ","HJ","CO"];
+function middlePositions(k){if(k<=0)return[];if(k<=3){var a=["UTG"].concat(LATE.slice(1));return a.slice(a.length-k);}return EARLY.slice(0,k-3).concat(LATE);}
+function assignPositions(hand){var active=hand.players.filter(function(p){return !p.sitting_out;}).sort(function(a,b){return a.seat-b.seat;});if(!active.length)return;var n=active.length,btn=hand.button_seat;var after=active.filter(function(p){return btn==null||p.seat>btn;}).concat(active.filter(function(p){return btn!=null&&p.seat<=btn;}));var posters={};hand.actions.forEach(function(a){if(a.type==="post_sb"||a.type==="post_bb")posters[a.player]=a.type;});if(n===2){after[1].position="BTN";after[0].position="BB";return;}var sbName=null;for(var k in posters)if(posters[k]==="post_sb"){sbName=k;break;}var order=after.slice(),rest;if(sbName==null&&posters[order[0].name]==="post_bb"){order[0].position="BB";rest=order.slice(1,-1);order[order.length-1].position="BTN";}else{order[0].position="SB";order[1].position="BB";rest=order.slice(2,-1);order[order.length-1].position="BTN";}var names=middlePositions(rest.length);for(var j=0;j<rest.length;j++)rest[j].position=names[j];}
+function parseHand(block){
+  var lines=block.trim().split(/\r?\n/).map(function(s){return s.replace(/\s+$/,"");}).filter(function(s){return s.trim();});
+  if(!lines.length)throw new Error("empty_block");
+  var m=HEADER.exec(lines[0]);if(!m)throw new Error("bad_header");
+  var g=GAME.exec(m[4]);if(!g||g[0]!=="Hold'em No Limit")throw new Error("unsupported_game:"+(g?g[0]:m[4]));
+  var buyin=m[4].slice(0,g.index).trim()||null;var cur=CURRENCY.exec(lines[0]);
+  var hand={room:m[1],hand_no:m[2],format:m[3]?"tournament":"cash",game:"NLHE",started:m[8],sb:dec(m[5]),bb:dec(m[6]),ante:dec(m[7]),currency:cur?cur[1]:null,tournament_id:m[3]||null,buyin_text:m[3]?buyin:null,level:null,club_id:null,table_id:null,max_seats:null,button_seat:null,players:[],actions:[],events:[],board:[],pot:null,rake:0,warnings:[],raw_text:block.trim()};
+  var i=1;var t=TABLE.exec(lines[i]);if(t){hand.club_id=t[1]||null;hand.table_id=t[2];hand.max_seats=+t[3];hand.button_seat=+t[4];i++;}
+  while(i<lines.length){var s=SEAT.exec(lines[i]);if(!s)break;hand.players.push({seat:+s[1],name:s[2],stack:dec(s[3]),sitting_out:s[4].indexOf("sitting out")!==-1,position:null,cards:null,is_hero:false,invested:0,collected:0,returned:0,went_to_showdown:false,won_at_showdown:false,folded:false,shown:null,hand_desc:null});i++;}
+  if(!hand.players.length)throw new Error("no_seats");
+  var names=hand.players.map(function(p){return p.name;}).sort(function(a,b){return b.length-a.length;});
+  var byName={};hand.players.forEach(function(p){byName[p.name]=p;});
+  var committed={};function com(st,nm,add){committed[st]=committed[st]||{};committed[st][nm]=(committed[st][nm]||0)+(add||0);return committed[st][nm];}
+  var street="preflop",inShowdown=false,inSummary=false,seq=0;
+  function addAction(player,type,amount,amountTo,allin){seq++;hand.actions.push({seq:seq,street:street,player:player,type:type,amount:amount||0,amount_to:amountTo==null?null:amountTo,is_allin:!!allin});hand.events.push({kind:"action",player:player,type:type,amount:amount||0,amount_to:amountTo==null?null:amountTo,is_allin:!!allin,street:street});}
+  for(var li=i;li<lines.length;li++){var line=lines[li];
+    var st=STREET.exec(line);
+    if(st){var nm=st[1].replace(/\s+/g,"");if(STREET_BY_HEADER[nm]){street=STREET_BY_HEADER[nm];var groups=[],mm;CARDS.lastIndex=0;while((mm=CARDS.exec(st[2])))groups.push(mm[1]);var allc=[];groups.forEach(function(gg){allc=allc.concat(cards(gg));});hand.board=allc.slice();var newCards=street==="flop"?allc:allc.slice(-1);hand.events.push({kind:"street",street:street,board:allc.slice(),newCards:newCards});}else if(nm==="SHOWDOWN"){inShowdown=true;hand.events.push({kind:"showdown"});}else if(nm==="SUMMARY"){inSummary=true;}continue;}
+    if(inSummary){var tp=TOTAL_POT.exec(line);if(tp){hand.pot=dec(tp[1]);hand.rake=dec(tp[2]);}else if(line.indexOf("Board [")===0){CARDS.lastIndex=0;var bm=CARDS.exec(line);if(bm)hand.board=cards(bm[1]);}continue;}
+    var d=DEALT.exec(line);if(d){var pp=byName[d[1]];if(!pp)throw new Error("unknown_player");pp.cards=cards(d[2]);pp.is_hero=true;hand.events.push({kind:"deal",player:d[1],cards:pp.cards.slice()});continue;}
+    var u=UNCALLED.exec(line);if(u){var up=byName[u[2].trim()];if(!up)throw new Error("unknown_player");up.returned+=dec(u[1]);hand.events.push({kind:"uncalled",player:u[2].trim(),amount:dec(u[1]),street:street});continue;}
+    var actor=null;for(var ni=0;ni<names.length;ni++){var nn=names[ni];if(line.indexOf(nn+": ")===0||line.indexOf(nn+" ")===0){actor=nn;break;}}
+    if(actor==null){if(line.indexOf("Hand ended at")!==0)hand.warnings.push(line);continue;}
+    var p=byName[actor];var rest=line.slice(actor.length).replace(/^:/,"").trim();
+    var c=COLLECTED.exec(rest),pm=POST.exec(rest),am=ACTION.exec(rest),sh=SHOWS.exec(rest);
+    if(c){p.collected+=dec(c[1]);hand.events.push({kind:"collect",player:actor,amount:dec(c[1])});}
+    else if(pm){var amt=dec(pm[2]);var kind=POST_KIND[pm[1]]||"other";p.invested+=amt;if(kind!=="ante")com(street,actor,amt);seq++;hand.actions.push({seq:seq,street:street,player:actor,type:"post_"+kind,amount:amt,amount_to:null,is_allin:!!pm[3]});hand.events.push({kind:"post",player:actor,postKind:kind,amount:amt,is_allin:!!pm[3],street:street});}
+    else if(am){var verb=am[1],allin=!!am[4];if(verb==="raises"){var to=dec(am[3]);var a2=to-(committed[street]&&committed[street][actor]||0);com(street,actor,0);committed[street][actor]=to;addAction(actor,"raise",a2,to,allin);p.invested+=a2;}else if(verb==="calls"||verb==="bets"){var a3=dec(am[2]);com(street,actor,a3);addAction(actor,verb==="calls"?"call":"bet",a3,null,allin);p.invested+=a3;}else if(verb==="folds"){p.folded=true;addAction(actor,"fold");}else{addAction(actor,"check");}}
+    else if(sh){p.cards=cards(sh[1]);p.shown=cards(sh[1]);if(sh[2])p.hand_desc=sh[2];if(inShowdown)p.went_to_showdown=true;hand.events.push({kind:"show",player:actor,cards:cards(sh[1]),desc:sh[2]||null});}
+    else if(rest.indexOf("mucks")===0){if(inShowdown)p.went_to_showdown=true;hand.events.push({kind:"muck",player:actor});}
+    else hand.warnings.push(line);
+  }
+  hand.players.forEach(function(p){p.won_at_showdown=p.went_to_showdown&&p.collected>0;});
+  assignPositions(hand);return hand;
+}
+function parseFile(text){var out=[];splitHands(text).forEach(function(b){try{out.push(parseHand(b));}catch(e){out.push({error:String(e.message||e),raw_text:b});}});return out;}
+function buildFrames(hand){
+  var stacks={},invested={},streetCommit={},folded={},allin={},holes={},shown={},collected={};
+  hand.players.forEach(function(p){stacks[p.name]=p.stack;invested[p.name]=0;streetCommit[p.name]=0;folded[p.name]=false;allin[p.name]=false;holes[p.name]=(p.is_hero&&p.cards)?p.cards.slice():null;});
+  var pot=0,board=[],curStreet="preflop";
+  function snap(label,actor,sub){
+    var seats=hand.players.map(function(p){return{seat:p.seat,name:p.name,position:p.position,stack:stacks[p.name],invested:invested[p.name],streetBet:streetCommit[p.name],folded:folded[p.name],allin:allin[p.name],cards:shown[p.name]||holes[p.name]||null,cardsKnown:!!(shown[p.name]||holes[p.name]),collected:collected[p.name]||0,isActor:p.name===actor};});
+    return{label:label,sub:sub||"",actor:actor||null,street:curStreet,board:board.slice(),pot:pot,seats:seats};
+  }
+  var frames=[];frames.push(snap("Início da mão",null,hand.title||(hand.tournament_id?("Torneio #"+hand.tournament_id):"")));
+  var postLabel={ante:"ante",sb:"small blind",bb:"big blind",other:"blind"};
+  hand.events.forEach(function(ev){
+    if(ev.kind==="post"){var pay=Math.min(ev.amount,stacks[ev.player]);stacks[ev.player]-=pay;invested[ev.player]+=pay;if(ev.postKind!=="ante")streetCommit[ev.player]+=pay;pot+=pay;if(ev.is_allin||stacks[ev.player]<=0)allin[ev.player]=true;frames.push(snap(ev.player+" posta "+postLabel[ev.postKind],ev.player,F(ev.amount)+(ev.postKind==="ante"?" (ante)":"")));}
+    else if(ev.kind==="deal"){holes[ev.player]=ev.cards.slice();frames[frames.length-1]=snap(frames[frames.length-1].label,frames[frames.length-1].actor,frames[frames.length-1].sub);}
+    else if(ev.kind==="street"){hand.players.forEach(function(p){streetCommit[p.name]=0;});curStreet=ev.street;board=ev.board.slice();frames.push(snap(SN(ev.street),null,ev.board.join(" ")));}
+    else if(ev.kind==="action"){
+      if(ev.type==="fold"){folded[ev.player]=true;frames.push(snap(ev.player+" desiste",ev.player,"fold"));}
+      else if(ev.type==="check"){frames.push(snap(ev.player+" passa",ev.player,"check"));}
+      else{var pay=Math.min(ev.amount,stacks[ev.player]);stacks[ev.player]-=pay;invested[ev.player]+=pay;streetCommit[ev.player]+=pay;pot+=pay;if(ev.is_allin||stacks[ev.player]<=0)allin[ev.player]=true;var verb=ev.type==="call"?"call":ev.type==="bet"?"bet":"raise";var sub=ev.type==="raise"&&ev.amount_to!=null?("para "+F(ev.amount_to)):F(ev.amount);if(ev.is_allin)sub+=" · ALL-IN";frames.push(snap(ev.player+" "+(ev.type==="call"?"paga":ev.type==="bet"?"aposta":"aumenta"),ev.player,verb.toUpperCase()+" "+sub));}
+    }
+    else if(ev.kind==="uncalled"){stacks[ev.player]+=ev.amount;invested[ev.player]-=ev.amount;streetCommit[ev.player]-=ev.amount;pot-=ev.amount;frames.push(snap("Aposta não paga devolvida",ev.player,F(ev.amount)));}
+    else if(ev.kind==="showdown"){hand.players.forEach(function(p){streetCommit[p.name]=0;});frames.push(snap("Showdown",null,""));}
+    else if(ev.kind==="show"){shown[ev.player]=ev.cards.slice();frames.push(snap(ev.player+" mostra",ev.player,ev.cards.map(function(c){return c||"?";}).join(" ")+(ev.desc?(" — "+ev.desc):"")));}
+    else if(ev.kind==="collect"){hand.players.forEach(function(p){streetCommit[p.name]=0;});collected[ev.player]=(collected[ev.player]||0)+ev.amount;stacks[ev.player]+=ev.amount;frames.push(snap(ev.player+" ganha o pote",ev.player,F(ev.amount)));}
+  });
+  return frames;
+}
+function SN(s){return{flop:"FLOP",turn:"TURN",river:"RIVER",preflop:"PRÉ-FLOP"}[s]||s;}
+function F(v){return root.NVTReplay&&root.NVTReplay.fmt?root.NVTReplay.fmt(v):F0(v);}
+function F0(v){if(v==null)return"";if(Math.abs(v)>=1e6)return(v/1e6).toFixed(v%1e6?2:0).replace(/\.00$/,"")+"M";if(Math.abs(v)>=1000)return(v/1000).toFixed(v%1000?1:0).replace(/\.0$/,"")+"k";return String(v);}
+root.NVTReplay={parseFile:parseFile,parseHand:parseHand,splitHands:splitHands,buildFrames:buildFrames,assignPositions:assignPositions,formatChips:F0,streetName:SN};
+})(window);
+
+/* ============ UI (adaptada: uma mão vinda do payload F17; sem shell de arquivo/link) ============ */
+var E=window.NVTReplay;
+var ST={curHand:null,frames:[],idx:0,playing:false,timer:null,anim:false,payload:null,
+  opt:{bb:true,known:false,hideResult:false,hideNames:false}};
+var $=function(id){return document.getElementById(id);};
+var SUIT={s:"♠",h:"♥",d:"♦",c:"♣"};
+var STREET_LABEL={preflop:"Pré",flop:"Flop",turn:"Turn",river:"River",postflop:"Pós"};
+var FLAG_LABEL={hero_cards_nd:"cartas do hero n/d",hero_desconhecido:"hero desconhecido",
+  rota_posflop_ausente:"rota pós-flop ausente",associacao_provavel:"associação provável",
+  sem_mao_fisica:"sem mão física",table_nao_casavel:"mesa não casável",mao_desconhecida:"mão desconhecida"};
+function qid(){try{return new URLSearchParams(location.search).get("hand_id")||"";}catch(e){return"";}}
+function num(v){if(v==null)return"";if(ST.opt.bb&&ST.curHand&&ST.curHand.bb){var b=v/ST.curHand.bb;return(Math.round(b*10)/10).toString().replace(/\.0$/,"")+" BB";}return E.formatChips(v);}
+function displayName(name){return name;}
+function escapeHtml(s){return String(s==null?"":s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+
+/* ---- boot: busca o payload da F17 (mesma origem; nenhum egresso) ---- */
+function boot(){
+  var hid=qid();
+  if(!hid){ fail("hand_id ausente na URL."); return; }
+  fetch("/api/replay?hand_id="+encodeURIComponent(hid)).then(function(r){return r.json();}).then(function(p){
+    ST.payload=p;
+    renderFlags(p); renderRoute(p); renderMatchBadge(p); wireMarks(p);
+    if(!p.hand_text){ fail(p.matched==="sem_mao"?"Sem mão física casada no histórico — exibindo só a rota do cérebro à esquerda.":"Replay indisponível para esta mão."); return; }
+    var all=E.parseFile(p.hand_text); var good=all.filter(function(h){return !h.error;});
+    if(!good.length){ fail("Não foi possível reconstruir a mesa desta mão."); return; }
+    $("loadMsg").hidden=true; $("felt").hidden=false;
+    selectHand(good[0]);
+  }, function(){ fail("Falha ao carregar o replay (servidor)."); });
+}
+function fail(txt){ $("loadMsg").hidden=false; $("felt").hidden=true; $("loadMsg").textContent=txt; $("status").textContent="—"; }
+
+function renderMatchBadge(p){
+  var b=$("matchBadge");
+  if(p.matched==="1a1"){ b.textContent="casou 1:1"; b.className="matchbadge ok"; }
+  else if(p.matched==="provavel"){ b.textContent="associação provável"; b.className="matchbadge warn"; }
+  else { b.textContent="sem mão física"; b.className="matchbadge"; }
+}
+function renderFlags(p){
+  var fr=$("flagRow"); var keys=Object.keys(p.flags||{}).filter(function(k){return p.flags[k];});
+  fr.innerHTML=keys.length?keys.map(function(k){return '<span class="flag">⚠ '+escapeHtml(FLAG_LABEL[k]||k)+'</span>';}).join(""):'<span class="notehint">sem parcialidades</span>';
+}
+function renderRoute(p){
+  var tb=$("routeTbl").querySelector("tbody"); var route=p.route||[];
+  tb.innerHTML=route.length?route.map(function(r){
+    return '<tr><td class="street">'+escapeHtml(STREET_LABEL[r.street]||r.street)+'</td><td>'+escapeHtml(r.spot||r.node_id||"—")+'</td><td>'+escapeHtml(r.gto_recommended||"—")+'</td><td>'+escapeHtml(r.bot_action||"—")+'</td><td class="vd-'+escapeHtml(r.verdict||"")+'">'+escapeHtml(r.verdict||"—")+'</td></tr>';
+  }).join(""):'<tr><td colspan="5" class="notehint">sem rota registrada</td></tr>';
+  $("routeNote").innerHTML=(p.flags&&p.flags.rota_posflop_ausente)?"⚠ o agente só registra decisão pré-flop hoje (pós-flop é SHADOW); as ruas pós-flop aparecem sem decisão.":"";
+}
+function wireMarks(p){
+  fetch("/api/marks").then(function(r){return r.json();}).then(function(m){
+    var mk=((m.hands||{})[p.hand_id])||{}; setFav(!!mk.fav);
+  }, function(){});
+  $("favBtn").onclick=function(){ var on=$("favBtn").classList.contains("on");
+    fetch("/api/marks/hand",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hand_id:p.hand_id,fav:!on})}).then(function(){ setFav(!on); }); };
+  $("noteBtn").onclick=function(){ var v=prompt("Nota da mão (marcação LOCAL do cockpit):"); if(v==null)return;
+    fetch("/api/marks/hand",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hand_id:p.hand_id,note:v})}); };
+}
+function setFav(on){ var b=$("favBtn"); b.classList.toggle("on",on); b.textContent=(on?"★":"☆")+" favoritar"; }
+
+/* ---- seat geometry / render (portado do NVT) ---- */
+function seatPositions(n){var pts=[];for(var i=0;i<n;i++){var ang=Math.PI/2+(i/n)*2*Math.PI;pts.push({x:50+44*Math.cos(ang),y:50+40.5*Math.sin(ang)});}return pts;}
+function selectHand(h){ ST.curHand=h; ST.frames=E.buildFrames(h); ST.idx=0; pause();
+  var info=$("tableInfo");
+  info.innerHTML=(h.format==="tournament"?("<b>Torneio #"+(h.tournament_id||"")+"</b><br>"):"<b>Cash</b><br>")+
+    "Mão #"+h.hand_no+"<br>"+escapeHtml(h.room)+" · "+h.players.length+" jogadores<br>Blinds "+E.formatChips(h.sb)+"/"+E.formatChips(h.bb)+(h.ante?(" · ante "+E.formatChips(h.ante)):"");
+  $("scrub").max=ST.frames.length-1; render();
+}
+function render(){
+  var h=ST.curHand; if(!h)return;
+  var f=ST.frames[ST.idx];
+  var pf=(ST.anim&&ST.idx>0)?ST.frames[ST.idx-1]:null; ST.anim=false;
+  var felt=$("felt");
+  Array.prototype.slice.call(felt.querySelectorAll(".seat,.bet,.dealer,.bubble")).forEach(function(e){e.remove();});
+  var players=h.players.slice().sort(function(a,b){return a.seat-b.seat;});
+  var handHero=players.find(function(p){return p.is_hero;});
+  var anchorName=handHero?handHero.name:(h.button_seat!=null?(players.find(function(p){return p.seat===h.button_seat;})||players[0]).name:players[0].name);
+  var ai=players.findIndex(function(p){return p.name===anchorName;});
+  var ordered=players.slice(ai).concat(players.slice(0,ai));
+  var pts=seatPositions(ordered.length);
+  var known={}; h.players.forEach(function(p){known[p.name]=p.shown||p.cards||null;});
+  ordered.forEach(function(p,slot){
+    var fs=f.seats.find(function(s){return s.name===p.name;});
+    var pt=pts[slot];
+    var seat=document.createElement("div"); seat.className="seat";
+    if(fs.folded)seat.classList.add("folded");
+    if(fs.isActor)seat.classList.add("active");
+    if(p.is_hero)seat.classList.add("hero");
+    if(fs.collected>0&&!ST.opt.hideResult)seat.classList.add("winner");
+    seat.style.left=pt.x+"%"; seat.style.top=pt.y+"%";
+    var cardsEl=document.createElement("div"); cardsEl.className="cards";
+    var showCards=fs.cards;
+    if(ST.opt.known&&known[p.name])showCards=known[p.name];
+    if(fs.folded&&!(ST.opt.known&&known[p.name]))showCards=null;
+    var nCards=showCards?showCards.length:2;
+    if(fs.folded&&!showCards)nCards=0;
+    for(var ci=0;ci<nCards;ci++){cardsEl.appendChild(cardEl(showCards?showCards[ci]:null,true));}
+    if(p.bounty!=null){var bo=document.createElement("div"); bo.className="bounty tnum"; bo.textContent="◎ "+p.bounty.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}); seat.appendChild(bo);}
+    seat.appendChild(cardsEl);
+    var plate=document.createElement("div"); plate.className="plate";
+    var posHtml=fs.position?('<span class="ppos">'+fs.position+'</span>'):"";
+    plate.innerHTML=posHtml+'<div class="pname">'+escapeHtml(displayName(p.name))+'</div>'+
+      ((p.uid&&!ST.opt.hideNames)?('<div class="pid tnum">ID '+p.uid+'</div>'):'')+
+      '<div class="pstack tnum'+(fs.allin?' allin':'')+'">'+(fs.allin&&fs.stack<=0?'ALL-IN':num(fs.stack))+'</div>';
+    seat.appendChild(plate); felt.appendChild(seat);
+    var big=!!p.is_hero&&slot===0, kf=big?0.36:0.58;
+    if(fs.position==="BTN"||(h.button_seat!=null&&p.seat===h.button_seat)){
+      var dd=document.createElement("div"); dd.className="dealer"; dd.textContent="D";
+      var dx=50+(pt.x-50)*0.74, dy=50+(pt.y-50)*0.74-6; dd.style.left=dx+"%"; dd.style.top=dy+"%";
+      if(big){dd.style.left="calc(50% - 92px)"; dd.style.top=pt.y+"%";}
+      felt.appendChild(dd);
+    }
+    if(fs.streetBet>0){
+      var bet=document.createElement("div"); bet.className="bet";
+      if(pf){var ps=pf.seats.find(function(s){return s.name===p.name;}); if(ps&&ps.streetBet!==fs.streetBet)bet.classList.add("new");}
+      bet.innerHTML='<span class="chipstack"><i></i><i></i></span><span class="amt">'+num(fs.streetBet)+'</span>';
+      var bx=50+(pt.x-50)*kf, by=50+(pt.y-50)*kf;
+      if(by>32&&by<64&&Math.abs(bx-50)<29)bx=bx<50?21:79;
+      bet.style.left=bx+"%"; bet.style.top=by+"%"; felt.appendChild(bet);
+    }
+    if(fs.isActor&&f.sub&&/fold|check|CALL|BET|RAISE|mostra|ganha|devolvida|ALL-IN/i.test(f.label+f.sub)){
+      var label=actionBubble(f);
+      if(label){var bub=document.createElement("div"); bub.className="bubble"; bub.textContent=label;
+        var ux=50+(pt.x-50)*kf, uy=50+(pt.y-50)*kf+6;
+        if(uy>32&&uy<64&&Math.abs(ux-50)<29)ux=ux<50?21:79;
+        bub.style.left=ux+"%"; bub.style.top=uy+"%"; felt.appendChild(bub);}
+    }
+  });
+  var boardEl=$("board"); boardEl.innerHTML="";
+  f.board.forEach(function(c,i){var ce=cardEl(c,false); if(pf&&i>=pf.board.length){ce.classList.add("deal"); ce.style.animationDelay=((i-pf.board.length)*90)+"ms";} boardEl.appendChild(ce);});
+  $("pot").innerHTML="POTE <b>"+num(f.pot)+"</b>";
+  var lab=f.label;
+  $("status").innerHTML="<b>"+escapeHtml(lab)+"</b>"+(f.sub?(" — "+escapeHtml(f.sub)):"");
+  updateStreets(f.street);
+  $("scrub").value=ST.idx; $("counter").textContent=ST.idx+" / "+(ST.frames.length-1);
+  $("btnFirst").disabled=$("btnPrev").disabled=ST.idx<=0;
+  $("btnNext").disabled=$("btnLast").disabled=ST.idx>=ST.frames.length-1;
+}
+function actionBubble(f){var s=f.sub||"",l=f.label||"";
+  if(/desiste/.test(l))return"FOLD"; if(/passa/.test(l))return"CHECK";
+  if(/ganha o pote/.test(l))return"GANHA "+s; if(/devolvida/.test(l))return"DEVOLVIDO "+s;
+  if(/mostra/.test(l))return"MOSTRA"; return s;}
+function cardEl(code,small){var d=document.createElement("div");
+  if(!code){d.className="card back"+(small?" sm":""); return d;}
+  var rank=code.slice(0,code.length-1), suit=code.slice(-1).toLowerCase();
+  if(rank==="T")rank="10";
+  d.className="card "+suit+(small?" sm":"");
+  d.innerHTML='<span class="rk">'+rank+'</span><span class="st">'+(SUIT[suit]||"?")+'</span>'; return d;}
+function updateStreets(street){var order=["preflop","flop","turn","river"]; var curIdx=order.indexOf(street);
+  Array.prototype.slice.call(document.querySelectorAll(".street-tab")).forEach(function(t){var si=order.indexOf(t.dataset.s);
+    t.classList.toggle("on",t.dataset.s===street); t.classList.toggle("done",si<curIdx);});}
+
+/* ---- som (Web Audio sintetizado, portado) ---- */
+var SND={ctx:null,on:true,
+  S:{deal:[{f:1800,d:.03,type:"triangle",g:.05}],chip:[{f:2600,d:.03,type:"square",g:.025},{f:3100,d:.03,type:"square",g:.02,at:.04}],fold:[{f:320,d:.07,type:"sine",g:.05,slide:200}],call:[{f:2400,d:.03,type:"square",g:.025},{f:2900,d:.03,type:"square",g:.02,at:.05}],raise:[{f:2400,d:.03,type:"square",g:.025},{f:2800,d:.03,type:"square",g:.025,at:.05},{f:3200,d:.03,type:"square",g:.02,at:.1}],all_in:[{f:180,d:.18,type:"sine",g:.08},{f:2600,d:.04,type:"square",g:.02,at:.05}],check:[{f:1000,d:.04,type:"sine",g:.04}],win:[{f:660,d:.08,type:"sine",g:.06},{f:990,d:.14,type:"sine",g:.06,at:.08}]},
+  play:function(n){if(!this.on||!this.S[n])return;try{var AC=window.AudioContext||window.webkitAudioContext;this.ctx=this.ctx||new AC();var c=this.ctx;if(c.state==="suspended")c.resume();var t0=c.currentTime;
+    this.S[n].forEach(function(t){var o=c.createOscillator(),g=c.createGain();o.type=t.type||"sine";var stt=t0+(t.at||0);o.frequency.setValueAtTime(t.f,stt);if(t.slide)o.frequency.exponentialRampToValueAtTime(t.slide,stt+t.d);
+      g.gain.setValueAtTime(.0001,stt);g.gain.exponentialRampToValueAtTime(t.g||.05,stt+.005);g.gain.exponentialRampToValueAtTime(.0001,stt+t.d);o.connect(g).connect(c.destination);o.start(stt);o.stop(stt+t.d+.02);});}catch(e){}}};
+try{SND.on=localStorage.getItem("nvt-sound-enabled")!=="0";}catch(e){}
+function sfx(){var f=ST.frames[ST.idx]; if(!f)return; var l=f.label,s=f.sub||"";
+  var n=/ALL-IN/.test(s)?"all_in":/desiste/.test(l)?"fold":/passa/.test(l)?"check":/paga/.test(l)?"call":/aposta|aumenta/.test(l)?"raise":/posta|devolvida/.test(l)?"chip":/ganha/.test(l)?"win":/FLOP|TURN|RIVER|mostra|Showdown/.test(l)?"deal":null;
+  if(n)SND.play(n);}
+function sndLabel(){var b=$("sndBtn"); b.textContent="SOM "+(SND.on?"ON":"OFF"); b.setAttribute("aria-pressed",SND.on?"true":"false");}
+
+/* ---- transport ---- */
+function go(i){var prev=ST.idx; ST.idx=Math.max(0,Math.min(ST.frames.length-1,i)); ST.anim=(ST.idx===prev+1); render(); if(ST.idx===prev+1)sfx();}
+function next(){if(ST.idx>=ST.frames.length-1){pause();return;}go(ST.idx+1);}
+function prev(){go(ST.idx-1);}
+function play(){if(!ST.frames.length)return;if(ST.idx>=ST.frames.length-1)ST.idx=0;ST.playing=true;$("btnPlay").textContent="⏸";tick();}
+function pause(){ST.playing=false;$("btnPlay").textContent="▶";if(ST.timer){clearTimeout(ST.timer);ST.timer=null;}}
+function toggle(){ST.playing?pause():play();}
+function tick(){if(!ST.playing)return;render();if(ST.idx>=ST.frames.length-1){pause();return;}var speed=+$("speedSel").value;
+  ST.timer=setTimeout(function(){ST.idx++;ST.anim=true;render();sfx();if(ST.idx>=ST.frames.length-1){pause();}else tick();},speed);}
+function jumpStreet(street){if(!ST.frames.length)return;var i=ST.frames.findIndex(function(f){return f.street===street;});if(i<0&&street==="preflop")i=0;if(i>=0){pause();go(i);}}
+
+/* ---- wire up ---- */
+E.fmt=function(v){return num(v);};
+$("sndBtn").onclick=function(){SND.on=!SND.on;try{localStorage.setItem("nvt-sound-enabled",SND.on?"1":"0");}catch(e){}sndLabel();if(SND.on)SND.play("chip");};
+sndLabel();
+function optChange(){ST.opt.bb=$("tgBB").checked;ST.opt.known=$("tgKnown").checked;if(ST.curHand){ST.frames=E.buildFrames(ST.curHand);render();}}
+["tgBB","tgKnown"].forEach(function(id){$(id).onchange=optChange;});
+$("btnFirst").onclick=function(){pause();go(0);};
+$("btnPrev").onclick=function(){pause();prev();};
+$("btnNext").onclick=function(){pause();next();};
+$("btnLast").onclick=function(){pause();go(ST.frames.length-1);};
+$("btnPlay").onclick=toggle;
+$("scrub").oninput=function(e){pause();go(+e.target.value);};
+Array.prototype.slice.call(document.querySelectorAll(".street-tab")).forEach(function(t){t.onclick=function(){jumpStreet(t.dataset.s);};});
+document.addEventListener("keydown",function(e){
+  if(e.target.tagName==="SELECT"||e.target.tagName==="INPUT")return;
+  if(e.key==="ArrowRight"){pause();next();e.preventDefault();}
+  else if(e.key==="ArrowLeft"){pause();prev();e.preventDefault();}
+  else if(e.key===" "){toggle();e.preventDefault();}
+});
+boot();
+</script>
+</body>
+</html>
