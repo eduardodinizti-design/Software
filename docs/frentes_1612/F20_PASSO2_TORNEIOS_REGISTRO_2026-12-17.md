@@ -85,6 +85,18 @@ Depois: **112 passed, 1 skipped** (+11 testes novos). O 1 skip é `tkinter` sem 
 - `suprema_agente.py` **compila** (`py_compile`); a mudança é best-effort e **nunca lança no vigia**
   (try/except em volta da resolução).
 
+### Suíte inteira (honestidade total)
+`pytest` inteiro: **3804 passed, 47 failed, 21 skipped**. Investiguei os 47: a maioria foi
+**contaminação de concorrência** (rodei um sweep dirigido em paralelo com a suíte inteira; ambos
+gravam estado em disco compartilhado — `logs/metrics/*.jsonl`, `logs/grade.json`,
+`.suprema_session.json`, flags). **Serial e isolado, sobram 12 falhas**, todas em
+`test_suprema_registro` (5, `FileNotFoundError` de PNG de fixture), `test_suprema_vision_routing` (5)
+e `test_session_readiness` (2). **PROVA de que não são minhas:** nenhuma delas importa qualquer
+módulo que toquei (`grade_store`/`painel_cockpit`/`suprema_results`/`suprema_agente`) — meus 2
+commits só mexem nesses 4 módulos + 2 testes, logo falham idênticas em `ff0ddcb`. São do mesmo
+naipe já registrado no Passo 1: **PNGs de fixture ignorados pelo `.gitignore`, ausentes numa worktree
+nova** (vision/registro), **alheias à F20** e fora da cerca (não as consertei aqui).
+
 ---
 
 ## 4. LIMITES CONHECIDOS (honestos — não chutados)
