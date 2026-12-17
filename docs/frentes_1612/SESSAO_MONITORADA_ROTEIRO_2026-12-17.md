@@ -4,8 +4,9 @@
 (Regras 3 e 4). Este doc é o roteiro — não autoriza arme nem lançamento por conta própria.
 Autoridade de regras: `REGRAS_PROJETO.md`. Baseline da sessão: `fix/p0-1` @ `749561c`.
 
-Três fases: **A** (DRY, 2 mesas — fecha o degrau 1 do F8) · **B** (medição armada, 1 mesa, Eduardo
-presente) · **C** (fechamento + relatórios). Antes ou depois do B, 2 min: conferir o replay NVT no cockpit.
+**Passo 0** (frame do lobby → homologação de produção do leitor F28) na abertura · depois três fases: **A** (DRY,
+2 mesas — fecha o degrau 1 do F8) · **B** (medição armada, 1 mesa, Eduardo presente, **flip ligado**) · **C**
+(fechamento + relatórios). Antes ou depois do B, 2 min: conferir o replay NVT no cockpit.
 
 ---
 
@@ -17,6 +18,8 @@ presente) · **C** (fechamento + relatórios). Antes ou depois do B, 2 min: conf
 - [ ] **Agente PAUSED/DRY** confirmado (`GET /api/agent`) — nasce assim; não armado.
 - [ ] Hook de rede READ-ONLY subindo; `hero_uid` resolvido; OCR não-bloqueante.
 - [ ] Instrumentação read-only de pé: `decisoes.jsonl`, `logs/shadow/`, `logs/screens`.
+- [ ] **Grade do dia importada da API** (pokerbyte) no cockpit **antes da Fase B** — **pré-condição nova**: sem
+      ela o casamento do registro de bust **não tem nome real** (F20-P2 fica sem teste vivo; cai pro sintético).
 
 ### Flags de lançamento (o que define o modo de cada sombra)
 
@@ -29,6 +32,23 @@ presente) · **C** (fechamento + relatórios). Antes ou depois do B, 2 min: conf
 > **Importante:** "Explorar vilões" é o ÚNICO flip da sessão, e é gesto do Eduardo. OF-1 e tag seguem em
 > **sombra pura** (medem, não mudam a decisão). O portão de tags (F11) segue **não-chamado / default-off** —
 > esta sessão **não** liga `NVT_TAG_GATE`.
+
+---
+
+## PASSO 0 — FRAME DO LOBBY (homologação de PRODUÇÃO do leitor F28)
+
+**Na abertura, antes da Fase A.** O Eduardo abre o lobby na aba **"Disponíveis"**, com a **grade cheia visível**,
+e deixa a **tela parada ~10s**. Nesse intervalo:
+- **Captura (só observação — nenhum clique do agente):** 1 frame limpo da grade cheia.
+- **Leitor F28 roda sobre a grade cheia** → **homologação de PRODUÇÃO**: acertos **por campo** (nome, buy-in,
+  horário, contagem de inscritos…) **contra o que está visível** na tela. É o frame desobstruído que faltava
+  pra homologar (ver memória F28).
+
+**Portão:** homologou (acertos por campo batem o visível) → **passos 2/3 do P1 ficam APTOS a abrir**. O **clique
+de registro segue POR TORNEIO, na palavra do Eduardo** — nada registra em lote, nada por minha iniciativa
+(Regras 2/4).
+
+**Entregável (vai pro laudo da Fase C):** **veredito do leitor F28** — acertos/erros por campo sobre o frame real.
 
 ---
 
@@ -61,6 +81,12 @@ O padrão da sessão de hoje: **1 mesa**, agente **armado** pelo Eduardo, ele **
 **Setup:** 1 torneio; checkbox **"Explorar vilões" MARCADO** (flip provado ao vivo — banner no boot confirma
 `NVT_VILLAIN_STATS=armed`); OF-1 (F18) e tag (F19) em sombra medindo a divergência da sessão real.
 
+**Ponto da fase (o número que falta):** **`read_present > 0` nas sombras.** É o **flip** ("Explorar vilões") que
+faz os reads chegarem — e é o read que o **OF-1 precisa pra morder**. Sem flip, o OF-1 concorda **por construção**
+(a 1ª amostra viva de 17/12 teve `read_present=0` → 0/24, concordância trivial, não teste do pacote). Deliverables
+da fase: **`read_present > 0`** + **anexo do raise** + **2–3 vilões taggeados** pelo Eduardo. **F11 fica off.**
+**Paradas: só as três de sempre** (lista abaixo).
+
 **O que medir / observar:**
 - **Reads chegando:** vilão com ≥30 mãos na base é explorado; cobertura acumulada p/ a Fase C.
 - **Sombra OF-1:** cada spot pós-flop de bluff-catch loga `decisao_real × decisao_of1` + divergência em
@@ -71,11 +97,11 @@ O padrão da sessão de hoje: **1 mesa**, agente **armado** pelo Eduardo, ele **
   (`suprema_agente.py:458-479`) no `decisoes.jsonl` (chave `frame`=game_counter) → **decidido × aplicado em bb**,
   conferível por mão.
 
-**Condições de parada da Fase B (de sempre):**
-- **Clique fora da vez** do Henrique (turn-gate violado) → parar.
-- **`execution_allowed=False`** sendo ignorado (clique onde não devia) → parar.
-- **Think pós-flop < 3s** (piso pós-flop ≥3s; **river ≥5s**, até no fold) → parar.
-- Estado cruzado/traceback na percepção; ou sinal do Eduardo.
+**Condições de parada da Fase B — AS TRÊS DE SEMPRE (+ invariantes permanentes):**
+- **(1) Clique fora da vez** do Henrique (turn-gate violado) → parar.
+- **(2) `execution_allowed=False`** sendo ignorado (clique onde não devia) → parar.
+- **(3) Think pós-flop < 3s** (piso pós-flop ≥3s; **river ≥5s**, até no fold) → parar.
+- _Invariantes permanentes (valem sempre, não são "a quarta parada"):_ estado cruzado/traceback na percepção; ou sinal do Eduardo.
 - **Screenshot NÃO é parada** (correção 15/12). O Henrique **nunca** é derrubado por minha iniciativa —
   parar é gesto do Eduardo (janela / Ctrl+Alt+D); sob ordem dele eu executo no processo nomeado.
 
@@ -83,18 +109,27 @@ O padrão da sessão de hoje: **1 mesa**, agente **armado** pelo Eduardo, ele **
 
 ## FASE C — fechamento + relatórios
 
-Saem três insumos (todos display/relatório — nada arma):
+Saem os insumos (todos display/relatório — nada arma):
 
 1. **Relatório de cobertura dos reads** — `villain_coverage_report.report()` (F15): modo de boot + transições
    (records `kind='mode_banner'`), quantos vilões/spots tiveram read presente. Fonte: o JSONL de cobertura
    (`NVT_VILLAIN_STATS_LOG`).
-2. **Divergências das sombras:**
+2. **Divergências das sombras — com `n` DECLARADO por família** (é a **1ª amostra viva**, não a medição da
+   Fase B offline/corpus; amostra pequena declara-se como tal):
    - **OF-1** (`logs/shadow/of1_shadow.jsonl`): taxa fold→call da sessão real × a decisão viva → insumo do
-     **pacote §7 do OF-1**.
-   - **Tag pré-flop** (`logs/shadow/tag_preflop_shadow.jsonl`): marcações reais (se houve tag) × fallback.
+     **pacote §7 do OF-1**. Declarar `read_present` (sem read, a concordância é trivial, não teste).
+   - **Tag pré-flop** (`logs/shadow/tag_preflop_shadow.jsonl`): marcações reais (se houve tag) × fallback;
+     declarar quantos spots tinham tag.
    - **Cbets** (se a F23 mergear a tempo): `logs/shadow/cbet_shadow.jsonl` → insumo dos **pacotes §7 de
-     cbet-IP/cbet-OOP**.
+     cbet-IP/cbet-OOP**. Referência viva do IP = **teoria** (`div_theory_vs_live`); lado **solver** só mede
+     em BTN-vs-BB ~25bb (lacuna conhecida de captura, §6.1 do pacote IP).
 3. **Anexo numérico do raise:** decidido × aplicado em bb, extraído do `decisoes.jsonl` da sessão.
+4. **Laudo do degrau 1 (Fase A):** F-1a..F-1e por critério (modelo do F8) — o entregável que fecha o degrau.
+5. **Veredito do leitor F28 (Passo 0):** acertos/erros por campo sobre o frame real da grade cheia — é a
+   homologação de produção que destrava os passos 2/3 do P1.
+6. **Registro de bust com NOME REAL — teste vivo da F20-P2:** **SE** houver bust **E** a grade do dia tiver sido
+   importada da API, o casamento torneio jogado × grade real deve gravar **nome/id/buy-in REAIS** (não
+   sintético). Sem bust, ou sem grade importada, **declarar como não-exercitado** (não inventar registro).
 
 **2 minutos (antes ou depois):** conferir o **replay NVT no cockpit** (🎬) — a junção exata por `game_counter`
 (F17) deve mostrar `matched=1a1` na maioria; parcialidades (`associacao_provavel`, cartas n/d, rota pós-flop
