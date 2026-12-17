@@ -134,3 +134,62 @@ nos 3 arquivos. `git status` prova: só os 3 arquivos novos; nenhum arquivo exis
 3. As demais classes seguem **medidas, não armadas** (§3): ordem de ataque = decisão do Eduardo. `maníaco`
    e os `nit` ambíguos ficam PENDENTES (apply=None no `tag_plan`); `vs_3bet`/`squeeze` exigem hook novo +
    (squeeze) a LACUNA de solver multiway já aceita (F13).
+
+---
+
+## 8. PASSO 2 — FIAÇÃO VIVA EM SOMBRA (padrão F14) · AUTORIZADO
+
+**Onde ligou (1 linha no seam de sombra):** `suprema_state.py:903-912` — na saída do emit PRÉ-FLOP de
+`advise_from_suprema` (DEPOIS de toda a decisão viva estar finalizada: sitout_steal, sb_complete,
+trap_premium, commit_authority; o pós-flop retorna antes, em `board>=3`). Uma chamada best-effort
+`tag_preflop_shadow.attach_live_shadow(advice, state=state, hero_cards=hero_or_reason,
+seat_to_id=table.seat_to_id())`, dentro de `try/except` que nunca derruba o vivo. É o MESMO ponto onde o F14
+injeta reads (superfície livre agora — F14 mergeado).
+
+**A lógica vive na MINHA superfície:** `tag_preflop_shadow.attach_live_shadow` resolve spot
+(`infer_live_spot`, SÓ LEITURA), mão (`cards_to_hand`) e a tag MANUAL do vilão-sujeito
+(`_resolve_subject_tag`: positions + `seat_to_id` + `TagStore` vivo, preferindo `bote` — o ditado) e chama
+`attach_shadow`. `NVT_TAG_PREFLOP` default **shadow**; **`off` = no-op** (kill-switch respeitado). O
+`attach` **só ANEXA** `advice['tag_preflop_shadow']` e grava no log próprio — **nunca** muta
+`recommended`/mix/sizing/roteamento.
+
+**Prova de INVARIÂNCIA byte-a-byte (A/B vivo sobre o corpus — `f19_tag_preflop_ab_proof.py`):** replay dos
+28 arquivos de `logs/suprema_raw/*.jsonl` pelo `SupremaTable` do run_live; cada spot pré-flop decidido por
+`advise_from_suprema` em três regimes — **OFF**, **SHADOW** (tags reais, vazias hoje) e **SHADOW+🟡**
+(TagStore sintética marcando todo vilão como `bote`, o PIOR caso: a regra marca sempre).
+```
+arquivos .................. 28
+spots pré-flop (hero turn)  2404
+INVARIÂNCIA byte-a-byte ... 2404/2404 idênticas off = shadow = shadow+🟡  (100,00%)
+  (zero mutações — o attach nunca tocou recommended/mix/sizing, nem quando a regra MARCARIA)
+```
+Reproduz: `python f19_tag_preflop_ab_proof.py <worktree> <...>/logs/suprema_raw [--invariance]`.
+
+**DIVERGÊNCIAS enumeradas no corpus:**
+```
+tag REAL presente ......... 0/2404 spots  (read de tag vazio hoje = ESPERADO; sinalizado, não assumido)
+regra iso-vs-bote MARCARIA  120 spots (com 🟡 SINTÉTICA — demonstra a marcação, não inventa tag)
+```
+Hoje `logs/player_tags.json` está vazio (o grind ainda não marcou ninguém) → a tag não chega em nenhum
+spot → fallback byte-a-byte total (0 marcações reais). Para **demonstrar** a marcação sem assumir tag,
+injetei a 🟡 sintética: a regra marcaria **120** spots `first_in` (iso_raise → limp_behind) em mãos fora de
+QQ+/AK (ex.: `AJo`, `KQs`, `99`, `A5s`, `ATo`) — e em TODOS a decisão viva ficou intocada (coluna "decisão
+real intocada" = `raise`/`all_in`/`check` conforme o fluxo de hoje). As marcações reais entram quando o
+Eduardo começar a taggear no grind.
+
+**Arquivos tocados no Passo 2:**
+- `suprema_state.py` — **+10 linhas** (só o seam de sombra pré-flop, aditivo, pós-decisão, best-effort).
+  `git diff` prova: nenhuma outra linha mudou. **Decisão/roteamento/ranges base, clique
+  (`suprema_act`/`suprema_click`) e `decisoes.jsonl` INTOCADOS.**
+- `tag_preflop_shadow.py` — `attach_live_shadow` + resolvedores (`cards_to_hand`, `_live_spot`,
+  `_resolve_subject_tag`, `_default_store`/`reset_store`). Minha superfície.
+- `test_tag_preflop_shadow.py` — +3 testes (invariância on/off/ausente/presente-sintético; `cards_to_hand`;
+  `_resolve_subject_tag` prefere bote). `f19_tag_preflop_ab_proof.py` — prova A/B viva (novo).
+
+**Superfície (Regra 9):** só o seam de sombra do emit pré-flop foi tocado; **NÃO** toquei
+`shadow_mode.make_record`/`_emit_shadow` (F12) nem o sidecar pós-flop (F18). Log próprio
+`logs/shadow/tag_preflop_shadow.jsonl`.
+
+**Testes/compile:** `test_tag_preflop_shadow.py` 15/15; suítes de superfície `test_suprema_state`/
+`test_tag_plan`/`test_tag_live`/`test_preflop_advisor` **136/136**; `py_compile` OK. **Merge GATED na
+homologação da Camille sobre esta prova** (nada arma; flip = §7 + Eduardo).

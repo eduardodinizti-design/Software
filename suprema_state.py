@@ -899,4 +899,14 @@ def advise_from_suprema(table, advisor, *, hunt_bounty=False, head_fraction=0.5,
                 advice['authority'] = 'SAFETY_NONCOMMIT'       # rebaixado pro piso seguro (fold)
     except Exception:
         pass
+    # F19 — SEAM DE SOMBRA do consumo de TAG no PRÉ-FLOP (padrão F14, SÓ em shadow). Anexa
+    # `advice['tag_preflop_shadow']` (a regra iso-vs-bote QQ+/AK + a classe medida) e loga no log
+    # PRÓPRIO; NUNCA muta recommended/mix/sizing/roteamento (prova de invariância byte-a-byte).
+    # off (NVT_TAG_PREFLOP=off) = no-op. Decisão/clique/ranges/decisoes.jsonl intocados. Nada arma.
+    try:
+        import tag_preflop_shadow as _tps
+        _tps.attach_live_shadow(advice, state=state, hero_cards=hero_or_reason,
+                                seat_to_id=table.seat_to_id())
+    except Exception:                                   # noqa: BLE001 — sombra nunca derruba o vivo
+        pass
     return advice

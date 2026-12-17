@@ -139,6 +139,63 @@ def test_mode_default_shadow(monkeypatch):
 
 
 # ------------------------------------------------------- medição das classes
+class _AllBote:
+    def tag_of(self, uid):
+        return 'bote'
+
+
+def _state():
+    return dict(positions={'hero': 'BTN', 'seat0': 'CO'}, board=[],
+                bets=[], to_call={'to_call_bb': 0.0})
+
+
+def test_attach_live_shadow_invariancia_on_off_ausente(monkeypatch):
+    # decisão viva IDÊNTICA com hook ligado / desligado / tag ausente / tag presente (sintética).
+    base = dict(status='ADVICE', recommended='raise',
+                mix=[dict(action='raise', frequency=1.0)], sizing=dict(size_bb=3.0))
+    s2i = {'hero': 111, 'seat0': 999}
+
+    def _dec(adv):
+        return (adv.get('recommended'), tuple((m['action'], m['frequency']) for m in adv.get('mix') or []),
+                tuple(sorted((adv.get('sizing') or {}).items())))
+
+    # OFF (no-op)
+    _mode(monkeypatch, 'off'); T.reset_store()
+    a_off = T.attach_live_shadow(dict(base), state=_state(), hero_cards=['7h', '7c'], seat_to_id=s2i,
+                                 store=_AllBote())
+    assert 'tag_preflop_shadow' not in a_off
+    # SHADOW, tag AUSENTE (store vazia)
+    _mode(monkeypatch, 'shadow'); T.reset_store()
+    a_absent = T.attach_live_shadow(dict(base), state=_state(), hero_cards=['7h', '7c'], seat_to_id=s2i,
+                                    store=None)
+    # SHADOW, tag PRESENTE (bote sintético -> a regra MARCARIA 77)
+    a_bote = T.attach_live_shadow(dict(base), state=_state(), hero_cards=['7h', '7c'], seat_to_id=s2i,
+                                  store=_AllBote())
+    # decisão viva idêntica nos três (o attach nunca muta recommended/mix/sizing)
+    assert _dec(a_off) == _dec(a_absent) == _dec(a_bote) == _dec(base)
+    # e a regra de fato MARCOU no caso bote (sombra observável, sem tocar a decisão)
+    assert a_bote['tag_preflop_shadow']['iso_vs_limp']['would_modulate'] is True
+    assert a_bote['recommended'] == 'raise'
+
+
+def test_cards_to_hand():
+    assert T.cards_to_hand(['Ah', 'Kd']) == 'AKo'
+    assert T.cards_to_hand(['Ah', 'Kh']) == 'AKs'
+    assert T.cards_to_hand(['7h', '7c']) == '77'
+    assert T.cards_to_hand(['Kd', 'Ah']) == 'AKo'   # ordem independe
+    assert T.cards_to_hand(['??']) is None
+
+
+def test_resolve_subject_tag_prefere_bote(monkeypatch):
+    from player_tags import TagStore
+    st = TagStore({'900': {'tag': 'fish'}, '999': {'tag': 'bote'}})
+    state = dict(positions={'hero': 'BTN', 'seat0': 'CO', 'seat1': 'HJ'})
+    tag, pos = T._resolve_subject_tag(state, {'hero': 1, 'seat0': 900, 'seat1': 999}, st)
+    assert tag == 'bote' and pos == 'HJ'
+    # sem nenhuma tag -> (None, None)
+    assert T._resolve_subject_tag(state, {'hero': 1, 'seat0': 900}, TagStore({})) == (None, None)
+
+
 def test_measure_classes_cobre_todas_e_rotula_fundamento():
     m = T.measure_classes()
     # as 7 classes do despacho F16 estão medidas
