@@ -8,7 +8,7 @@ import unittest
 from grade_store import (
     GradeStore, PROGRAMADO, AGUARDANDO, PROXIMO, INICIANDO, EM_EXECUCAO,
     FINALIZADO, CANCELADO, FALHA, IGNORADO, REGISTRADO, MAX_TABLES,
-    PROXIMO_LEAD_MIN, INICIANDO_SPAN_MIN,
+    PROXIMO_LEAD_MIN, INICIANDO_SPAN_MIN, match_played,
 )
 
 DATE = '2026-11-26'
@@ -287,6 +287,68 @@ class TimechipRetaSeguraTests(unittest.TestCase):
         serie = self._reg('SERIE', serie=True)
         due = self.s.next_enter_due(DATE, '20:06', tables_active=0)
         self.assertEqual(due['id'], serie)
+
+
+class MatchPlayedTests(unittest.TestCase):
+    """F20 Passo 2: casar o torneio JOGADO (registro de bust) com a grade REAL por
+    horário de largada (+ tipo/buy-in), devolvendo nome/id/buyin REAIS. NUNCA chuta."""
+
+    def _row(self, time, **kw):
+        r = dict(name=kw.get('name', 'T'), platform='Suprema', date=DATE, time=time,
+                 tournament_id=kw.get('tournament_id', ''), type=kw.get('type', 'Regular'),
+                 buyin=kw.get('buyin', 10.0), id=kw.get('id', time.replace(':', '')))
+        r.update(kw)
+        return r
+
+    def test_casa_pelo_horario_mais_proximo(self):
+        rows = [self._row('19:00', name='#FS Plus', tournament_id='5176', buyin=30),
+                self._row('21:00', name='Night', tournament_id='5199', buyin=50)]
+        hit = match_played(rows, now_min=19 * 60 + 2)   # largada 19:02
+        self.assertEqual(hit['name'], '#FS Plus')
+        self.assertEqual(hit['tournament_id'], '5176')
+        self.assertEqual(hit['buyin'], 30)
+
+    def test_fora_da_tolerancia_nao_casa(self):
+        rows = [self._row('19:00', name='#FS Plus')]
+        self.assertIsNone(match_played(rows, now_min=20 * 60))   # 60min > tol 30
+
+    def test_tipo_vivo_desempata_mesmo_horario(self):
+        rows = [self._row('19:00', name='Regular 19h', type='Regular', tournament_id='A'),
+                self._row('19:00', name='PKO 19h', type='PKO', tournament_id='B')]
+        hit = match_played(rows, now_min=19 * 60, mtt_type='bounty hunter')
+        self.assertEqual(hit['tournament_id'], 'B')             # stream pko -> casa o PKO
+        hit2 = match_played(rows, now_min=19 * 60, mtt_type='NLH regular')
+        self.assertEqual(hit2['tournament_id'], 'A')
+
+    def test_empate_indivisivel_devolve_none(self):
+        # mesmo horário, mesma classe de tipo, sem buy-in p/ desempatar -> ambíguo -> None.
+        rows = [self._row('19:00', name='A', type='Regular', tournament_id='A'),
+                self._row('19:00', name='B', type='Regular', tournament_id='B')]
+        self.assertIsNone(match_played(rows, now_min=19 * 60))
+
+    def test_buyin_desempata_quando_sabido(self):
+        rows = [self._row('19:00', name='A', type='Regular', tournament_id='A', buyin=22),
+                self._row('19:00', name='B', type='Regular', tournament_id='B', buyin=55)]
+        hit = match_played(rows, now_min=19 * 60, buyin=55)
+        self.assertEqual(hit['tournament_id'], 'B')
+
+    def test_tipo_e_preferencia_nao_filtro(self):
+        # único torneio no horário, tipo diverge do vivo -> ainda casa (preferência, não filtro).
+        rows = [self._row('19:00', name='So este', type='Regular', tournament_id='A')]
+        hit = match_played(rows, now_min=19 * 60 + 5, mtt_type='pko')
+        self.assertEqual(hit['tournament_id'], 'A')
+
+    def test_grade_vazia_e_now_none(self):
+        self.assertIsNone(match_played([], now_min=19 * 60))
+        self.assertIsNone(match_played([self._row('19:00')], now_min=None))
+
+    def test_resolve_played_filtra_data_e_plataforma(self):
+        s = GradeStore()
+        s.add(self._row('19:00', name='Hoje Suprema', tournament_id='S1', buyin=30))
+        s.add(self._row('19:00', name='Outro dia', tournament_id='S2', date='2026-11-27'))
+        s.add(self._row('19:00', name='PPPoker', tournament_id='P1', platform='PPPoker'))
+        hit = s.resolve_played(DATE, '19:03')
+        self.assertEqual(hit['tournament_id'], 'S1')           # só o Suprema de hoje casa
 
 
 if __name__ == '__main__':

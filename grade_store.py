@@ -20,6 +20,7 @@ manual e estados terminais.
 import datetime
 import json
 import os
+import re
 import tempfile
 import uuid
 
@@ -161,6 +162,73 @@ def entry_eta_min(t):
     if start is None:
         return None
     return start + DEFAULT_ENTRY_DELAY_MIN
+
+
+# --- F20 Passo 2: casar o torneio JOGADO (registro de bust) com a grade REAL ------
+# O agente de DECISÃO nasce com um nome/id SINTÉTICO ('suprema_c<conta>_<data>', de
+# iniciar_suprema_duo). O registro de fim-de-torneio precisa do nome/id REAIS p/ o painel e
+# p/ qualquer casamento com prêmio. A chave honesta disponível no registro é o HORÁRIO
+# (largada do agente ~ início do torneio), desempatado pelo TIPO (classe pko/regular, lida
+# do stream vivo no bust) e, quando sabido, pelo BUY-IN. NUNCA chuta: sem candidato na
+# tolerância, ou empate indivisível entre torneios distintos, devolve None — o chamador
+# mantém o sintético e o painel marca `needs_confirm`. PURO (sem rede/relógio/IO).
+MATCH_TOL_MIN = 30   # distância máxima (min) entre a largada e o início agendado p/ casar
+
+
+def _type_class(t):
+    """Classe GROSSEIRA do tipo p/ casar grade ('PKO'/'Mystery'/...) x stream ('bounty
+    hunter', 'knockout', ...): 'pko' se houver sinal de bounty/ko/mystery, senão 'regular'.
+    '' / None -> None (sem sinal; o chamador trata como 'sem preferência'). PURO."""
+    s = str(t or '').strip().lower()
+    if not s:
+        return None
+    if ('pko' in s or 'bounty' in s or 'knockout' in s or 'mystery' in s
+            or re.search(r'\bko\b', s)):
+        return 'pko'
+    return 'regular'
+
+
+def match_played(rows, *, now_min, mtt_type=None, buyin=None, tol_min=MATCH_TOL_MIN):
+    """PURA. Casa o torneio jogado com a grade REAL pelo HORÁRIO de início (`time`), próximo
+    de `now_min` (minutos da largada do agente). O TIPO (classe pko/regular) e o BUY-IN, quando
+    informados, DESEMPATAM (preferência, não filtro — um tipo divergente nunca bloqueia um
+    casamento de horário claro). Devolve o dict do torneio casado (name/tournament_id/buyin/type
+    reais) ou None quando nada cai na tolerância OU o melhor casamento é um EMPATE indivisível
+    entre torneios DISTINTOS (nunca chuta). `rows` já vêm filtrados por data/plataforma."""
+    if now_min is None:
+        return None
+    wanted_cls = _type_class(mtt_type)
+    scored = []
+    for r in rows or []:
+        if not isinstance(r, dict):
+            continue
+        start = _to_minutes(r.get('time'))
+        if start is None:
+            continue
+        dist = abs(start - now_min)
+        if dist > tol_min:
+            continue
+        type_pen = 0 if (wanted_cls is None or _type_class(r.get('type')) == wanted_cls) else 1
+        if buyin is None:
+            buy_pen = 0
+        else:
+            try:
+                buy_pen = 0 if abs(float(r.get('buyin') or 0) - float(buyin)) <= 0.5 else 1
+            except (TypeError, ValueError):
+                buy_pen = 1
+        score = (type_pen, buy_pen, dist)
+        scored.append((score, r))
+    if not scored:
+        return None
+    scored.sort(key=lambda x: (x[0], str(x[1].get('tournament_id') or x[1].get('id') or '')))
+    best_score = scored[0][0]
+    best = [r for sc, r in scored if sc == best_score]
+    if len(best) > 1:
+        # empate no score: só casa se for o MESMO torneio real; distintos -> ambíguo -> None.
+        ids = {(str(r.get('tournament_id') or '').strip() or str(r.get('id') or '')) for r in best}
+        if len(ids) > 1:
+            return None
+    return dict(best[0])
 
 
 class GradeStore:
@@ -334,6 +402,18 @@ class GradeStore:
             return False
         self._tours.remove(t)
         return True
+
+    # --------------------------------------- F20 Passo 2: casar o jogado com a grade
+    def resolve_played(self, date, now, *, mtt_type=None, buyin=None,
+                       tol_min=MATCH_TOL_MIN, platform='Suprema'):
+        """Casa o torneio JOGADO (registro de bust) com a grade REAL deste `date`/plataforma
+        pelo horário de largada `now` (+ tipo/buy-in, quando sabidos). Fino wrapper READ-ONLY
+        sobre `match_played` (não altera a grade). Devolve o dict real (name/tournament_id/
+        buyin/type) ou None (nunca chuta). PURO quanto ao relógio (`now` injetado)."""
+        rows = [t for t in self._tours
+                if t.get('date') == date and str(t.get('platform') or '') == platform]
+        return match_played(rows, now_min=_to_minutes(now), mtt_type=mtt_type,
+                            buyin=buyin, tol_min=tol_min)
 
     # --------------------------------------------- IMPORTAÇÃO da grade online (Suprema)
     # Campos informativos que a reimportação pode COMPLETAR num torneio preservado se

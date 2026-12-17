@@ -319,5 +319,29 @@ class AgentControlCase(unittest.TestCase):
         self.assertIn("ultima_captura", ag)
 
 
+class RecentNomeRealTests(unittest.TestCase):
+    """F20 Passo 2: a seção 'recentes' (_recent) NUNCA mostra o literal 'tournament_end'
+    como nome do torneio — usa name real, senão tournament_id (mesma ordem do _results)."""
+
+    def _row(self, **kw):
+        r = dict(schema=1, event="tournament_end", room="Suprema", currency="R$",
+                 ts="2026-12-16T20:00:00", date="2026-12-16", closed=True)
+        r.update(kw)
+        return r
+
+    def test_nome_real_vence(self):
+        out = pc._recent([self._row(name="#FS Plus", tournament_id="5176")])
+        self.assertEqual(out[0]["name"], "#FS Plus")
+
+    def test_sem_nome_cai_no_tournament_id_nao_no_event(self):
+        out = pc._recent([self._row(name=None, tournament_id="5176")])
+        self.assertEqual(out[0]["name"], "5176")
+        self.assertNotEqual(out[0]["name"], "tournament_end")
+
+    def test_sem_nome_e_sem_id_vira_tracinho(self):
+        out = pc._recent([self._row(name=None, tournament_id=None)])
+        self.assertEqual(out[0]["name"], "—")
+
+
 if __name__ == "__main__":
     unittest.main()

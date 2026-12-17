@@ -1293,7 +1293,39 @@ def main():
             # sem cartas do hero no bust) + buy-in da Grade do Dia. Ver suprema_results.
             import suprema_results as _RES
             _sess_id = _RES.new_session_id()
-            _buyin = _RES.buyin_from_grade(name=args.tournament, tournament_id=tour_id)
+            # F20 Passo 2 (registro): o nome/id/buy-in do torneio saem da GRADE REAL do gestor
+            # (grade_store/logs/grade.json), casando o torneio JOGADO por HORÁRIO DE LARGADA (+ tipo
+            # vivo no bust). NÃO lê mais o grade_do_dia.json (inexistente na instalação -> sempre None).
+            # Snapshot read-only da grade na largada; a largada ~ o início do torneio é a chave honesta.
+            _grade_date = datetime.now().strftime("%Y-%m-%d")
+            _launch_min = datetime.now().hour * 60 + datetime.now().minute
+            try:
+                import grade_store as _GS
+                _grade = _GS.GradeStore.load()
+            except Exception as _e:
+                _GS, _grade = None, None
+                print("[AG] grade real p/ registro NÃO carregou (%s) — nome/id/buy-in ficam sintéticos."
+                      % _e, flush=True)
+
+            def _resolve_real(live_type=None):
+                """Casa o torneio jogado com a grade REAL (horário de largada + tipo vivo) -> (name,
+                tournament_id, buyin). Sem casamento confiável -> devolve o SINTÉTICO (nome do
+                lançador + tour_id) e buyin None (NUNCA chuta). Best-effort: nunca lança no vigia."""
+                try:
+                    if _grade is not None:
+                        hit = _grade.resolve_played(_grade_date, _launch_min, mtt_type=live_type)
+                        if hit:
+                            nm = (str(hit.get("name") or "").strip() or args.tournament)
+                            rid = (str(hit.get("tournament_id") or "").strip()
+                                   or str(hit.get("id") or "").strip() or tour_id)
+                            bi = hit.get("buyin")
+                            bi = (bi if isinstance(bi, (int, float)) and not isinstance(bi, bool)
+                                  and bi > 0 else None)
+                            return nm, rid, bi
+                except Exception:
+                    pass
+                return args.tournament, tour_id, None
+
             # CONTA (c0/c1 no DUO): derivada do nome da pasta base (.../live/c0). Carimba cada linha
             # p/ as métricas POR CONTA do painel (Eduardo 03/12). Fora do DUO vira o nome da base.
             _account = os.path.basename(os.path.normpath(args.base)) or None
@@ -1328,11 +1360,25 @@ def main():
                 rk = row.get('rank')
                 return isinstance(rk, int) and rk <= _FT_SEATS
 
+            _real_logged = set()
+
             def _on_bust(column=None, tile=None):
                 # Registra PRIMEIRO (daí temos rank/itm), DEPOIS captura o print — mas só se for importante.
+                # F20 Passo 2: resolve o nome/id/buy-in REAIS da grade pelo horário de largada + TIPO VIVO
+                # (lido do stream desta coluna no bust). O estado é buscado UMA vez e reusado no gravador.
+                _st = _state_for_column(column)
+                _live_type = ((_st or {}).get("mtt") or {}).get("type")
+                _nm, _rid, _bi = _resolve_real(_live_type)
+                if column not in _real_logged:
+                    _real_logged.add(column)
+                    _sint = (_rid == tour_id and _nm == args.tournament)
+                    print("[AG] registro col%s: torneio=%r id=%s buyin=%s (%s)"
+                          % (column, _nm, _rid, _bi,
+                             "SINTÉTICO — sem casamento na grade" if _sint else "REAL (grade)"),
+                          flush=True)
                 rec = _RES.make_bust_recorder(
-                    session_id=_sess_id, tournament_id=tour_id, name=args.tournament,
-                    buyin=_buyin, get_state=(lambda c=column: _state_for_column(c)),
+                    session_id=_sess_id, tournament_id=_rid, name=_nm,
+                    buyin=_bi, get_state=(lambda s=_st: s),
                     recorded=_bust_recorded, account=_account)
                 row = rec(column=column, tile=tile)
                 # GALERIA DE PRÊMIOS (Eduardo 29/11, gate 03/12): print da CLASSIFICAÇÃO numa pasta durável
