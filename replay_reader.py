@@ -66,8 +66,10 @@ def _reconstruct_room(room, *, raw_dir=None, max_lines=4_000_000):
 
     collected = {}
 
-    def on_hand(_text, hand):
-        collected[str(hand.get("hand_id"))] = hand           # descarta o texto; guarda só o dict
+    def on_hand(text, hand):
+        # guarda o dict E o texto Hand2Note (consumido só em memória para o render NVT; não é
+        # persistido — nenhum .txt é escrito, o watcher/banco não são tocados).
+        collected[str(hand.get("hand_id"))] = (hand, text)
 
     acc = HandAccumulator(room="SupremaPoker", tournament_id="0",
                           table_tag=str(room), max_seats=9, on_hand=on_hand)
@@ -114,9 +116,9 @@ def _reconstruct_room(room, *, raw_dir=None, max_lines=4_000_000):
             pass
 
     out = {}
-    for hid, hand in collected.items():
+    for hid, (hand, text) in collected.items():
         w = windows.get(hid, [None, None])
-        out[hid] = (hand, w[0], w[1])
+        out[hid] = (hand, text, w[0], w[1])
     return out
 
 
@@ -136,8 +138,8 @@ def _reconstruct_rooms(rooms, *, raw_dir=None):
     windows = {r: {} for r in rooms}
 
     def mk(room):
-        def _c(_text, hand):
-            collected[room][str(hand.get("hand_id"))] = hand
+        def _c(text, hand):
+            collected[room][str(hand.get("hand_id"))] = (hand, text)
         return _c
 
     builders = {}
@@ -183,8 +185,8 @@ def _reconstruct_rooms(rooms, *, raw_dir=None):
 
     out = {}
     for room in rooms:
-        out[room] = {hid: (hand, *windows[room].get(hid, [None, None]))
-                     for hid, hand in collected[room].items()}
+        out[room] = {hid: (hand, text, *windows[room].get(hid, [None, None]))
+                     for hid, (hand, text) in collected[room].items()}
     return out
 
 
@@ -312,6 +314,7 @@ def build_replay(hand_id, *, decisoes_path=None, raw_dir=None, limit=4000):
         sem_mao_fisica=False, table_nao_casavel=(not _is_roomish(table)))
 
     physical = None
+    hand_text = None
     matched = "sem_mao"
     candidatos = 0
 
@@ -319,12 +322,12 @@ def build_replay(hand_id, *, decisoes_path=None, raw_dir=None, limit=4000):
         hands = _reconstruct_room(table, raw_dir=raw_dir)
         tmin, tmax = span
         cands = []
-        for hid, (hand, wmin, wmax) in hands.items():
+        for hid, (hand, text, wmin, wmax) in hands.items():
             if wmin is None or wmax is None:
                 continue
             # a janela da mão contém (com folga) o intervalo da rota?
             if (wmin - _PAD_MS) <= tmax and tmin <= (wmax + _PAD_MS):
-                cands.append((hid, hand, wmin, wmax))
+                cands.append((hid, hand, text, wmin, wmax))
         # refina por hero_cards quando a rota as conhece
         if hc_norm is not None:
             with_cards = [c for c in cands if _norm_cards(c[1].get("hero_cards")) == hc_norm]
@@ -332,13 +335,13 @@ def build_replay(hand_id, *, decisoes_path=None, raw_dir=None, limit=4000):
                 cands = with_cards
         candidatos = len(cands)
         if candidatos == 1:
-            physical = _physical_payload(cands[0][1])
+            physical = _physical_payload(cands[0][1]); hand_text = cands[0][2]
             matched = "1a1"
         elif candidatos > 1:
             # colisão: escolhe a de janela mais próxima do centro da rota, mas SINALIZA.
             center = (tmin + tmax) / 2.0
-            cands.sort(key=lambda c: abs(((c[2] + c[3]) / 2.0) - center))
-            physical = _physical_payload(cands[0][1])
+            cands.sort(key=lambda c: abs(((c[3] + c[4]) / 2.0) - center))
+            physical = _physical_payload(cands[0][1]); hand_text = cands[0][2]
             matched = "provavel"
             flags["associacao_provavel"] = True
         else:
@@ -359,6 +362,9 @@ def build_replay(hand_id, *, decisoes_path=None, raw_dir=None, limit=4000):
         hand_id=str(hand_id), matched=matched, candidatos=candidatos,
         physical=physical, route=route, flags=flags,
         table=table, hero_cards=hero_cards,
+        # hand_text = Hand2Note (emit_hand) da mão casada: a PONTE para o renderizador NVT
+        # (NVTReplay.parseHand). Reconstruído em memória; não é persistido em lugar nenhum.
+        hand_text=hand_text,
         source="logs/suprema_raw/*.jsonl (reconstrução em memória) + logs/shadow/decisoes.jsonl (rota)")
 
 
@@ -407,7 +413,7 @@ def measure_join(*, decisoes_path=None, raw_dir=None, limit=None, verbose=False)
             continue
         dms = t.replace(tzinfo=timezone.utc).timestamp() * 1000.0
         dc = _norm_cards(o.get("hero_cards"))
-        inwin = [(hid, h) for hid, (h, wmin, wmax) in hands.items()
+        inwin = [(hid, h) for hid, (h, _txt, wmin, wmax) in hands.items()
                  if wmin is not None and (wmin - _PAD_MS) <= dms <= (wmax + _PAD_MS)]
         if dc is not None:
             wc = [(hid, h) for hid, h in inwin if _norm_cards(h.get("hero_cards")) == dc]

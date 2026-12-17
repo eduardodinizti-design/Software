@@ -45,6 +45,7 @@ import session_summary as ss
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _TEMPLATE = os.path.join(_HERE, "painel_cockpit.html")
+_REPLAY_TABLE = os.path.join(_HERE, "replay_table.html")   # F17 Passo 3: renderizador NVT (local)
 _OUT = os.path.join(_HERE, "logs", "cockpit.html")
 _ESTADO = os.path.join(_HERE, "logs", "estado_mesa.json")
 _PPP_HANDS = os.path.join(_HERE, "logs", "pppoker_hands", "pppoker_hands.jsonl")
@@ -1040,6 +1041,11 @@ class _CockpitHandler(BaseHTTPRequestHandler):
             qs = parse_qs(u.query)
             if path == "/":
                 return self._html(_read_template())
+            if path == "/replay_table.html":
+                # F17 Passo 3: página local do renderizador NVT Replay (busca /api/replay na
+                # MESMA origem; nenhum egresso). Servida como está, sem injetar dados.
+                with open(_REPLAY_TABLE, encoding="utf-8") as fh:
+                    return self._html(fh.read())
             if path == "/api/data":
                 return self._json(build_data())
             if path == "/api/agent":

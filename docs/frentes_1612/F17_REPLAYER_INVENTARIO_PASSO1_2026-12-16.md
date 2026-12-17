@@ -147,3 +147,34 @@ Reconstrução de `suprema_raw.jsonl` (16 mãos, mãos `#444`–`#459`). Fonte e
 - **Nenhuma escrita nova:** o leitor só LÊ; reconstrução em memória (texto descartado, `sink=None`). A única escrita do cockpit é a MARCA local pelo portão EXISTENTE `cockpit_panels.set_hand_mark` → `logs/cockpit_marks.json` (nunca `exploit_db.json`/`player_tags.json`).
 - **Intocados:** `suprema_agente`/executor/clique/advisors e o `decisoes.jsonl` (só leitura).
 - **Prova:** `git diff` toca só `painel_cockpit.{py,html}` + 2 arquivos novos (`replay_reader.py`, `test_replay_reader.py`). Suíte da superfície verde (69 testes: cockpit + reader + reconstrução + emissor). SPA passa `node --check`.
+
+---
+
+# F17 — REPLAYER DE MÃOS · Passo 3 (padrão visual NVT Replay) — 2026-12-16
+
+**Autorizado pelo Eduardo** (alvo visual = NVT Replay, `nvt-replay.vercel.app`). DISPLAY-ONLY, cercas idênticas ao Passo 2.
+
+## 3.1 — INVENTÁRIO DO ALVO (achado local)
+- **Onde vive o código:** LOCAL, em `C:/Meus Projetos/Aplicativos/telas para NVT tracker/replayer/orientacao.txt` (76 KB): **especificação + CÓDIGO-FONTE COMPLETO** do NVT Replay (1 HTML/CSS/JS **puro, sem framework, sem build**). Logo em `nvt-logo-table.png` (mesma pasta). Referência viva: `nvt-replay.vercel.app`.
+- **Formato de mão consumido:** hand-history **texto PokerStars** (PPPoker/Suprema/X-Poker), só NLHE, via `NVTReplay.parseHand`/`parseFile` — **exatamente o que o `HandAccumulator.emit_hand` já produz** (mesma linhagem do tracker). (Também aceita link PPPoker via fetch externo e Hand2Note — irrelevantes aqui.)
+- **Embutível/alimentável programaticamente:** SIM — engine vanilla exposto em `window.NVTReplay` (`parseHand`/`buildFrames`); `buildFrames(hand)` vira a lista de frames (estado completo da mesa por instante) que o renderizador desenha. Totalmente portável.
+
+## GUARDA DE PRIVACIDADE — NÃO atingida
+Como o **código-fonte é local**, a via preferida (portar, zero egresso) é possível. **Nenhuma mão do Eduardo sai para a vercel** nem para qualquer serviço externo. Não houve envio de dado.
+
+## VIA ESCOLHIDA: PORTAR o renderizador para o cockpit (local)
+Por quê: fonte local disponível → zero egresso; e o `emit_hand` do F17 já fala o formato que o parser NVT consome → ponte natural e battle-tested. Descartado embutir a vercel (egresso de mãos privadas).
+
+## 3.2 — INTEGRAÇÃO construída (tudo local, display-only)
+- **`replay_table.html`** (novo) — renderizador NVT Replay **portado VERBATIM** (mesa oval/feltro, assentos com herói embaixo, cartas grandes do herói e do bordo, pote, fichas da rua, botão do dealer, bolha de ação, **playback rua a rua** com `⏮ ◀ ▶ ⏭`, **velocidade 0.5×–4×**, abas de rua, scrubber, atalhos ←/→/espaço, **som Web Audio sintetizado**, toggles "Converter em BB"/"Revelar cartas antes"). Visual = tokens oklch do NVT Range Lab. **3 adaptações de cerca:** (1) **zero egresso** — removidos o carregador .txt, o importador de link PPPoker e TODO `fetch` externo; removido o `<link>` do Google Fonts (usa fontes do sistema); a única rede é `GET /api/replay` de **mesma origem**; (2) alimentado pelo **payload da F17** (`hand_text` = Hand2Note reconstruído em memória → `parseHand` → `buildFrames`); (3) **rota do cérebro** no painel lateral + **parcialidades sinalizadas** (badges) + ⭐/nota pelo portão.
+- **`painel_cockpit.py`** — rota nova `GET /replay_table.html` (serve a página local, sem injetar dados).
+- **`replay_reader.py`** — payload passa a carregar `hand_text` (saída `emit_hand` da mão casada), reconstruído em memória; **não é persistido** (nenhum `.txt`, watcher/banco intocados).
+- **`painel_cockpit.html`** — o 🎬 de "Mãos & Rotas" agora abre o replay **no padrão NVT** num `<iframe src="/replay_table.html?hand_id=…">` (substitui o overlay simples do Passo 2). O iframe isola o CSS do NVT sem conflitar com o tema do cockpit.
+
+## PROVA (end-to-end, dados reais)
+- Engine portado roda em node sobre o `hand_text` de mão real (#445): **1 mão, 0 erros; 9 jogadores; botão 8; blinds 1500/3000; board 4c 6d 9h 6h Ad; herói com [Th Kc]; 31 frames; pote final 154200** (bate com o `total_pot` da reconstrução); posições SB/BB/UTG…/BTN corretas.
+- HTTP: `GET /replay_table.html` → 200 (contém o engine NVT; **sem `fonts.googleapis`** — egresso zero); `GET /api/replay?hand_id=…` → 200 (tolerante: sem logs → `matched=sem_mao`); sem `hand_id` → 400.
+- `node --check` nas duas SPAs (cockpit + replay_table) OK. Suíte da superfície verde (69 testes).
+
+## Cercas / invariância
+Nenhuma escrita nova: `hand_text` reconstruído em memória e descartado; única escrita = portão `set_hand_mark` → `logs/cockpit_marks.json`. `suprema_agente`/executor/clique/advisors e o `decisoes.jsonl` intocados (só leitura). `git diff` toca `replay_reader.py`, `painel_cockpit.{py,html}` + `replay_table.html` (novo). Zero egresso de dados do Eduardo.
