@@ -375,3 +375,102 @@ def attach_shadow(advice, *, spot, hand, tag, villain_pos=None, hero_pos=None):
     except Exception:                                        # noqa: BLE001
         pass
     return advice
+
+
+# -------------------------------------------------- FIAÇÃO VIVA EM SOMBRA (Passo 2)
+# Resolve o spot / a mão / a tag MANUAL do vilão-sujeito a partir do estado vivo e chama
+# `attach_shadow`. É o ÚNICO ponto que o seam do emit pré-flop (`suprema_state`) toca: 1 linha,
+# best-effort. NUNCA muta `recommended`/mix/sizing. Default shadow; off = no-op (kill-switch).
+_STORE_CACHE = {'store': None, 'loaded': False}
+
+
+def _default_store():
+    """TagStore vivo (logs/player_tags.json) cacheado. Ausente/ilegível -> None (read vazio).
+    NÃO cria arquivo; só lê o que o grind marcou. Read de tag provável vazio hoje — sinaliza."""
+    if _STORE_CACHE['loaded']:
+        return _STORE_CACHE['store']
+    st = None
+    try:
+        from player_tags import TagStore
+        st = TagStore.load()
+    except Exception:                                        # noqa: BLE001
+        st = None
+    _STORE_CACHE['store'] = st
+    _STORE_CACHE['loaded'] = True
+    return st
+
+
+def reset_store():
+    _STORE_CACHE['store'] = None
+    _STORE_CACHE['loaded'] = False
+
+
+def cards_to_hand(cards):
+    """Par de cartas vivo (['Ah','Kd']) -> chave de mão canônica ('AKo'). None se ilegível."""
+    try:
+        r1, s1 = cards[0][0].upper(), cards[0][1]
+        r2, s2 = cards[1][0].upper(), cards[1][1]
+    except Exception:                                        # noqa: BLE001
+        return None
+    if r1 not in _RANKVAL or r2 not in _RANKVAL:
+        return None
+    if r1 == r2:
+        return r1 + r2
+    hi, lo = (r1, r2) if _RANKVAL[r1] >= _RANKVAL[r2] else (r2, r1)
+    return hi + lo + ('s' if s1 == s2 else 'o')
+
+
+def _live_spot(state):
+    """Spot pré-flop do estado vivo, pelo MESMO classificador do advisor (SÓ LEITURA)."""
+    try:
+        from preflop_advisor import infer_live_spot
+        return (infer_live_spot(state) or {}).get('spot')
+    except Exception:                                        # noqa: BLE001
+        return None
+
+
+def _resolve_subject_tag(state, seat_to_id, store):
+    """Tag MANUAL do vilão-sujeito da regra (+ a posição dele), ou (None, None). Para o
+    iso-vs-limp o sujeito é o limper 🟡 bote; preferimos `bote` entre os vilões taggeados
+    (o ditado), senão a 1ª tag vista. Puro: lê positions + seat_to_id + TagStore. Vazio -> None."""
+    if store is None:
+        return None, None
+    positions = state.get('positions') or {}
+    seat_to_id = seat_to_id or {}
+    tagged = []
+    for seat, pos in positions.items():
+        if seat == 'hero':
+            continue
+        uid = seat_to_id.get(seat)
+        if uid is None:
+            continue
+        t = store.tag_of(str(uid))
+        if t:
+            tagged.append((canonical(t), pos))
+    if not tagged:
+        return None, None
+    for t, p in tagged:                                      # o ditado é vs `bote`: prefere bote
+        if t == 'bote':
+            return t, p
+    return tagged[0]
+
+
+def attach_live_shadow(advice, *, state, hero_cards, seat_to_id=None, store=None):
+    """HOOK VIVO em SOMBRA para o emit PRÉ-FLOP (seam do `suprema_state`). Resolve spot/mão/tag
+    do estado vivo e chama `attach_shadow`. NUNCA muta a decisão (`recommended`/mix/sizing/
+    roteamento) — só anexa `advice['tag_preflop_shadow']` + loga no log próprio. off = no-op
+    (kill-switch). Best-effort: qualquer falha -> advice intocado (nunca derruba o vivo)."""
+    if not isinstance(advice, dict):
+        return advice
+    if mode() == 'off':
+        return advice
+    try:
+        spot = _live_spot(state)
+        hand = cards_to_hand(hero_cards) if isinstance(hero_cards, (list, tuple)) else None
+        store = store if store is not None else _default_store()
+        tag, vpos = _resolve_subject_tag(state, seat_to_id, store)
+        hero_pos = (state.get('positions') or {}).get('hero')
+        attach_shadow(advice, spot=spot, hand=hand, tag=tag, villain_pos=vpos, hero_pos=hero_pos)
+    except Exception:                                        # noqa: BLE001 — sombra nunca derruba o vivo
+        pass
+    return advice
