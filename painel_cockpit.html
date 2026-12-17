@@ -214,6 +214,10 @@
 
     <!-- ===== GRADE DO DIA ===== -->
     <section class="screen" id="s-grade">
+      <!-- F26: atalho cockpit -> app da Suprema (só abre o cliente; não arma nada) -->
+      <div class="card" style="margin-bottom:14px"><div class="ch"><div class="t">Suprema <small>— abrir o cliente na máquina</small></div>
+        <button class="btn gold s" id="suprema-open" title="Abre o aplicativo SupremaPoker nesta máquina">🟢 Abrir Suprema</button>
+        <span class="meta" id="suprema-open-msg" style="color:var(--gold);margin-left:10px"></span></div></div>
       <div class="card" style="margin-bottom:14px"><div class="ch"><div class="t">Janela de Operação <small>— o agente opera dentro deste horário</small></div></div>
         <div class="win">⏱️ <span>Início</span><input type="time" id="win-start"><span>Fim</span><input type="time" id="win-end">
           <button class="btn gold s" id="win-save">Salvar janela</button>
@@ -984,6 +988,15 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   $("#cad-save").addEventListener("click",saveTorn);
   $("#cad-reset").addEventListener("click",()=>{EDIT_ID=null;TPL_EDIT=null;buildForm({});$("#cad-title").textContent="Cadastrar Torneio";$("#cad-cancel").style.display="none";$("#cad-msg").textContent="";});
   (function(){const a=$("#tpl-apply"); if(a)a.addEventListener("click",()=>{ if(!SERVER)return; api("/api/grade/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({date:today()})}).then(loadGrade); });})();
+  // F26: botão "Abrir Suprema" (cockpit -> app). Só no modo servidor; feedback honesto.
+  (function(){const a=$("#suprema-open"),m=$("#suprema-open-msg"); if(!a)return; a.addEventListener("click",async()=>{
+    if(!SERVER){alert("Abra o cockpit pelo app (Dashboard) para abrir a Suprema.");return;}
+    a.disabled=true; if(m)m.textContent="Abrindo Suprema…";
+    try{const r=await api("/api/suprema/open",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+      if(m)m.textContent=r&&r.ok?(r.already_running?"Suprema já estava aberta ✓":"Abrindo Suprema ✓"):("Falha: "+((r&&r.error)||"não encontrada"));
+    }catch(e){ if(m)m.textContent="Falha ao abrir a Suprema"; }
+    finally{ a.disabled=false; }
+  });})();
   $("#cad-cancel").addEventListener("click",()=>$("#cad-reset").click());
   (function(){const b=$("#grade-import"); if(b)b.addEventListener("click",importGrade);
     ["f-band","f-game","f-serie","f-auto"].forEach(id=>{const el=$("#"+id); if(el)el.addEventListener("change",renderTimeline);});})();

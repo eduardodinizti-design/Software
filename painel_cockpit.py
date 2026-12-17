@@ -1115,6 +1115,10 @@ class _CockpitHandler(BaseHTTPRequestHandler):
             if path == "/api/launcher/gui":
                 # abre o LAUNCHER TÉCNICO (armar / avançado). NÃO arma nada por si: só mostra a tela.
                 return self._json(_open_launcher_gui())
+            if path == "/api/suprema/open":
+                # F26: abre o APLICATIVO da Suprema (gesto cockpit -> app). Só o atalho; não arma nada.
+                import suprema_app_launch as _sal
+                return self._json(_sal.open_suprema())
             if path == "/api/grade/window":
                 return self._json(_grade_set_window(self._body()))
             if path == "/api/grade/apply":
