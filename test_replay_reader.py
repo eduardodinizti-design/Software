@@ -16,8 +16,10 @@ _HERO = ["Th", "Kc"]                     # cartas reais do hero na mão #445
 _TS = "2026-12-16T01:04:31.759000+00:00"  # dentro da janela [gamestart,gameover] da #445
 
 
-def _write_decisoes(tmp_path, ts=_TS, cards=None, table=_ROOM):
-    rec = dict(ts=ts, frame=1, table=table, hero_cards=cards if cards is not None else _HERO,
+def _write_decisoes(tmp_path, ts=_TS, cards=None, table=_ROOM, frame=445):
+    # frame = game_counter da Suprema (== hand_id da reconstrução). Default 445 = a mão real
+    # deste corpus -> casa EXATO. frame=None exercita o fallback aproximado.
+    rec = dict(ts=ts, frame=frame, table=table, hero_cards=cards if cards is not None else _HERO,
                position="SB", stack_bb=25, to_call_bb=1.0, spot="vs_open",
                node_id="pko|mid|25|vs_open|SB|BTN|-", validated=True, gto_status="ADVICE",
                gto_recommended="call", bot_action="call", authority="VALIDATED",
@@ -33,11 +35,14 @@ def _hand_id_for(rec):
     return cp.group_hands([rec])[0]["hand_id"]
 
 
-def test_junction_1a1_and_payload(tmp_path):
-    dec, rec = _write_decisoes(tmp_path)
+def test_junction_exata_por_game_counter(tmp_path):
+    # frame=445 == game_counter == hand_id da reconstrução -> casa EXATO (1:1 por id, sem janela).
+    dec, rec = _write_decisoes(tmp_path, frame=445)
     hid = _hand_id_for(rec)
     pay = rr.build_replay(hid, decisoes_path=dec, raw_dir=_EVID)
     assert pay["matched"] == "1a1"
+    assert pay["join"] == "game_counter"            # chave EXATA, não janela
+    assert pay["flags"]["associacao_provavel"] is False
     assert pay["candidatos"] == 1
     phys = pay["physical"]
     assert phys is not None
@@ -55,6 +60,30 @@ def test_junction_1a1_and_payload(tmp_path):
     assert any(sd["cards"] for sd in phys["showdown"])
     # rota do cérebro casada
     assert pay["route"] and pay["route"][0]["bot_action"] == "call"
+
+
+def test_fallback_aproximado_sem_frame(tmp_path):
+    # SEM `frame` (id ausente / legado): cai no fallback por janela+hero_cards, rebaixado a
+    # `associacao_provavel` (não é id-exato). Ainda acha a mão física pela janela.
+    dec, rec = _write_decisoes(tmp_path, frame=None)
+    hid = _hand_id_for(rec)
+    pay = rr.build_replay(hid, decisoes_path=dec, raw_dir=_EVID)
+    assert pay["matched"] == "provavel"
+    assert pay["join"] == "janela"
+    assert pay["flags"]["associacao_provavel"] is True
+    assert pay["physical"] is not None
+    assert pay["physical"]["suprema_hand_id"] == "445"   # mesma mão, só por via aproximada
+
+
+def test_frame_errado_nao_casa_exato(tmp_path):
+    # frame de um game_counter que NÃO existe na reconstrução + ts fora de qualquer janela ->
+    # nem exato nem janela: sem mão física (não inventa).
+    dec, rec = _write_decisoes(tmp_path, frame=999999, ts="2020-01-01T00:00:00+00:00")
+    hid = _hand_id_for(rec)
+    pay = rr.build_replay(hid, decisoes_path=dec, raw_dir=_EVID)
+    assert pay["matched"] == "sem_mao"
+    assert pay["physical"] is None
+    assert pay["flags"]["sem_mao_fisica"] is True
 
 
 def test_runout_board_visivel_sem_acao(tmp_path):
