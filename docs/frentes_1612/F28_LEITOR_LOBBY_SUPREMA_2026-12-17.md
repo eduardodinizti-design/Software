@@ -41,10 +41,37 @@
 - **Testes:** `test_suprema_lobby_match.py` — 8 passed (inclui 8× "#FS Plus" → ambiguous; horário
   desempata; empate de horário segue ambíguo; casa só por horário quando o nome é ilegível).
 
-## 3. Próximo sub-passo (gated — precisa de homologação)
-Construir o **leitor de pixels** (OCR dos cartões sobre as fixtures): detectar os cartões (faixa laranja +
-badge de buy-in), ler **nome, buy-in, GTD, contagem e, se der, horário/estado** (toggle "Em andamento" ×
-"Disponíveis"), devolvendo a lista `cards` que alimenta `match_lobby_card`. É iterativo e precisa de mais
-frames (lobby desobstruído, aba "Disponíveis"). **Quando o leitor homologar**, abrem (2) ligar atrás da
-grade (register-only, para antes do clique final, reporta "alvo encontrado, aguardando palavra") e (3)
-validar o casamento em DRY num torneio aberto. **Nada disso clica** até a palavra do Eduardo.
+## 3. Entregue agora — leitor de pixels (OCR) `suprema_lobby_reader.read_cards`
+Lê os cartões do lobby (array/Imagem RGB) → lista `cards` que **alimenta `match_lobby_card` sem afrouxar**:
+lê com confiança e **deixa em branco o que não leu** (nome ilegível → `''`); o juiz é quem aborta.
+
+- **Âncora = rótulo "Buy-in"** (via `image_to_data`, **psm 6** — o único que acha o rótulo na janela
+  inteira; psm 11/3/12 falham no frame grande). 1 âncora por cartão; a **mesa sobreposta não tem o
+  rótulo**, então sai de graça. Por cartão, lê por **offset relativo** ao rótulo (calibrado em lobby_1712):
+  - **nome** = palavras da faixa laranja acima do rótulo, na coluna do cartão (guarda à esquerda descarta o
+    ícone de ficha). Lê "Step SPT Foz" e "PlustSPT" (="Plus+SPT", o "+" vira "t" — por isso nome é apoio
+    **normalizado**, não chave única);
+  - **buy-in** = nº abaixo do rótulo, **upscale ×4** (dígito pequeno/estilizado) → `1`, `5`. **Se o buy-in
+    não parsear, o cartão NÃO entra** (não chuta a chave de dinheiro);
+  - **GTD** → `50`, `50k`→`50000` (`parse_money` com k/M);
+  - **contagem** "N/M" (`parse_count`): o **`field`** (depois da barra: 34, 37) é **confiável**; o
+    **`registered`** vem inflado por 1 dígito do **ícone de jogador** à esquerda ("12/34"→OCR "212/34") →
+    marcado `registered_trusted=False`. **Contagem é informativa, NÃO é chave de casamento** → o artefato
+    não afeta a segurança.
+- **Estágio IO:** sem tesseract → `read_cards` devolve `[]` (como `suprema_results`); geometria/parse são
+  testáveis sobre a fixture. `_ocr` injetável.
+- **Testes:** `test_suprema_lobby_reader.py` — 9 (parsers puros + leitura real da fixture, *skip* sem
+  tesseract/PIL, cruzada com o ground-truth: acha os 2 cartões, campos conferem, **a saída alimenta o juiz
+  → matched**, e **2 cartões iguais sem horário → o juiz aborta `ambiguous`**). Total F28: **17 passed**.
+
+### Limite honesto (por que ainda NÃO é homologação)
+Calibrado numa **amostra parcial**: 1ª fileira, **2 cartões**, aba "Em andamento", **mesa sobrepondo** a
+faixa direita, e a **face do cartão não mostra o horário de início**. Para homologar o leitor em produção
+falta um **frame do lobby desobstruído** com a **grade cheia** (aba "Disponíveis", várias fileiras) — e
+confirmar de onde sai o **horário** (se não houver na face, casa por **nome+buy-in**; empate sem desempate
+= `ambiguous`, aborta). O Eduardo precisa rolar/trocar a aba (eu não clico/injeto).
+
+## 4. Próximo sub-passo (gated — na palavra do Eduardo)
+(2) ligar o leitor atrás da seleção da grade, **register-only** (acha o alvo, **para antes do clique
+final**, reporta "alvo encontrado, aguardando palavra"); (3) validar o casamento em **DRY** num torneio
+aberto. **Nada disso clica** até a palavra do Eduardo, torneio a torneio.
