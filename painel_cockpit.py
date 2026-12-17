@@ -230,7 +230,9 @@ def _recent(rows, n=12):
         roi = (round(pf / inv * 100, 1) if (pf is not None and inv) else None)
         closed = r.get("closed")
         status = "Em andamento" if closed is False else "Finalizado"
-        name = r.get("event") or r.get("name") or r.get("tournament_id") or "—"
+        # F20 Passo 2: nome REAL do torneio — mesma ordem do _results. NÃO usa `event`
+        # (é sempre o literal "tournament_end", que vazava como "nome" do torneio no painel).
+        name = r.get("name") or r.get("tournament_id") or "—"
         out.append(dict(
             name=str(name), room=r.get("room") or "—",
             start=(t.strftime("%H:%M") if t else "—"),
