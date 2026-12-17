@@ -113,3 +113,37 @@ Reconstrução de `suprema_raw.jsonl` (16 mãos, mãos `#444`–`#459`). Fonte e
 ---
 
 *Passo 1 — inventário read-only. Nenhum arquivo de produto alterado; nenhuma fiação; decisão/clique intocados.*
+
+---
+
+# F17 — REPLAYER DE MÃOS · Passo 2 (leitor + visualizador) — 2026-12-16
+
+**Autorizado pelo Eduardo** (junção aproximada ACEITA com marcação "associação provável"; hand-id compartilhado + ts em ms = candidato futuro, NÃO aberto; rota pós-flop = lacuna declarada no payload). DISPLAY-ONLY; nada toca decisão/clique; sem GUI.
+
+## Construído (tudo cockpit-owned, read-only exceto o portão de marca existente)
+- **`replay_reader.py`** (novo) — leitor READ-ONLY. `build_replay(hand_id)`: reagrupa `logs/shadow/decisoes.jsonl` (via `cockpit_panels.group_hands`), reconstrói a mão EM MEMÓRIA pelo pipeline do F14 (`SupremaHandBuilder`→`HandAccumulator`, `on_hand` coleta e **descarta** o texto; `sink=None` → nada escrito), junta pela chave composta do Passo 1 (`table==roomID` + `ts` na janela `[gamestart,gameover]` ±2s + `hero_cards`) e devolve o payload de render com **flags de parcialidade**. Único `open()` do módulo é leitura. `measure_join()` reproduz a homologação.
+- **`painel_cockpit.py`** — rota nova `GET /api/replay?hand_id=…` → `replay_reader.build_replay` (read-only).
+- **`painel_cockpit.html`** — na seção "Mãos & Rotas": link **🎬 replay** por mão abre um overlay com **mesa (assentos/posições/stacks)**, **board surgindo rua a rua**, **ações em sequência** (passo-a-passo ◀ ▶ e por rua, com assento ativo destacado), **pote derivado acompanhando**, **showdown**, e a **rota do cérebro ao lado**. As **parcialidades ficam VISÍVEIS** (badges "cartas do hero n/d", "associação provável", "rota pós-flop ausente", etc.). ⭐/nota no replay chamam o portão existente.
+- **`test_replay_reader.py`** (novo) — 7 testes âncorados no corpus de evidência commitado (junção 1:1, runout com board visível, lógica da flag pós-flop, table-tag legado não casável, mão desconhecida, **invariância read-only: o leitor não cria/altera arquivo**).
+
+## Payload — flags de parcialidade (degradação honesta, nunca inventado)
+`matched` ∈ {`1a1`, `provavel`, `sem_mao`} · `candidatos` (nº de mãos físicas na janela) · `flags`: `hero_cards_nd`, `hero_desconhecido`, `rota_posflop_ausente` (mão TEVE jogo pós-flop mas a rota não cobre), `associacao_provavel` (colisão → mão escolhida pela janela mais próxima, SINALIZADA), `sem_mao_fisica`, `table_nao_casavel` (table-tag legado PPPoker), `mao_desconhecida`.
+
+## HOMOLOGAÇÃO — junção em dados REAIS da MESMA SESSÃO (não só no corpus de evidência)
+`replay_reader.measure_join` sobre `C:/.../_repo_software/logs/shadow/decisoes.jsonl` (5.294 decisões) × `logs/suprema_raw/*.jsonl` (134.551 linhas, 1.688 mãos reconstruídas em 56 salas pareadas). Só as decisões com `table` roomID-style (casável com o raw):
+
+| Resultado | Qtd | % do total roomID-style (2.021) |
+|---|---|---|
+| **casou 1:1** | 1.665 | 82.4% |
+| **associação provável** (colisão) | 153 | 7.6% |
+| sem casar | 90 | 4.5% |
+| sala sem raw (fora do recorte de dias) | 113 | 5.6% |
+
+**Taxa de colisão entre as CASADAS (1:1 + provável) = 8.42%.** Exemplos 1:1 reais: `room=14625_51768162_5 → suprema_hand_id=24` (3bet_shove, board rua a rua, showdown revelado) e `#23` (open_raise/fold). Colisão real verificada (`matched=provavel`, candidatos=2, flag acesa).
+
+> Decisões legado com `table` curto PPPoker (`19x0`, `27x1`…) NÃO casam com o raw Suprema → ficam `table_nao_casavel`/`sem_mao`, por desenho (declarado, não é erro).
+
+## Invariância / cercas
+- **Nenhuma escrita nova:** o leitor só LÊ; reconstrução em memória (texto descartado, `sink=None`). A única escrita do cockpit é a MARCA local pelo portão EXISTENTE `cockpit_panels.set_hand_mark` → `logs/cockpit_marks.json` (nunca `exploit_db.json`/`player_tags.json`).
+- **Intocados:** `suprema_agente`/executor/clique/advisors e o `decisoes.jsonl` (só leitura).
+- **Prova:** `git diff` toca só `painel_cockpit.{py,html}` + 2 arquivos novos (`replay_reader.py`, `test_replay_reader.py`). Suíte da superfície verde (69 testes: cockpit + reader + reconstrução + emissor). SPA passa `node --check`.

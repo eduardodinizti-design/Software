@@ -329,6 +329,16 @@
         <a class="link" id="maos-refresh">↻ Atualizar</a></div>
         <div class="meta" id="maos-sub" style="color:var(--muted);margin-bottom:10px"></div>
         <div id="maos-list"></div></div>
+
+      <!-- ===== F17 Passo 2: REPLAYER (display-only; reconstrução read-only + rota do cérebro) ===== -->
+      <div id="replay-ov" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:50;overflow:auto;padding:24px">
+        <div class="card" style="max-width:1080px;margin:0 auto">
+          <div class="ch"><div class="t">🎬 Replay da mão <small id="replay-sub">— reconstrução em memória (logs/suprema_raw) + rota do cérebro</small></div>
+            <a class="link" id="replay-close">✕ Fechar</a></div>
+          <div id="replay-flags" style="margin:6px 0 10px"></div>
+          <div id="replay-body"></div>
+        </div>
+      </div>
     </section>
 
     <!-- ===== JOGADORES (F2) — lei das cores ===== -->
@@ -845,10 +855,107 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
       }).join("");
       return '<div class="card" style="margin-bottom:12px"><div class="ch"><div class="t">'
         +'<span data-fav="'+escH(h.hand_id)+'" style="cursor:pointer;margin-right:8px" title="favoritar">'+(h.fav?"★":"☆")+'</span>'
+        +'<a class="link" data-replay="'+escH(h.hand_id)+'" style="margin-right:10px" title="abrir replay da mão">🎬 replay</a>'
         +escH(h.hero_cards||"??")+' <small>'+escH(h.position||"")+' · mesa '+escH(h.table||"—")+' · '+escH(h.started||"")+' · '+(h.executed?'<span class="yes">executou</span>':'só plano')+'</small></div></div>'
         +(h.note?'<div class="meta" style="color:var(--muted);padding:0 4px 8px">📝 '+escH(h.note)+'</div>':'')
         +'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Rua</th><th>Spot/Nó</th><th>GTO</th><th>Ação</th><th>Autoridade</th><th class="r">Size</th><th>Resultado</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
     }).join("");
+  }
+
+  /* ---------- F17 Passo 2: REPLAYER de mãos (display-only) ---------- */
+  // Estado do replay aberto: payload + passo atual (índice GLOBAL de ação, rua a rua).
+  let REPLAY=null, R_STEP=0;
+  const FLAG_LABEL={
+    hero_cards_nd:"cartas do hero n/d", hero_desconhecido:"hero desconhecido",
+    rota_posflop_ausente:"rota pós-flop ausente (agente só loga pré-flop)",
+    associacao_provavel:"associação provável (colisão de janela)",
+    sem_mao_fisica:"sem mão física casada no histórico",
+    table_nao_casavel:"mesa não casável (table-tag legado, não é roomID)",
+    mao_desconhecida:"mão não encontrada no decisoes.jsonl"};
+  // sequência GLOBAL de passos: cada ação de cada rua, em ordem (p/ ◀ ▶).
+  function replaySteps(p){const steps=[];(p.streets||[]).forEach(st=>{(st.actions||[]).forEach((a,i)=>{steps.push({street:st.street,board:st.board,act:a});});});return steps;}
+  function cardsHtml(cards){return (cards&&cards.length)?cards.map(c=>'<span class="badge" style="margin-right:3px">'+escH(c)+'</span>').join(""):'<span class="meta">n/d</span>';}
+
+  async function openReplay(hand_id){
+    const ov=$("#replay-ov"), body=$("#replay-body"); ov.style.display="block";
+    body.innerHTML='<div class="meta">Reconstruindo a mão (read-only)…</div>'; $("#replay-flags").innerHTML="";
+    let p=null; try{ p=await api("/api/replay?hand_id="+encodeURIComponent(hand_id)); }catch(e){ body.innerHTML='<div class="meta">Falha ao carregar o replay.</div>'; return; }
+    REPLAY=p; R_STEP=0; renderReplay();
+  }
+  function renderReplay(){
+    const p=REPLAY; if(!p)return; const body=$("#replay-body"); const phys=p.physical;
+    // flags de parcialidade SEMPRE visíveis (degradação honesta)
+    const fl=Object.keys(p.flags||{}).filter(k=>p.flags[k]).map(k=>'<span class="badge done" style="margin-right:6px" title="parcialidade declarada">⚠ '+escH(FLAG_LABEL[k]||k)+'</span>').join("");
+    const matchBadge=p.matched==="1a1"?'<span class="badge live">casou 1:1</span>':p.matched==="provavel"?'<span class="badge done">associação provável</span>':'<span class="badge">sem mão física</span>';
+    $("#replay-flags").innerHTML=matchBadge+' '+(fl||'<span class="meta">sem parcialidades</span>');
+    $("#replay-sub").textContent="— "+escH(p.source||"");
+    if(!phys){
+      // sem mão física: mostra só a rota do cérebro + botão de marcação
+      body.innerHTML='<div class="meta" style="margin-bottom:10px">Sem mão física casada no histórico — exibindo só a rota do cérebro.</div>'+routeTable(p.route)+markBar(p.hand_id);
+      return;
+    }
+    const steps=replaySteps(phys); if(R_STEP>=steps.length)R_STEP=Math.max(0,steps.length-1);
+    const cur=steps[R_STEP]||{street:"preflop",board:[],act:null};
+    // pote derivado no passo atual
+    const potNow=cur.act?cur.act.pot_after:(phys.posts_total||0);
+    // MESA: assentos com posição, stack, cartas do hero destacadas
+    const seatRows=(phys.seats||[]).map(s=>{
+      const tag=(s.is_hero?' <span class="badge live">HERO</span>':'')+(s.is_button?' <span class="badge">BTN</span>':'');
+      const hc=s.is_hero?(' '+cardsHtml(phys.hero_cards)):'';
+      const acting=(cur.act&&String(cur.act.player)===String(s.player))?' style="background:rgba(80,160,255,.16)"':'';
+      return '<tr'+acting+'><td>'+escH(s.seat)+'</td><td>'+escH(s.pos||"")+'</td><td>'+escH(s.player||"—")+tag+hc+'</td><td class="r">'+(s.chips!=null?Number(s.chips).toLocaleString("pt-BR"):"—")+'</td></tr>';
+    }).join("");
+    // BOARD surgindo rua a rua (acumulado até a rua do passo atual)
+    const boardH=(cur.board&&cur.board.length)?cardsHtml(cur.board):'<span class="meta">(pré-flop)</span>';
+    // AÇÕES em sequência, destacando o passo atual
+    let gi=-1; const actRows=(phys.streets||[]).map(st=>{
+      const head='<tr><td colspan="4" style="color:var(--muted)"><b>'+escH(STREET_LABEL[st.street]||st.street)+'</b> '+((st.board&&st.board.length)?escH(st.board.join(" ")):"")+'</td></tr>';
+      const rows=(st.actions||[]).map(a=>{gi++; const hi=(gi===R_STEP)?' style="background:rgba(80,160,255,.22);font-weight:600"':''; const done=(gi<R_STEP)?' style="opacity:.5"':'';
+        return '<tr'+(hi||done)+'><td>'+escH(a.player||"")+(a.is_hero?' ★':'')+'</td><td>'+escH(a.action||"")+(a.all_in?' <span class="badge live">all-in</span>':'')+'</td><td class="r">'+(a.amount!=null?Number(a.amount).toLocaleString("pt-BR"):"")+(a.to!=null?(" → "+Number(a.to).toLocaleString("pt-BR")):"")+'</td><td class="r">'+Number(a.pot_after).toLocaleString("pt-BR")+'</td></tr>';
+      }).join("");
+      return head+rows;
+    }).join("");
+    // ROTA do cérebro ao lado, alinhada por rua (lacuna pós-flop fica visível)
+    const routeH=routeTable(p.route);
+    // SHOWDOWN
+    const sd=(phys.showdown||[]).map(s=>'<tr><td>'+escH(s.player)+'</td><td>'+cardsHtml(s.cards)+(s.mucked?' <small>(muck)</small>':'')+'</td></tr>').join("");
+    body.innerHTML=
+      '<div style="display:flex;gap:16px;flex-wrap:wrap">'
+      +'<div style="flex:1;min-width:320px">'
+        +'<div style="margin-bottom:8px"><b>Mesa</b> '+escH(phys.suprema_hand_id?("#"+phys.suprema_hand_id):"")+' <small>'+escH(phys.datetime||"")+' · botão assento '+escH(phys.button_seat)+'</small></div>'
+        +'<table class="tbl"><thead><tr><th>Assento</th><th>Pos</th><th>Jogador</th><th class="r">Stack</th></tr></thead><tbody>'+seatRows+'</tbody></table>'
+        +'<div style="margin:10px 0"><b>Board:</b> '+boardH+' &nbsp; · &nbsp; <b>Pote (derivado):</b> '+Number(potNow).toLocaleString("pt-BR")+(phys.total_pot!=null?(' <small>/ final '+Number(phys.total_pot).toLocaleString("pt-BR")+'</small>'):'')+'</div>'
+        +'<div style="margin:8px 0;display:flex;gap:8px;align-items:center">'
+          +'<a class="link" id="r-prev">◀</a><span class="meta">passo '+(steps.length?(R_STEP+1):0)+' / '+steps.length+'</span><a class="link" id="r-next">▶</a>'
+          +' &nbsp; <a class="link" id="r-pre">⟸ pré</a><a class="link" id="r-flop">flop</a><a class="link" id="r-turn">turn</a><a class="link" id="r-river">river</a>'
+        +'</div>'
+        +(sd?('<div style="margin-top:8px"><b>Showdown</b><table class="tbl"><tbody>'+sd+'</tbody></table></div>'):'')
+        +markBar(p.hand_id)
+      +'</div>'
+      +'<div style="flex:1;min-width:300px">'
+        +'<div style="margin-bottom:8px"><b>Rota do cérebro</b> <small>(o que o Henrique decidiu)</small></div>'+routeH
+        +(p.flags&&p.flags.rota_posflop_ausente?'<div class="meta" style="margin-top:6px">⚠ rota pós-flop ausente — o agente só registra decisão pré-flop hoje (pós-flop é SHADOW); as ruas pós-flop aparecem sem decisão.</div>':'')
+      +'</div>'
+      +'</div>';
+    // ações em sequência (lista completa) abaixo
+    body.innerHTML+='<div style="margin-top:14px"><b>Ações em sequência</b><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Jogador</th><th>Ação</th><th class="r">Valor</th><th class="r">Pote</th></tr></thead><tbody>'+actRows+'</tbody></table></div></div>';
+    // navegação
+    const go=(d)=>{R_STEP=Math.min(steps.length-1,Math.max(0,R_STEP+d));renderReplay();};
+    const jump=(street)=>{let idx=steps.findIndex(s=>s.street===street); if(idx<0&&street!=="preflop")return; R_STEP=idx<0?0:idx; renderReplay();};
+    const b=(id,fn)=>{const el=$("#"+id); if(el)el.addEventListener("click",fn);};
+    b("r-prev",()=>go(-1)); b("r-next",()=>go(1));
+    b("r-pre",()=>jump("preflop")); b("r-flop",()=>jump("flop")); b("r-turn",()=>jump("turn")); b("r-river",()=>jump("river"));
+  }
+  function routeTable(route){
+    const rows=(route||[]).map(r=>{const sz=r.size_bb!=null?r.size_bb+" bb":(r.postflop_fraction!=null?("fr "+r.postflop_fraction):"—");
+      return '<tr><td>'+escH(STREET_LABEL[r.street]||r.street)+'</td><td>'+escH(r.spot||r.node_id||"—")+'</td><td>'+escH(r.gto_recommended||"—")+'</td><td>'+escH(r.bot_action||"—")+'</td><td>'+escH(r.verdict||"—")+'</td></tr>';}).join("");
+    return '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Rua</th><th>Spot/Nó</th><th>GTO</th><th>Ação</th><th>Veredito</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="meta">sem rota registrada</td></tr>')+'</tbody></table></div>';
+  }
+  function markBar(hand_id){
+    return '<div style="margin-top:10px;display:flex;gap:10px;align-items:center">'
+      +'<a class="link" data-fav="'+escH(hand_id)+'" title="favoritar (marcação LOCAL do cockpit)">★ favoritar</a>'
+      +'<a class="link" data-hnote="'+escH(hand_id)+'" title="anotar (marcação LOCAL do cockpit)">📝 anotar</a>'
+      +'<span class="meta">marcação é local (logs/cockpit_marks.json) — não escreve na base do agente</span></div>';
   }
 
   async function renderJogadores(){
@@ -899,8 +1006,14 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
 
   // marcação (DISPLAY/estado local do cockpit — NUNCA escreve na base do agente)
   document.body.addEventListener("click",async e=>{
-    const fv=e.target.closest("[data-fav]"); if(fv){ const id=fv.dataset.fav; const on=fv.textContent.trim()==="★";
-      try{ await api("/api/marks/hand",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hand_id:id,fav:!on})}); renderMaos(); }catch(_){ } return; }
+    // F17: abrir replay de uma mão (display-only)
+    const rp=e.target.closest("[data-replay]"); if(rp){ openReplay(rp.dataset.replay); return; }
+    // F17: fechar overlay do replay (botão ✕ ou clique no fundo escuro)
+    if(e.target.id==="replay-close"||e.target.id==="replay-ov"){ $("#replay-ov").style.display="none"; REPLAY=null; return; }
+    const fv=e.target.closest("[data-fav]"); if(fv){ const id=fv.dataset.fav; const txt=fv.textContent.trim(); const on=(txt==="★"||txt.indexOf("★")===0);
+      try{ await api("/api/marks/hand",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hand_id:id,fav:!on})}); renderMaos(); if(REPLAY&&REPLAY.hand_id===id)renderReplay(); }catch(_){ } return; }
+    const hn=e.target.closest("[data-hnote]"); if(hn){ const id=hn.dataset.hnote; const v=prompt("Nota da mão "+id+" (marcação LOCAL do cockpit — não escreve na base do agente):");
+      if(v!=null){ try{ await api("/api/marks/hand",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hand_id:id,note:v})}); renderMaos(); }catch(_){ } } return; }
     const pm=e.target.closest("[data-pmark]"); if(pm){ const pid=pm.dataset.pmark; const v=prompt("Marca do cockpit p/ o jogador "+pid+" (ex.: bote, station, bom, nvt) — marcação LOCAL, não altera a base do agente:");
       if(v!=null){ try{ await api("/api/marks/player",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pid:pid,mark:v})}); renderJogadores(); }catch(_){ } } return; }
   });
@@ -910,7 +1023,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   const TITLES={visao:["HENRIQUE","Cockpit de Operação e Performance"],grade:["Grade do Dia","Planejamento e execução da operação do dia"],
     resultados:["Resultados","Confirme prêmios e veja o desempenho por conta"],galeria:["Galeria","Prints das mesas finais e premiações"],
     historico:["Histórico","Consulte e compare períodos da carreira"],carreira:["Carreira","Perfil estatístico do Henrique"],
-    maos:["Mãos & Rotas","Rota do cérebro por rua + favoritar mãos"],jogadores:["Jogadores","Stats da base + tag/plano pela lei das cores"],
+    maos:["Mãos & Rotas","Rota do cérebro por rua + replay da mão + favoritar"],jogadores:["Jogadores","Stats da base + tag/plano pela lei das cores"],
     hud:["HUD Central","Mesas ao vivo, assentos e rota recente"],torneios:["Torneios","Buy-in → posição/queda → lucro, fase e PKO"],
     controle:["Controle do Agente","Operação em tempo real"]};
   function show(k){
