@@ -957,6 +957,16 @@ def main():
                         advice, board=_board, aggressor=("hero" if _pfr else "other"),
                         to_call=_tc, hero_pos=(_pos if _pos not in ("?", None) else None),
                         hero_stack=_stk, planned_action=_rec)
+                if _board:
+                    # F18 (OF-1 EM SOMBRA VIVA, SO-LOG): computa a divergencia do no OF-1
+                    # (variante p1, gate de textura OFF) sobre o advice pos-flop VIVO e grava
+                    # 1 linha por spot em logs/shadow/of1_shadow.jsonl. READ-ONLY: observe_live
+                    # NAO muta o advice (recommended/sizing/plan/caveats intocados -> decisao
+                    # viva byte-identica on/off) e e best-effort. Kill-switch NVT_OF1_SHADOW.
+                    # Pos-flop only (dentro do if _board) -> isolado da sombra PRE-FLOP (F19).
+                    import of1_shadow_live
+                    of1_shadow_live.observe_live(
+                        advice, _sd, table=room, hand_id=_sd.get("hand_id"))
                 if isinstance(advice, dict) and (advice.get("antispew_shadow") or advice.get("rangebet_shadow")):
                     _asp = advice.get("antispew_shadow") or {}
                     _rb = advice.get("rangebet_shadow") or {}
