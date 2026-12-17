@@ -238,6 +238,7 @@
           <span>Modalidade <select id="f-game"><option value="">Todas</option><option value="NLH">NLH</option><option value="PLO">PLO</option></select></span>
           <label class="chk"><input type="checkbox" id="f-serie"> ⭐ só série</label>
           <label class="chk"><input type="checkbox" id="f-auto"> ✅ só selecionados (participar)</label>
+          <label class="chk" title="Padrão: só de agora em diante (seções por estado). Marque p/ ver a grade completa."><input type="checkbox" id="f-fullday"> 📅 dia inteiro</label>
           <span class="meta" id="import-msg" style="color:var(--gold)"></span>
         </div>
         <div class="tl" id="timeline"></div></div>
@@ -250,7 +251,7 @@
       <!-- MODELOS reutilizáveis -->
       <div class="card" style="margin-top:14px"><div class="ch">
         <div class="t">🔁 Modelos <small>— torneios recorrentes; reaparecem sozinhos na grade a cada dia</small></div>
-        <a class="link" id="tpl-apply">Aplicar na grade de hoje</a></div>
+        <a class="link" id="tpl-apply">Aplicar na grade de hoje</a> <span class="meta" id="tpl-apply-msg" style="color:var(--gold);margin-left:8px"></span></div>
         <div style="overflow-x:auto"><table class="tbl" id="tpl-tbl"></table></div></div>
     </section>
 
@@ -534,26 +535,76 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
     if(($("#f-auto")||{}).checked && t.auto_join===false) return false;
     return true;
   }
+  // --- F27: estado por horário + ciclo de vida ---
+  function toMin(s){const m=/^(\d{1,2}):(\d{2})/.exec(s||"");return m?(+m[1])*60+(+m[2]):null;}
+  function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes();}
+  const DONE_ST={FINALIZADO:1,CANCELADO:1,IGNORADO:1,NAO_ENCONTRADO:1,FALHA:1};
+  const RUN_ST={INICIANDO:1,EM_EXECUCAO:1,AGUARDA_MESA:1,REGISTRADO:1};
+  // F27(a): em qual seção "de agora em diante" o torneio cai (derivado de status + horário reais).
+  function gradeSection(t){
+    const st=t.waiting_table?"AGUARDA_MESA":t.status;
+    if(DONE_ST[st])return "done";
+    if(RUN_ST[st]||t.waiting_table)return "run";
+    const start=toMin(t.time), now=nowMin();
+    const regS=toMin(t.reg_time), regE=toMin(t.late_reg);
+    const openFrom=(regS!=null?regS:start), openTo=(regE!=null?regE:start);
+    if(start==null)return "next";
+    if(openTo!=null && now>openTo)return "run";                 // passou do fim da inscrição sem status final → em curso
+    if(openFrom!=null && now>=openFrom)return "regopen";        // inscrição aberta agora
+    return "next";                                              // ainda vai abrir
+  }
+  // F27(b): selo de ciclo de vida do torneio SELECIONADO (dados reais; motivo visível quando falta executor).
+  function lifecycleBadge(t){
+    if(t.auto_join===false) return "";                          // só p/ selecionados (participa)
+    const st=t.waiting_table?"AGUARDA_MESA":t.status, w=(GRADE&&GRADE.window)||{}, now=nowMin();
+    const winStart=toMin(w.start), openFrom=(toMin(t.reg_time)!=null?toMin(t.reg_time):toMin(t.time));
+    const registrado = (st==="REGISTRADO"||st==="FINALIZADO"||st==="EM_EXECUCAO"||st==="INICIANDO"||st==="AGUARDA_MESA");
+    let semExec="";
+    if((t.platform||"Suprema")!=="Suprema") semExec="sem executor — só Suprema registra hoje";
+    else if(st==="NAO_ENCONTRADO") semExec="sem executor — não achado no lobby";
+    else if(st==="FALHA") semExec="sem executor — falha no registro";
+    const aguardaJanela = !registrado && !semExec && (((winStart!=null)&&now<winStart) || ((openFrom!=null)&&now<openFrom));
+    const steps=[["selecionado",true],["na grade",true],["aguardando janela", aguardaJanela||registrado||!!semExec]];
+    if(semExec) steps.push(["⚠ "+semExec,"warn"]); else steps.push(["registrado", registrado]);
+    const dot=(s)=> s==="warn"?'<span style="color:var(--orange)">◆</span>':(s?'<span style="color:var(--gold)">●</span>':'<span style="color:var(--muted2)">○</span>');
+    return `<div class="lcb" style="margin-top:4px;font-size:11px;color:var(--muted)">`
+      + steps.map(([lab,s])=>`${dot(s)} ${lab}`).join(' <span style="color:var(--muted2)">→</span> ') + `</div>`;
+  }
+  function renderItem(t){
+    const bandColor={MICRO:"var(--green)",LOW:"var(--blue)",ACIMA:"var(--muted)"};
+    const st=t.waiting_table?"AGUARDA_MESA":t.status,m=GST[st]||GST.PROGRAMADO,p=pf(t.platform);
+    const tc=t.time_chip?` · <span style="color:var(--gold)">🪙 reg ${t.reg_eta||"?"} → entra ${t.entry_eta||"?"}</span>`:"";
+    const serie=t.serie?' <span title="torneio de série — prioridade">⭐</span>':"";
+    const band=t.band?` · <b style="color:${bandColor[t.band]||"var(--muted)"}">${t.band}</b>`:"";
+    const game=t.game?" · "+t.game:"", gtd=t.gtd?" · GTD "+fmtBRL(t.gtd):"", late=t.late_reg?' · late '+t.late_reg:"";
+    const on=t.auto_join!==false;
+    return `<div class="tli"><div class="time">${t.time||"--:--"}</div><div class="node"><div class="d" style="border-color:${m[1]}"></div></div>
+      <div class="ev" style="border-left-color:${m[1]}"><div class="l"><span class="chip" style="background:${p.c};width:20px;height:20px">${p.i}</span>
+      <div><b>${t.name||"—"}</b>${serie}<div class="meta">${t.platform||""}${t.buyin?" · "+fmtBRL(t.buyin):""}${game}${band}${gtd}${t.type?" · "+t.type:""}${late}${on?' · <span style="color:var(--gold)">✅ participa</span>':""}${t.template_id?' · <span style="color:var(--blue)">🔁</span>':""}${tc}</div>${lifecycleBadge(t)}</div></div>
+      <div class="rt"><span class="gst" style="color:${m[1]};background:${m[1]}22">${m[2]} ${m[0]}</span>
+      <button class="ico-btn" data-join="${t.id}" title="${on?"Tirar da operação (não participar)":"Selecionar para participar"}">${on?"✅":"⬜"}</button>
+      <button class="ico-btn" data-edit="${t.id}">✏️</button><button class="ico-btn" data-del="${t.id}">🗑️</button></div></div></div>`;
+  }
+  function tlSec(title,arr,color,mt){return arr.length?`<div class="tl-sec" style="margin:${mt||10}px 0 4px;color:${color};font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase">${title} <span style="color:var(--muted2)">(${arr.length})</span></div>`+arr.map(renderItem).join(""):"";}
   function renderTimeline(){
     const w=(GRADE&&GRADE.window)||{}; const all=(GRADE&&GRADE.tournaments)||[];
     const ts=all.filter(gradeFilter);
-    const start=w.start?[["AGENTE INICIADO",w.start]]:[];
     const tl=$("#timeline"); if(!tl)return;
-    if(!ts.length&&!start.length){tl.innerHTML=`<div class="empty">${all.length?"Nenhum torneio bate com o filtro.":'Nenhum torneio na grade de hoje. Clique em "⬇️ Importar grade do dia" ou cadastre abaixo.'}</div>`;return;}
-    const bandColor={MICRO:"var(--green)",LOW:"var(--blue)",ACIMA:"var(--muted)"};
-    tl.innerHTML=start.map(([t,h])=>`<div class="tli"><div class="time">${h}</div><div class="node"><div class="d" style="border-color:var(--gold)"></div></div><div class="ev" style="border-left-color:var(--gold)"><div class="l"><b>${t}</b></div></div></div>`).join("")
-      + ts.map(t=>{const st=t.waiting_table?"AGUARDA_MESA":t.status,m=GST[st]||GST.PROGRAMADO,p=pf(t.platform);
-      const tc=t.time_chip?` · <span style="color:var(--gold)">🪙 reg ${t.reg_eta||"?"} → entra ${t.entry_eta||"?"}</span>`:"";
-      const serie=t.serie?' <span title="torneio de série — prioridade">⭐</span>':"";
-      const band=t.band?` · <b style="color:${bandColor[t.band]||"var(--muted)"}">${t.band}</b>`:"";
-      const game=t.game?" · "+t.game:"", gtd=t.gtd?" · GTD "+fmtBRL(t.gtd):"", late=t.late_reg?' · late '+t.late_reg:"";
-      const on=t.auto_join!==false;
-      return `<div class="tli"><div class="time">${t.time||"--:--"}</div><div class="node"><div class="d" style="border-color:${m[1]}"></div></div>
-        <div class="ev" style="border-left-color:${m[1]}"><div class="l"><span class="chip" style="background:${p.c};width:20px;height:20px">${p.i}</span>
-        <div><b>${t.name||"—"}</b>${serie}<div class="meta">${t.platform||""}${t.buyin?" · "+fmtBRL(t.buyin):""}${game}${band}${gtd}${t.type?" · "+t.type:""}${late}${on?' · <span style="color:var(--gold)">✅ participa</span>':""}${t.template_id?' · <span style="color:var(--blue)">🔁</span>':""}${tc}</div></div></div>
-        <div class="rt"><span class="gst" style="color:${m[1]};background:${m[1]}22">${m[2]} ${m[0]}</span>
-        <button class="ico-btn" data-join="${t.id}" title="${on?"Tirar da operação (não participar)":"Selecionar para participar"}">${on?"✅":"⬜"}</button>
-        <button class="ico-btn" data-edit="${t.id}">✏️</button><button class="ico-btn" data-del="${t.id}">🗑️</button></div></div></div>`;}).join("");
+    const fullday=(($("#f-fullday")||{}).checked)||false;
+    const startMarker=w.start?`<div class="tli"><div class="time">${w.start}</div><div class="node"><div class="d" style="border-color:var(--gold)"></div></div><div class="ev" style="border-left-color:var(--gold)"><div class="l"><b>AGENTE INICIADO</b></div></div></div>`:"";
+    if(!ts.length){tl.innerHTML=startMarker+`<div class="empty">${all.length?"Nenhum torneio bate com o filtro.":'Nenhum torneio na grade de hoje. Clique em "⬇️ Importar grade do dia" ou cadastre abaixo.'}</div>`;return;}
+    if(fullday){ tl.innerHTML=startMarker+ts.map(renderItem).join(""); return; }   // dia inteiro = timeline achatada
+    // F27(a): "de agora em diante" — seções por estado; grade pronta (concluídos) em lista própria.
+    const b={run:[],regopen:[],next:[],done:[]}; ts.forEach(t=>b[gradeSection(t)].push(t));
+    let html=startMarker
+      +tlSec("● Em andamento",b.run,"var(--orange)")
+      +tlSec("🪙 Registro aberto",b.regopen,"var(--gold)")
+      +tlSec("🔵 Próximos",b.next,"var(--blue)")
+      +tlSec("🟢 Grade pronta (concluídos)",b.done,"var(--green)",14);
+    const live=b.run.length+b.regopen.length+b.next.length;
+    if(!live && !b.done.length) html=startMarker+`<div class="empty">Nada de agora em diante. Marque "📅 Dia inteiro" para ver a grade completa.</div>`;
+    else if(!live && b.done.length) html=startMarker+`<div class="empty">Nada em andamento ou por vir — a grade do dia já foi concluída.</div>`+tlSec("🟢 Grade pronta (concluídos)",b.done,"var(--green)",14);
+    tl.innerHTML=html;
   }
   async function importGrade(){
     if(!SERVER){alert("Abra o Dashboard pelo app para importar a grade.");return;}
@@ -987,7 +1038,16 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("#res-modal").classList.remove("on");$("#lightbox").classList.remove("on");}});
   $("#cad-save").addEventListener("click",saveTorn);
   $("#cad-reset").addEventListener("click",()=>{EDIT_ID=null;TPL_EDIT=null;buildForm({});$("#cad-title").textContent="Cadastrar Torneio";$("#cad-cancel").style.display="none";$("#cad-msg").textContent="";});
-  (function(){const a=$("#tpl-apply"); if(a)a.addEventListener("click",()=>{ if(!SERVER)return; api("/api/grade/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({date:today()})}).then(loadGrade); });})();
+  // F27(c): "Aplicar na grade de hoje" com feedback honesto (sem modelos / modo arquivo / N criados).
+  (function(){const a=$("#tpl-apply"),msg=$("#tpl-apply-msg"); if(!a)return; a.addEventListener("click",async()=>{
+    if(!SERVER){ alert("Abra o Dashboard pelo app para aplicar os modelos — o modo arquivo é só leitura."); return; }
+    if(!TEMPLATES||!TEMPLATES.length){ if(msg)msg.textContent="Nenhum modelo cadastrado — cadastre um torneio com Recorrência para ele reaparecer sozinho na grade."; return; }
+    if(msg)msg.textContent="Aplicando…";
+    try{ const r=await api("/api/grade/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({date:today()})});
+      const n=(r&&r.n)||0; if(msg)msg.textContent=n?(n+" torneio"+(n===1?"":"s")+" criado"+(n===1?"":"s")+" na grade ✓"):"Modelos já estavam na grade de hoje — nada a criar.";
+      await loadGrade();
+    }catch(e){ if(msg)msg.textContent="Falha ao aplicar os modelos ("+e.message+")"; }
+  });})();
   // F26: botão "Abrir Suprema" (cockpit -> app). Só no modo servidor; feedback honesto.
   (function(){const a=$("#suprema-open"),m=$("#suprema-open-msg"); if(!a)return; a.addEventListener("click",async()=>{
     if(!SERVER){alert("Abra o cockpit pelo app (Dashboard) para abrir a Suprema.");return;}
@@ -999,7 +1059,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   });})();
   $("#cad-cancel").addEventListener("click",()=>$("#cad-reset").click());
   (function(){const b=$("#grade-import"); if(b)b.addEventListener("click",importGrade);
-    ["f-band","f-game","f-serie","f-auto"].forEach(id=>{const el=$("#"+id); if(el)el.addEventListener("change",renderTimeline);});})();
+    ["f-band","f-game","f-serie","f-auto","f-fullday"].forEach(id=>{const el=$("#"+id); if(el)el.addEventListener("change",renderTimeline);});})();
   $("#win-save").addEventListener("click",saveWindow);
   (function(){const ol=$("#open-launcher"); if(!ol)return;
     ol.addEventListener("click",async()=>{
