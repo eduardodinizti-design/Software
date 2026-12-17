@@ -105,3 +105,7 @@ Depois: **112 passed, 1 skipped** (+11 testes novos). O 1 skip é `tkinter` sem 
 Passo 2 **implementado e verde**, dentro da cerca. **Não armei nada, não lancei GUI, não derrubei
 processo, não criei duplicata, não toquei build/exe.** Aguardo homologação do Eduardo para o passo
 seguinte (teste ao vivo do registro com a grade real importada da API populada no dia).
+
+**Commit:** `40b73eb` em `frente/f20p2-torneios-registro` (base `ff0ddcb`). Sem push — a prova é o
+relatório. Sweep dos módulos tocados: **270 passed** (`test_suprema_agente`, `test_grade_runner`,
+`test_suprema_e2e_wiring`, `test_grade_import`, `test_grade_store`, `test_painel_cockpit_server`, …).
