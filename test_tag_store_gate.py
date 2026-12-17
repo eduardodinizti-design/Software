@@ -135,9 +135,8 @@ def test_auditoria_append_only_campos_e_actor(tmp_path):
     assert a['actor'] == 'eduardo' and a['source'] == 'cockpit'
     assert a['uid'] == '1' and a['seat'] == 4 and a['table'] == 'mesaA'
     assert a['action'] == 'set' and a['from'] is None and a['to'] == 'station'
-    # canonical() nesta worktree = vocab PRÉ-F9 (station->station); o mapa 6-chaves (fish/...)
-    # depende do merge do F9 (spec §7). O portão resolve o que canonical() der.
-    assert a['from_canon'] is None and a['to_canon'] == 'station'
+    # canonical() do baseline = vocab F9 (alias station->fish); o portão resolve o que canonical() der.
+    assert a['from_canon'] is None and a['to_canon'] == 'fish'
     assert 'writer_pid' in a and a['base_version'] is None and a['new_version']
     # 2ª transição amarra v_antes->v_depois verificável
     assert b['from'] == 'station' and b['to'] == 'fish'
@@ -231,7 +230,7 @@ def test_exploit_db_nunca_e_escrito_e_overlay_e_arquivo_separado(tmp_path):
     assert open(exploit).read() == sentinel and os.path.getmtime(exploit) == before[0]
     assert os.path.abspath(ov) != os.path.abspath(exploit)
     overlay = json.loads(open(ov, encoding='utf-8').read())
-    assert overlay == {'1': 'bote', '2': 'station'}       # uid -> canônica (pré-F9), separado
+    assert overlay == {'1': 'bote', '2': 'fish'}          # uid -> canônica F9 (station->fish), separado
 
 
 def test_flip_desligado_por_default(tmp_path, monkeypatch):
