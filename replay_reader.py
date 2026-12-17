@@ -305,8 +305,10 @@ def build_replay(hand_id, *, decisoes_path=None, raw_dir=None, limit=4000):
     hero_cards = group.get("hero_cards")
     hc_norm = _norm_cards(hero_cards)
 
-    # janela de tempo da ROTA (min/max ts das decisões da mão) em ms, lida do cru do decisoes.
-    span = _group_ts_span(group, recs)
+    # registros EXATOS desta mão (mesma segmentação de group_hands) -> game_counter(s) + janela.
+    grecs = _group_records(str(hand_id), recs)
+    frames_exact = _frames_of(grecs)          # {str(game_counter)} logado como `frame`
+    span = _span_of(grecs)
 
     flags = dict(
         hero_cards_nd=False, hero_desconhecido=False,
@@ -317,33 +319,48 @@ def build_replay(hand_id, *, decisoes_path=None, raw_dir=None, limit=4000):
     hand_text = None
     matched = "sem_mao"
     candidatos = 0
+    join = None
 
-    if _is_roomish(table) and span is not None:
+    if _is_roomish(table):
         hands = _reconstruct_room(table, raw_dir=raw_dir)
-        tmin, tmax = span
-        cands = []
-        for hid, (hand, text, wmin, wmax) in hands.items():
-            if wmin is None or wmax is None:
-                continue
-            # a janela da mão contém (com folga) o intervalo da rota?
-            if (wmin - _PAD_MS) <= tmax and tmin <= (wmax + _PAD_MS):
-                cands.append((hid, hand, text, wmin, wmax))
-        # refina por hero_cards quando a rota as conhece
-        if hc_norm is not None:
-            with_cards = [c for c in cands if _norm_cards(c[1].get("hero_cards")) == hc_norm]
-            if with_cards:
-                cands = with_cards
-        candidatos = len(cands)
-        if candidatos == 1:
-            physical = _physical_payload(cands[0][1]); hand_text = cands[0][2]
-            matched = "1a1"
-        elif candidatos > 1:
-            # colisão: escolhe a de janela mais próxima do centro da rota, mas SINALIZA.
-            center = (tmin + tmax) / 2.0
-            cands.sort(key=lambda c: abs(((c[3] + c[4]) / 2.0) - center))
-            physical = _physical_payload(cands[0][1]); hand_text = cands[0][2]
-            matched = "provavel"
+        # ---- 1) CHAVE EXATA: frame == game_counter == hand_id da reconstrução (F21) ----
+        # `frame` no decisoes.jsonl é state['hand_id'] (suprema_agente.py:493), que é o
+        # game_counter da Suprema (suprema_state.py:648). Casa 1:1 por id, SEM janela.
+        exact = {fr: hands[fr] for fr in frames_exact if fr in hands}
+        if len(exact) == 1:
+            fr, (hand, text, _wmin, _wmax) = next(iter(exact.items()))
+            physical = _physical_payload(hand); hand_text = text
+            matched = "1a1"; join = "game_counter"; candidatos = 1
+        elif len(exact) > 1 and span is not None:
+            # grupo com >1 game_counter (mãos fundidas): ancora no id, desempata por janela, SINALIZA.
+            center = (span[0] + span[1]) / 2.0
+            pick = min(exact.values(), key=lambda v: abs(((v[2] + v[3]) / 2.0) - center) if v[2] is not None else 1e18)
+            physical = _physical_payload(pick[0]); hand_text = pick[1]
+            matched = "provavel"; join = "game_counter"; candidatos = len(exact)
             flags["associacao_provavel"] = True
+        elif span is not None:
+            # ---- 2) FALLBACK aproximado (só quando falta o id): ts±2s + hero_cards ----
+            # Rebaixado: SEMPRE `associacao_provavel` (não é id-exato -> associação, não certeza).
+            tmin, tmax = span
+            cands = []
+            for hid, (hand, text, wmin, wmax) in hands.items():
+                if wmin is None or wmax is None:
+                    continue
+                if (wmin - _PAD_MS) <= tmax and tmin <= (wmax + _PAD_MS):
+                    cands.append((hid, hand, text, wmin, wmax))
+            if hc_norm is not None:
+                with_cards = [c for c in cands if _norm_cards(c[1].get("hero_cards")) == hc_norm]
+                if with_cards:
+                    cands = with_cards
+            candidatos = len(cands)
+            if candidatos >= 1:
+                center = (tmin + tmax) / 2.0
+                cands.sort(key=lambda c: abs(((c[3] + c[4]) / 2.0) - center))
+                physical = _physical_payload(cands[0][1]); hand_text = cands[0][2]
+                matched = "provavel"; join = "janela"
+                flags["associacao_provavel"] = True
+            else:
+                flags["sem_mao_fisica"] = True
         else:
             flags["sem_mao_fisica"] = True
     else:
@@ -361,24 +378,61 @@ def build_replay(hand_id, *, decisoes_path=None, raw_dir=None, limit=4000):
     return dict(
         hand_id=str(hand_id), matched=matched, candidatos=candidatos,
         physical=physical, route=route, flags=flags,
-        table=table, hero_cards=hero_cards,
+        table=table, hero_cards=hero_cards, join=join,
         # hand_text = Hand2Note (emit_hand) da mão casada: a PONTE para o renderizador NVT
         # (NVTReplay.parseHand). Reconstruído em memória; não é persistido em lugar nenhum.
         hand_text=hand_text,
         source="logs/suprema_raw/*.jsonl (reconstrução em memória) + logs/shadow/decisoes.jsonl (rota)")
 
 
-def _group_ts_span(group, recs):
-    """Intervalo [tmin_ms, tmax_ms] (ms) das decisões de UMA mão. Recalcula direto dos
-    registros crus que caem na mão (mesma mesa + mesmas cartas do hero), via _ts_of."""
+def _group_records(target_hand_id, recs, gap_s=600):
+    """Registros do decisoes.jsonl que pertencem À MÃO `target_hand_id`, replicando EXATAMENTE a
+    segmentação de cockpit_panels.group_hands (nova mão quando a mesa muda, as cartas do hero
+    mudam, ou o intervalo passa de gap_s). Devolve a lista de registros crus da mão (ou [])."""
+    from datetime import datetime as _dt
+    seq = sorted(recs, key=lambda r: (_cp._ts_of(r) or _dt.min))
+    groups = []
+    cur = None
+    for rec in seq:
+        t = _cp._ts_of(rec)
+        table = rec.get("table")
+        hc = rec.get("hero_cards")
+        new = cur is None
+        if not new:
+            last = cur[-1]
+            lt = _cp._ts_of(last)
+            gap = (t - lt).total_seconds() if (t and lt) else 0
+            lhc = last.get("hero_cards")
+            if (table != last.get("table")
+                    or (hc and lhc and hc != lhc)
+                    or (gap and gap > gap_s)):
+                new = True
+        if new:
+            cur = []
+            groups.append(cur)
+        cur.append(rec)
+    for g in groups:
+        first = g[0]
+        if _cp._hand_id(first.get("table"), first.get("ts"), first.get("hero_cards")) == str(target_hand_id):
+            return g
+    return []
+
+
+def _frames_of(records):
+    """Conjunto de game_counters (str) das decisões — o campo `frame` é state['hand_id'] ==
+    game_counter (suprema_agente.py:493 / suprema_state.py:648). Casa 1:1 com hand_id da reconstrução."""
+    out = set()
+    for r in records:
+        fr = r.get("frame")
+        if fr is not None:
+            out.add(str(fr))
+    return out
+
+
+def _span_of(records):
+    """Intervalo [tmin_ms, tmax_ms] (ms) das decisões — fallback aproximado quando falta o id."""
     ts_list = []
-    table = group.get("table")
-    hc = _norm_cards(group.get("hero_cards"))
-    for r in recs:
-        if r.get("table") != table:
-            continue
-        if hc is not None and _norm_cards(r.get("hero_cards")) != hc:
-            continue
+    for r in records:
         t = _cp._ts_of(r)
         if t is not None:
             ts_list.append(t.replace(tzinfo=timezone.utc).timestamp() * 1000.0)
@@ -407,6 +461,12 @@ def measure_join(*, decisoes_path=None, raw_dir=None, limit=None, verbose=False)
         if not hands:
             stat["sala_sem_raw"] += 1
             continue
+        # ---- 1) CHAVE EXATA: frame (== game_counter == hand_id) presente na reconstrução ----
+        fr = o.get("frame")
+        if fr is not None and str(fr) in hands:
+            stat["casou_exato"] += 1
+            continue
+        # ---- 2) FALLBACK aproximado (só quando falta o id): ts±2s + hero_cards ----
         t = _cp._ts_of(o)
         if t is None:
             stat["decisao_sem_ts"] += 1
@@ -420,12 +480,14 @@ def measure_join(*, decisoes_path=None, raw_dir=None, limit=None, verbose=False)
             if wc:
                 inwin = wc
         n = len(inwin)
-        stat["casou_1a1" if n == 1 else "assoc_provavel" if n > 1 else "sem_casar"] += 1
+        # fallback é SEMPRE associação provável (não é id-exato); sem candidato = sem casar.
+        stat["assoc_provavel" if n >= 1 else "sem_casar"] += 1
 
-    casadas = stat["casou_1a1"] + stat["assoc_provavel"]
+    casadas = stat["casou_exato"] + stat["assoc_provavel"]
     rep = dict(stat)
     rep["total"] = sum(stat.values())
-    rep["colisao_pct"] = round(100.0 * stat["assoc_provavel"] / casadas, 2) if casadas else None
+    rep["exato_pct"] = round(100.0 * stat["casou_exato"] / casadas, 2) if casadas else None
+    rep["provavel_pct"] = round(100.0 * stat["assoc_provavel"] / casadas, 2) if casadas else None
     if verbose:
         for k, v in rep.items():
             print("  %-16s %s" % (k, v))
