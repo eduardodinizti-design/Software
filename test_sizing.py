@@ -28,8 +28,25 @@ class RecommendSizeTests(unittest.TestCase):
         self.assertEqual(sizing.recommend_size('three_bet', hero_stack_bb=100, opener_bb=2.0, ip=True, final_table=True)['size_bb'], 5.0)   # IP 2.5x reta final
         self.assertEqual(sizing.recommend_size('three_bet', hero_stack_bb=100, opener_bb=2.0, ip=False, final_table=True)['size_bb'], 7.0)  # OOP 3.5x reta final
 
-    def test_four_bet_is_all_in(self):
-        self.assertEqual(sizing.recommend_size('four_bet', hero_stack_bb=50, opener_bb=6.0)['size_bb'], 50)
+    def test_four_bet_curto_all_in_deep_bloqueado(self):
+        # CURTO (efetivo < 50bb): 4bet = all-in (commit/jam), comportamento preservado.
+        self.assertEqual(sizing.recommend_size('four_bet', hero_stack_bb=35, opener_bb=6.0)['size_bb'], 35)
+        self.assertEqual(sizing.recommend_size('four_bet', hero_stack_bb=49)['size_bb'], 49)
+        self.assertFalse(sizing.recommend_size('four_bet', hero_stack_bb=35).get('blocked'))
+        # DEEP (efetivo >= 50bb, F41): NUNCA all-in automatico -> BLOQUEADO (size None) + blocked=True.
+        deep50 = sizing.recommend_size('four_bet', hero_stack_bb=50, opener_bb=6.0)
+        self.assertIsNone(deep50['size_bb'])
+        self.assertTrue(deep50['blocked'])
+        deep100 = sizing.recommend_size('four_bet', hero_stack_bb=100)
+        self.assertIsNone(deep100['size_bb'])
+        self.assertTrue(deep100['blocked'])
+
+    def test_five_bet_curto_all_in_deep_bloqueado(self):
+        # 5bet espelha o 4bet: curto = jam, deep = bloqueado (F41).
+        self.assertEqual(sizing.recommend_size('five_bet', hero_stack_bb=30)['size_bb'], 30)
+        self.assertFalse(sizing.recommend_size('five_bet', hero_stack_bb=30).get('blocked'))
+        self.assertTrue(sizing.recommend_size('five_bet', hero_stack_bb=80)['blocked'])
+        self.assertIsNone(sizing.recommend_size('five_bet', hero_stack_bb=80)['size_bb'])
 
     def test_exact_actions(self):
         self.assertEqual(sizing.recommend_size('all_in', hero_stack_bb=12)['size_bb'], 12)
