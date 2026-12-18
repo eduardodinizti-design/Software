@@ -1,0 +1,111 @@
+============================================================================================
+F33 — REPLAY OFFLINE antes×depois  (advisor VIVO do worktree, correção iso-vs-limp POUSADA)
+  ANTES = push/fold cru (open-shove sobre limpers) · DEPOIS = advisor corrigido (3 ramos)
+============================================================================================
+
+[1] SPOTS-ÂNCORA DE HOJE
+  96o  SB   15.8bb vs[HJ+CO  ]  antes=all_in   depois=fold      <-- MUDA
+       f110 21:05: SB 15.8bb vs ~2 limps; log rec=all_in (iso/shove de trash). Doutrina: lixo puro -> FOLD.
+  JJ   SB    6.6bb vs[-      ]  antes=all_in   depois=all_in 
+       f102 20:50: SB 6.6bb push curto; premium shova — CORRETO (inalterado).
+  JJ   BTN  15.7bb vs[-      ]  antes=all_in   depois=all_in 
+       f111 21:06: BTN 15.7bb; "premium=raise" do Eduardo = fix SEPARADO (push-fold 15-20bb), não este.
+
+[2] BATERIA iso-vs-limp (first_in COM limper) — corpus de hoje + grade sintética
+  situações: 368 (23 mãos × 4 cenários × 4 stacks)
+
+  DISTRIBUIÇÃO (antes -> depois):
+    rec           ANTES   DEPOIS    delta
+    all_in          257      112     -145
+    call              0       50      +50
+    fold             87      192     +105
+    limp             19       14       -5
+    raise             5        0       -5
+
+  MUDANÇAS por mão (destino depois):
+    KJo   16 cenários  all_in  -> fold     [LIXO PURO]
+    33    16 cenários  all_in  -> call     [jogável]
+    A7o   16 cenários  all_in  -> fold     [LIXO PURO]
+    KTo   16 cenários  all_in  -> fold     [LIXO PURO]
+    86s   13 cenários  all_in  -> call     [jogável]
+    96s   12 cenários  all_in  -> call     [jogável]
+    K4o   11 cenários  all_in  -> fold     [LIXO PURO]
+    96o    9 cenários  all_in  -> fold     [LIXO PURO]
+    85s    9 cenários  all_in  -> call     [jogável]
+    Q5o    9 cenários  all_in  -> fold     [LIXO PURO]
+    J5o    8 cenários  all_in  -> fold     [LIXO PURO]
+    T6o    8 cenários  all_in  -> fold     [LIXO PURO]
+    T4o    6 cenários  all_in  -> fold     [LIXO PURO]
+    93o    3 cenários  all_in  -> fold     [LIXO PURO]
+    JJ     3 cenários  raise   -> all_in   [ISO-WORTHY]
+    99     3 cenários  raise   -> all_in   [ISO-WORTHY]
+    74o    2 cenários  all_in  -> fold     [LIXO PURO]
+    KQs    2 cenários  limp    -> all_in   [ISO-WORTHY]
+    52o    1 cenários  all_in  -> fold     [LIXO PURO]
+    A5s    1 cenários  limp    -> all_in   [ISO-WORTHY]
+
+  total alteradas: 164 / 368  |  destino: FOLD=105 (lixo puro), CALL=50 (jogável)
+  iso-worthy: raise/limp -> all_in = agressão MANTIDA (iso-shove), não é regressão.
+  regressões REAIS (iso-worthy -> passivo/fold): 0  OK (nenhuma)
+
+[3] VARREDURA push/fold — premium first-in SEM limper (divergência (c), fix SEPARADO)
+    doutrina 15-20bb = MISTA raise+shove (premium prefere RAISE); hoje shova 100%.
+    AA   BTN  10bb=all_in  15bb=all_in  18bb=all_in
+    KK   BTN  10bb=all_in  15bb=all_in  18bb=all_in
+    JJ   BTN  10bb=all_in  15bb=all_in  18bb=all_in
+    AKs  BTN  10bb=all_in  15bb=all_in  18bb=all_in
+    AKo  BTN  10bb=all_in  15bb=all_in  18bb=all_in
+    TT   BTN  10bb=all_in  15bb=all_in  18bb=all_in
+
+############################################################
+# A/B AUTORITATIVO (git stash) — f33_ab_probe.py
+############################################################
+LABEL=DEPOIS
+  96o SB15.8 vsHJ+CO: fold
+  JJ  SB6.6          : all_in
+  JJ  BTN15.7         : all_in
+  dist (368 spots): {'fold': 192, 'call': 50, 'all_in': 112, 'limp': 14}
+LABEL=ANTES
+  96o SB15.8 vsHJ+CO: all_in
+  JJ  SB6.6          : all_in
+  JJ  BTN15.7         : all_in
+  dist (368 spots): {'all_in': 266, 'fold': 88, 'limp': 14}
+
+============================================================
+PASSO 2 — A/B push-fold premium 15-20bb (via git stash) — 2026-12-17
+============================================================
+LABEL=DEPOIS
+  PREMIUM (TT+/AK) por stack -> {rec: n}:
+    10bb: {'all_in': 60}
+    12bb: {'all_in': 60}
+    13bb: {'all_in': 60}
+    15bb: {'all_in': 31, 'raise': 29}
+    16bb: {'all_in': 31, 'raise': 29}
+    18bb: {'all_in': 1, 'raise': 59}
+    20bb: {'all_in': 1, 'raise': 59}
+  CONTROLE (AQo/99/KQs/A5s/72o) por stack -> {rec: n} (deve ser INALTERADO):
+    10bb: {'all_in': 40, 'fold': 10}
+    12bb: {'all_in': 40, 'fold': 10}
+    13bb: {'all_in': 40, 'fold': 10}
+    15bb: {'all_in': 39, 'fold': 11}
+    16bb: {'all_in': 39, 'fold': 11}
+    18bb: {'all_in': 39, 'fold': 11}
+    20bb: {'all_in': 3, 'fold': 10, 'raise': 37}
+--- (fix stashed for ANTES run) ---
+LABEL=ANTES
+  PREMIUM (TT+/AK) por stack -> {rec: n}:
+    10bb: {'all_in': 60}
+    12bb: {'all_in': 60}
+    13bb: {'all_in': 60}
+    15bb: {'all_in': 60}
+    16bb: {'all_in': 60}
+    18bb: {'all_in': 60}
+    20bb: {'all_in': 1, 'raise': 59}
+  CONTROLE (AQo/99/KQs/A5s/72o) por stack -> {rec: n} (deve ser INALTERADO):
+    10bb: {'all_in': 40, 'fold': 10}
+    12bb: {'all_in': 40, 'fold': 10}
+    13bb: {'all_in': 40, 'fold': 10}
+    15bb: {'all_in': 39, 'fold': 11}
+    16bb: {'all_in': 39, 'fold': 11}
+    18bb: {'all_in': 39, 'fold': 11}
+    20bb: {'all_in': 3, 'fold': 10, 'raise': 37}

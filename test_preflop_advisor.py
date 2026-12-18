@@ -770,14 +770,27 @@ class SourceAndCollisionTests(unittest.TestCase):
 
 
 class ShoveZoneGuardTests(unittest.TestCase):
-    """<20BB: não empresta range de RAISE por proximidade (mini-raise suicida);
-    só push/fold puro. First-in tenta shove antes do open-raise."""
+    """Guarda anti mini-raise + FAIXA MISTA (F33 dec.3, Eduardo 17/12): ABAIXO de
+    MIXED_RAISE_MIN_BB (15bb) é push/fold PURO — open_raise NÃO empresta (mini-raise
+    suicida). Na faixa MISTA 15-20bb o open_raise PODE emprestar o nó de 25bb (size ~2bb
+    a 15bb = SÃO), e o first-in de PREMIUM (TT+/AK) abre em vez de shovar. Marginal e
+    <15bb seguem shove-first."""
 
-    def test_open_raise_below_20bb_does_not_borrow(self):
+    def test_open_raise_below_mixed_band_does_not_borrow(self):
+        # <15bb (push/fold puro): open_raise segue bloqueado (guarda anti mini-raise).
         a = PreflopAdvisor(pack_with_node())      # só BTN open_raise @25 validado
-        r = a.advise(hero_cards=['As', 'Ac'], hero_position='BTN', stack_bb=15, spot='open_raise')
+        r = a.advise(hero_cards=['As', 'Ac'], hero_position='BTN', stack_bb=12, spot='open_raise')
         self.assertEqual(r['status'], 'ABSTAIN')
         self.assertEqual(r['reason'], 'SHOVE_ZONE_PUSHFOLD_ONLY_NO_BORROW')
+
+    def test_open_raise_mixed_band_15_20_borrows(self):
+        # FAIXA MISTA 15-20bb (F33 dec.3): open_raise empresta o 25bb (size são ~2bb),
+        # flagged validated=False. NÃO é mini-raise — é o open mixto do 15bb.
+        a = PreflopAdvisor(pack_with_node())      # só BTN open_raise @25 validado
+        r = a.advise(hero_cards=['As', 'Ac'], hero_position='BTN', stack_bb=15, spot='open_raise')
+        self.assertEqual(r['status'], 'ADVICE')
+        self.assertEqual(r['stack_borrowed_from'], 25)   # empréstimo permitido na faixa mista
+        self.assertFalse(r['validated'])
 
     def test_open_raise_above_20bb_still_borrows(self):
         a = PreflopAdvisor(pack_with_node())      # BTN open_raise @25
@@ -793,10 +806,21 @@ class ShoveZoneGuardTests(unittest.TestCase):
         self.assertEqual(r['status'], 'ADVICE')          # push/fold puro pode emprestar
         self.assertEqual(r['stack_borrowed_from'], 25)
 
-    def test_first_in_below_20bb_without_pushfold_abstains_no_miniraise(self):
+    def test_first_in_below_mixed_band_without_pushfold_abstains_no_miniraise(self):
+        # <15bb SEM nó de shove: NUNCA um mini-raise emprestado -> ABSTÉM (guarda intacta).
+        a = PreflopAdvisor(pack_with_node())      # só open_raise @25, sem nó de shove
+        r = a.advise_first_in(hero_cards=['As', 'Ac'], hero_position='BTN', stack_bb=12)
+        self.assertEqual(r['status'], 'ABSTAIN')
+
+    def test_first_in_mixed_band_premium_opens_sane_raise(self):
+        # FAIXA MISTA 15-20bb, PREMIUM (AA): abre (raise) emprestando o 25bb — NÃO é
+        # mini-raise (vem de um open validado de 25bb, size são). Doutrina do 15bb misto.
         a = PreflopAdvisor(pack_with_node())      # só open_raise @25, sem nó de shove
         r = a.advise_first_in(hero_cards=['As', 'Ac'], hero_position='BTN', stack_bb=15)
-        self.assertEqual(r['status'], 'ABSTAIN')         # nunca um mini-raise emprestado
+        self.assertEqual(r['status'], 'ADVICE')
+        self.assertEqual(r['recommended'], 'raise')
+        self.assertEqual(r['stack_borrowed_from'], 25)   # open real de 25bb, não inventado
+        self.assertFalse(r['validated'])
 
 
 class B08DelegationTests(unittest.TestCase):

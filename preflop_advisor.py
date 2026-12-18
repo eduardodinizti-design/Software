@@ -76,6 +76,13 @@ PUSHFOLD_MAX_BB = 12   # <= isso, first-in tenta SHOVE antes de open-raise
 # tabelas puras de push/fold (open_shove/vs_open_shove) valem. Além disso, o
 # first-in tenta o SHOVE antes do open-raise nessa zona.
 SHOVE_ZONE_MAX_BB = 20
+# FAIXA MISTA raise+shove (Eduardo 17/12, F33 decisão 3): de MIXED_RAISE_MIN_BB a
+# SHOVE_ZONE_MAX_BB (15-20bb) o 15bb é estratégia MISTA — o PREMIUM (TT+/AK) PREFERE
+# RAISE (mantém a linha de raise/realização e paga resteal), a marginal segue shove.
+# Abaixo de 15bb é push/fold PURO (shove/fold; nenhum raise). Nessa faixa o open_raise
+# PODE emprestar o nó de 25bb (o open de 25bb a 15bb = ~2.2bb, size SÃO — não é
+# mini-raise). A guarda anti mini-raise segue firme ABAIXO de 15bb.
+MIXED_RAISE_MIN_BB = 15
 # Até este stack um 3bet enfrentado é efetivamente COMMIT (4bet-jam/call-off), mesmo sem
 # nó validado (o pack só tem vs_3bet a 25bb). Cobre a fresta 20-25bb em pko/icm.
 VS3BET_JAM_MAX_BB = 25
@@ -116,6 +123,33 @@ def _is_iso_hand(hero_cards):
                        or (hr == 'K' and lr == 'Q')):               # KQo
         return True
     return False
+
+
+def _is_playable_speculative(hero_cards):
+    """ESPECULATIVA COM JOGABILIDADE vs limp (Eduardo 17/12, F33): mão que NÃO é iso-worthy
+    (_is_iso_hand = valor) mas tem equity/jogabilidade p/ COMPLETAR/limpar-behind em vez de
+    foldar — pares pequenos 22-55, suited connectors / 1-2 gappers (de 54s p/ cima), suited
+    aces (nut-flush) e suited kings. O RESTO (offsuit sem par, suited desconexo baixo) é LIXO
+    PURO -> FOLD. PURO; False em entrada ilegível. NÃO sobrepõe _is_iso_hand (chame depois dele)."""
+    try:
+        r1, s1 = hero_cards[0][0], hero_cards[0][1]
+        r2, s2 = hero_cards[1][0], hero_cards[1][1]
+    except Exception:
+        return False
+    if r1 not in _PF_RANKS or r2 not in _PF_RANKS:
+        return False
+    suited = (s1 == s2)
+    v1, v2 = _PF_RANKS.index(r1), _PF_RANKS.index(r2)
+    hi, lo = max(v1, v2), min(v1, v2)
+    if r1 == r2:                                       # par
+        return lo < _PF_RANKS.index('6')              # 22-55 (66+ já é iso-worthy)
+    if not suited:
+        return False                                   # offsuit sem par -> lixo puro (fold)
+    hr = _PF_RANKS[hi]
+    if hr in ('A', 'K'):                               # suited ace / suited king (jogabilidade)
+        return True
+    gap = hi - lo - 1                                  # 0=conector, 1/2=gapper
+    return gap <= 2 and lo >= _PF_RANKS.index('4')     # suited conn/gapper médio+ (54s+)
 
 _RANKS = '23456789TJQKA'
 
@@ -730,6 +764,13 @@ class PreflopAdvisor:
         # de stack — isso gerava mini-raises suicidas. Só push/fold puro vale aqui.
         shove_zone = isinstance(stack_bb, (int, float)) and stack_bb < SHOVE_ZONE_MAX_BB
         blocked_borrow = shove_zone and spot in BORROWABLE_SPOTS and spot not in SHOVE_SPOTS
+        # EXCEÇÃO FAIXA MISTA (F33 dec.3): na faixa 15-20bb o open_raise PODE emprestar o nó
+        # de 25bb (size ~2.2bb a 15bb = SÃO, não mini-raise) -> premium abre em vez de shovar.
+        # Abaixo de 15bb a guarda segue bloqueando (push/fold puro). Só open_raise; vs_open/
+        # vs_limp continuam bloqueados na zona de shove inteira.
+        if (blocked_borrow and spot == 'open_raise'
+                and isinstance(stack_bb, (int, float)) and stack_bb >= MIXED_RAISE_MIN_BB):
+            blocked_borrow = False
         if node is None and spot in BORROWABLE_SPOTS and not blocked_borrow:
             # Camada heurística: sem nó no bucket exato, PEGA EMPRESTADA a range
             # validada do stack mais próximo (flagged). Vira conselho em vez de
@@ -940,7 +981,19 @@ class PreflopAdvisor:
         kwargs.pop('vs', None)
         stack = kwargs.get('stack_bb')
         short = isinstance(stack, (int, float)) and stack < SHOVE_ZONE_MAX_BB
-        order = ('open_shove', 'open_raise') if short else ('open_raise', 'open_shove')
+        # FAIXA MISTA 15-20bb (F33 dec.3): o PREMIUM (TT+/AK) PREFERE RAISE à shove — tenta
+        # open_raise ANTES (empresta o nó de 25bb, size são ~2.2bb). A marginal e o push/fold
+        # PURO (<15bb) seguem SHOVE-first intactos (ordem legada). Só first-in SEM limper: o
+        # caminho com limper (iso-vs-limp) reconverte raise->iso-shove depois (passo 1), ok.
+        _mix_band = (isinstance(stack, (int, float))
+                     and MIXED_RAISE_MIN_BB <= stack < SHOVE_ZONE_MAX_BB)
+        _premium = _hand_tier(kwargs.get('hero_cards')) == 'premium'
+        if short and _mix_band and _premium:
+            order = ('open_raise', 'open_shove')   # premium abre no mix 15-20bb
+        elif short:
+            order = ('open_shove', 'open_raise')
+        else:
+            order = ('open_raise', 'open_shove')
         result = None
         for spot in order:
             result = self.advise(spot=spot, vs=(), **kwargs)
@@ -1751,35 +1804,42 @@ class PreflopAdvisor:
                         result['recommended'] = 'raise'
                         result.setdefault('caveats', []).append('ISO_PUNIR_BLOCKER_MULTIWAY')
                     elif result.get('recommended') in ('raise', 'all_in'):
-                        result['recommended'] = 'call'                 # LIMP-BEHIND (flat o limp)
+                        # 3 RAMOS (Eduardo 17/12, F33): jogável -> LIMP-BEHIND (completa);
+                        # lixo PURO -> FOLD (não completa sem jogabilidade).
+                        if _is_playable_speculative(hero_cards):
+                            result['recommended'] = 'call'             # LIMP-BEHIND (flat o limp)
+                            result.setdefault('caveats', []).append('LIMP_BEHIND_ESPECULATIVA_JOGAVEL')
+                        else:
+                            result['recommended'] = 'fold'             # lixo puro
+                            result.setdefault('caveats', []).append('ISO_VS_LIMP_FOLD_LIXO_PURO')
                         result.pop('sizing', None)
-                        result.setdefault('caveats', []).append('LIMP_BEHIND_BORDA_OU_PAR_PEQUENO')
                     result['status'] = 'ADVICE'
                     result['validated'] = False
-                # CAP DO ISO (curto/fallback): com limper, NÃO abrir a range larga de blind-battle (SB
-                # 91%). Só iso VALOR (mão que abriria de UTG); senão FOLD. Mata o
-                # iso de lixo (ex.: 85o SB com BTN limpando).
-                if (not _deep_iso and result.get('recommended') == 'raise'
-                        and not self._iso_worthy(result.get('hand'), result.get('stack_bucket'),
-                                                 mode=kwargs.get('mode', 'chip_ev'),
-                                                 stage=kwargs.get('stage', 'mid'),
-                                                 players=kwargs.get('players', 9),
-                                                 position=base.get('hero_position', 'UTG'))):
-                    result['recommended'] = 'fold'
+                # CAP DO ISO curto/fallback (Eduardo 17/12, F33 — 3 RAMOS pela régua _is_iso_hand):
+                # com limper, NÃO aplicar a range larga de open-shove (Nash curto ~any-two) sobre os
+                # limpers. A guarda ANTIGA só pegava 'raise' -> o SHOVE de lixo (96o SB 15.8bb vs limps,
+                # all_in) ESCAPAVA. Agora cobre 'raise' E 'all_in':
+                #   iso-worthy (_is_iso_hand) -> MANTÉM agressão de valor (shove curto, tratado em :1773);
+                #   especulativa JOGÁVEL -> COMPLETE/limp-behind;  lixo PURO -> FOLD.
+                if (not _deep_iso and result.get('recommended') in ('raise', 'all_in')
+                        and not _is_iso_hand(hero_cards)):
+                    if _is_playable_speculative(hero_cards):
+                        result['recommended'] = 'call'                 # COMPLETE / limp-behind
+                        result.setdefault('caveats', []).append('ISO_VS_LIMP_COMPLETE_JOGAVEL')
+                    else:
+                        result['recommended'] = 'fold'                 # lixo puro
+                        result.setdefault('caveats', []).append('ISO_VS_LIMP_FOLD_LIXO_PURO')
+                    result.pop('sizing', None)
                     result['status'] = 'ADVICE'
-                    result.setdefault('caveats', []).append('ISO_CAP_FOLD_FORA_DO_RANGE_TIGHT')
-                # UPGRADE DO PASSIVO (Padrão de Jogo, Eduardo 23/11): com limper, mão ISO-WORTHY
-                # NUNCA completa/limpa passivo (bug ao vivo: AQo no SB vs limpers virou limp/flat).
-                # Vira ISO-RAISE (deep) ou SHOVE (curto). Régua = _iso_worthy (range de open do BTN
-                # p/ SB/BB — a mesma do cap). Size do iso = o nó REAL de open do BTN (sem inventar).
-                # SHADOW (validated=False) até homologar ao vivo.
+                    result['validated'] = False
+                # UPGRADE DO PASSIVO (Padrão de Jogo, Eduardo 23/11; régua afinada 17/12 F33): com
+                # limper, mão de VALOR (iso-worthy) NUNCA completa/limpa passivo (bug ao vivo: AQo no
+                # SB vs limpers virou limp/flat). Vira ISO-RAISE (deep) ou SHOVE (curto). A régua agora
+                # é _is_iso_hand (VALOR da doutrina) — NÃO a _iso_worthy larga (range de open): a
+                # especulativa-jogável (suited conn/par pequeno/suited ace) que vem passiva FICA
+                # complete (limp-behind), não sobe p/ agressão. Size do iso = nó REAL do BTN.
                 elif (not _deep_iso and result.get('recommended') in ('limp', 'call', 'check')
-                      and self._iso_worthy(result.get('hand'), result.get('stack_bucket'),
-                                           mode=kwargs.get('mode', 'chip_ev'),
-                                           stage=kwargs.get('stage', 'mid'),
-                                           players=kwargs.get('players', 9),
-                                           position=base.get('hero_position', 'UTG'),
-                                           strict=True)):   # na DÚVIDA (sem nó) NÃO sobe trash
+                      and _is_iso_hand(hero_cards)):   # só VALOR sobe; jogável segue complete
                     _stk = base.get('stack_bb')
                     if isinstance(_stk, (int, float)) and _stk < SHOVE_ZONE_MAX_BB:
                         result['recommended'] = 'all_in'
