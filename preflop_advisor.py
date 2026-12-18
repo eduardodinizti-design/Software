@@ -87,6 +87,13 @@ SHOVE_ZONE_MAX_BB = 20
 # PODE emprestar o nó de 25bb (o open de 25bb a 15bb = ~2.2bb, size SÃO — não é
 # mini-raise). A guarda anti mini-raise segue firme ABAIXO de 15bb.
 MIXED_RAISE_MIN_BB = 15
+# F58 (Eduardo 18/12, bucket 17-18): no TOPO da faixa mista o open_raise first-in não pode mais
+# ser precificado na LARGURA DO NÓ DE 15bb (jam-mix, legalActions inclui all_in). A partir deste
+# stack o hero está mais perto do regime de RAISE PURO (nó de 20bb: só raise/fold, sem all_in) que
+# do push/fold de 15bb -> o open_raise é consultado contra o bucket de 20bb. 15-16bb seguem no nó
+# de 15bb (jam-mix ~HRC: A7o 15bb jama, DECLARADO). O jam (open_shove) só sobra como fallback quando
+# o open_raise não cobre a mão. bucket_stack já manda 18-19bb p/ 20; isto fecha o vão de 17-17.5bb.
+RAISE_NODE_MIN_BB = 17
 # Até este stack um 3bet enfrentado é efetivamente COMMIT (4bet-jam/call-off), mesmo sem
 # nó validado (o pack só tem vs_3bet a 25bb). Cobre a fresta 20-25bb em pko/icm.
 VS3BET_JAM_MAX_BB = 25
@@ -1032,30 +1039,51 @@ class PreflopAdvisor:
                     exploratory=True, execution_allowed=adv.get('execution_allowed'))
 
     def advise_first_in(self, **kwargs):
-        """First-in (unopened): respeita o REGIME por stack. Na ZONA DE SHOVE
-        (<SHOVE_ZONE_MAX_BB) tenta SHOVE antes do open-raise (push/fold puro); mais
-        fundo, open-raise antes do shove. A guarda de zona de shove já impede o
-        empréstimo de ranges de raise aqui — juntas eliminam o mini-raise suicida."""
+        """First-in (unopened): respeita o REGIME por stack. PUSH/FOLD PURO (<15bb)
+        tenta SHOVE antes do open-raise; na FAIXA MISTA (15-20bb) TODA mão tenta o
+        open-raise ANTES (F58) e o jam vira fallback; mais fundo (>=20bb) open-raise
+        antes do shove. No TOPO da faixa (>=RAISE_NODE_MIN_BB=17bb) o open-raise é
+        precificado no nó de 20bb (raise/fold), não no jam-mix de 15bb. A guarda de
+        zona de shove já impede o empréstimo de ranges de raise abaixo de 15bb —
+        juntas eliminam o mini-raise suicida."""
         kwargs.pop('spot', None)
         kwargs.pop('vs', None)
         stack = kwargs.get('stack_bb')
         short = isinstance(stack, (int, float)) and stack < SHOVE_ZONE_MAX_BB
-        # FAIXA MISTA 15-20bb (F33 dec.3): o PREMIUM (TT+/AK) PREFERE RAISE à shove — tenta
-        # open_raise ANTES (empresta o nó de 25bb, size são ~2.2bb). A marginal e o push/fold
-        # PURO (<15bb) seguem SHOVE-first intactos (ordem legada). Só first-in SEM limper: o
-        # caminho com limper (iso-vs-limp) reconverte raise->iso-shove depois (passo 1), ok.
+        # FAIXA MISTA 15-20bb (F33 dec.3 + F58, Eduardo 18/12): TODA mão PREFERE RAISE à shove na
+        # faixa — tenta open_raise ANTES (nó nativo; sem nó, empresta o de 25bb, size ~2.2bb são). O
+        # jam (open_shove) vira FALLBACK só pra quem o open_raise não abre. O push/fold PURO (<15bb)
+        # segue SHOVE-first intacto (ordem legada). Só first-in SEM limper: o caminho com limper
+        # (iso-vs-limp) reconverte raise->iso-shove depois (passo 1), ok.
+        # F58 P1: removido o gate `_premium` — a 15-20bb o open_raise manda p/ TODA mão (A9o/KTo/QJo/
+        # KJo/K9s/J9s/A2s/T9s trocam all_in@15bb->raise na faixa); antes só o PREMIUM (TT+/AK) abria e
+        # o resto ia shove-first (leak: jam de mãos que deviam abrir/foldar).
         _mix_band = (isinstance(stack, (int, float))
                      and MIXED_RAISE_MIN_BB <= stack < SHOVE_ZONE_MAX_BB)
-        _premium = _hand_tier(kwargs.get('hero_cards')) == 'premium'
-        if short and _mix_band and _premium:
-            order = ('open_raise', 'open_shove')   # premium abre no mix 15-20bb
+        if short and _mix_band:
+            order = ('open_raise', 'open_shove')   # F58: TODA mão abre no mix 15-20bb
         elif short:
             order = ('open_shove', 'open_raise')
         else:
             order = ('open_raise', 'open_shove')
+        # F58 P2 (bucket 17-18): no topo da faixa (>= RAISE_NODE_MIN_BB) o open_raise é consultado
+        # contra o bucket de 20bb (raise/fold, SEM all_in), não o nó jam-mix de 15bb -> A7o 17bb vira
+        # raise/fold (NUNCA jam) e as mãos-prova abrem em vez de jamar. 15-16bb seguem no nó de 15bb
+        # (jam-mix ~HRC). O stack real é preservado no resultado (só a LARGURA do nó muda; o sizing
+        # lê o stack real da mesa). O jam segue como fallback quando o open_raise de 20bb não cobre.
+        _raise_at_20 = (_mix_band and isinstance(stack, (int, float)) and stack >= RAISE_NODE_MIN_BB)
         result = None
         for spot in order:
-            result = self.advise(spot=spot, vs=(), **kwargs)
+            if spot == 'open_raise' and _raise_at_20:
+                result = self.advise(spot=spot, vs=(), **dict(kwargs, stack_bb=SHOVE_ZONE_MAX_BB))
+                if isinstance(result, dict):
+                    result['stack_bb'] = stack          # preserva o stack REAL (só a largura mudou)
+                    result['stack_bucket'] = SHOVE_ZONE_MAX_BB
+                    result['bucketed'] = True
+                    result.setdefault('caveats', []).append(
+                        'F58_MIXBAND_%gBB_OPEN_RAISE_NODE_20BB_NOT_15BB' % stack)
+            else:
+                result = self.advise(spot=spot, vs=(), **kwargs)
             if not (result['status'] == 'ABSTAIN'
                     and result.get('reason') == 'NO_VALIDATED_NODE_FOR_CONTEXT'):
                 return result
