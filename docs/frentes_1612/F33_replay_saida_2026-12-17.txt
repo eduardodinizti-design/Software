@@ -70,3 +70,42 @@ LABEL=ANTES
   JJ  SB6.6          : all_in
   JJ  BTN15.7         : all_in
   dist (368 spots): {'all_in': 266, 'fold': 88, 'limp': 14}
+
+============================================================
+PASSO 2 — A/B push-fold premium 15-20bb (via git stash) — 2026-12-17
+============================================================
+LABEL=DEPOIS
+  PREMIUM (TT+/AK) por stack -> {rec: n}:
+    10bb: {'all_in': 60}
+    12bb: {'all_in': 60}
+    13bb: {'all_in': 60}
+    15bb: {'all_in': 31, 'raise': 29}
+    16bb: {'all_in': 31, 'raise': 29}
+    18bb: {'all_in': 1, 'raise': 59}
+    20bb: {'all_in': 1, 'raise': 59}
+  CONTROLE (AQo/99/KQs/A5s/72o) por stack -> {rec: n} (deve ser INALTERADO):
+    10bb: {'all_in': 40, 'fold': 10}
+    12bb: {'all_in': 40, 'fold': 10}
+    13bb: {'all_in': 40, 'fold': 10}
+    15bb: {'all_in': 39, 'fold': 11}
+    16bb: {'all_in': 39, 'fold': 11}
+    18bb: {'all_in': 39, 'fold': 11}
+    20bb: {'all_in': 3, 'fold': 10, 'raise': 37}
+--- (fix stashed for ANTES run) ---
+LABEL=ANTES
+  PREMIUM (TT+/AK) por stack -> {rec: n}:
+    10bb: {'all_in': 60}
+    12bb: {'all_in': 60}
+    13bb: {'all_in': 60}
+    15bb: {'all_in': 60}
+    16bb: {'all_in': 60}
+    18bb: {'all_in': 60}
+    20bb: {'all_in': 1, 'raise': 59}
+  CONTROLE (AQo/99/KQs/A5s/72o) por stack -> {rec: n} (deve ser INALTERADO):
+    10bb: {'all_in': 40, 'fold': 10}
+    12bb: {'all_in': 40, 'fold': 10}
+    13bb: {'all_in': 40, 'fold': 10}
+    15bb: {'all_in': 39, 'fold': 11}
+    16bb: {'all_in': 39, 'fold': 11}
+    18bb: {'all_in': 39, 'fold': 11}
+    20bb: {'all_in': 3, 'fold': 10, 'raise': 37}

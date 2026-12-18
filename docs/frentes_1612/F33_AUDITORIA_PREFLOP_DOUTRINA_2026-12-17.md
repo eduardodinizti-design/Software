@@ -154,9 +154,9 @@ Pontos tocados:
 HU** (BB vs SB-limp, `count_limpers==0`, nó `vs_limp`) fica **intocado** por desenho (doutrina HU diferente —
 há fold-equity; o shove largo Nash segue correto). Por isso toda a suíte passa sem ajuste de teste.
 
-### Push-fold premium (c) — **NÃO implementado** (fix separado)
-A divergência (premium shova a 15-20bb onde a doutrina quer mix com raise) é um **segundo fix** com prova
-própria, a ser feito como commit distinto DEPOIS. Não foi tocado aqui.
+### Push-fold premium (c) — **POUSADO no PASSO 2** (commit distinto)
+A divergência (premium shova a 15-20bb onde a doutrina quer mix com raise) foi corrigida como **segundo fix**,
+com prova própria e **commit distinto** — ver seção 6.
 
 ---
 
@@ -200,17 +200,59 @@ Scripts (committados, packs reais `nvt-ranges-validados.json` + `nvt-ranges-deep
 - **Total: 566 passed, 0 failed, 0 ajustes.**
 
 ### Varredura push-fold (seção [3] do replay)
-AA/KK/JJ/AKs/AKo/TT em BTN a 10/15/18bb → **`all_in` em 100%** (confirma a divergência (c) a 15-18bb; fix separado).
+AA/KK/JJ/AKs/AKo/TT em BTN a 10/15/18bb (pré-passo-2) → `all_in` em 100% (confirmava a divergência (c)).
 
 ---
 
-## 5. Estado e portão — o que falta para o corte no vivo REAL
+## 6. PASSO 2 — push-fold premium 15-20bb: MIX raise+shove (commit distinto)
 
-A correção iso-vs-limp está **pousada e provada no worktree** (passo único, testes verdes). **NÃO** houve merge
-para o caminho vivo real. Falta, como passo *gated*:
-1. **Palavra final do Eduardo** para o merge ao vivo (ele aprovou a REGRA; o corte no vivo depende também de ⬇).
+**Diagnóstico da raiz.** `advise_first_in` forçava `order=('open_shove','open_raise')` para TODO stack `<20bb`
+→ o premium (TT+/AK) tentava shove primeiro e nunca chegava ao open-raise. Além disso, a **guarda da zona de
+shove** (`blocked_borrow`, `preflop_advisor.py`) impedia o `open_raise` de emprestar range em QUALQUER stack
+`<20bb` (anti mini-raise). Sondagem dos packs reais: **não existe nó de `open_raise` nativo em 13-24bb** — o
+único open-raise mora em 25bb; o `open_shove` resolve validado a ≤13bb e emprestado do bucket 12 acima disso.
+
+**Doutrina (poker-preflop-mtt).** 10bb = push/fold **puro**; **15bb = MISTA** raise+shove, o premium **PREFERE
+RAISE** (mantém a linha de raise/realização e paga resteal; o shove não é −EV, por isso é *refino*).
+
+**Correção pousada (só no worktree `_wt_f33\preflop_advisor.py`), 3 edições cirúrgicas:**
+1. Constante `MIXED_RAISE_MIN_BB = 15` — fronteira entre push/fold puro (`<15bb`) e faixa MISTA (15-20bb).
+2. Guarda `blocked_borrow`: **carve-out** só para `open_raise` em `[15, 20)` — pode emprestar o nó de 25bb
+   (a 15bb dá open de **~2.0bb**, size SÃO; **não é** mini-raise). Abaixo de 15bb a guarda segue firme;
+   `vs_open`/`vs_limp` seguem bloqueados em toda a zona de shove.
+3. `advise_first_in`: na faixa 15-20bb, **se a mão é premium (`_hand_tier=='premium'` = TT+/AK)**, ordem passa a
+   `('open_raise','open_shove')` (abre); a **marginal** e o **push/fold puro (`<15bb`)** seguem `shove`-first
+   **intactos** (ordem legada). Só first-in SEM limper (o caminho com limper reconverte raise→iso-shove, passo 1).
+
+### A/B autoritativo (via `git stash`) — `research/f33_p2_pushfold_probe.py`
+Premium = AA/KK/JJ/AKs/AKo/TT; 60 = 6 mãos × 5 posições (BTN/CO/HJ/LJ/UTG) × 2 modos (pko/chip_ev).
+
+| stack | PREMIUM ANTES | PREMIUM DEPOIS | regime |
+|---|---|---|---|
+| 10/12/13bb | `all_in` 60 | `all_in` 60 | push/fold **puro** (inalterado, validado) |
+| 15/16bb | `all_in` 60 | `all_in` 31 · **`raise` 29** | **MISTA** (premium passa a abrir) |
+| 18bb | `all_in` 60 | `all_in` 1 · **`raise` 59** | mista (quase tudo raise) |
+| 20bb | `raise` 59 · `all_in` 1 | `raise` 59 · `all_in` 1 | inalterado (20bb já era raise-first) |
+
+- **Controle (não-premium AQo/99/KQs/A5s/72o): IDÊNTICO antes×depois em TODO stack 10-20bb** → zero regressão ao
+  shove largo Nash das marginais.
+- Size do raise emprestado a 15bb = **2.0bb** (open padrão, não mini-raise). Abertura em 15-18bb vem `validated=False`
+  (emprestada do 25bb, flagged) — honesto, igual ao que o sistema já fazia a 20bb.
+
+### Suíte pré-flop — VERDE (2 testes de guarda AJUSTADOS à nova doutrina)
+`test_preflop_advisor.py` **77 passed**. Os guardas `ShoveZoneGuardTests` que afirmavam "nenhum open_raise
+emprestado `<20bb`" foram **refinados** para a doutrina: a guarda segue **abaixo de 15bb** (ABSTÉM, nunca
+mini-raise) e a faixa 15-20bb permite o open emprestado de 25bb (size são). Espírito anti mini-raise preservado.
+
+---
+
+## 7. Estado e portão — o que falta para o corte no vivo REAL
+
+As duas correções (iso-vs-limp **passo 1** + push-fold premium 15-20bb **passo 2**) estão **pousadas e provadas no
+worktree** (commits distintos, suíte verde). **NÃO** houve merge para o caminho vivo real. Falta, como passo *gated*:
+1. **Palavra final do Eduardo** para o merge ao vivo (ele aprovou as REGRAS; o corte no vivo depende também de ⬇).
 2. **F38 "desligar-seguro"** resolvida (Ctrl+Alt+D não pode fechar a Suprema) antes de qualquer coisa tocar o
    caminho vivo armado.
-3. **Decisão (3) push-fold premium 15-20bb** — fix SEPARADO, com prova própria (commit distinto), quando for a vez.
 
-Entregue nesta branch: auditoria + correção iso-vs-limp pousada no worktree + prova offline (A/B + suíte verde).
+Entregue nesta branch: auditoria + correção iso-vs-limp (passo 1) + push-fold premium mix 15-20bb (passo 2),
+pousados no worktree, cada um com prova offline própria (A/B + suíte verde).

@@ -76,6 +76,13 @@ PUSHFOLD_MAX_BB = 12   # <= isso, first-in tenta SHOVE antes de open-raise
 # tabelas puras de push/fold (open_shove/vs_open_shove) valem. Além disso, o
 # first-in tenta o SHOVE antes do open-raise nessa zona.
 SHOVE_ZONE_MAX_BB = 20
+# FAIXA MISTA raise+shove (Eduardo 17/12, F33 decisão 3): de MIXED_RAISE_MIN_BB a
+# SHOVE_ZONE_MAX_BB (15-20bb) o 15bb é estratégia MISTA — o PREMIUM (TT+/AK) PREFERE
+# RAISE (mantém a linha de raise/realização e paga resteal), a marginal segue shove.
+# Abaixo de 15bb é push/fold PURO (shove/fold; nenhum raise). Nessa faixa o open_raise
+# PODE emprestar o nó de 25bb (o open de 25bb a 15bb = ~2.2bb, size SÃO — não é
+# mini-raise). A guarda anti mini-raise segue firme ABAIXO de 15bb.
+MIXED_RAISE_MIN_BB = 15
 # Até este stack um 3bet enfrentado é efetivamente COMMIT (4bet-jam/call-off), mesmo sem
 # nó validado (o pack só tem vs_3bet a 25bb). Cobre a fresta 20-25bb em pko/icm.
 VS3BET_JAM_MAX_BB = 25
@@ -752,6 +759,13 @@ class PreflopAdvisor:
         # de stack — isso gerava mini-raises suicidas. Só push/fold puro vale aqui.
         shove_zone = isinstance(stack_bb, (int, float)) and stack_bb < SHOVE_ZONE_MAX_BB
         blocked_borrow = shove_zone and spot in BORROWABLE_SPOTS and spot not in SHOVE_SPOTS
+        # EXCEÇÃO FAIXA MISTA (F33 dec.3): na faixa 15-20bb o open_raise PODE emprestar o nó
+        # de 25bb (size ~2.2bb a 15bb = SÃO, não mini-raise) -> premium abre em vez de shovar.
+        # Abaixo de 15bb a guarda segue bloqueando (push/fold puro). Só open_raise; vs_open/
+        # vs_limp continuam bloqueados na zona de shove inteira.
+        if (blocked_borrow and spot == 'open_raise'
+                and isinstance(stack_bb, (int, float)) and stack_bb >= MIXED_RAISE_MIN_BB):
+            blocked_borrow = False
         if node is None and spot in BORROWABLE_SPOTS and not blocked_borrow:
             # Camada heurística: sem nó no bucket exato, PEGA EMPRESTADA a range
             # validada do stack mais próximo (flagged). Vira conselho em vez de
@@ -962,7 +976,19 @@ class PreflopAdvisor:
         kwargs.pop('vs', None)
         stack = kwargs.get('stack_bb')
         short = isinstance(stack, (int, float)) and stack < SHOVE_ZONE_MAX_BB
-        order = ('open_shove', 'open_raise') if short else ('open_raise', 'open_shove')
+        # FAIXA MISTA 15-20bb (F33 dec.3): o PREMIUM (TT+/AK) PREFERE RAISE à shove — tenta
+        # open_raise ANTES (empresta o nó de 25bb, size são ~2.2bb). A marginal e o push/fold
+        # PURO (<15bb) seguem SHOVE-first intactos (ordem legada). Só first-in SEM limper: o
+        # caminho com limper (iso-vs-limp) reconverte raise->iso-shove depois (passo 1), ok.
+        _mix_band = (isinstance(stack, (int, float))
+                     and MIXED_RAISE_MIN_BB <= stack < SHOVE_ZONE_MAX_BB)
+        _premium = _hand_tier(kwargs.get('hero_cards')) == 'premium'
+        if short and _mix_band and _premium:
+            order = ('open_raise', 'open_shove')   # premium abre no mix 15-20bb
+        elif short:
+            order = ('open_shove', 'open_raise')
+        else:
+            order = ('open_raise', 'open_shove')
         result = None
         for spot in order:
             result = self.advise(spot=spot, vs=(), **kwargs)
