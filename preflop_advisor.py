@@ -86,10 +86,13 @@ MIXED_RAISE_MIN_BB = 15
 # Até este stack um 3bet enfrentado é efetivamente COMMIT (4bet-jam/call-off), mesmo sem
 # nó validado (o pack só tem vs_3bet a 25bb). Cobre a fresta 20-25bb em pko/icm.
 VS3BET_JAM_MAX_BB = 25
-# GUARDA ANTI-DEGENERADO (F46, 2026-12-18 — PREPARADA, aguardando adjudicação da régua).
+# GUARDA ANTI-DEGENERADO (F46 + F46.1, 2026-12-18 — PREPARADA, aguardando adjudicação da régua).
 # Prova (F44): 49 nós `3bet_shove`/`open_shove` do pack vivo têm `all_in=1.0` em TODAS as 169
 # classes (fold=0 em tudo) = jam ANY-TWO, incl. lixo absoluto (72o/32o). Um deles foi SELECIONADO
 # ao vivo e um 3bet-jam de 74o CLICOU (PKO, 15bb BB vs SB). Nenhum gate barra a mix crua.
+# F46.1: a guarda vale em QUALQUER caminho de serviço do nó (direto validado, sombra Nash
+# validated=False, borrow de stack, cru não-validado) — ver a condição no corpo de `advise`
+# (removida a exigência `validated`): o jam-ATC é spew independente de quem serviu o nó.
 # CRITÉRIO: nó degenerado = ação `all_in` com freq >= DEGENERATE_JAM_FREQ em TODAS as 169 classes.
 #   Separação limpa e empírica (scan do pack vivo): EXATAMENTE 49 nós batem `all_in>=0.99 em 169/169`;
 #   o nó não-degenerado mais largo fica em 168/169 (um nó de 12bb) -> `== 169 classes` isola os 49
@@ -863,14 +866,19 @@ class PreflopAdvisor:
                         caveats.append('NASH_ICM_%s_ev%.2f_floor%.2f_%s' % (
                             'JAM' if new_rec != 'fold' else 'FOLD', edge, floor, stage))
                         recommended = new_rec
-        # GUARDA ANTI-DEGENERADO (F46): detecção no advisor (Opção A). Marca — NÃO altera — o nó cuja
-        # mix é estruturalmente inválida: ação `all_in` com freq>=DEGENERATE_JAM_FREQ em TODAS as 169
-        # classes (jam any-two, incl. lixo) num spot de shove VALIDADO servido DIRETO (sem borrow/sombra/
-        # ref-de-spread) e ACIMA da zona de push/fold puro (bucket > DEGENERATE_JAM_MIN_BB). Reusa o
-        # contrato blocked->ABSTAIN: o flag `degenerate_jam` leva o suprema_act a FALLBACK SEM CLIQUE
+        # GUARDA ANTI-DEGENERADO (F46 + F46.1): detecção no advisor (Opção A). Marca — NÃO altera — o nó
+        # cuja mix é estruturalmente inválida: ação `all_in` com freq>=DEGENERATE_JAM_FREQ em TODAS as 169
+        # classes (jam any-two, incl. lixo) num spot de shove (NASH_SHADOW_SPOTS) ACIMA da zona de
+        # push/fold puro (bucket > DEGENERATE_JAM_MIN_BB). F46.1 (2026-12-18): removida a exigência
+        # `validated` — a guarda agora vale em QUALQUER caminho de serviço do nó (direto validado,
+        # sombra Nash validated=False, borrow de stack, cru não-validado). Motivo: o jam-ATC é spew
+        # independente de QUEM serviu o nó; o 74o que clicou ao vivo podia vir por qualquer rota. Reusa
+        # o contrato blocked->ABSTAIN: o flag `degenerate_jam` leva o suprema_act a FALLBACK SEM CLIQUE
         # (ABSTAIN) até a adjudicação da régua. O nó segue intacto (vai pra régua); só o clique é barrado.
-        # Preserva o push/fold curto Nash (<=12bb) e as sombras Nash (validated=False) -> jam intocado.
-        if (validated and spot in NASH_SHADOW_SPOTS and recommended == 'all_in'
+        # O gate bucket > DEGENERATE_JAM_MIN_BB (=12bb) PRESERVA o push/fold curto Nash (<=12bb jama
+        # any-two por design) em TODOS os caminhos. recommended=='all_in' garante que um fold já derivado
+        # (ex.: ICM-tightening da sombra Nash) NÃO é marcado.
+        if (spot in NASH_SHADOW_SPOTS and recommended == 'all_in'
                 and isinstance(bucket, (int, float)) and bucket > DEGENERATE_JAM_MIN_BB):
             _ai = (node.get('freq') or {}).get('all_in') or []
             if len(_ai) == 169 and all(isinstance(x, (int, float)) and x >= DEGENERATE_JAM_FREQ
