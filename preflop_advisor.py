@@ -104,6 +104,22 @@ JAM_OVER_LIMP_MAX = 20
 # Até este stack um 3bet enfrentado é efetivamente COMMIT (4bet-jam/call-off), mesmo sem
 # nó validado (o pack só tem vs_3bet a 25bb). Cobre a fresta 20-25bb em pko/icm.
 VS3BET_JAM_MAX_BB = 25
+# GUARDA INTERINA F60 / H01 (defeito da F52, 2026-12-18 — mitigação, aguardando o
+# 4bet-valor na ingestão do pack, Fase 5/export opv3). O pack vivo só tem o nó
+# `vs_3bet|100bb` cuja árvore é ['call','all_in','fold'] SEM 4bet-por-valor. A 100bb+
+# enfrentando um 3bet NORMAL (não all-in) os premiums {AA,KK,QQ,AKs,AKo} são empurrados
+# a FOLD com validated=True, e esse fold é CLICADO (suprema_act:138-142 não checa
+# execution_allowed no ramo FOLD). Enquanto o defeito não é consertado na raiz, premium
+# NÃO larga deep de graça vs 3bet: ABSTÉM (não clica fold) para o Eduardo adjudicar à
+# mão. Piso de profundidade: só deep (>= este stack); abaixo o commit-band / jam-fold
+# já governam. Alcance cirúrgico (abaixo); fora dele o fluxo é byte-idêntico.
+VS3BET_PREMIUM_FOLD_GUARD_MIN_BB = 50
+VS3BET_PREMIUM_FOLD_GUARD = frozenset({'AA', 'KK', 'QQ', 'AKs', 'AKo'})
+# Reason/caveat ÚNICO da guarda H01: usado tanto na abstenção quanto para a wrapper
+# `advise_from_reading` NÃO re-preencher essa abstenção de POLÍTICA com a teoria mais
+# próxima (senão o premium-protect do fallback a viraria `call` auto-executável — o que
+# a guarda existe JUSTAMENTE para evitar: o Eduardo adjudica à mão, nada é clicado).
+VS3BET_PREMIUM_FOLD_GUARD_H01 = 'VS3BET_PREMIUM_FOLD_GUARD_H01'
 # GUARDA ANTI-DEGENERADO (F46 + F46.1, 2026-12-18 — ATIVA na linha viva, adjudicada pelo Eduardo).
 # Prova (F44): 49 nós `3bet_shove`/`open_shove` do pack vivo têm `all_in=1.0` em TODAS as 169
 # classes (fold=0 em tudo) = jam ANY-TWO, incl. lixo absoluto (72o/32o). Um deles foi SELECIONADO
@@ -1228,8 +1244,14 @@ class PreflopAdvisor:
         posterior com solver. Só ABSTÉM em falha de PERCEPÇÃO (leitura)."""
         table_state = self._derive_to_call(table_state)   # deriva to_call dos bets se OCR não leu
         r = self._advise_from_reading_core(table_state, hero_cards, **kwargs)
+        # A guarda interina F60/H01 é uma abstenção de POLÍTICA (premium NÃO larga deep
+        # vs 3bet sem 4bet-valor): NÃO re-preencher com a teoria mais próxima (o fallback
+        # premium-protect a viraria `call` auto-executável -> derrotaria a guarda). Fica
+        # ABSTAIN -> plan_action não clica -> Eduardo adjudica. Alinha com os abstains de
+        # PERCEPÇÃO, que também não são preenchidos.
         if (isinstance(r, dict) and r.get('status') == 'ABSTAIN'
-                and r.get('reason') not in self._PERCEPTION_ABSTAINS):
+                and r.get('reason') not in self._PERCEPTION_ABSTAINS
+                and r.get('reason') != VS3BET_PREMIUM_FOLD_GUARD_H01):
             try:
                 fb = self._never_abstain_fallback(table_state, hero_cards, r)
             except Exception:                       # noqa: BLE001 — fallback nunca quebra
@@ -2004,6 +2026,33 @@ class PreflopAdvisor:
                 result['sizing'] = sizing.size_from_reading(result['recommended'], table_state,
                                                             positions['hero'], spot.get('opener'),
                                                             stage=kwargs.get('stage'))
+        # --- GUARDA INTERINA F60 / H01 (mitiga o defeito da F52) ------------------
+        # Premium que FOLDA deep enfrentando um 3bet NÃO-all-in é artefato do nó
+        # `vs_3bet|100bb` sem 4bet-valor (árvore ['call','all_in','fold']): larga
+        # AA/KK/QQ/AK por não ter como 4betar por valor. Enquanto o 4bet-valor não
+        # entra no pack, NÃO se clica esse fold: converte em ABSTAIN (status != ADVICE
+        # -> plan_action devolve ABSTAIN, nunca aperta FOLD; execution_allowed=False).
+        # Vira matéria de adjudicação do Eduardo (caveat próprio). Alcance cirúrgico:
+        # vs_3bet + 3bet não-all-in + stack >= piso deep + mão no núcleo premium. Todo
+        # o resto (não-premium, call, fold raso/commit-band, 3bet all-in) é intocado.
+        if (isinstance(result, dict) and result.get('status') == 'ADVICE'
+                and result.get('recommended') == 'fold'
+                and spot['spot'] == 'vs_3bet' and not spot.get('allin')
+                and isinstance(_stk, (int, float))
+                and _stk >= VS3BET_PREMIUM_FOLD_GUARD_MIN_BB):
+            try:
+                _h60 = hand_key(hero_cards)
+            except Blocked:
+                _h60 = None
+            if _h60 in VS3BET_PREMIUM_FOLD_GUARD:
+                return self._abstain(
+                    VS3BET_PREMIUM_FOLD_GUARD_H01,
+                    hand=_h60, hero_position=positions.get('hero'),
+                    hero_cards=list(hero_cards), stack_bb=_stk, spot='vs_3bet',
+                    pack_recommended='fold',
+                    caveats=['VS3BET_PREMIUM_FOLD_GUARD_H01',
+                             'PREMIUM_NAO_LARGA_DEEP_VS_3BET_SEM_4BET_VALOR',
+                             'AGUARDA_ADJUDICACAO_EDUARDO_F52'])
         return result
 
     def _shove_range_node(self, spot, shover, vs_tuple, bucket):
