@@ -72,6 +72,7 @@ default-fold de par feito. Ver §3 (fora do escopo do pacote v1).
   per-combo. **PENDENTE** (exige solver/implied-odds per-combo).
 - **Frequência sub-MDF por COMBO** para sizes maiores (quando MDF<100%): **PENDENTE** (exige solver per-nó). No nó
   OF-1 atual o subconjunto cabe inteiro no MDF, então a frequência é 100% dele — sem necessidade de seleção por combo.
+- **CARVE-OUT candidato — `turn low-pair` em board K-alto coordenado** (REGISTRADO, **não** armável): ver §6 (F66).
 
 ---
 
@@ -126,3 +127,81 @@ diff A.txt B.txt                            # 48 mudanças, todas fold->call
 2. **Gate de campo/leitura:** o pacote é field-neutro mas read-gated (não sobrepõe read passivo). No vivo, confirmar a
    fonte de `villain_passive`/textura antes de qualquer arme.
 3. **OF-2 (3bet) e OF-3 (draws/air):** só avançam com base de solver dedicada (PENDENTE) — não inventar número.
+
+---
+
+## 6. CENSO F66 — família OF-1 sobre o corpus de evidência (p1) + carve-out candidato
+
+**Frente:** F66 (OF-1) · **Worktree:** `_wt_f66` · branch `frente/f66-of1` (off `7cc2345`). **READ-ONLY, offline,
+nada arma, nada mergeia.** Reproduz a medição homologada (`ab_overfold._eval_all(texture_gate=False)` + `of1_shadow_live`),
+sem tocar `postflop_advisor.py` nem o pacote. Script de censo: read-only, não-wired (fora da worktree).
+
+### 6.1 Censo da família (corpus de evidência do guia, 1826 fixtures)
+
+| Métrica | Valor |
+|---|---|
+| **Domínio da família** (spots candidatos do nó OF-1: made bluff-catcher ∈{2º,3º,low}, FLOP/TURN, HU, vs **1** aposta, single-raised, 0<pot_odds≤0,40) | **48** |
+| — advisor já chama (não-fold) no domínio | **0** |
+| — advisor **FOLDA** no domínio (o over-fold estrutural) → OF-1 recomenda CALL | **48** |
+| **Ação viva (advisor) × recomendação do sidecar** — concordância | **0/48 = 0,0 %** |
+| **Ação viva × sidecar** — divergência (todas `fold→call`, nunca o contrário) | **48/48 = 100 %** |
+
+> Leitura: o **domínio é exatamente o leak** — por construção o advisor folda 100 % desse nó (default
+> `MARGINAL_BLUFFCATCH_FOLD_DEFAULT_EXPLOITABLE`); logo a "concordância advisor×sidecar" no domínio é 0 % **por desenho**.
+> A concordância que importa é **sidecar × LEI (guia)**, abaixo. No corpus inteiro o motor B sobe **+2,19 pp** de
+> concordância (64,13 %→66,32 %) e corta o over-fold **47,0 %→23,5 %**. Caminho vivo (`of1_shadow_live.evaluate`)
+> reproduz **48 = 48** idêntico à fonte homologada `ab_overfold`; invariância on/off **OK**.
+
+### 6.2 Divergências classificadas pela RÉGUA HOMOLOGADA, por tipo (os 48 `fold→call`)
+
+| Tipo (régua) | Contagem | Nota |
+|---|---|---|
+| **conforme** — guia=CALL (MDF defende; a LEI confirma o call) | **43** (89,6 %) | solver/MDF nos marginais: par feito no topo do bluff-catch cabe 100 % no MDF |
+| **divergente** — guia=FOLD (fire que a LEI **não** sustenta) | **3** (6,25 %) | par feito em board que esmaga o range do vilão → candidato a conserto de fonte |
+| **neutro** — guia=AGGRO/CHECK (fora do eixo fold/call) | **2** (4,2 %) | segue desacordo nos dois lados; o pacote não piora |
+| **agressão extra sem portão de vilão** | **0** | o pacote só faz `fold→call` (defesa MDF), nunca raise/agressão |
+| **freio vs station/desconhecido** (`villain_passive` conhecido) | **0** fire indevido | carve-out passivo **ativo**: read passivo ⇒ fold permanece (régua cumprida). No corpus `read_present=0` |
+
+**Os 3 divergentes (guia=FOLD) — enumerados:**
+- `TURN Kc5h3s4c Ts3h low_pair    po=0,273` — textura: board K-alto + straightish (3-4-5) → gate pegaria
+- `FLOP AsKsQd   Kc5c second_pair po=0,276` — broadway-denso (A-K-Q) → gate pegaria
+- `FLOP KhQdTc   Qs5s second_pair po=0,276` — broadway-denso (K-Q-T) → gate pegaria
+
+Fires por (street × made): FLOP second_pair **20** · FLOP third_pair **13** · TURN second_pair **6** · TURN third_pair **5** · TURN low_pair **4**.
+
+### 6.3 CARVE-OUT candidato — `turn low-pair` em board K-alto coordenado (REGISTRADO, **não** armável)
+
+**Descrição.** Hipótese: no subconjunto **TURN × low_pair** cujo board é K-alto e coordenado (ex.: `Kc5h3s4c`), o par
+de baixo cai **abaixo do MDF** contra o range de barril de turn do agressor (Kx+/sequências), e o `fold→call` do OF-1
+vira over-call. Operacionalmente seria o ramo (2) de `board_favors_aggressor` (`made=='low_pair' ∧ straightish≥3 ∧
+high_rank≥12`). **Registrado como candidato; nada auto-executável — gate de textura permanece default OFF (p1).**
+
+**O que o SUSTENTARIA (dados):** base de **equity per-combo** (solver F13) mostrando que o combo específico de low-pair
+está **abaixo do MDF** vs o range de valor do agressor **naquela classe de board** — não a textura do board isolada.
+
+**O que o REFUTA (dados medidos agora):** a textura do board **sozinha não separa limpo**. Medição p1 × p2
+(`ab_overfold --p2`, gate de textura ON):
+
+| | p1 (OF-1 puro) | p2 (OF-1 + gate textura) |
+|---|---|---|
+| fires `fold→call` | 48 | 38 |
+| conforme (guia=CALL) | 43 | **36** (−7 corretos **colaterais**) |
+| divergente (guia=FOLD) | 3 | **0** (corrige os 3) |
+| concordância global Δ | **+2,19 pp** | **+1,97 pp** (pior) |
+
+O gate corrige os 3 divergentes **mas mata 7 calls corretos** (colateral) — inclusive um TURN low-pair que a LEI PAGA
+(`As9s4s5d 8h4h`, guia=CALL, `tex_gate=True`). **Net: concordância cai** (p1 +2,19 → p2 +1,97). Logo o separador real
+é **equity per-combo vs range do agressor**, não a textura — exatamente o AVISO MEDIDO de `board_favors_aggressor`.
+
+**Pendência exata que impede promover a regra viva:** base de solver de pote single-raised (F13) para medir equity
+per-combo do low-pair de turn vs o range de barril do agressor em board K-alto coordenado. Sem ela: **candidato
+registrado, gate OFF**. Não chuta número.
+
+### 6.4 Testes do sidecar (verdes)
+
+```
+python -I -m pytest test_of1_shadow_live.py test_postflop_overfold_shadow.py -q
+24 passed
+```
+`of1_shadow_live --invariance` → advice byte-idêntico on/off **OK**; kill-switch `NVT_OF1_SHADOW=off` devolve None.
+**Caminho vivo intocado:** nenhuma edição em `postflop_advisor.py`, `suprema_agente.py`, pack ou flag. Nada arma, nada mergeia.
