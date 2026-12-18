@@ -844,6 +844,20 @@ class PreflopAdvisor:
             values = (node.get('ev') or {}).get(act)
             ev[act] = values[i] if values is not None and len(values) == 169 else None
         recommended = max(mix, key=lambda m: m['frequency'])['action'] if mix else None
+        # F57 — DESEMPATE raise×fold -> FOLD, SÓ no open_raise FIRST-IN (spot=='open_raise' e sem vs).
+        # O `max` do Python mantém o PRIMEIRO no empate; em node['actions'] 'raise' vem antes de 'fold',
+        # então um empate 0,5 raise × 0,5 fold resolvia (silenciosamente) pra RAISE — abrindo mãos
+        # marginais (broadways offsuit de EP/MP, F55). Aqui, quando 'fold' empata na frequência do TOPO
+        # com outra ação, o desempate vai pra FOLD (não abrir é a escolha conservadora first-in).
+        # ESCOPO DELIBERADO: o picker :846 é GLOBAL (todo spot passa por ele). A guarda abaixo limita a
+        # mudança ao open_raise first-in — NÃO toca o desempate de vs_open/vs_3bet/shoves/open_with_callers
+        # etc. (raio de explosão enumerado no relatório F57). O picker da árvore de referência (:940) é outro
+        # e segue intacto. Para open_raise, nash_shadow/degenerate ficam inertes (spot fora de NASH_SHADOW_SPOTS).
+        if recommended is not None and spot == 'open_raise' and not vs:
+            _top = max(m['frequency'] for m in mix)
+            _tied = {m['action'] for m in mix if m['frequency'] == _top}
+            if 'fold' in _tied and len(_tied) > 1:
+                recommended = 'fold'
         # ICM push/fold do jam Nash sombra (Eduardo 20/11, opção A): o nó Nash vizinho que a
         # sombra reusa VARIA por fase (ruído do bucket) -> comparar EV do nó daria aperto
         # NÃO-monotônico. Em vez disso, p/ shove-spot sombra em modo ICM, a decisão jam/fold é
