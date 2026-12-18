@@ -233,9 +233,10 @@ def route_click_screen(det, action):
     ou None se não der p/ rotear com segurança. É o que destrava o TILING: a barra de ação só aparece na
     coluna da mesa cuja vez é do herói, então o centro detectado JÁ está na coluna certa — sem depender do
     OCR frágil do ID do feltro. Também corrige a coordenada em qualquer tamanho de janela (centro real, não
-    fração). NÃO roteia RAISE/ALL_IN (multi-passo: abre painel) nem CHECK (rótulo ambíguo em 2 botões) —
-    esses seguem o caminho de frações/execução. Validado em pixel real (fold/call de logs/click_shots).
-    PURA. Exige ACTION_BAR com confident=True (3 botões Desistir/Pagar/Aumentar)."""
+    fração). NÃO roteia RAISE/ALL_IN (multi-passo: abre painel). O CHECK tem rota PRÓPRIA em
+    `check_click` (F49-conserto) — route_click_screen segue só FOLD/CALL. Validado em pixel real
+    (fold/call de logs/click_shots). PURA. Exige ACTION_BAR com confident=True (3 botões Desistir/
+    Pagar/Aumentar)."""
     try:
         import suprema_act as A
     except Exception:
@@ -248,6 +249,33 @@ def route_click_screen(det, action):
     if not name or name not in t or not roi:
         return None
     return target_to_screen(t[name], roi[0], roi[1])
+
+
+def check_click(det):
+    """CAMINHO DE CLIQUE PRÓPRIO DO CHECK POR VISÃO (F49-conserto, 18/12): devolve o ponto de TELA
+    do botão verde CENTRAL ('Passar') a partir de um det de ACTION_BAR confiante, ou None.
+
+    POR QUÊ UMA ROTA PRÓPRIA: o 'Passar' é FISICAMENTE o MESMO botão verde central do 'Pagar'
+    (BUTTON_LAYOUT[CHECK] == BUTTON_LAYOUT[CALL] == (0.5, 0.95); a detecção rotula o central como
+    'call'). route_click_screen exclui o CHECK só para não LER o rótulo ambíguo Passar/Pagar — mas
+    a decisão check-vs-call JÁ foi tomada pelo cérebro (plan_action só emite `check` gated por
+    _checking_is_free), então quando o plano diz `check` SABEMOS que é de graça e basta clicar o
+    botão central. Antes disto o CHECK era a ÚNICA ação passiva órfã de rota por visão: sem coluna
+    (band_mode/tiling, binder read_tile_ids=0) ele ABSTINHA (= timeout = sit-out) enquanto FOLD/CALL
+    clicavam o centro real. Esta rota é INDEPENDENTE DE COLUNA — destrava o tiling e honra a LEI
+    never_fold_free (um check de graça JAMAIS deixa de agir por falta de coluna).
+
+    SEGURANÇA: clica o MESMO alvo físico que a rota por fração (0.5,0.95); não paga aposta — o
+    cérebro só planeja check de graça e a re-validação anti-stale (worker) aborta o check se uma
+    aposta entrou entre a decisão e o clique. PURA. Exige ACTION_BAR com confident=True (3 botões)
+    e o alvo 'call' (botão central)."""
+    if not det or det.get('state') != 'ACTION_BAR' or not det.get('confident'):
+        return None
+    t = det.get('targets') or {}
+    roi = det.get('roi')
+    if 'call' not in t or not roi:
+        return None
+    return target_to_screen(t['call'], roi[0], roi[1])
 
 
 # --- ROTA DE RAISE/ALL_IN POR VISÃO (Eduardo 04/12): no DUO cada conta joga 2 torneios em RETRATO

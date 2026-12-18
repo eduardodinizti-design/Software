@@ -292,6 +292,15 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
                             pass
                     continue
                 _routed = _AV.route_click_screen(_det, act)   # FOLD/CALL -> centro REAL do botão (coluna certa)
+                # CAMINHO DE CLIQUE PRÓPRIO DO CHECK (F49-conserto 18/12): o check era a ÚNICA ação
+                # passiva órfã de rota por visão (route_click_screen só FOLD/CALL) -> sem coluna
+                # (band_mode/tiling) ele ABSTINHA (= timeout = sit-out, buraco §3.1 do diagnóstico F49)
+                # enquanto fold/call clicavam. check_click devolve o botão verde CENTRAL ('Passar' = o
+                # MESMO botão físico do 'Pagar'), INDEPENDENTE DE COLUNA. Seguro: o plano só emite
+                # `check` quando checar é de graça (_checking_is_free) e a re-validação anti-stale abaixo
+                # aborta se entrou aposta. Honra never_fold_free: check grátis nunca deixa de agir.
+                if _routed is None and act == A.CHECK:
+                    _routed = _AV.check_click(_det)
             except Exception:
                 pass
             # ROTEAMENTO POR VISÃO vs COLUNA (Eduardo 29/11, tiling): se a coluna NÃO foi localizada (binder
