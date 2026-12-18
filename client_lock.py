@@ -164,3 +164,18 @@ class ClientLock:
     def __exit__(self, *exc):
         self.release()
         return False
+
+
+def account_lock(hero_uid, owner=None):
+    """F34 (Eduardo — decisão 5): LOCK POR CONTA (correção de RAIZ da ação duplicada).
+
+    A ação duplicada de 17/12 foi DUAS instâncias do agente no MESMO login (hero_uid
+    1754193) — o `client_lock` por PROCESSO/PID (`suprema_net.py:185`) não barra isso,
+    porque as chaves de processo diferem. Este lock é chaveado pela CONTA: o 2º agente que
+    tentar segurar o MESMO `hero_uid` leva `ClientBusy` -> deve recusar-se a agir (fica
+    read-only), impedindo o dobro na origem. A conta só é conhecida DEPOIS do stream
+    revelar o `hero_uid` (ver suprema_agente, bloco duo_partner), então o lock é tomado
+    ali, não no attach. Mesma mecânica do ClientLock: mutex do SO (libera na morte do dono
+    -> nunca stale) + lockfile espelho tolerante a stale. `exec_claim` continua como CINTO.
+    """
+    return ClientLock("account_%s" % hero_uid, owner=owner or "suprema_agente:account")

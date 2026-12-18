@@ -53,6 +53,7 @@ import suprema_act as A            # noqa: E402
 import suprema_click as C          # noqa: E402
 import suprema_net                 # noqa: E402
 import shadow_mode                 # noqa: E402  (instrumentação: grava a decisão do hero p/ auditoria)
+import exec_claim                  # noqa: E402  (F34: claim de execução única ENTRE PROCESSOS — anti-dupla)
 from click_arbiter import click_lock, ClickBusy  # noqa: E402  (lock GLOBAL do cursor: multi-plataforma)
 from hand_accumulator import HandAccumulator          # noqa: E402
 from hand_text_sink import HandTextSink, DEFAULT_BASE  # noqa: E402
@@ -400,7 +401,7 @@ def _click_worker(q, stats, stop, *, stale_s=6.0):
 
 def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, n_rooms_fn=None,
                    control=None, overlay=None, click_q=None, shadow=None, revalidate_fn=None,
-                   tile_index_fn=None, tile_count_fn=None):
+                   tile_index_fn=None, tile_count_fn=None, account_guard=None):
     """Fábrica do emit (por MESA): decide 1x por spot estável e, se armado, CLICA na COLUNA da
     mesa (room_index/n_rooms -> execute roteia). Cursor volta à posição (restore) p/ multi-mesa.
     Anti-thrash: 1 ação por (sala, hand_id, rua) no pós-flop."""
@@ -564,6 +565,28 @@ def make_auto_emit(hwnd, *, armed, delay, stats, room=None, room_index_fn=None, 
         if not allowed:                                  # PAUSADO/DESABILITADO/DRY: loga+mostra, NÃO clica
             _emit_shadow("PLAN")                          # A1: só planejada (não clica) -> PLAN
             return
+        # F34 (Eduardo — decisão 5, RAIZ): se ESTE processo é a 2ª instância do MESMO login
+        # (perdeu o lock por conta), fica READ-ONLY — não clica nunca. Mata o dobro na origem.
+        if account_guard is not None and not account_guard():
+            print("%s %s %s ABSTÉM: 2ª instância do MESMO login (lock por conta) -> read-only [%s]"
+                  % (_tag, ts, fase, act), flush=True)
+            _emit_shadow("PLAN")                          # read-only -> só planejada
+            return
+        # F34 (Eduardo — decisão 4, CINTO): claim ATÔMICO ENTRE PROCESSOS por
+        # (room, hand_id, street, to_call_tier). Fecha o spot p/ qualquer outra instância OU
+        # re-percepção (cobre ×N). O latch em memória (acted/folded) já deduplicou ESTE
+        # processo; o claim é a rede cruzada. to_call_tier evita barrar 3bet/4bet legítimo na
+        # mesma rua (to_call sobe = tier novo). FAIL-OPEN: erro no claim NÃO congela o bot.
+        try:
+            _street = (state or {}).get("street") or (
+                "river" if len(board) >= 5 else "turn" if len(board) == 4 else "flop" if board else "pre")
+            if not exec_claim.claim(room, (state or {}).get("hand_id"), _street, to_call=tocall):
+                print("%s %s %s ABSTÉM: spot já EXECUTADO por outra instância (F34 claim) [%s]"
+                      % (_tag, ts, fase, act), flush=True)
+                _emit_shadow("PLAN")                      # abortado antes do clique -> PLAN
+                return
+        except Exception:
+            pass
         # CLIQUE DESACOPLADO (Eduardo 23/11): NÃO clica aqui — isto roda na THREAD DO CALLBACK do Frida;
         # clicar com sleeps BLOQUEIA a entrega de eventos -> backlog -> "mute"/sit-out (a causa real do
         # travamento). ENFILEIRA a ação p/ o worker de clique (1 por vez, sem conflito de cursor entre
@@ -854,6 +877,36 @@ def main():
     shadow = shadow_mode.ShadowMonitor(sink=_shadow_sink) if shadow_mode.monitor_enabled() else None
     print("[AG] SHADOW: registro %s (logs/shadow/decisoes.jsonl) — kill-switch NVT_SHADOW."
           % ("ATIVO" if shadow is not None else "DESLIGADO"), flush=True)
+    # F34 (Eduardo — decisão 5, RAIZ da ação duplicada): LOCK POR CONTA. A conta só é
+    # conhecida depois do stream revelar o hero_uid (bloco duo_partner, abaixo). Quando
+    # souber, tomamos UM lock por login; se OUTRO processo vivo já o segura, ESTE é a 2ª
+    # instância do MESMO login -> fica READ-ONLY (account_guard devolve False) e nunca clica.
+    # NÃO derruba ninguém (regra 1): só se ABSTÉM. O lock libera sozinho na morte do dono.
+    _acct = {"uid": None, "lock": None, "lost": False}
+
+    def _ensure_account_lock(hero_uid):
+        """Toma o lock da conta UMA vez (no 1º hero_uid conhecido). ClientBusy = 2ª instância
+        do mesmo login -> marca lost=True (read-only). Best-effort; nunca derruba o jogo."""
+        if hero_uid is None or _acct["uid"] is not None:
+            return
+        _acct["uid"] = hero_uid
+        try:
+            from client_lock import account_lock, ClientBusy
+            lk = account_lock(hero_uid)
+            try:
+                lk.acquire()
+                _acct["lock"] = lk
+                print("[AG] LOCK-CONTA: conta %s AMARRADA a este processo (pid=%s)."
+                      % (hero_uid, os.getpid()), flush=True)
+            except ClientBusy as e:
+                _acct["lost"] = True
+                print("[AG] LOCK-CONTA: conta %s JÁ tem agente dono -> ESTE processo fica "
+                      "READ-ONLY (não clica). %s" % (hero_uid, e), flush=True)
+        except Exception as e:                       # qualquer falha -> não bloqueia (fail-open)
+            print("[AG] LOCK-CONTA: indisponível (%s) — sigo sem lock por conta." % e, flush=True)
+
+    def _account_guard():
+        return not _acct["lost"]
     router = suprema_multi.SupremaRouter(bb_chips=args.bb)
     # Ordem roomID->COLUNA estável (append-only por 1ª aparição) + contagem de mesas VIVAS (poda
     # bustadas por staleness relativa). NÃO re-ordena (o sorted() antigo embaralhava colunas vivas
@@ -991,6 +1044,7 @@ def main():
             hero_uid = getattr(table, "hero_uid", None)
             if hero_uid is None:          # sem uid do herói -> no-op silencioso
                 return
+            _ensure_account_lock(hero_uid)   # F34 (decisão 5): amarra a conta a ESTE processo (ou vira read-only)
             # (a) publica a identidade DESTA conta (pid + room real + uid do herói)
             duo_partner.publish_identity(hero_uid, room, pid=args.pid)
             # (b) registry fresco (poda contas que saíram/bustaram) + uids das OUTRAS contas
@@ -1036,7 +1090,8 @@ def main():
                                   control=control, overlay=overlay, click_q=_click_q, shadow=shadow,
                                   revalidate_fn=(lambda r=room: _live_snap(r)),
                                   tile_index_fn=(lambda r=room: order.tile_index(r)),
-                                  tile_count_fn=(lambda: order.tile_count()))
+                                  tile_count_fn=(lambda: order.tile_count()),
+                                  account_guard=_account_guard)   # F34 (decisão 5): 2ª instância do login = read-only
             emit_hud = None
             if args.hud_dir:          # 1 snapshot por SALA (table_id=sala) -> a HUD overlay desenha cada mesa
                 try:
@@ -1100,6 +1155,12 @@ def main():
     try:
         if os.path.exists(args.stop_file):
             os.remove(args.stop_file)
+    except Exception:
+        pass
+    try:                                   # F34: higiene — remove claims de pid morto/antigos na largada
+        _swept = exec_claim.sweep()
+        if _swept:
+            print("[AG] F34 exec_claim: %d claim(s) stale varridos na largada." % _swept, flush=True)
     except Exception:
         pass
 
