@@ -1,0 +1,83 @@
+============================================================================================
+F33 — REPLAY OFFLINE antes×depois  (advisor VIVO, packs reais; correção = variante-sombra)
+============================================================================================
+
+[1] SPOTS-ÂNCORA DE HOJE (mesa 14625_51804752_15)
+  96o  SB   15.8bb vs[HJ+CO  ]  antes=all_in   depois=call      <-- MUDA
+       nota: f110 21:05 decisoes: SB 15.8bb open_shove rec=all_in auth=REFERENCE; coverage=first_in/iso, pot=4.3bb (2 limps). ERRO: shove/iso de trash vs limps a 15.8bb (fold final = intervenção Eduardo).
+  JJ   SB    6.6bb vs[-      ]  antes=all_in   depois=all_in 
+       nota: f102 20:50 decisoes: SB 6.6bb open_shove all_in auth=SAFETY_PREMIUM — push curto CORRETO.
+  JJ   BTN  15.7bb vs[-      ]  antes=all_in   depois=all_in 
+       nota: f111 21:06 decisoes: BTN 15.7bb open_shove all_in — "JJ BTN 15.7bb premium=raise" do Eduardo: doutrina 15bb = MISTA (premium prefere RAISE), bot shovou.
+
+[2] BATERIA iso-vs-limp (first_in COM limper) — corpus de hoje + grade sintética
+  situações replayadas: 368 (23 mãos × 4 cenários × 4 stacks)
+
+  DISTRIBUIÇÃO DE RECOMENDAÇÕES  (antes -> depois):
+    rec           ANTES   DEPOIS    delta
+    all_in          266      112     -154
+    call              0      154     +154
+    fold             88       88       +0
+    limp             14       14       +0
+
+  MUDANÇAS resumidas por mão (nº de cenários em que saiu de all_in/raise):
+    (iso_worthy=True NÃO deveria aparecer aqui — seria regressão)
+    KJo   16 cenários  all_in  -> call     iso_worthy=False
+    33    16 cenários  all_in  -> call     iso_worthy=False
+    A7o   16 cenários  all_in  -> call     iso_worthy=False
+    KTo   16 cenários  all_in  -> call     iso_worthy=False
+    86s   13 cenários  all_in  -> call     iso_worthy=False
+    96s   12 cenários  all_in  -> call     iso_worthy=False
+    K4o   11 cenários  all_in  -> call     iso_worthy=False
+    85s    9 cenários  all_in  -> call     iso_worthy=False
+    Q5o    9 cenários  all_in  -> call     iso_worthy=False
+    96o    8 cenários  all_in  -> call     iso_worthy=False
+    J5o    8 cenários  all_in  -> call     iso_worthy=False
+    T6o    8 cenários  all_in  -> call     iso_worthy=False
+    T4o    6 cenários  all_in  -> call     iso_worthy=False
+    93o    3 cenários  all_in  -> call     iso_worthy=False
+    74o    2 cenários  all_in  -> call     iso_worthy=False
+    52o    1 cenários  all_in  -> call     iso_worthy=False
+
+  total de decisões alteradas: 154 / 368
+  regressões (iso-worthy perdendo agressão): 0  OK (nenhuma)
+
+[3] VARREDURA push/fold — premium first-in SEM limper por profundidade
+    doutrina: 10bb puro = shove; 15bb = MISTA raise+shove (premium prefere RAISE).
+    mão  pos  stack   advisor 
+    AA   BTN  10.0bb   all_in  
+    AA   BTN  15.0bb   all_in  
+    AA   BTN  18.0bb   all_in  
+    AA   CO   10.0bb   all_in  
+    AA   CO   15.0bb   all_in  
+    AA   CO   18.0bb   all_in  
+    KK   BTN  10.0bb   all_in  
+    KK   BTN  15.0bb   all_in  
+    KK   BTN  18.0bb   all_in  
+    KK   CO   10.0bb   all_in  
+    KK   CO   15.0bb   all_in  
+    KK   CO   18.0bb   all_in  
+    JJ   BTN  10.0bb   all_in  
+    JJ   BTN  15.0bb   all_in  
+    JJ   BTN  18.0bb   all_in  
+    JJ   CO   10.0bb   all_in  
+    JJ   CO   15.0bb   all_in  
+    JJ   CO   18.0bb   all_in  
+    AKs  BTN  10.0bb   all_in  
+    AKs  BTN  15.0bb   all_in  
+    AKs  BTN  18.0bb   all_in  
+    AKs  CO   10.0bb   all_in  
+    AKs  CO   15.0bb   all_in  
+    AKs  CO   18.0bb   all_in  
+    AKo  BTN  10.0bb   all_in  
+    AKo  BTN  15.0bb   all_in  
+    AKo  BTN  18.0bb   all_in  
+    AKo  CO   10.0bb   all_in  
+    AKo  CO   15.0bb   all_in  
+    AKo  CO   18.0bb   all_in  
+    TT   BTN  10.0bb   all_in  
+    TT   BTN  15.0bb   all_in  
+    TT   BTN  18.0bb   all_in  
+    TT   CO   10.0bb   all_in  
+    TT   CO   15.0bb   all_in  
+    TT   CO   18.0bb   all_in  
