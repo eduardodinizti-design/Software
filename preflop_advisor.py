@@ -1909,6 +1909,13 @@ class PreflopAdvisor:
                 _vstats = _stats_of(spot.get('opener'))
                 if _vstats:
                     result = preflop_exploit.exploit_preflop(result, _vstats, spot='vs_open')
+                # GUARDA F61 (espelho da guarda de station, ponta SEM leitura): o 3bet-BLEFE de
+                # lixo offsuit marcado EXIGE leitura fold-happy. Cobre TAMBÉM o caso sem leitura
+                # (_vstats None — torneio cedo / vilão desconhecido), que NÃO passa pelo exploit
+                # acima; aí é o ÚNICO ponto onde o 3bet-blefe cru da base GTO é rebaixado. Vs
+                # station (já virou call no exploit) e vs fold-happy (leitura sustenta): no-op.
+                result = preflop_exploit.guard_3bet_bluff_needs_read(
+                    result, _vstats, hero_position=positions.get('hero'))
             elif (result.get('status') == 'ADVICE' and spot['spot'] in ('first_in', 'open_raise')
                   and positions.get('hero') in preflop_exploit.LATE
                   and sizing.count_limpers(table_state) == 0):
