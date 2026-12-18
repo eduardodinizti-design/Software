@@ -86,7 +86,10 @@ MIXED_RAISE_MIN_BB = 15
 # Até este stack um 3bet enfrentado é efetivamente COMMIT (4bet-jam/call-off), mesmo sem
 # nó validado (o pack só tem vs_3bet a 25bb). Cobre a fresta 20-25bb em pko/icm.
 VS3BET_JAM_MAX_BB = 25
-# GUARDA ANTI-DEGENERADO (F46, 2026-12-18 — PREPARADA, aguardando adjudicação da régua).
+# GUARDA ANTI-DEGENERADO (F46, 2026-12-18 — ATIVA (interina) FIM-A-FIM: a detecção no advise (:873)
+# marca o nó e suprema_act.plan_action ABSTÉM o clique (sem clique). Os nós seguem INTACTOS até a
+# adjudicação da régua (só o clique é barrado). Prova viva contra o PACK VIVO: F62 (2026-12-18,
+# test_f62_degen_guard — nó icm/bubble/15bb/SB open_shove, 72o -> abstain; o mesmo a 12bb -> jama).
 # Prova (F44): 49 nós `3bet_shove`/`open_shove` do pack vivo têm `all_in=1.0` em TODAS as 169
 # classes (fold=0 em tudo) = jam ANY-TWO, incl. lixo absoluto (72o/32o). Um deles foi SELECIONADO
 # ao vivo e um 3bet-jam de 74o CLICOU (PKO, 15bb BB vs SB). Nenhum gate barra a mix crua.
