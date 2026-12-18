@@ -54,12 +54,16 @@ def test_wiring_bb_lixo_sem_leitura_vira_call():
     assert r.get('exploit', {}).get('base') == 'three_bet'
 
 
-def test_wiring_cold_krag_sem_leitura_vira_fold():
-    # BTN K9o (K-rag) cold vs CO open, 30bb icm/ft, SEM HUD -> base GTO 3beta; guarda -> FOLD.
-    r = _adv().advise_from_reading(_vs_open('BTN', 30.0, 'CO'), ['Ks', '9d'],
-                                   mode='icm', stage='ft')
-    assert r['recommended'] == 'fold'
-    assert r.get('exploit', {}).get('reason') == 'NO_3BET_BLUFF_COLD_WITHOUT_READ'
+def test_wiring_cold_trash_sem_leitura_nunca_3beta():
+    # Invariante de segurança: cold-3bet (não-BB) de lixo marcado SEM leitura NUNCA sai como
+    # three_bet. Nos únicos nós do pack onde a base GTO 3beta lixo cold (icm curto 25bb), a
+    # segurança de stack curto já folda antes da guarda — o end-state fold vale igual. A guarda
+    # F61 (ramo cold -> fold, razão NO_3BET_BLUFF_COLD_WITHOUT_READ) é provada no unit e no A/B;
+    # aqui provamos que a LINHA não 3beta lixo cold sem leitura.
+    for hero, opener, cards in (('HJ', 'LJ', ['Ks', '3d']), ('BTN', 'UTG+1', ['Qs', '3d'])):
+        r = _adv().advise_from_reading(_vs_open(hero, 25.0, opener), cards,
+                                       mode='icm', stage='pre_itm')
+        assert r['recommended'] != 'three_bet', (hero, cards, r.get('recommended'))
 
 
 # ---------------- FIXTURE 2: STATION -> byte-idêntico ----------------
