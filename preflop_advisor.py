@@ -57,6 +57,10 @@ _PREFLOP_ORDER = ('UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB')
 # preciso que emprestar). open_shove entra para o push/fold curto.
 BORROWABLE_SPOTS = frozenset({'open_raise', 'open_shove', 'vs_open', 'vs_limp'})
 SHOVE_SPOTS = frozenset({'open_shove', 'vs_open_shove'})   # tabelas puras de push/fold
+# F57 (adjudicado por Eduardo, pós-F55): o desempate 0,5 raise×fold -> FOLD no open_raise
+# first-in vale SÓ em EP/MP-ESTRITO = {UTG, UTG+1, UTG+2, LJ}. HJ, CO, BTN, SB ficam FORA
+# (mantêm o max(mix) original — F55 manda os broadways seguirem abrindo do HJ).
+F57_TIE_FOLD_POSITIONS = frozenset({'UTG', 'UTG+1', 'UTG+2', 'LJ'})
 # Spots de PUSH/FOLD onde, faltando o nó exato do contexto (tipicamente spreads
 # enviesados curtos_ini/curtos_fim ou PKO), cabe uma REFERÊNCIA Nash SOMBRA: reusa a
 # MESMA tabela Nash de um contexto vizinho (spread 'iguais' do mesmo modo/stage, ou
@@ -847,6 +851,24 @@ class PreflopAdvisor:
             values = (node.get('ev') or {}).get(act)
             ev[act] = values[i] if values is not None and len(values) == 169 else None
         recommended = max(mix, key=lambda m: m['frequency'])['action'] if mix else None
+        # F57 — DESEMPATE raise×fold -> FOLD, SÓ no open_raise FIRST-IN de EP/MP-ESTRITO
+        # (spot=='open_raise', sem vs, e hero_position em {UTG,UTG+1,UTG+2,LJ}).
+        # O `max` do Python mantém o PRIMEIRO no empate; em node['actions'] 'raise' vem antes de 'fold',
+        # então um empate 0,5 raise × 0,5 fold resolvia (silenciosamente) pra RAISE — abrindo broadways
+        # offsuit marginais de EP/MP (F55). Aqui, quando 'fold' empata na frequência do TOPO com outra
+        # ação, o desempate vai pra FOLD (não abrir é a escolha conservadora first-in).
+        # ESCOPO ADJUDICADO (Eduardo, pós-F55): SÓ EP/MP-estrito = {UTG,UTG+1,UTG+2,LJ}. HJ, CO, BTN, SB
+        # FICAM FORA — a F55 mandava MANTER os broadways abrindo do HJ e as posições late não entram no
+        # recorte; nessas o desempate segue o `max(mix)` original. (Mantém a trava A4o HJ 25bb = raise.)
+        # O picker :846 é GLOBAL (todo spot passa por ele); a guarda limita a vs_open/vs_3bet/shoves/
+        # open_with_callers/limp NÃO tocados. Picker da árvore de referência (:940) intocado. Para
+        # open_raise, nash_shadow/degenerate ficam inertes (spot fora de NASH_SHADOW_SPOTS).
+        if (recommended is not None and spot == 'open_raise' and not vs
+                and hero_position in F57_TIE_FOLD_POSITIONS):
+            _top = max(m['frequency'] for m in mix)
+            _tied = {m['action'] for m in mix if m['frequency'] == _top}
+            if 'fold' in _tied and len(_tied) > 1:
+                recommended = 'fold'
         # ICM push/fold do jam Nash sombra (Eduardo 20/11, opção A): o nó Nash vizinho que a
         # sombra reusa VARIA por fase (ruído do bucket) -> comparar EV do nó daria aperto
         # NÃO-monotônico. Em vez disso, p/ shove-spot sombra em modo ICM, a decisão jam/fold é
