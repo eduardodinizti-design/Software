@@ -1,0 +1,2097 @@
+{
+ "replaced": 21,
+ "dropped_sb_first_in": 21,
+ "sb_first_in_kept_other_family": [
+  "hrc_bubble_iguais_icm:sb_first_in:SB:_:iguais",
+  "hrc_bubble_iguais_icm_20:sb_first_in:SB:_:iguais",
+  "hrc_bubble_iguais_icm_30:sb_first_in:SB:_:iguais",
+  "hrc_bubble_iguais_icm_40:sb_first_in:SB:_:iguais",
+  "hrc_bubble_iguais_pko:sb_first_in:SB:_:iguais",
+  "hrc_ft_iguais_icm:sb_first_in:SB:_:iguais",
+  "hrc_ft_iguais_icm_20:sb_first_in:SB:_:iguais",
+  "hrc_ft_iguais_icm_30:sb_first_in:SB:_:iguais",
+  "hrc_ft_iguais_icm_40:sb_first_in:SB:_:iguais",
+  "hrc_ft_iguais_pko:sb_first_in:SB:_:iguais"
+ ],
+ "rows": [
+  {
+   "id": "hrc_bubble_curtos_fim_icm:open_raise:SB:_:curtos_fim",
+   "stack": 35,
+   "mode": "icm",
+   "spread": "curtos_fim",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.3285,
+      "raise_": 0.6715,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.3285,
+      "raise_": 0.6715,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.4085,
+      "raise_": 0.5915,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.4085,
+      "raise_": 0.5915,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.3198,
+      "raise_": 0.1451,
+      "all_in": 0.5351
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.3197,
+      "raise_": 0.1451,
+      "all_in": 0.5351
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.3368,
+      "raise_": 0.5065,
+      "all_in": 0.1567
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.3368,
+      "raise_": 0.5065,
+      "all_in": 0.1567
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 0.0001,
+      "all_in": 0.9999
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 0.0001,
+      "all_in": 0.9999
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_bubble_curtos_fim_pko:open_raise:SB:_:curtos_fim",
+   "stack": 35,
+   "mode": "pko_icm",
+   "spread": "curtos_fim",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.2928,
+      "raise_": 0.7072,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.2928,
+      "raise_": 0.7072,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.818,
+      "raise_": 0.182,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.818,
+      "raise_": 0.182,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.3979,
+      "raise_": 0.6021,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.3979,
+      "raise_": 0.6021,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.5823,
+      "raise_": 0.4177,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.5823,
+      "raise_": 0.4177,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.0007,
+      "raise_": 0.0,
+      "all_in": 0.9993
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0007,
+      "raise_": 0.0,
+      "all_in": 0.9993
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_bubble_curtos_ini_icm:open_raise:SB:_:curtos_ini",
+   "stack": 15,
+   "mode": "icm",
+   "spread": "curtos_ini",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.2043,
+      "raise_": 0.7957,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.2043,
+      "raise_": 0.7957,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.9153,
+      "raise_": 0.0847,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9153,
+      "raise_": 0.0847,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.9515,
+      "raise_": 0.0485,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9515,
+      "raise_": 0.0485,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.0904,
+      "raise_": 0.9096,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0904,
+      "raise_": 0.9096,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.1572,
+      "raise_": 0.0,
+      "all_in": 0.8428
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.1572,
+      "raise_": 0.0,
+      "all_in": 0.8428
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.9997,
+      "limp": 0.0002,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_bubble_curtos_ini_pko:open_raise:SB:_:curtos_ini",
+   "stack": 15,
+   "mode": "pko_icm",
+   "spread": "curtos_ini",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.3145,
+      "raise_": 0.6855,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.3145,
+      "raise_": 0.6855,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.1134,
+      "raise_": 0.8866,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.1134,
+      "raise_": 0.8866,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.5517,
+      "raise_": 0.4483,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.5517,
+      "raise_": 0.4483,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.6949,
+      "raise_": 0.0442,
+      "all_in": 0.2609
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.6949,
+      "raise_": 0.0442,
+      "all_in": 0.2609
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.0007,
+      "raise_": 0.0003,
+      "all_in": 0.999
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0007,
+      "raise_": 0.0003,
+      "all_in": 0.999
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_ft_curtos_fim_icm:open_raise:SB:_:curtos_fim",
+   "stack": 35,
+   "mode": "icm",
+   "spread": "curtos_fim",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.0006,
+      "raise_": 0.9994,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0006,
+      "raise_": 0.9994,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.2933,
+      "raise_": 0.7067,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.2933,
+      "raise_": 0.7067,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.2318,
+      "raise_": 0.7682,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.2318,
+      "raise_": 0.7682,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.2963,
+      "raise_": 0.7037,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.2962,
+      "raise_": 0.7037,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.0221,
+      "raise_": 0.0015,
+      "all_in": 0.9764
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0221,
+      "raise_": 0.0015,
+      "all_in": 0.9764
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_ft_curtos_fim_pko:open_raise:SB:_:curtos_fim",
+   "stack": 35,
+   "mode": "pko_icm",
+   "spread": "curtos_fim",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.0343,
+      "raise_": 0.9657,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0343,
+      "raise_": 0.9657,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.3978,
+      "raise_": 0.6022,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.3978,
+      "raise_": 0.6022,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.6256,
+      "raise_": 0.3744,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.6256,
+      "raise_": 0.3744,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.1485,
+      "raise_": 0.8513,
+      "all_in": 0.0002
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.1484,
+      "raise_": 0.8513,
+      "all_in": 0.0002
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.8893,
+      "raise_": 0.0118,
+      "all_in": 0.0989
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.8893,
+      "raise_": 0.0118,
+      "all_in": 0.0989
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_ft_curtos_ini_icm:open_raise:SB:_:curtos_ini",
+   "stack": 15,
+   "mode": "icm",
+   "spread": "curtos_ini",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.3113,
+      "raise_": 0.6887,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.3113,
+      "raise_": 0.6887,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.6004,
+      "raise_": 0.3996,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.6004,
+      "raise_": 0.3996,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.5854,
+      "raise_": 0.4146,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.5854,
+      "raise_": 0.4146,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.908,
+      "raise_": 0.092,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.908,
+      "raise_": 0.092,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.998,
+      "raise_": 0.002,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9979,
+      "raise_": 0.002,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.0361,
+      "raise_": 0.0,
+      "all_in": 0.9639
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0361,
+      "raise_": 0.0,
+      "all_in": 0.9639
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_ft_curtos_ini_pko:open_raise:SB:_:curtos_ini",
+   "stack": 15,
+   "mode": "pko_icm",
+   "spread": "curtos_ini",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.1544,
+      "raise_": 0.8456,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.1544,
+      "raise_": 0.8456,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.987,
+      "raise_": 0.013,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.987,
+      "raise_": 0.013,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.769,
+      "raise_": 0.231,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.769,
+      "raise_": 0.231,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.5606,
+      "raise_": 0.4394,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.5606,
+      "raise_": 0.4394,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.009,
+      "raise_": 0.0006,
+      "all_in": 0.9904
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.009,
+      "raise_": 0.0006,
+      "all_in": 0.9904
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_pkoearly_100:open_raise:SB:_:_",
+   "stack": 100,
+   "mode": "pko_icm",
+   "spread": null,
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.5549,
+      "raise_": 0.4451,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.5549,
+      "raise_": 0.4451,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.6287,
+      "raise_": 0.3713,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.6287,
+      "raise_": 0.3713,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.9804,
+      "raise_": 0.0196,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9804,
+      "raise_": 0.0196,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.5191,
+      "raise_": 0.4809,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.5191,
+      "raise_": 0.4809,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.0051,
+      "raise_": 0.9949,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0051,
+      "raise_": 0.9949,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.8029,
+      "raise_": 0.1971,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.8029,
+      "raise_": 0.1971,
+      "all_in": 0.0
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_pkoearly_25:open_raise:SB:_:_",
+   "stack": 25,
+   "mode": "pko_icm",
+   "spread": null,
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.7601,
+      "raise_": 0.2399,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.7601,
+      "raise_": 0.2399,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.0705,
+      "raise_": 0.9295,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0705,
+      "raise_": 0.9295,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.9543,
+      "raise_": 0.0025,
+      "all_in": 0.0432
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9543,
+      "raise_": 0.0025,
+      "all_in": 0.0432
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_pkomid_100:open_raise:SB:_:_",
+   "stack": 100,
+   "mode": "pko_icm",
+   "spread": null,
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.5626,
+      "raise_": 0.4374,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.5626,
+      "raise_": 0.4374,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.6703,
+      "raise_": 0.3297,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.6703,
+      "raise_": 0.3297,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.9724,
+      "raise_": 0.0276,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9724,
+      "raise_": 0.0276,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.6116,
+      "raise_": 0.3884,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.6116,
+      "raise_": 0.3884,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.0006,
+      "raise_": 0.9994,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0006,
+      "raise_": 0.9994,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.923,
+      "raise_": 0.077,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.923,
+      "raise_": 0.077,
+      "all_in": 0.0
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_pkomid_25:open_raise:SB:_:_",
+   "stack": 25,
+   "mode": "pko_icm",
+   "spread": null,
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.8523,
+      "raise_": 0.1477,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.8523,
+      "raise_": 0.1477,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.9807,
+      "raise_": 0.0192,
+      "all_in": 0.0001
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9807,
+      "raise_": 0.0192,
+      "all_in": 0.0001
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_preitm_curtos_fim_icm:open_raise:SB:_:curtos_fim",
+   "stack": 35,
+   "mode": "icm",
+   "spread": "curtos_fim",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.1188,
+      "raise_": 0.8812,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.1188,
+      "raise_": 0.8812,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.4146,
+      "raise_": 0.5854,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.4146,
+      "raise_": 0.5854,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.1341,
+      "raise_": 0.8659,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.1341,
+      "raise_": 0.8659,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.0539,
+      "raise_": 0.9459,
+      "all_in": 0.0002
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0539,
+      "raise_": 0.9459,
+      "all_in": 0.0002
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 0.0,
+      "all_in": 1.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 1.0
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_preitm_curtos_fim_pko:open_raise:SB:_:curtos_fim",
+   "stack": 35,
+   "mode": "pko_icm",
+   "spread": "curtos_fim",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.1316,
+      "raise_": 0.8684,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.1316,
+      "raise_": 0.8684,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.3269,
+      "raise_": 0.6731,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.3269,
+      "raise_": 0.6731,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.6175,
+      "raise_": 0.3825,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.6175,
+      "raise_": 0.3825,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.6384,
+      "raise_": 0.3616,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.6383,
+      "raise_": 0.3616,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.2422,
+      "raise_": 0.0003,
+      "all_in": 0.7575
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.2422,
+      "raise_": 0.0003,
+      "all_in": 0.7575
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_preitm_curtos_ini_icm:open_raise:SB:_:curtos_ini",
+   "stack": 15,
+   "mode": "icm",
+   "spread": "curtos_ini",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.7512,
+      "raise_": 0.2488,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.7512,
+      "raise_": 0.2488,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.8692,
+      "raise_": 0.1308,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.8692,
+      "raise_": 0.1308,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.9953,
+      "raise_": 0.0047,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9953,
+      "raise_": 0.0047,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.9981,
+      "raise_": 0.0019,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9981,
+      "raise_": 0.0019,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.0738,
+      "raise_": 0.0,
+      "all_in": 0.9262
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0738,
+      "raise_": 0.0,
+      "all_in": 0.9262
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_preitm_curtos_ini_pko:open_raise:SB:_:curtos_ini",
+   "stack": 15,
+   "mode": "pko_icm",
+   "spread": "curtos_ini",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.1941,
+      "raise_": 0.8059,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.1941,
+      "raise_": 0.8059,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.6939,
+      "raise_": 0.3061,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.6939,
+      "raise_": 0.3061,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.2383,
+      "raise_": 0.7617,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.2383,
+      "raise_": 0.7617,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.5365,
+      "raise_": 0.4635,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.5365,
+      "raise_": 0.4635,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.9688,
+      "raise_": 0.0312,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9688,
+      "raise_": 0.0312,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.0001,
+      "raise_": 0.0,
+      "all_in": 0.9999
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0001,
+      "raise_": 0.0,
+      "all_in": 0.9999
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_preitm_iguais_icm:open_raise:SB:_:iguais",
+   "stack": 25,
+   "mode": "icm",
+   "spread": "iguais",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.161,
+      "raise_": 0.839,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.161,
+      "raise_": 0.839,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.9471,
+      "raise_": 0.0529,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9471,
+      "raise_": 0.0529,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.8625,
+      "raise_": 0.1375,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.8625,
+      "raise_": 0.1375,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.9722,
+      "raise_": 0.0278,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9722,
+      "raise_": 0.0278,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.812,
+      "raise_": 0.188,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.812,
+      "raise_": 0.188,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.0145,
+      "raise_": 0.0001,
+      "all_in": 0.9854
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0145,
+      "raise_": 0.0001,
+      "all_in": 0.9854
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_preitm_iguais_icm_20:open_raise:SB:_:iguais",
+   "stack": 20,
+   "mode": "icm",
+   "spread": "iguais",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.8363,
+      "raise_": 0.1637,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.8363,
+      "raise_": 0.1637,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.3767,
+      "raise_": 0.6233,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.3767,
+      "raise_": 0.6233,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.1964,
+      "raise_": 0.0524,
+      "all_in": 0.7512
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.1964,
+      "raise_": 0.0524,
+      "all_in": 0.7512
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.0235,
+      "raise_": 0.8794,
+      "all_in": 0.0971
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0235,
+      "raise_": 0.8794,
+      "all_in": 0.0971
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 0.0001,
+      "all_in": 0.9999
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 0.0001,
+      "all_in": 0.9999
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_preitm_iguais_icm_30:open_raise:SB:_:iguais",
+   "stack": 30,
+   "mode": "icm",
+   "spread": "iguais",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.8801,
+      "raise_": 0.1199,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.8801,
+      "raise_": 0.1199,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.9433,
+      "raise_": 0.0567,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9433,
+      "raise_": 0.0567,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.9962,
+      "raise_": 0.0038,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9962,
+      "raise_": 0.0038,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.9993,
+      "raise_": 0.0007,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9993,
+      "raise_": 0.0007,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.194,
+      "raise_": 0.0,
+      "all_in": 0.806
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.1939,
+      "raise_": 0.0,
+      "all_in": 0.806
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_preitm_iguais_icm_40:open_raise:SB:_:iguais",
+   "stack": 40,
+   "mode": "icm",
+   "spread": "iguais",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.6339,
+      "raise_": 0.3661,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.6339,
+      "raise_": 0.3661,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.8901,
+      "raise_": 0.1099,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.8901,
+      "raise_": 0.1099,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.8707,
+      "raise_": 0.1293,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.8707,
+      "raise_": 0.1293,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.996,
+      "raise_": 0.004,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.996,
+      "raise_": 0.004,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.9951,
+      "raise_": 0.0049,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.9951,
+      "raise_": 0.0049,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  },
+  {
+   "id": "hrc_preitm_iguais_pko:open_raise:SB:_:iguais",
+   "stack": 25,
+   "mode": "pko_icm",
+   "spread": "iguais",
+   "hands": {
+    "AA": {
+     "before": {
+      "fold": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0,
+      "raise_": 1.0,
+      "all_in": 0.0
+     }
+    },
+    "KK": {
+     "before": {
+      "fold": 0.8388,
+      "raise_": 0.1612,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.8388,
+      "raise_": 0.1612,
+      "all_in": 0.0
+     }
+    },
+    "QQ": {
+     "before": {
+      "fold": 0.7448,
+      "raise_": 0.2552,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.7448,
+      "raise_": 0.2552,
+      "all_in": 0.0
+     }
+    },
+    "JJ": {
+     "before": {
+      "fold": 0.8052,
+      "raise_": 0.1948,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.8052,
+      "raise_": 0.1948,
+      "all_in": 0.0
+     }
+    },
+    "AKs": {
+     "before": {
+      "fold": 0.0317,
+      "raise_": 0.9683,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.0317,
+      "raise_": 0.9683,
+      "all_in": 0.0
+     }
+    },
+    "AKo": {
+     "before": {
+      "fold": 0.329,
+      "raise_": 0.0037,
+      "all_in": 0.6673
+     },
+     "after": {
+      "fold": 0.0,
+      "limp": 0.329,
+      "raise_": 0.0037,
+      "all_in": 0.6673
+     }
+    },
+    "72o": {
+     "before": {
+      "fold": 1.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     },
+     "after": {
+      "fold": 1.0,
+      "limp": 0.0,
+      "raise_": 0.0,
+      "all_in": 0.0
+     }
+    }
+   }
+  }
+ ]
+}

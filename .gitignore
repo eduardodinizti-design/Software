@@ -29,6 +29,11 @@ dist/
 _h1.txt
 _h2.txt
 
+# F47 — packs CANDIDATO/estudo locais (grandes, REGENERAVEIS via build_candidate_f47.py).
+# O A/B (candidate/AB_sb_first_in_f47.json) FICA rastreado (evidencia pequena).
+candidate/hrc_study_f47.json
+candidate/nvt-ranges-validados.candidate.json
+
 # Faxina 16/12 — quarentena (mover, nunca deletar). Blobs grandes ignorados;
 # _quarentena/specs/ e _quarentena/LEDGER.md ficam rastreados (git mv + ledger).
 /_quarentena/builds/
