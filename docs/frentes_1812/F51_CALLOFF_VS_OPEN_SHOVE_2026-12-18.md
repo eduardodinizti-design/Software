@@ -1,10 +1,12 @@
 # F51 — Call-off vs Open-Shove: o range está PODRE
 
-**DIAGNÓSTICO — sem implementação; read-only.** Worktree `_wt_f51`, branch
+**DIAGNÓSTICO (seções 0–4) + CONSERTO (seção 5).** Worktree `_wt_f51`, branch
 `frente/f51-calloff-vs-open-shove`, base `ec7a713`. Packs lidos (nunca escritos):
 vivo `nvt-ranges-validados.json` (mtime 2026-12-07) · candidato reindexado F47+F48
 `_wt_union/candidate/nvt-ranges-validados.union.json` (mtime 2026-12-18). Medição com
-`python -I` fora do projeto. Implementação **só com a palavra do Eduardo**.
+`python -I` fora do projeto. **Conserto implementado sob adjudicação do Eduardo (pacote
+completo); sem merge, sem push — espera a leitura da Camille. Pack vivo e processos vivos
+INTOCADOS.**
 
 ---
 
@@ -195,3 +197,67 @@ abre o range até o lixo; os demais (bucket-15bb, bounty, RP=0) empurram junto.
   multiplica o range 4–8×) é **invariante à posição**.
 - Os ranges "corretos" (A: 8–14%; B: 3–6%) são adjudicação teórica por referência (skills), não saída
   de solver multiway — que o projeto admite não ter. São o alvo de calibração, não um número de solver.
+
+---
+
+## (5) CONSERTO — implementado (adjudicação do Eduardo, pacote completo)
+
+**Superfície:** `advise_call_off` e seu caminho (`preflop_advisor.py`). **Sem merge, sem push.**
+Pack vivo (mtime 2026-12-07) e processos vivos **intocados**. Suíte: **329 testes passam, 0
+regressão** (`test_preflop_advisor` 114 incl. roteamento/commit-authority + 215 dos demais).
+
+### Diff resumido (arquivo:linha · o que mudou)
+
+1. **PRIMÁRIO — gate multiway premium-only** (`preflop_advisor.py`):
+   - Novo atributo de classe `PreflopAdvisor.MULTIWAY_COVER = {AA,KK,QQ,AKs,AKo}` (`~:1845`).
+   - `advise_call_off` ganhou o parâmetro `callers=0` (`~:1850`) e um **gate ANTES de qualquer
+     cálculo de equity/bounty/RP** (`~:1877`): se `callers>0`, mão ∈ `MULTIWAY_COVER` → `call`
+     (cover, `execution_allowed=False`); **qualquer outra → `ABSTAIN` `MULTIWAY_NO_NODE_PREMIUM_ONLY`**.
+     O dead money do overcaller **nunca mais** alcança `required_equity`.
+   - `callers` plumbado pelas duas call-sites: `~:1461` (ramo NO_VALIDATED_NODE) e `~:1516` (ramo
+     bounty-widen) passam `callers=spot.get('callers') or 0` (vindo de `infer_live_spot:300`).
+   - **Guarda `:1522` tornada alcançável/efetiva** (gêmeo do #54 para shove ≤15bb COM nó HU
+     validado): no ramo `result`/callers (`~:1537`), um `vs_open_shove` que o nó HU mandava `call`
+     vira **`fold`** se a mão não for premium (`validated=False`, `execution_allowed=False`,
+     caveat `MULTIWAY_CALLOFF_PREMIUM_ONLY_NONPREMIUM_FOLD`). Premium segue call.
+2. **SECUNDÁRIO — range do shover pelo tamanho REAL do shove** (`preflop_advisor.py`): verificado
+   que a seleção **já** usa a profundidade do shove (`_decision_stack = min(hero, shove_size)` em
+   `~:1311` → `bucket_stack` → `_shove_range_node`), não o stack cheio do hero. **Não há "teto de
+   15bb" no código** — o teto é do PACK (nós `open_shove` existem só em 5/8/10/12/15bb). Adicionado
+   o flag honesto `SHOVE_RANGE_BORROWED_FROM_%dBB_FOR_%dBB_WIDER_INFLATES_EQ` (`~:1954`) quando o
+   nó de shove é mais raso que o bucket pedido (sinaliza a inflação de equidade). **A cura real
+   (nós open_shove 20/25/30bb) é mudança de PACK — fora desta superfície e do pack vivo intocável.**
+3. **TERCIÁRIO — `pko` puro aplica RP** (`preflop_advisor.py:_icm_risk_premium` `~:345`): `mode='pko'`
+   deixou de retornar 0; passa a aplicar o prêmio de risco da fase com o alívio de bounty (`×0.6`,
+   como `pko_icm`). O overlay de bounty não afrouxa mais sem contrapeso.
+
+### Provas (antes → depois; shover CO; `f51_medir_classe.py`, `python -I`)
+
+| Contexto | ANTES (labels / combo%) | DEPOIS (labels / combo%) |
+|---|---|---|
+| chip-EV **HU** (sem overcaller) | 26 / 13,1% | **26 / 13,1%** (inalterado ✓) |
+| chip-EV **COM overcaller** | 147 / 80,1% | **5 / 2,6%** |
+| PKO **HU** | 39 / 19,8% | 29 / 14,6% (RP do ponto 3 aperta) |
+| PKO **COM overcaller** | 159 / 91,0% | **5 / 2,6%** |
+
+Multiway (chip-EV e PKO) → exatamente **{AA, KK, QQ, AKs, AKo}** = 5 labels / **2,6% dos combos**
+(= o conjunto premium adjudicado; faixa premium-only). Vale para **todo shover** (o gate é por mão,
+independe da posição): UTG/CO/BTN OC → 5 em todos. Candidato reindexado = idêntico ao vivo (5).
+
+**As 4 provas obrigatórias:**
+- **Q3o, K2o, 32s → fold em TODO multiway** (chip-EV OC e PKO OC): ✔ (regressão da #54 fechada —
+  Q3o abstém nas duas avaliações).
+- **AA / KK / QQ / AKs / AKo → pagam (cover)** no multiway (chip-EV OC e PKO OC): ✔.
+- **HU inalterado**: chip-EV HU estável em **26 labels / 13,1%** (`callers==0` não dispara o gate): ✔.
+- **Largura multiway cai pra premium-only**: 80–91% → **2,6%** (~5 mãos): ✔.
+
+### Incertezas honestas do conserto
+- O **ponto 2 é, para a #54, praticamente um no-op de decisão** (HU estável): não há nó `open_shove`
+  mais fundo que 15bb no pack para substituir o range emprestado; o conserto de código só **sinaliza**
+  a inflação. Remover o teto de verdade exige acrescentar nós ao pack (mudança de pack, não autorizada
+  nesta superfície).
+- O **2,6%** sai exatamente do conjunto fixo {QQ,KK,AA,AKs,AKo} (5 mãos) adjudicado — levemente abaixo
+  da faixa teórica "~3–6%" que eu havia estimado; está dentro do espírito premium-only e é a regra
+  pedida ao pé da letra.
+- **PKO HU mudou (19,8% → 14,6%)** por efeito do ponto 3 (RP agora aplicado no pko puro). Não era um
+  alvo de estabilidade (o alvo estável é só o chip-EV HU); é o aperto de ICM pretendido.
