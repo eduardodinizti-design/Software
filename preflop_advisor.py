@@ -83,6 +83,13 @@ SHOVE_ZONE_MAX_BB = 20
 # PODE emprestar o nó de 25bb (o open de 25bb a 15bb = ~2.2bb, size SÃO — não é
 # mini-raise). A guarda anti mini-raise segue firme ABAIXO de 15bb.
 MIXED_RAISE_MIN_BB = 15
+# JAM OVER LIMP curto (F54, Eduardo lote de correções pré-flop): na Rota B (iso vs limp de
+# posição != BB), ABAIXO deste stack a especulativa-JOGÁVEL (par pequeno / suited conn /
+# suited ace / suited king) NÃO completa (limp-behind curto realiza mal e sem fold-equity):
+# vira JAM OVER LIMP (all_in). O LIXO PURO segue FOLD. Em >= JAM_OVER_LIMP_MAX o ramo complete
+# fica BYTE-IDÊNTICO (limp-behind deep intacto). TUNÁVEL (independente de SHOVE_ZONE_MAX_BB).
+# Régua: 33 a 14bb atrás de limp -> JAM em SB/BTN/CO/HJ (hoje é call).
+JAM_OVER_LIMP_MAX = 20
 # Até este stack um 3bet enfrentado é efetivamente COMMIT (4bet-jam/call-off), mesmo sem
 # nó validado (o pack só tem vs_3bet a 25bb). Cobre a fresta 20-25bb em pko/icm.
 VS3BET_JAM_MAX_BB = 25
@@ -1852,13 +1859,26 @@ class PreflopAdvisor:
                 #   especulativa JOGÁVEL -> COMPLETE/limp-behind;  lixo PURO -> FOLD.
                 if (not _deep_iso and result.get('recommended') in ('raise', 'all_in')
                         and not _is_iso_hand(hero_cards)):
+                    _stk_jol = base.get('stack_bb')
+                    _short_jol = (isinstance(_stk_jol, (int, float))
+                                  and _stk_jol < JAM_OVER_LIMP_MAX)
                     if _is_playable_speculative(hero_cards):
-                        result['recommended'] = 'call'                 # COMPLETE / limp-behind
-                        result.setdefault('caveats', []).append('ISO_VS_LIMP_COMPLETE_JOGAVEL')
+                        if _short_jol:
+                            # PUSH/FOLD curto (F54): abaixo de JAM_OVER_LIMP_MAX o limp-behind
+                            # realiza mal (OOP curto, sem fold-equity). A especulativa-jogável
+                            # vira JAM OVER LIMP (all_in), não complete. >= limite: intacto.
+                            result['recommended'] = 'all_in'
+                            result['sizing'] = dict(size_bb=round(_stk_jol, 1),
+                                                    basis='jam-over-limp curto', heuristic=True)
+                            result.setdefault('caveats', []).append('JAM_OVER_LIMP_CURTO')
+                        else:
+                            result['recommended'] = 'call'             # COMPLETE / limp-behind (deep)
+                            result.setdefault('caveats', []).append('ISO_VS_LIMP_COMPLETE_JOGAVEL')
+                            result.pop('sizing', None)
                     else:
                         result['recommended'] = 'fold'                 # lixo puro
                         result.setdefault('caveats', []).append('ISO_VS_LIMP_FOLD_LIXO_PURO')
-                    result.pop('sizing', None)
+                        result.pop('sizing', None)
                     result['status'] = 'ADVICE'
                     result['validated'] = False
                 # UPGRADE DO PASSIVO (Padrão de Jogo, Eduardo 23/11; régua afinada 17/12 F33): com
