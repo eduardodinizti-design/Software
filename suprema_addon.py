@@ -33,8 +33,39 @@ try:
 except Exception:                                       # pragma: no cover
     pytesseract = None
 
-__all__ = ["detect_addon", "detect_addon_tiles", "addon_text_signature",
+__all__ = ["detect_addon", "detect_addon_tiles", "detect_addon_comprar", "addon_text_signature",
            "confirm_addon_click", "watch_and_addon"]
+
+# Fichas concedidas pelo add-on (gabarito Eduardo 17/12: 25 -> +300.000). Informativo; a confirmação
+# real do add-on é pela SUBIDA do stack / contador `addons` do protocolo, não por este número.
+ADDON_CHIPS_DEFAULT = 300000
+
+
+def _frame_ok(frame) -> bool:
+    """True só se o frame é utilizável para cv2.cvtColor (não-vazio, >=2x2, 3 canais). F36 raiz-B:
+    o detector NUNCA pode chamar cvtColor em quadro vazio — a captura devolve FRAME VAZIO no INTERVALO
+    (break do torneio, quando a pop-up de add-on nasce) e o OpenCV estoura `!_src.empty()` em loop
+    (~119x hoje), DERRUBANDO a detecção justo na janela do add-on. Aqui a detecção DEGRADA (não detectou)
+    em vez de crashar."""
+    try:
+        if frame is None:
+            return False
+        shape = getattr(frame, "shape", None)
+        if not shape or len(shape) < 2:
+            return False
+        h, w = shape[0], shape[1]
+        if h < 2 or w < 2:
+            return False
+        if getattr(frame, "size", 1) == 0:
+            return False
+        return True
+    except Exception:
+        return False
+
+
+def _not_detected(raw=""):
+    """Dict de 'nada detectado' no formato de detect_addon (degradação segura, nunca None)."""
+    return dict(detected=False, clickable=False, clipped=False, confirm=None, raw=raw)
 
 
 def _win_rect(hwnd):
@@ -117,13 +148,82 @@ def _red_button(frame, x_from):
     return best
 
 
+def _orange_comprar_button(frame):
+    """Maior blob LARANJA com texto 'comprar' (o botão do modal CENTRADO "ADD ON" — gabarito Eduardo
+    17/12). Laranja = R alto, G médio, B baixo. Retorna (cx, cy, w, h, touches_edge) ou None.
+    NUNCA casa 'cancelar' (o alvo é só Comprar). O centro do botão = alvo do clique."""
+    fh, fw = frame.shape[:2]
+    b = frame[:, :, 0].astype(int)
+    g = frame[:, :, 1].astype(int)
+    r = frame[:, :, 2].astype(int)
+    # laranja: vermelho forte, verde intermediário (laranja, não vermelho puro), azul baixo.
+    orange = ((r > 180) & (g > 80) & (g < 190) & (b < 110) &
+              (r - b > 90) & (r - g > 40)).astype(np.uint8) * 255
+    orange = cv2.morphologyEx(orange, cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8))
+    cs, _ = cv2.findContours(orange, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    best = None
+    for c in cs:
+        x, y, w, h = cv2.boundingRect(c)
+        # botão plausível: largo (texto 'Comprar'), não a thumbnail inteira, razão de botão.
+        if w < 70 or h < 24 or w > fw * 0.75 or not (1.6 <= w / float(h) <= 7.0):
+            continue
+        txt = _ocr_lower(cv2.cvtColor(frame[y:y + h, x:x + w], cv2.COLOR_BGR2GRAY), psm=7)
+        if "cancel" in txt:                              # NUNCA o Cancelar
+            continue
+        if "comprar" not in txt:
+            continue
+        area = cv2.contourArea(c)
+        if best is None or area > best[5]:
+            best = (x + w // 2, y + h // 2, w, h, (x <= 1 or (x + w) >= fw - 1), area)
+    return best[:5] if best else None
+
+
+def detect_addon_comprar(frame) -> dict:
+    """Detector do MODAL CENTRADO real de add-on (gabarito Eduardo 17/12: pop-up "ADD ON",
+    botão LARANJA "Comprar", +300.000 fichas). Difere do drawer vermelho à direita (UI antiga 24/11):
+    aqui o modal é CENTRADO e o botão é LARANJA com o texto 'Comprar'. Assinatura ESPECÍFICA
+    (título 'add on'/'addon' na faixa central + botão laranja 'Comprar') — NÃO casa a cromagem laranja
+    do tema/lobby (que não tem botão 'Comprar'), matando o FALSO-POSITIVO do lobby (X TUDO + '879,85').
+    Crash-proof (frame vazio -> não detectado). Retorna o mesmo formato de detect_addon +
+    `cost`/`chips`/`source='comprar'`. O confirm aponta o CENTRO do 'Comprar' (nunca o Cancelar)."""
+    if not _frame_ok(frame):
+        return dict(_not_detected(), source="comprar")
+    fh, fw = frame.shape[:2]
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    # OCR da faixa CENTRAL (o modal nasce no meio da tela/tile) — procura o título 'ADD ON'.
+    cx0, cx1 = int(fw * 0.20), int(fw * 0.80)
+    cy0, cy1 = int(fh * 0.15), int(fh * 0.85)
+    center_txt = _ocr_lower(gray[cy0:cy1, cx0:cx1], psm=6)
+    has_title = any(k in center_txt for k in ("add on", "add-on", "addon"))
+    btn = _orange_comprar_button(frame)
+    # firing: exige o BOTÃO 'Comprar' laranja (âncora forte). O título reforça mas o botão basta,
+    # pois o OCR de 'Comprar' no botão já é bem específico (o lobby não tem botão 'Comprar').
+    detected = bool(btn)
+    clipped = bool(btn and btn[4])
+    confirm = (btn[0] / fw, btn[1] / fh) if btn else None
+    m_cost = _COST_RE.search(center_txt)
+    return dict(detected=detected, clickable=bool(btn and not clipped), clipped=clipped,
+                confirm=confirm, raw=("title=%s | %s" % (has_title, center_txt))[:160],
+                cost=(m_cost.group(0) if m_cost else None), chips=ADDON_CHIPS_DEFAULT,
+                source="comprar", has_title=has_title)
+
+
 def detect_addon(frame) -> dict:
-    """Detecta o drawer de add-on. Retorna:
-      detected  (bool): drawer de add-on presente (keyword + botão vermelho).
+    """Detecta a oferta de add-on. F36: tenta PRIMEIRO o modal CENTRADO real (botão LARANJA 'Comprar',
+    gabarito 17/12) e, se não achar, o DRAWER VERMELHO à direita (UI antiga 24/11 — mantém os fixtures).
+    Crash-proof: frame vazio/minúsculo -> não detectado (nunca chama cvtColor em quadro vazio). Retorna:
+      detected  (bool): oferta de add-on presente.
       clickable (bool): o botão está INTEIRO na janela (seguro clicar).
       clipped   (bool): o botão está cortado pela borda (janela estreita -> alargar antes).
       confirm   ((fx,fy)|None): fração do centro do botão (só confiável se clickable).
-      raw       (str): OCR da faixa direita (debug)."""
+      raw       (str): OCR (debug). `source`: 'comprar' (modal novo) ou 'drawer' (vermelho antigo)."""
+    if not _frame_ok(frame):
+        return dict(_not_detected(), source="none")
+    # 1) MODAL CENTRADO real (laranja 'Comprar'): o caminho primário desde 17/12.
+    novo = detect_addon_comprar(frame)
+    if novo.get("detected"):
+        return novo
+    # 2) fallback: DRAWER VERMELHO à direita (keyword + blob vermelho no rodapé).
     fh, fw = frame.shape[:2]
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     xr = int(fw * 0.74)
@@ -134,7 +234,7 @@ def detect_addon(frame) -> dict:
     clipped = bool(btn and btn[4])
     confirm = (btn[0] / fw, btn[1] / fh) if btn else None
     return dict(detected=bool(sig and btn), clickable=bool(btn and not clipped),
-                clipped=clipped, confirm=confirm, raw=txt[:120])
+                clipped=clipped, confirm=confirm, raw=txt[:120], source="drawer")
 
 
 def detect_addon_tiles(frame):
@@ -145,6 +245,8 @@ def detect_addon_tiles(frame):
     detect_addon JÁ EXISTENTE nele; a 'confirm' volta RELATIVA AO TILE (p/ frac_to_screen_room),
     e cada detecção leva 'col' (0-based) e 'n_cols'. Devolve a LISTA das mesas com add-on (vazia
     se nenhuma). 1 coluna -> delega ao detect_addon no frame inteiro (col=0). PURO/TESTÁVEL."""
+    if not _frame_ok(frame):                             # F36 raiz-B: quadro vazio -> [] (não crasha)
+        return []
     fh, fw = frame.shape[:2]
     col_w = fh * 0.5625
     n = max(1, int(round(fw / col_w))) if col_w > 0 else 1
@@ -156,7 +258,10 @@ def detect_addon_tiles(frame):
     out = []
     for i in range(n):
         tx = int(round(i * cell_w + (cell_w - tw) / 2.0))   # retrato CENTRADO (idem _tile_rect)
+        tx = max(0, min(tx, fw - 1))
         crop = frame[:, tx:tx + tw]
+        if not _frame_ok(crop):                          # recorte degenerado (tw<=0/fora) -> pula sem crashar
+            continue
         d = detect_addon(crop)
         if d.get("detected"):
             out.append(dict(d, col=i, n_cols=n))
