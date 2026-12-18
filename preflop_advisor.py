@@ -341,11 +341,16 @@ def _icm_risk_premium(mode, stage, to_call_bb, stack_bb):
     0 em chip EV. Em ICM, parte do RP de referência da fase e escala pela FRAÇÃO
     do stack em risco (proxy de cobertura: arriscar pouco do stack = hero cobre o
     shove curto = pressão ICM menor; all-in = RP cheio). PKO desconta (bounties
-    aliviam, às vezes RP negativo). Aproximação explícita, não um solver de ICM."""
-    if mode not in ('icm', 'pko_icm'):
+    aliviam, às vezes RP negativo). Aproximação explícita, não um solver de ICM.
+
+    F51 (ponto 3, adjudicado): `pko` PURO também aplica RP (não zera mais). Um PKO
+    tem ICM igual — o bounty ALIVIA (fator 0.6, como pko_icm), mas NÃO ANULA o
+    prêmio de risco. Antes, `pko` devolvia 0 e o overlay de bounty afrouxava sem
+    contrapeso (viés de uma via só, que alargava o call-off)."""
+    if mode not in ('icm', 'pko_icm', 'pko'):
         return 0.0
     base = ICM_STAGE_RP.get(stage, 0.05)
-    if mode == 'pko_icm':
+    if mode in ('pko', 'pko_icm'):
         base *= 0.6
     if isinstance(to_call_bb, (int, float)) and isinstance(stack_bb, (int, float)) and stack_bb > 0:
         base *= max(0.0, min(1.0, to_call_bb / stack_bb))
@@ -1453,6 +1458,7 @@ class PreflopAdvisor:
                     shove_spot=shove_spot, villain_vs=villain_vs, bounty_bb=bb_eff,
                     villain_stats=vstats,
                     villain_stack_bb=((table_state.get('seats') or {}).get(vseat) or {}).get('stack_bb'),
+                    callers=spot.get('callers') or 0,
                     table_stacks=[(s or {}).get('stack_bb')
                                   for s in (table_state.get('seats') or {}).values()
                                   if isinstance((s or {}).get('stack_bb'), (int, float))
@@ -1507,6 +1513,7 @@ class PreflopAdvisor:
                         mode=kwargs.get('mode', 'chip_ev'), stage=kwargs.get('stage', 'mid'),
                         shove_spot='open_shove', villain_vs=(), bounty_bb=bb_eff,
                         villain_stack_bb=((table_state.get('seats') or {}).get(vseat) or {}).get('stack_bb'),
+                        callers=spot.get('callers') or 0,
                         table_stacks=[(s or {}).get('stack_bb')
                                       for s in (table_state.get('seats') or {}).values()
                                       if isinstance((s or {}).get('stack_bb'), (int, float))
@@ -1527,6 +1534,27 @@ class PreflopAdvisor:
                     # estudo/seguro; premium segue protegido pela blindagem). Direção
                     # correta multiway = mais apertado. Sem inventar range multiway.
                     result.setdefault('caveats', []).append('MULTIWAY_%d_CALLERS_APPROX_VS_OPEN' % spot['callers'])
+                    # F51 (ponto 1, gêmeo do #54 para shove <=15bb COM nó HU validado):
+                    # um call-off vs open-shove a partir de um nó HEADS-UP, com overcaller
+                    # no meio, é "sem nó multiway validado" -> cobre SÓ premium. Mão não-
+                    # premium que o nó HU mandava PAGAR vira FOLD (nunca call-off largo
+                    # multiway). Premium (QQ+/AK) segue. Só o call-off (call); squeeze de
+                    # valor (abaixo) é outra classe e não entra aqui.
+                    if (spot['spot'] == 'vs_open_shove'
+                            and result.get('status') == 'ADVICE'
+                            and result.get('recommended') == 'call'):
+                        try:
+                            _h = hand_key(hero_cards)
+                        except Blocked:
+                            _h = None
+                        if _h not in self.MULTIWAY_COVER:
+                            result['recommended'] = 'fold'
+                            result['mix'] = [dict(action='fold', frequency=1.0)]
+                            result['validated'] = False
+                            result['execution_allowed'] = False
+                            result['multiway_approx'] = True
+                            result.setdefault('caveats', []).append(
+                                'MULTIWAY_CALLOFF_PREMIUM_ONLY_NONPREMIUM_FOLD')
                     if result.get('status') == 'ADVICE':
                         # Squeeze multiway deep (sem nó próprio): a range HU é larga demais
                         # p/ blefar, MAS o VALOR PURO (raise com freq ~1.0) squeeze com
@@ -1836,10 +1864,15 @@ class PreflopAdvisor:
         self._shove_cache[ck] = node
         return node
 
+    # F51 (ponto 1, adjudicado): range de cobertura em MULTIWAY sem nó validado.
+    # Contra shove + overcall você enfrenta DOIS ranges; o dead money do overcaller
+    # NÃO pode alargar o call-off. Cobre SÓ o premium; o resto abstém.
+    MULTIWAY_COVER = frozenset({'AA', 'KK', 'QQ', 'AKs', 'AKo'})
+
     def advise_call_off(self, *, hero_cards, hero_position, villain_position, stack_bb,
                         to_call_bb, pot_bb, mode='chip_ev', stage='mid', shove_spot='3bet_shove',
                         villain_vs=None, bounty_bb=None, villain_stats=None,
-                        villain_stack_bb=None, table_stacks=None, iters=6000, seed=0):
+                        villain_stack_bb=None, table_stacks=None, callers=0, iters=6000, seed=0):
         """Call-off SINTETIZADO por equity quando falta o nó validado da decisão.
 
         Pago se a equity da minha mão contra o range de shove (Nash) do vilão >=
@@ -1863,6 +1896,30 @@ class PreflopAdvisor:
             hand = hand_key(hero_cards)
         except Blocked as exc:
             return self._abstain(str(exc))
+        # F51 (ponto 1): MULTIWAY (shove + overcall) sem nó multiway validado. A síntese
+        # por equity é heads-up contra UM range e trata o dead money do overcaller como
+        # desconto de pot odds -> alargava o call-off até o lixo (bug #54: Q3o). Contra
+        # DOIS ranges a exigência SOBE e o range correto encolhe pro premium. Regra
+        # adjudicada: cobre SÓ {AA,KK,QQ,AKs,AKo}; qualquer outra mão ABSTÉM (nunca
+        # alargar por dead money). Gate ANTES do cálculo de equity/bounty/RP, que não
+        # podem rodar aqui. Pack não tem nó multiway, então callers>0 na síntese == sem
+        # nó multiway validado.
+        if int(callers or 0) > 0:
+            _co_spot = 'call_off_vs_%s' % shove_spot
+            if hand not in self.MULTIWAY_COVER:
+                return self._abstain('MULTIWAY_NO_NODE_PREMIUM_ONLY', hand=hand,
+                                     callers=int(callers), hero_position=hero_position,
+                                     villain_position=villain_position, stack_bb=stack_bb,
+                                     spot=_co_spot)
+            return dict(status='ADVICE', spot=_co_spot, hero_position=hero_position,
+                        hand=hand, recommended='call', mix=[dict(action='call', frequency=1.0)],
+                        villain_position=villain_position, stack_bb=stack_bb,
+                        stack_bucket=bucket, callers=int(callers), exploratory=True,
+                        execution_allowed=False, validated=False,
+                        caveats=['EXPLORATORY_NOT_FOR_EXECUTION',
+                                 'CALLOFF_SYNTH_VS_%s' % shove_spot.upper(),
+                                 'MULTIWAY_%d_CALLERS_PREMIUM_ONLY_COVER' % int(callers),
+                                 'NO_MULTIWAY_NODE_COVER_QQ_PLUS_AK_ONLY'])
         vs_tuple = (hero_position,) if villain_vs is None else tuple(villain_vs)
         node = self._shove_range_node(shove_spot, villain_position, vs_tuple, bucket)
         if node is None:
@@ -1917,6 +1974,16 @@ class PreflopAdvisor:
         action = 'call' if eq >= req_icm else 'fold'
         caveats = ['EXPLORATORY_NOT_FOR_EXECUTION', 'CALLOFF_SYNTH_VS_%s' % shove_spot.upper(),
                    'VILLAIN_RANGE_NASH_%s_%sBB' % (shove_spot.upper(), node['context']['stack'])]
+        # F51 (ponto 2): o range do shover sai do nó do TAMANHO REAL do shove (stack_bb
+        # já vem rebucketizado pela profundidade do shove, via _decision_stack). Os nós
+        # open_shove, porém, topam em 15bb no pack — um shove mais fundo EMPRESTA o range
+        # de 15bb (mais LARGO) e infla a equidade do hero. Sem nó mais fundo pra usar, o
+        # mínimo honesto é SINALIZAR o empréstimo (a cura real = nós open_shove 20/25/30bb,
+        # mudança de PACK, fora desta superfície e do pack vivo intocável).
+        _vstk = node['context']['stack']
+        if isinstance(bucket, (int, float)) and isinstance(_vstk, (int, float)) and _vstk < bucket:
+            caveats.append('SHOVE_RANGE_BORROWED_FROM_%dBB_FOR_%dBB_WIDER_INFLATES_EQ'
+                           % (_vstk, bucket))
         if shove_spot == '3bet_shove':
             caveats.append('SHORT_STACK_3BET_TREATED_AS_SHOVE')
         if rp > 0:
