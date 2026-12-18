@@ -83,6 +83,18 @@ def test_guarda_post_xN_colapsa_para_1():
     return "GUARDA pós: ×6 -> 1 (idempotente para N>2 — all_in/raise/add-on seguros)"
 
 
+def test_tocall_tier_nao_regride_3bet_na_mesma_rua():
+    """to_call_tier: re-percepção do MESMO facing-bet BLOQUEIA (idempotente); 3bet/4bet real
+    (to_call sobe) = tier novo = PERMITE. Não regride a re-ação legítima na mesma rua."""
+    with _patched_alive(), tempfile.TemporaryDirectory() as d:
+        room, hand, street = ("14625_51804752_15", 50, "pre")
+        a = exec_claim.claim(room, hand, street, to_call=2.0, claimdir=d, pid=10504)   # open 2bb
+        b = exec_claim.claim(room, hand, street, to_call=2.0, claimdir=d, pid=10504)   # re-percepção
+        c = exec_claim.claim(room, hand, street, to_call=7.0, claimdir=d, pid=10504)   # 3bet -> tier novo
+        assert a is True and b is False and c is True, "a=%r b=%r c=%r" % (a, b, c)
+    return "to_call_tier: re-percepção bloqueia, 3bet/4bet (tier novo) passa — sem regressão"
+
+
 def test_guarda_spots_diferentes_nao_colidem():
     """A guarda trava só o MESMO (room, hand, street): mão/rua/mesa novas seguem livres."""
     with _patched_alive(), tempfile.TemporaryDirectory() as d:
@@ -166,6 +178,7 @@ def main():
         test_reproduz_bug_post_x6,
         test_guarda_pre_colapsa_para_1,
         test_guarda_post_xN_colapsa_para_1,
+        test_tocall_tier_nao_regride_3bet_na_mesma_rua,
         test_guarda_spots_diferentes_nao_colidem,
         test_reap_stale_pid_morto,
         test_corrida_real_dois_processos,
