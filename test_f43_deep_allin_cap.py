@@ -69,13 +69,15 @@ def test_allin_stack_desconhecido_nao_bloqueia():
     assert not sz.get('blocked')
 
 
-def test_four_bet_intacto_nesta_branch():
-    """Regressao de fronteira: a branch do four_bet NAO foi tocada pela F43 (e da F41).
-    Aqui (sem F41 mergeada) o four_bet continua devolvendo cap=stack."""
+def test_four_bet_deep_bloqueado_pela_f41():
+    """Reconciliado (kick 18/12, adjudicacao Camille): com a F41 na arvore, o four_bet
+    DEEP (>=50bb) e BLOQUEADO pela guarda 4bet deep -> sem all-in automatico (fallback
+    sem clique). Era canario pre-F41 (cap=stack); agora afirma o comportamento novo."""
     sz = sizing.recommend_size('four_bet', hero_stack_bb=100.0)
     assert sz['action'] == 'four_bet'
-    assert sz['size_bb'] == 100.0
-    assert not sz.get('blocked')
+    assert sz['size_bb'] is None
+    assert sz.get('blocked') is True
+    assert sz.get('deep') is True
 
 
 def test_size_from_reading_deep_allin_bloqueia_ponta_a_ponta():

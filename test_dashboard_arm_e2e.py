@@ -82,8 +82,9 @@ class PresetsAndArmTests(unittest.TestCase):
         acted = core.poll_commands()
         try:
             self.assertEqual(acted, "arm")
-            self.assertEqual(len(spawns), 2)                       # as 2 plataformas dos presets
-            self.assertTrue(all(core._armed.values()))             # ARMADAS
+            self.assertEqual(len(spawns), 1)                       # F50: cockpit arma SO suprema_duo (ignora presets)
+            self.assertEqual(sorted(core._armed), ["suprema_duo"]) # so suprema_duo armada
+            self.assertTrue(all(core._armed.values()))             # ARMADA
             self.assertEqual(os.environ.get("NVT_BANKROLL_BI"), "150.0")
             self.assertEqual(os.environ.get("NVT_MAX_ENTRY"), "50.0")
             self.assertEqual(os.environ.get("NVT_VILLAIN_STATS"), "armed")
@@ -102,14 +103,14 @@ class PresetsAndArmTests(unittest.TestCase):
                                sleep=lambda *a, **k: None, log=lambda *a, **k: None,
                                cmd_file=self.cmd)
         core._pause_flag = os.path.join(self.tmp, "agent_pause.flag")
-        PC._arm_day(dict(arm_grade=False, platforms=["pppoker"]))
+        PC._arm_day(dict(arm_grade=False, platforms=["pppoker"]))  # presets ignorados pela F50
         core.poll_commands()                                   # arm
         try:
-            self.assertTrue(core._armed.get("pppoker"))        # armado
+            self.assertTrue(core._armed.get("suprema_duo"))    # F50: arma SO suprema_duo (ignora presets)
             PC._write_cmd("disarm")                            # cockpit enfileira 'disarm' (seq novo)
             core.poll_commands()                               # launcher processa o disarm
-            self.assertTrue(core.is_running("pppoker"))        # sessão NÃO encerrou
-            self.assertFalse(core._armed.get("pppoker"))       # voltou DRY (SEM --armed)
+            self.assertTrue(core.is_running("suprema_duo"))    # sessão NÃO encerrou
+            self.assertFalse(core._armed.get("suprema_duo"))   # voltou DRY (SEM --armed)
             self.assertFalse(core.grade_armed())               # grade não armada
             self.assertFalse(os.path.exists(core._pause_flag)) # DRY não precisa de pausa
         finally:
