@@ -236,6 +236,7 @@
         <div class="gfbar" id="grade-filter" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:4px 0 12px;color:var(--muted);font-size:13px">
           <span>Faixa <select id="f-band"><option value="">Todas</option><option value="MICRO">Micro (≤40)</option><option value="LOW">Low (41–80)</option><option value="ACIMA">Acima de 80</option></select></span>
           <span>Modalidade <select id="f-game"><option value="">Todas</option><option value="NLH">NLH</option><option value="PLO">PLO</option></select></span>
+          <span>Tipo <span id="f-type" style="display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle"></span></span>
           <label class="chk"><input type="checkbox" id="f-serie"> ⭐ só série</label>
           <label class="chk"><input type="checkbox" id="f-auto"> ✅ só selecionados (participar)</label>
           <label class="chk" title="Padrão: só de agora em diante (seções por estado). Marque p/ ver a grade completa."><input type="checkbox" id="f-fullday"> 📅 dia inteiro</label>
@@ -402,7 +403,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
 (function(){
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
   const SERVER = location.protocol==="http:"||location.protocol==="https:";  // servidor local vs file://
-  let D = window.__NVT__||{}, PERIOD="hoje", GRADE=null, EDIT_ID=null, TEMPLATES=[], TPL_EDIT=null;
+  let D = window.__NVT__||{}, PERIOD="hoje", GRADE=null, EDIT_ID=null, TEMPLATES=[], TPL_EDIT=null, TYPE_SEL=new Set();
   const today=()=>new Date().toISOString().slice(0,10);
   const fmtBRL=v=>(v==null||isNaN(v))?"—":"R$ "+Number(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
   const fmtPct=(v,s)=>(v==null||isNaN(v))?"—":(s&&v>0?"+":"")+Number(v).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
@@ -509,6 +510,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
     renderRegQueue(GRADE.registration||null);
     try{ const tp=await api("/api/templates"); TEMPLATES=tp.templates||[]; }catch(e){ TEMPLATES=[]; }
     renderTemplates(TEMPLATES);
+    renderTypeFilter();   // F29: opções do filtro Tipo refletem a grade recém-carregada
     renderTimeline();
   }
   function renderRegQueue(r){
@@ -533,7 +535,17 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
     if(g==="PLO" && !String(t.game||"").startsWith("PLO")) return false;
     if(($("#f-serie")||{}).checked && !t.serie) return false;
     if(($("#f-auto")||{}).checked && t.auto_join===false) return false;
+    if(TYPE_SEL.size && !TYPE_SEL.has(t.type||"—")) return false;   // F29: filtro por TIPO (vazio = todos)
     return true;
+  }
+  // F29: filtro por TIPO (multisseleção) — opções DERIVADAS da grade carregada (PKO/KO, Freezeout, DDD…).
+  function gradeTypes(){const s=new Set();((GRADE&&GRADE.tournaments)||[]).forEach(t=>s.add(t.type||"—"));return [...s].sort();}
+  function renderTypeFilter(){
+    const el=$("#f-type"); if(!el)return;
+    const types=gradeTypes();
+    [...TYPE_SEL].forEach(v=>{ if(!types.includes(v)) TYPE_SEL.delete(v); });   // tipo saiu da grade → solta a seleção morta
+    el.innerHTML=types.length?types.map(tp=>{const on=TYPE_SEL.has(tp);
+      return `<button type="button" class="tchip" data-type="${tp}" aria-pressed="${on}" title="filtrar por tipo ${tp}" style="padding:1px 8px;border-radius:999px;border:1px solid ${on?"var(--gold)":"var(--muted2)"};background:${on?"var(--gold)":"transparent"};color:${on?"#111":"var(--muted)"};font-size:11px;cursor:pointer">${tp}</button>`;}).join(""):"";
   }
   // --- F27: estado por horário + ciclo de vida ---
   function toMin(s){const m=/^(\d{1,2}):(\d{2})/.exec(s||"");return m?(+m[1])*60+(+m[2]):null;}
@@ -587,6 +599,7 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   }
   function tlSec(title,arr,color,mt){return arr.length?`<div class="tl-sec" style="margin:${mt||10}px 0 4px;color:${color};font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase">${title} <span style="color:var(--muted2)">(${arr.length})</span></div>`+arr.map(renderItem).join(""):"";}
   function renderTimeline(){
+    if(!GRADE){ if(typeof loadGrade==="function") loadGrade(); return; }   // F29: filtro tocado ANTES do fetch da grade → carrega (e re-renderiza) em vez de pintar vazio; corrige o "às vezes vai, às vezes não" na 1ª interação
     const w=(GRADE&&GRADE.window)||{}; const all=(GRADE&&GRADE.tournaments)||[];
     const ts=all.filter(gradeFilter);
     const tl=$("#timeline"); if(!tl)return;
@@ -1059,7 +1072,8 @@ window.__NVT__ = /*__NVT_DATA__*/{"generated_at":"—","scope":"Suprema e PPPoke
   });})();
   $("#cad-cancel").addEventListener("click",()=>$("#cad-reset").click());
   (function(){const b=$("#grade-import"); if(b)b.addEventListener("click",importGrade);
-    ["f-band","f-game","f-serie","f-auto","f-fullday"].forEach(id=>{const el=$("#"+id); if(el)el.addEventListener("change",renderTimeline);});})();
+    ["f-band","f-game","f-serie","f-auto","f-fullday"].forEach(id=>{const el=$("#"+id); if(el)el.addEventListener("change",renderTimeline);});
+    const ft=$("#f-type"); if(ft)ft.addEventListener("click",e=>{const btn=e.target.closest("[data-type]"); if(!btn)return; const v=btn.dataset.type; if(TYPE_SEL.has(v))TYPE_SEL.delete(v); else TYPE_SEL.add(v); renderTypeFilter(); renderTimeline();});})();   // F29: chips de Tipo respondem no clique
   $("#win-save").addEventListener("click",saveWindow);
   (function(){const ol=$("#open-launcher"); if(!ol)return;
     ol.addEventListener("click",async()=>{
