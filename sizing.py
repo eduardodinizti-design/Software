@@ -12,6 +12,14 @@ calls, limps and all-ins are exact.
 OPEN_RAISE_BB = 2.0           # first-in open at <=40bb
 OPEN_RAISE_DEEP_BB = 2.5      # first-in open at 100bb
 OPEN_DEEP_THRESHOLD_BB = 40   # above this, use the deep open size
+# GUARDA ALL-IN DEEP (F43, 2026-12-17 — PREPARADA, aguardando homologacao do Eduardo).
+# Converter um 'all_in' GENERICO em stack inteiro (cap=hero_stack) so e legitimo no CURTO (zona de
+# commit / push-fold do Nash). No DEEP (efetivo >= DEEP_ALLIN_MAX_BB) um no vs_open/vs_3bet cujo
+# stored action e o 'all_in' generico NAO tem sizing solved e NAO pode jamar ~100bb automaticamente
+# — e o leak IRMAO do 4bet deep (F41), que escapa da guarda dela (aquela trata four_bet/five_bet).
+# Fronteira = 50bb, espelhando vs3bet_defense.SHORT_BB e a propria F41 (FOURBET_ALLIN_MAX_BB=50):
+# CURTO = efetivo < 50 (jam OK, preservado); DEEP = efetivo >= 50 (bloqueado -> fallback sem clique).
+DEEP_ALLIN_MAX_BB = 50.0
 # OPEN sem limper = 2x SEMPRE (2.5x só deep+reg) — LEI open=2x INTACTA (limpers==0).
 # ISO vs LIMPERS (Eduardo 23/11 REVERTEU a regra do 21/11): isolar limper INFLA o size — +1bb por
 # limper a partir do open 2x => 1 limper=3X, 2 limpers=4X, CAPADO em 4X (ISO_MAX_BB) p/ não voltar ao
@@ -114,6 +122,18 @@ def recommend_size(action, *, hero_stack_bb=None, to_call_bb=None, limpers=0, ca
     if action == 'limp':
         return dict(action='limp', size_bb=capped(1.0), basis='bb', heuristic=False)
     if action in ('all_in', 'open_shove', 'vs_open_shove', 'three_bet_shove', 'four_bet_shove'):
+        # GUARDA ALL-IN DEEP (F43): so o 'all_in' GENERICO e bloqueado no DEEP. Um no vs_open/vs_3bet
+        # cuja acao e o 'all_in' puro caia aqui no cap=hero_stack e JAMAVA o stack inteiro (~100bb) na
+        # linha viva — conversao SILENCIOSA. No DEEP (efetivo >= DEEP_ALLIN_MAX_BB) nao ha sizing solved
+        # de all_in generico -> BLOQUEADO (size_bb=None, blocked=True): o planejador (suprema_act) cai em
+        # FALLBACK SEM CLIQUE (ABSTAIN) ate adjudicacao da regua. Os shoves EXPLICITOS (open_shove/
+        # vs_open_shove/three_bet_shove/four_bet_shove = push-fold deliberado do curto) NAO sao conversao
+        # silenciosa e seguem jamando (nao entram na guarda). CURTO (< DEEP_ALLIN_MAX_BB): jam intacto.
+        if (action == 'all_in' and isinstance(hero_stack_bb, (int, float))
+                and hero_stack_bb >= DEEP_ALLIN_MAX_BB):
+            return dict(action=action, size_bb=None, heuristic=True, blocked=True, deep=True,
+                        basis='all_in DEEP bloqueado (efetivo >= %gbb, sem sizing solved) -> fallback sem clique'
+                               % DEEP_ALLIN_MAX_BB)
         return dict(action=action, size_bb=cap, basis='all-in', heuristic=False)
     if action in ('raise', 'open_raise'):
         open_bb = open_size_bb(hero_stack_bb, registration_open)
