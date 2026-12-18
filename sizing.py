@@ -3,7 +3,8 @@
 Sizes are NOT taken from the button label or the pack's historical bets (the
 handoff and the cursor spec forbid that). They mirror the sizes the HRC ranges
 were solved against: open 2bb (2.5bb at 100bb), 3bet to 2.5x the open in
-position / 2.9x from the SB / 3.4x from the BB, 4bet all-in. Isolating limpers
+position / 2.9x from the SB / 3.4x from the BB, 4bet all-in ONLY when short
+(< 50bb; deep 4bet/5bet has no solved size and is blocked, F41). Isolating limpers
 is not in the solved tree, so that add stays a flagged heuristic. Folds, checks,
 calls, limps and all-ins are exact.
 """
@@ -27,6 +28,15 @@ THREEBET_OOP_FT_MULT = 3.5    # OOP, reta final (FT)
 # morto que o squeeze cobra/nega odds. +1 open por caller sobre o mult do 3bet normal. Ex. (IP):
 # 0 caller=3x; 1 caller=4x; 2=5x. (OOP): 0=4x; 1=5x; 2=6x. Quanto mais gente, maior o squeeze.
 SQUEEZE_ADD_PER_CALLER_MULT = 1.0
+# GUARDA 4BET/5BET DEEP (F41, 2026-12-17 — PREPARADA, aguardando homologacao do Eduardo).
+# A regra "4bet = all-in" so vale no CURTO (zona de commit, onde o 4bet-jam e padrao). No DEEP
+# (efetivo >= FOURBET_ALLIN_MAX_BB) NAO existe sizing de 4bet solved: um 4bet/5bet a 50bb+ NAO
+# pode sair como all-in automatico -> cai para FALLBACK SEM CLIQUE (marcado blocked=True; o
+# planejador suprema_act devolve ABSTAIN) ate existir sizing proprio de 4bet deep.
+# Fronteira = 50bb, espelhando vs3bet_defense.SHORT_BB ("< 50bb = curto, comeca a haver 4bet-jam")
+# e a propria frente F41 ("4bet a 50bb+" = zona do bug). CURTO = efetivo < 50bb (jam OK);
+# DEEP = efetivo >= 50bb (bloqueado). 5bet espelha o 4bet (curto = jam, deep = bloqueado).
+FOURBET_ALLIN_MAX_BB = 50.0
 
 
 def open_size_bb(hero_stack_bb, registration_open=False):
@@ -126,8 +136,17 @@ def recommend_size(action, *, hero_stack_bb=None, to_call_bb=None, limpers=0, ca
         _sq = (' SQUEEZE %dcaller(s)' % _nc) if _nc else ''
         return dict(action='three_bet', size_bb=capped(base * mult), heuristic=False,
                     basis='3bet %.1fx open (%s%s%s)' % (mult, pos, ' reta-final' if final_table else '', _sq))
-    if action == 'four_bet':
-        return dict(action='four_bet', size_bb=cap, basis='4bet all-in (solver)', heuristic=False)
+    if action in ('four_bet', 'five_bet'):
+        # GUARDA 4BET/5BET DEEP (F41): CURTO (efetivo < FOURBET_ALLIN_MAX_BB) = all-in (commit/jam,
+        # como o solver no curto). DEEP (>= FOURBET_ALLIN_MAX_BB) = NUNCA all-in automatico; sem
+        # sizing de 4bet solved -> devolve BLOQUEADO (size_bb=None, blocked=True) para o planejador
+        # cair em FALLBACK SEM CLIQUE (ABSTAIN). Nada arma; aguarda sizing proprio homologado.
+        if isinstance(hero_stack_bb, (int, float)) and hero_stack_bb >= FOURBET_ALLIN_MAX_BB:
+            return dict(action=action, size_bb=None, heuristic=True, blocked=True, deep=True,
+                        basis='%s DEEP bloqueado (efetivo >= %gbb, sem sizing solved) -> fallback sem clique'
+                               % (action, FOURBET_ALLIN_MAX_BB))
+        return dict(action=action, size_bb=cap, heuristic=False,
+                    basis='%s all-in (solver, curto < %gbb)' % (action, FOURBET_ALLIN_MAX_BB))
     return None
 
 

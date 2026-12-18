@@ -166,6 +166,15 @@ def plan_action(advice, table):
         fam = RAISE
 
     if fam == RAISE:
+        # GUARDA 4BET/5BET DEEP (F41): o cerebro marcou o sizing como BLOQUEADO (4bet/5bet no DEEP,
+        # efetivo >= sizing.FOURBET_ALLIN_MAX_BB, sem sizing solved). NAO clica: cai em FALLBACK SEM
+        # CLIQUE (ABSTAIN). Nunca min-raise nem all-in automatico de um 4bet deep. O 4bet CURTO nao
+        # vem blocked (sizing devolve all-in) -> segue o fluxo normal e jama. want_jam (ALL_IN->RAISE
+        # por slider nao lido) NUNCA e um 4bet deep, entao nao e afetado.
+        _sz = (advice or {}).get('sizing') or {}
+        if _sz.get('blocked') and not want_jam:
+            return dict(action=ABSTAIN,
+                        reason='4BET_DEEP_BLOQUEADO:%s' % (_sz.get('basis') or _sz.get('action')))
         rr = table.prompt.get('raise_range') or {}
         # PÓS-FLOP: quando não há aposta anterior, a ação legal é 'bet' (não 'raise'); é o MESMO
         # botão (Apostar/Aumentar) e o mesmo raise_range. 'bet' legal => o hero PODE apostar.

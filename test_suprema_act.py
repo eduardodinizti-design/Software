@@ -52,6 +52,27 @@ class PlanAction(unittest.TestCase):
         p = A.plan_action(ADV('all_in'), _table_with_prompt(FACING))
         self.assertEqual(p['action'], A.ALL_IN)
 
+    # --- GUARDA 4BET/5BET DEEP (F41): end-to-end cerebro(sizing) -> planejador ---
+    def test_4bet_curto_continua_all_in(self):
+        import sizing
+        sz = sizing.recommend_size('four_bet', hero_stack_bb=35)   # curto -> all-in (size 35bb)
+        p = A.plan_action(ADV('four_bet', sizing=sz), _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.ALL_IN)        # 35*500=17500 >= max 10000 + all_in legal
+
+    def test_4bet_deep_bloqueado_abstain(self):
+        import sizing
+        sz = sizing.recommend_size('four_bet', hero_stack_bb=100)  # deep -> blocked (sem clique)
+        p = A.plan_action(ADV('four_bet', sizing=sz), _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.ABSTAIN)
+        self.assertIn('4BET_DEEP_BLOQUEADO', p['reason'])
+
+    def test_5bet_deep_bloqueado_abstain(self):
+        import sizing
+        sz = sizing.recommend_size('five_bet', hero_stack_bb=100)  # deep -> blocked (sem clique)
+        p = A.plan_action(ADV('five_bet', sizing=sz), _table_with_prompt(FACING))
+        self.assertEqual(p['action'], A.ABSTAIN)
+        self.assertIn('4BET_DEEP_BLOQUEADO', p['reason'])
+
     def test_fold_de_graca_vira_check(self):
         p = A.plan_action(ADV('fold'), _table_with_prompt(OPEN))   # check disponivel
         self.assertEqual(p['action'], A.CHECK)
