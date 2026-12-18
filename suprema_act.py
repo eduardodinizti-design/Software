@@ -119,6 +119,18 @@ def plan_action(advice, table):
     if fam is None:
         return dict(action=ABSTAIN, reason='REC_DESCONHECIDO:%s' % advice.get('recommended'))
 
+    # GUARDA ANTI-DEGENERADO (F46): o cérebro (preflop_advisor) marcou o nó servido como
+    # DEGENERADO — ação `all_in` com freq=1.0 em TODAS as 169 classes (jam any-two, incl. lixo),
+    # num shove VALIDADO servido direto ACIMA da zona de push/fold puro (>12bb). Prova (F44): um
+    # 3bet-jam de 74o CLICOU ao vivo (PKO 15bb, BB vs SB). NÃO clica: FALLBACK SEM CLIQUE (ABSTAIN)
+    # até a adjudicação da régua — o nó NÃO é alterado (vai pra régua). Hunk DISJUNTO das guardas
+    # F41 (four_bet deep, dentro de fam==RAISE) e F43 (all_in deep via sizing.blocked, dentro de
+    # fam==ALL_IN): este é anterior ao dispatch de fam e keya num flag próprio (degenerate_jam),
+    # nunca em sizing.blocked. O push/fold curto Nash (<=12bb) e as sombras NÃO vêm com o flag ->
+    # jamam normal abaixo.
+    if advice.get('degenerate_jam'):
+        return dict(action=ABSTAIN, reason='DEGENERADO_JAM_ANY_TWO_BLOQUEADO')
+
     # FOLD: só vira CHECK quando checar é REALMENTE de graça (sem aposta pendente). Se há algo a
     # pagar e o CHECK aparece como legal por estado VELHO/flicker, "checar" CLICA o botão
     # check/CALL = PAGAR o fold -> atrocidade (bug Ah5d #26, 25/11: fold no turn virou call de
