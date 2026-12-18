@@ -37,8 +37,11 @@ FULL_CONTEXT_NODES = sum(EXPECTED.values())               # 84
 
 
 def _ctx_key(node):
+    # `spread` é campo OPCIONAL por nó no pack: nem todo nó o carrega, e quando
+    # presente pode ser None. Leitura defensiva: ausente é tratado como None,
+    # idêntico ao nó que grava `spread: None` (não se inventa spread).
     c = node['context']
-    return (c['mode'], c['format'], c['stage'], c['players'], c['stack'], node['spread'])
+    return (c['mode'], c['format'], c['stage'], c['players'], c['stack'], node.get('spread'))
 
 
 def _present_pairs(nodes, spot):
@@ -148,7 +151,7 @@ def query_grid(pack, *, stacks, modes_stages, spots=('open_raise',)):
     present = {}
     for n in pack['nodes']:
         c = n['context']
-        present.setdefault((c['mode'], c['format'], c['stage'], n['spread'], n['spot']), set()).add(c['stack'])
+        present.setdefault((c['mode'], c['format'], c['stage'], n.get('spread'), n['spot']), set()).add(c['stack'])
     grid = []
     for (mode, fmt, stage, spread) in modes_stages:
         for spot in spots:
