@@ -2,9 +2,13 @@
 
 **Autora:** Camille (agente dedicado F33) · **Branch:** `frente/f33-audit-preflop` · **worktree:** `_wt_f33`
 **Régua:** doutrina (skills `poker-preflop-mtt` / `poker-icm-mtt` + memória), **não** as tabelas atuais.
-**Cercas respeitadas:** nada arma · nenhuma GUI lançada · nenhum push/merge · **correção de range NÃO
-pousou no caminho vivo** — é patch PROPOSTO / variante-sombra, provado offline. Pousar = prova (abaixo) +
-**palavra do Eduardo**.
+**Cercas respeitadas:** nada arma · nenhuma GUI lançada · **nenhum push/merge para o caminho vivo real**.
+
+> **STATUS (atualizado 17/12): Eduardo APROVOU as 6 decisões.** A correção iso-vs-limp foi **POUSADA no
+> `preflop_advisor.py` do worktree `_wt_f33`** (passo único, commitado só nesta branch) com a regra de 3 ramos,
+> testes verdes e prova offline antes×depois. **NÃO foi feito merge para o vivo real** — o corte no caminho
+> vivo é passo *gated* posterior (depende da F38 "desligar-seguro" + palavra final do Eduardo). A decisão (3)
+> — push-fold premium 15-20bb no mix com raise — é **fix SEPARADO**, ainda NÃO implementado (prova própria).
 
 > **Método (correção crítica do Eduardo, incorporada):** a auditoria julga a **RECOMENDAÇÃO / PLANO** do bot
 > (`gto_recommended` / `CÉREBRO` / `bot_action` = o que ele IA fazer), **não** o `result_state`/clique. Um
@@ -91,9 +95,10 @@ limp** — exatamente o que a doutrina proíbe. A régua `_is_iso_hand` (`preflo
 — **a resposta certa já está computada, mas em sombra (`would_modulate=false`)**.
 
 > **A divergência está CODIFICADA em teste.** `test_padrao_vs_limpers.py:167-176`
-> (`test_nash_curto_shove_largo_intacto`) **afirma** que `Q2o BB 12bb vs SB-limp` **continua `all_in`** — i.e.,
-> o teste atual garante o shove de trash sobre limp no curto. Corrigir a doutrina **muda a expectativa deste
-> teste** (e dos que protegem o Nash curto largo). É mudança de decisão viva → portão do Eduardo.
+> (`test_nash_curto_shove_largo_intacto`) **afirma** que `Q2o BB 12bb vs SB-limp` **continua `all_in`**. Esse é
+> o **blind-war HU (BB vs SB-limp)**, `count_limpers==0` → caminho `vs_limp`, **doutrina DIFERENTE** (HU, há
+> fold-equity: o shove largo Nash é correto). A correção iso-vs-limp abaixo é **escopada ao multiway**
+> (`first_in` + limper NÃO-blind = SB/BTN/CO vs limpers), então **esse teste continua verde sem ajuste** (ver §4).
 
 ### Família push-fold / open-shove por profundidade (spots (b) e (c))
 
@@ -122,70 +127,90 @@ Pela coverage-sombra de hoje (60 spots) e pelas regras lidas:
 
 ---
 
-## 3. Correção PROPOSTA por família (NÃO aplicada no vivo)
+## 3. Correção POUSADA no worktree (iso-vs-limp) — regra de 3 ramos aprovada pelo Eduardo
 
-### Iso-vs-limp (a) — **estender o cap de valor ao regime curto/shove**
-Hoje o cap de iso só demota quando `recommended=='raise'` (deep). **Proposta:** quando o contexto é
-`first_in` COM limper (caveat `LIMPERS_PRESENT_OPEN_AS_ISO_APPROX` / `count_limpers>0`) e a recomendação é
-`all_in`/`raise`:
-- mão **iso-worthy** (`_is_iso_hand`: pares 66+, Ax suited wheel+A9s+, suited broadways KQs/KJs/QJs/JTs,
-  broadways offsuit AKo/AQo/AJo/ATo/KQo) → **MANTÉM** a agressão (iso-raise deep / **iso-shove** curto —
-  preserva JJ/99/AQo/A5s/KQs shovando por valor sobre limp);
-- **o resto (lixo/especulativa)** → **DEMOTE**: posição tardia (SB/BTN/CO) **completa / limpa-behind**;
-  cedo/meio **folda**. (= `limp_behind_or_fold` da doutrina/sombra.)
+Implementada em `preflop_advisor.py` do worktree `_wt_f33` (commit nesta branch; **sem merge para o vivo real**).
+Diff: +58 −24 linhas, 4 pontos.
 
-Ponto cirúrgico sugerido: espelhar o bloco deep (`preflop_advisor.py:1716-1728`) para o caso `all_in` do curto,
-OU remover a guarda `=='raise'` do cap em `:1734` fazendo-o cobrir `all_in` quando há limper.
-**Decisão de tuning para o Eduardo:** lixo puro em BTN/CO sobre um limp de 1bb → `call` (completa) **ou**
-`fold`? A proposta atual completa (barato, fecha quase a ação); o Eduardo decide o corte complete×fold.
+**Novo classificador** `_is_playable_speculative(hero_cards)` (`preflop_advisor.py`, após `_is_iso_hand`):
+ESPECULATIVA COM JOGABILIDADE = pares 22-55, suited connectors / 1-2 gappers (54s+), suited aces, suited kings.
+O resto (offsuit sem par, suited desconexo baixo) = **lixo puro**.
 
-### Push-fold premium (c) — **mix raise a 15-20bb**
-**Proposta (separada, não incluída no replay de range):** na faixa ~15-20bb, para premium em `first_in` sem
-limper, oferecer/preferir **open-raise** (mix), não shove automático. Exige fix de ordenação em
-`advise_first_in` + prova própria. **Pendente de desenho e da palavra do Eduardo** (é a doutrina dele sobre o
-mix 15bb; o shove não é −EV, mas abre mão da linha de raise).
+**Regra de 3 ramos** (quando `first_in` COM limper NÃO-blind e a recomendação viria `all_in`/`raise`):
+1. **iso-worthy** (`_is_iso_hand`) → **iso-raise (deep) / iso-shove (curto)** — agressão de VALOR mantida.
+2. **especulativa jogável** (`_is_playable_speculative`) → **`call`** (completa / limpa-behind).
+3. **lixo puro** → **`fold`**.
+
+Pontos tocados:
+- **Bloco deep** (`:1716-1730`): o ramo `else` que demotava tudo para `call` agora **separa** jogável→`call`
+  × lixo→`fold`.
+- **Cap curto/fallback** (`:1731-...`): a guarda `=='raise'` virou **`in ('raise','all_in')`** + gate
+  `not _is_iso_hand` + split jogável→`call` / lixo→`fold`. **É aqui que o shove de trash (96o) deixa de
+  escapar.**
+- **Upgrade do passivo** (`:...`): o gate passou de `_iso_worthy` (range larga) para **`_is_iso_hand`**
+  (só VALOR sobe para agressão; a especulativa-jogável que vem passiva FICA complete).
+
+**Escopo:** só o **multiway iso-vs-limp** (`first_in` + limper não-blind = SB/BTN/CO vs limpers). O **blind-war
+HU** (BB vs SB-limp, `count_limpers==0`, nó `vs_limp`) fica **intocado** por desenho (doutrina HU diferente —
+há fold-equity; o shove largo Nash segue correto). Por isso toda a suíte passa sem ajuste de teste.
+
+### Push-fold premium (c) — **NÃO implementado** (fix separado)
+A divergência (premium shova a 15-20bb onde a doutrina quer mix com raise) é um **segundo fix** com prova
+própria, a ser feito como commit distinto DEPOIS. Não foi tocado aqui.
 
 ---
 
-## 4. TESTE — replay offline antes × depois (prova)
+## 4. TESTE — prova offline antes × depois + suíte verde
 
-Script: **`research/f33_replay_preflop_doutrina.py`** (saída completa: `docs/frentes_1612/F33_replay_saida_2026-12-17.txt`).
-Importa o advisor VIVO (packs reais `nvt-ranges-validados.json` + `nvt-ranges-deep.json`); a correção é um
-**pós-processador PURO** (variante-sombra), **não** toca o advisor.
+Scripts (committados, packs reais `nvt-ranges-validados.json` + `nvt-ranges-deep.json`):
+- `research/f33_replay_preflop_doutrina.py` — replay self-contained (saída: `docs/frentes_1612/F33_replay_saida_2026-12-17.txt`).
+- `research/f33_ab_probe.py` — **A/B autoritativo via `git stash`** (ANTES = `preflop_advisor.py` sem a
+  correção; DEPOIS = com). É a medida exata de `advise_from_reading`.
 
-### Âncoras
-| mão | pos | stack | antes | depois | veredito |
+### Âncoras (A/B autoritativo)
+| mão | pos | stack | ANTES (pré-fix) | DEPOIS (corrigido) | veredito |
 |---|---|---|---|---|---|
-| 96o | SB | 15.8bb vs HJ+CO | `all_in` | **`call`** (completa/limpa-behind) | corrige o erro |
+| **96o** | SB | 15.8bb vs HJ+CO | `all_in` | **`fold`** (lixo puro) | **corrige o erro** |
 | JJ | SB | 6.6bb | `all_in` | `all_in` | mantém (correto) |
-| JJ | BTN | 15.7bb | `all_in` | `all_in` | iso-fix não toca; é a pendência (c) |
+| JJ | BTN | 15.7bb | `all_in` | `all_in` | fora do escopo; é a pendência (c) |
 
-### Bateria iso-vs-limp — 368 situações (23 mãos × 4 cenários × 4 stacks 6/8/12/15bb)
+> **Resposta à pergunta do Eduardo — o 96o-âncora vira FOLD ou complete?** → **FOLD** (é offsuit 3-gapper = lixo
+> puro; não tem jogabilidade para completar). Só a especulativa-jogável (ex.: 33, 86s, 96s) completa.
+
+### Bateria iso-vs-limp — 368 situações (23 mãos × 4 cenários × 4 stacks 6/8/12/15bb), A/B autoritativo
 | rec | ANTES | DEPOIS | delta |
 |---|---|---|---|
 | all_in | 266 | 112 | **−154** |
-| call | 0 | 154 | **+154** |
-| fold | 88 | 88 | 0 |
+| fold | 88 | 192 | **+104** (lixo puro) |
+| call | 0 | 50 | **+50** (especulativa jogável) |
 | limp | 14 | 14 | 0 |
 
-- **154/368 decisões alteradas** — todas lixo/especulativa saindo de `all_in` para `call` (completa/limpa-behind).
-- **0 regressões**: nenhuma mão iso-worthy (JJ/AQo/A5s/KQs/99/AJo/KQo) perdeu a agressão.
-- Mãos mais tocadas: KJo, 33, A7o, KTo (16 cenários cada), 86s, 96s, 96o, J5o, T6o, 85s, Q5o, K4o, 74o, 93o, 52o, T4o.
+- **154 shoves de lixo/especulativa eliminados**: 104 viram `fold` (lixo puro), 50 viram `call` (jogável).
+- **0 regressões**: nenhuma iso-worthy (JJ/99/AQo/A5s/KQs/AJo/KQo) perdeu a agressão (seguem iso-raise/shove).
+- 96o, KJo, A7o, KTo, K4o, Q5o, J5o, T6o, T4o, 93o, 74o, 52o → **FOLD**. 33, 86s, 96s, 85s → **CALL** (completa).
+
+### Suíte pré-flop — VERDE (sem ajuste de teste)
+- `test_padrao_vs_limpers.py`: **153 passed** (inclui `test_nash_curto_shove_largo_intacto` e os guardas do
+  Nash curto largo — intactos, pois são HU blind-war, fora do escopo).
+- Lote `test_preflop_iso_size_e2e / opens_regressao / shove_zone_coverage / live_coverage / advisor / scenarios /
+  squeeze_sizing / roteamento`: **130 passed**.
+- Lote `test_preflop_effective_stack / fallback_hand_aware / commit_size / context / coverage / trees /
+  never_fold_free / sb_complete / vs3bet_premium_short_jam / open_size_regressao / cold3bet_deep / hibrido_muse`:
+  **283 passed**.
+- **Total: 566 passed, 0 failed, 0 ajustes.**
 
 ### Varredura push-fold (seção [3] do replay)
-AA/KK/JJ/AKs/AKo/TT em BTN/CO a 10/15/18bb → **`all_in` em 100%** (confirma a divergência (c) a 15-18bb).
+AA/KK/JJ/AKs/AKo/TT em BTN a 10/15/18bb → **`all_in` em 100%** (confirma a divergência (c) a 15-18bb; fix separado).
 
 ---
 
-## 5. O que precisa da palavra do Eduardo para pousar
+## 5. Estado e portão — o que falta para o corte no vivo REAL
 
-1. **Autorizar a correção iso-vs-limp** (estender o cap de valor ao `all_in` curto): trash/especulativa
-   **não shova para punir limp** — completa/limpa-behind (tardio) ou folda. É **mudança de decisão viva**.
-2. **Definir o corte complete × fold** do lixo puro em BTN/CO sobre limp de 1bb (a proposta completa).
-3. **Decidir a família push-fold (c)**: premium a 15-20bb entra no **mix com raise** (doutrina do 15bb) ou
-   mantém shove? Se sim, é um **segundo fix** (ordenação em `advise_first_in`), com a sua própria prova.
-4. Ciente de que a correção **muda expectativas de teste** (`test_padrao_vs_limpers.py:167`
-   `test_nash_curto_shove_largo_intacto` e os guardas do Nash curto largo).
+A correção iso-vs-limp está **pousada e provada no worktree** (passo único, testes verdes). **NÃO** houve merge
+para o caminho vivo real. Falta, como passo *gated*:
+1. **Palavra final do Eduardo** para o merge ao vivo (ele aprovou a REGRA; o corte no vivo depende também de ⬇).
+2. **F38 "desligar-seguro"** resolvida (Ctrl+Alt+D não pode fechar a Suprema) antes de qualquer coisa tocar o
+   caminho vivo armado.
+3. **Decisão (3) push-fold premium 15-20bb** — fix SEPARADO, com prova própria (commit distinto), quando for a vez.
 
-**Nada disso foi aplicado.** Entregável = auditoria + prova offline (replay antes×depois rodando). O caminho
-vivo está intocado.
+Entregue nesta branch: auditoria + correção iso-vs-limp pousada no worktree + prova offline (A/B + suíte verde).
