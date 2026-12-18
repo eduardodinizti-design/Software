@@ -1,0 +1,1655 @@
+INVENTARIO COMPLETO — 9552 nos. V=validado(HRC-solved), r=referencia(borrow/deep)
+Formato: mode|stage|spot|hero|vs : stackbb(flag) ...
+==========================================================================================
+chip_ev |mid     |3bet_shove    |UTG+1|UTG        : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |UTG+2|UTG        : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |UTG+2|UTG+1      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |LJ   |UTG        : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |LJ   |UTG+1      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |LJ   |UTG+2      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |HJ   |LJ         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |HJ   |UTG        : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |HJ   |UTG+1      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |HJ   |UTG+2      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |CO   |HJ         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |CO   |LJ         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |CO   |UTG        : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |CO   |UTG+1      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |CO   |UTG+2      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BTN  |CO         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BTN  |HJ         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BTN  |LJ         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BTN  |UTG        : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BTN  |UTG+1      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BTN  |UTG+2      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |SB   |BTN        : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |SB   |CO         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |SB   |HJ         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |SB   |LJ         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |SB   |UTG        : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |SB   |UTG+1      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |SB   |UTG+2      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BB   |BTN        : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BB   |CO         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BB   |HJ         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BB   |LJ         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BB   |SB         : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BB   |UTG        : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BB   |UTG+1      : 12V 15V 20V 25V
+chip_ev |mid     |3bet_shove    |BB   |UTG+2      : 12V 15V 20V 25V
+chip_ev |mid     |limp          |SB   |-          : 25V
+chip_ev |mid     |limp_call     |SB   |-          : 25V
+chip_ev |mid     |open_raise    |UTG  |-          : 15V 20V 25V 30V 40V
+chip_ev |mid     |open_raise    |UTG+1|-          : 15V 20V 25V 30V 40V
+chip_ev |mid     |open_raise    |UTG+2|-          : 15V 20V 25V 30V 40V
+chip_ev |mid     |open_raise    |LJ   |-          : 15V 20V 25V 30V 40V
+chip_ev |mid     |open_raise    |HJ   |-          : 15V 20V 25V 30V 40V
+chip_ev |mid     |open_raise    |CO   |-          : 15V 20V 25V 30V 40V
+chip_ev |mid     |open_raise    |BTN  |-          : 15V 20V 25V 30V 40V
+chip_ev |mid     |open_raise    |SB   |-          : 15V 20V 25V 30V 40V
+chip_ev |mid     |open_shove    |UTG  |-          : 5V 8V 10V 12V 15V
+chip_ev |mid     |open_shove    |UTG+1|-          : 5V 8V 10V 12V 15V
+chip_ev |mid     |open_shove    |UTG+2|-          : 5V 8V 10V 12V 15V
+chip_ev |mid     |open_shove    |LJ   |-          : 5V 8V 10V 12V 15V
+chip_ev |mid     |open_shove    |HJ   |-          : 5V 8V 10V 12V 15V
+chip_ev |mid     |open_shove    |CO   |-          : 5V 8V 10V 12V 15V
+chip_ev |mid     |open_shove    |BTN  |-          : 5V 8V 10V 12V 15V
+chip_ev |mid     |open_shove    |SB   |-          : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_3bet       |UTG  |BB         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG  |BTN        : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG  |CO         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG  |HJ         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG  |LJ         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG  |SB         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG  |UTG+1      : 20V 25V 30V 40V
+chip_ev |mid     |vs_3bet       |UTG  |UTG+2      : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG+1|BB         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG+1|BTN        : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG+1|CO         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG+1|HJ         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG+1|LJ         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG+1|SB         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG+1|UTG+2      : 20V 25V 30V 40V
+chip_ev |mid     |vs_3bet       |UTG+2|BB         : 20V 25V 30V 40V
+chip_ev |mid     |vs_3bet       |UTG+2|BTN        : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG+2|CO         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG+2|HJ         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |UTG+2|LJ         : 20V 25V 30V 40V
+chip_ev |mid     |vs_3bet       |UTG+2|SB         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |LJ   |BB         : 20V 25V 30V 40V
+chip_ev |mid     |vs_3bet       |LJ   |BTN        : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |LJ   |CO         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |LJ   |HJ         : 20V 25V 30V 40V
+chip_ev |mid     |vs_3bet       |LJ   |SB         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |HJ   |BB         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |HJ   |BTN        : 20V 25V 30V 40V
+chip_ev |mid     |vs_3bet       |HJ   |CO         : 20V 25V 30V 40V
+chip_ev |mid     |vs_3bet       |HJ   |SB         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |CO   |BB         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |CO   |BTN        : 20V 25V 30V 40V
+chip_ev |mid     |vs_3bet       |CO   |SB         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |BTN  |BB         : 20V 25V 40V
+chip_ev |mid     |vs_3bet       |BTN  |SB         : 20V 25V 30V 40V
+chip_ev |mid     |vs_3bet       |SB   |BB         : 20V 25V 30V 40V
+chip_ev |mid     |vs_limp       |BB   |-          : 25V
+chip_ev |mid     |vs_open       |UTG+1|UTG        : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |UTG+2|UTG        : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |UTG+2|UTG+1      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |LJ   |UTG        : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |LJ   |UTG+1      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |LJ   |UTG+2      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |HJ   |LJ         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |HJ   |UTG        : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |HJ   |UTG+1      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |HJ   |UTG+2      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |CO   |HJ         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |CO   |LJ         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |CO   |UTG        : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |CO   |UTG+1      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |CO   |UTG+2      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BTN  |CO         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BTN  |HJ         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BTN  |LJ         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BTN  |UTG        : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BTN  |UTG+1      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BTN  |UTG+2      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |SB   |BTN        : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |SB   |CO         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |SB   |HJ         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |SB   |LJ         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |SB   |UTG        : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |SB   |UTG+1      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |SB   |UTG+2      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BB   |BTN        : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BB   |CO         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BB   |HJ         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BB   |LJ         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BB   |SB         : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BB   |UTG        : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BB   |UTG+1      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open       |BB   |UTG+2      : 15V 20V 25V 30V 40V
+chip_ev |mid     |vs_open_shove |UTG+1|UTG        : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |UTG+2|UTG        : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |UTG+2|UTG+1      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |LJ   |UTG        : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |LJ   |UTG+1      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |LJ   |UTG+2      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |HJ   |LJ         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |HJ   |UTG        : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |HJ   |UTG+1      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |HJ   |UTG+2      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |CO   |HJ         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |CO   |LJ         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |CO   |UTG        : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |CO   |UTG+1      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |CO   |UTG+2      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BTN  |CO         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BTN  |HJ         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BTN  |LJ         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BTN  |UTG        : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BTN  |UTG+1      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BTN  |UTG+2      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |SB   |BTN        : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |SB   |CO         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |SB   |HJ         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |SB   |LJ         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |SB   |UTG        : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |SB   |UTG+1      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |SB   |UTG+2      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BB   |BTN        : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BB   |CO         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BB   |HJ         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BB   |LJ         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BB   |SB         : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BB   |UTG        : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BB   |UTG+1      : 5V 8V 10V 12V 15V
+chip_ev |mid     |vs_open_shove |BB   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |bubble  |3bet_shove    |UTG+1|UTG        : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |UTG+2|UTG        : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |UTG+2|UTG+1      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |LJ   |UTG        : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |LJ   |UTG+1      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |LJ   |UTG+2      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |HJ   |LJ         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |HJ   |UTG        : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |HJ   |UTG+1      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |HJ   |UTG+2      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |CO   |HJ         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |CO   |LJ         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |CO   |UTG        : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |CO   |UTG+1      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |CO   |UTG+2      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BTN  |CO         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BTN  |HJ         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BTN  |LJ         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BTN  |UTG        : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BTN  |UTG+1      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BTN  |UTG+2      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |SB   |BTN        : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |SB   |CO         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |SB   |HJ         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |SB   |LJ         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |SB   |UTG        : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |SB   |UTG+1      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |SB   |UTG+2      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BB   |BTN        : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BB   |CO         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BB   |HJ         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BB   |LJ         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BB   |SB         : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BB   |UTG        : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BB   |UTG+1      : 12V 15V 20V 25V
+icm     |bubble  |3bet_shove    |BB   |UTG+2      : 12V 15V 20V 25V
+icm     |bubble  |limp          |SB   |-          : 25V
+icm     |bubble  |limp_call     |SB   |-          : 25V
+icm     |bubble  |open_raise    |UTG  |-          : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |open_raise    |UTG+1|-          : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |open_raise    |UTG+2|-          : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |open_raise    |LJ   |-          : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |open_raise    |HJ   |-          : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |open_raise    |CO   |-          : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |open_raise    |BTN  |-          : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |open_raise    |SB   |-          : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |open_shove    |UTG  |-          : 5V 8V 10V 12V 15V
+icm     |bubble  |open_shove    |UTG+1|-          : 5V 8V 10V 12V 15V
+icm     |bubble  |open_shove    |UTG+2|-          : 5V 8V 10V 12V 15V
+icm     |bubble  |open_shove    |LJ   |-          : 5V 8V 10V 12V 15V
+icm     |bubble  |open_shove    |HJ   |-          : 5V 8V 10V 12V 15V
+icm     |bubble  |open_shove    |CO   |-          : 5V 8V 10V 12V 15V
+icm     |bubble  |open_shove    |BTN  |-          : 5V 8V 10V 12V 15V
+icm     |bubble  |open_shove    |SB   |-          : 5V 8V 10V 12V 15V
+icm     |bubble  |sb_first_in   |SB   |-          : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG  |BB         : 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG  |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG  |CO         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG  |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG  |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG  |SB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG  |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG  |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+1|BB         : 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+1|BTN        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+1|CO         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+1|HJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+1|LJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+1|SB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+1|UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+2|BB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+2|BTN        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+2|CO         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+2|HJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+2|LJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |UTG+2|SB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |LJ   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |LJ   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |LJ   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |LJ   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |LJ   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |HJ   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |HJ   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |HJ   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |HJ   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |CO   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |CO   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |CO   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |BTN  |BB         : 15V 20V 25V 30V 40V
+icm     |bubble  |vs_3bet       |BTN  |SB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_3bet       |SB   |BB         : 15V 20V 25V 30V 40V
+icm     |bubble  |vs_iso        |SB   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_limp       |BB   |-          : 25V
+icm     |bubble  |vs_limp       |BB   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_limp_jam   |BB   |SB         : 20V 30V 40V
+icm     |bubble  |vs_open       |UTG+1|UTG        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |UTG+2|UTG        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |UTG+2|UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |LJ   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |LJ   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |LJ   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |HJ   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |HJ   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |HJ   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |HJ   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |CO   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |CO   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |CO   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |CO   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |CO   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BTN  |CO         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BTN  |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BTN  |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BTN  |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BTN  |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BTN  |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |SB   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |SB   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |SB   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |SB   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |SB   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |SB   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |SB   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BB   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BB   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BB   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BB   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BB   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BB   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BB   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open       |BB   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |bubble  |vs_open_shove |UTG+1|UTG        : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |UTG+2|UTG        : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |UTG+2|UTG+1      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |LJ   |UTG        : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |LJ   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |LJ   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |HJ   |LJ         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |HJ   |UTG        : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |HJ   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |HJ   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |CO   |HJ         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |CO   |LJ         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |CO   |UTG        : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |CO   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |CO   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BTN  |CO         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BTN  |HJ         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BTN  |LJ         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BTN  |UTG        : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BTN  |UTG+1      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BTN  |UTG+2      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |SB   |BTN        : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |SB   |CO         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |SB   |HJ         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |SB   |LJ         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |SB   |UTG        : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |SB   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |SB   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BB   |BTN        : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BB   |CO         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BB   |HJ         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BB   |LJ         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BB   |SB         : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BB   |UTG        : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BB   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |bubble  |vs_open_shove |BB   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |ft      |3bet_shove    |UTG+1|UTG        : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |UTG+2|UTG        : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |UTG+2|UTG+1      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |LJ   |UTG        : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |LJ   |UTG+1      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |LJ   |UTG+2      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |HJ   |LJ         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |HJ   |UTG        : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |HJ   |UTG+1      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |HJ   |UTG+2      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |CO   |HJ         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |CO   |LJ         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |CO   |UTG        : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |CO   |UTG+1      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |CO   |UTG+2      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BTN  |CO         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BTN  |HJ         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BTN  |LJ         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BTN  |UTG        : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BTN  |UTG+1      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BTN  |UTG+2      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |SB   |BTN        : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |SB   |CO         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |SB   |HJ         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |SB   |LJ         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |SB   |UTG        : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |SB   |UTG+1      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |SB   |UTG+2      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BB   |BTN        : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BB   |CO         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BB   |HJ         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BB   |LJ         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BB   |SB         : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BB   |UTG        : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BB   |UTG+1      : 12V 15V 20V 25V
+icm     |ft      |3bet_shove    |BB   |UTG+2      : 12V 15V 20V 25V
+icm     |ft      |limp          |SB   |-          : 25V
+icm     |ft      |limp_call     |SB   |-          : 25V
+icm     |ft      |open_raise    |UTG  |-          : 15V 20V 25V 30V 35V 40V
+icm     |ft      |open_raise    |UTG+1|-          : 15V 20V 25V 30V 35V 40V
+icm     |ft      |open_raise    |UTG+2|-          : 15V 20V 25V 30V 35V 40V
+icm     |ft      |open_raise    |LJ   |-          : 15V 20V 25V 30V 35V 40V
+icm     |ft      |open_raise    |HJ   |-          : 15V 20V 25V 30V 35V 40V
+icm     |ft      |open_raise    |CO   |-          : 15V 20V 25V 30V 35V 40V
+icm     |ft      |open_raise    |BTN  |-          : 15V 20V 25V 30V 35V 40V
+icm     |ft      |open_raise    |SB   |-          : 15V 20V 25V 30V 35V 40V
+icm     |ft      |open_shove    |UTG  |-          : 5V 8V 10V 12V 15V
+icm     |ft      |open_shove    |UTG+1|-          : 5V 8V 10V 12V 15V
+icm     |ft      |open_shove    |UTG+2|-          : 5V 8V 10V 12V 15V
+icm     |ft      |open_shove    |LJ   |-          : 5V 8V 10V 12V 15V
+icm     |ft      |open_shove    |HJ   |-          : 5V 8V 10V 12V 15V
+icm     |ft      |open_shove    |CO   |-          : 5V 8V 10V 12V 15V
+icm     |ft      |open_shove    |BTN  |-          : 5V 8V 10V 12V 15V
+icm     |ft      |open_shove    |SB   |-          : 5V 8V 10V 12V 15V
+icm     |ft      |sb_first_in   |SB   |-          : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG  |BB         : 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG  |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG  |CO         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG  |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG  |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG  |SB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG  |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG  |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+1|BB         : 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+1|BTN        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+1|CO         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+1|HJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+1|LJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+1|SB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+1|UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+2|BB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+2|BTN        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+2|CO         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+2|HJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+2|LJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |UTG+2|SB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |LJ   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |LJ   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |LJ   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |LJ   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |LJ   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |HJ   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |HJ   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |HJ   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |HJ   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |CO   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |CO   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |CO   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |BTN  |BB         : 15V 20V 25V 30V 40V
+icm     |ft      |vs_3bet       |BTN  |SB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_3bet       |SB   |BB         : 15V 20V 25V 30V 40V
+icm     |ft      |vs_iso        |SB   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_limp       |BB   |-          : 25V
+icm     |ft      |vs_limp       |BB   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_limp_jam   |BB   |SB         : 20V 30V 40V
+icm     |ft      |vs_open       |UTG+1|UTG        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |UTG+2|UTG        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |UTG+2|UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |LJ   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |LJ   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |LJ   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |HJ   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |HJ   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |HJ   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |HJ   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |CO   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |CO   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |CO   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |CO   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |CO   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BTN  |CO         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BTN  |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BTN  |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BTN  |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BTN  |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BTN  |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |SB   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |SB   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |SB   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |SB   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |SB   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |SB   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |SB   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BB   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BB   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BB   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BB   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BB   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BB   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BB   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open       |BB   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |ft      |vs_open_shove |UTG+1|UTG        : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |UTG+2|UTG        : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |UTG+2|UTG+1      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |LJ   |UTG        : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |LJ   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |LJ   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |HJ   |LJ         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |HJ   |UTG        : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |HJ   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |HJ   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |CO   |HJ         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |CO   |LJ         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |CO   |UTG        : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |CO   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |CO   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BTN  |CO         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BTN  |HJ         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BTN  |LJ         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BTN  |UTG        : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BTN  |UTG+1      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BTN  |UTG+2      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |SB   |BTN        : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |SB   |CO         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |SB   |HJ         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |SB   |LJ         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |SB   |UTG        : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |SB   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |SB   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BB   |BTN        : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BB   |CO         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BB   |HJ         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BB   |LJ         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BB   |SB         : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BB   |UTG        : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BB   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |ft      |vs_open_shove |BB   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |mid     |open_raise    |UTG  |-          : 15V 20V 25V 30V 35V 40V
+icm     |mid     |open_raise    |UTG+1|-          : 15V 20V 25V 30V 35V 40V
+icm     |mid     |open_raise    |UTG+2|-          : 15V 20V 25V 30V 35V 40V
+icm     |mid     |open_raise    |LJ   |-          : 15V 20V 25V 30V 35V 40V
+icm     |mid     |open_raise    |HJ   |-          : 15V 20V 25V 30V 35V 40V
+icm     |mid     |open_raise    |CO   |-          : 15V 20V 25V 30V 35V 40V
+icm     |mid     |open_raise    |BTN  |-          : 15V 20V 25V 30V 35V 40V
+icm     |mid     |open_raise    |SB   |-          : 15V 20V 25V 30V 35V 40V
+icm     |mid     |sb_first_in   |SB   |-          : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG  |BB         : 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG  |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG  |CO         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG  |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG  |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG  |SB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG  |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG  |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+1|BB         : 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+1|BTN        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+1|CO         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+1|HJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+1|LJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+1|SB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+1|UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+2|BB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+2|BTN        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+2|CO         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+2|HJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+2|LJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |UTG+2|SB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |LJ   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |LJ   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |LJ   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |LJ   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |LJ   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |HJ   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |HJ   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |HJ   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |HJ   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |CO   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |CO   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |CO   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |BTN  |BB         : 15V 20V 25V 30V 40V
+icm     |mid     |vs_3bet       |BTN  |SB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_3bet       |SB   |BB         : 15V 20V 25V 30V 40V
+icm     |mid     |vs_iso        |SB   |BB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_limp       |BB   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_limp_jam   |BB   |SB         : 20V 30V 40V
+icm     |mid     |vs_open       |UTG+1|UTG        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |UTG+2|UTG        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |UTG+2|UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |LJ   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |LJ   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |LJ   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |HJ   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |HJ   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |HJ   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |HJ   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |CO   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |CO   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |CO   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |CO   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |CO   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BTN  |CO         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BTN  |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BTN  |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BTN  |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BTN  |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BTN  |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |SB   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |SB   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |SB   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |SB   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |SB   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |SB   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |SB   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BB   |BTN        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BB   |CO         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BB   |HJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BB   |LJ         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BB   |SB         : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BB   |UTG        : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BB   |UTG+1      : 15V 20V 25V 30V 35V 40V
+icm     |mid     |vs_open       |BB   |UTG+2      : 15V 20V 25V 30V 35V 40V
+icm     |pre_itm |3bet_shove    |UTG+1|UTG        : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |UTG+2|UTG        : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |UTG+2|UTG+1      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |LJ   |UTG        : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |LJ   |UTG+1      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |LJ   |UTG+2      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |HJ   |LJ         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |HJ   |UTG        : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |HJ   |UTG+1      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |HJ   |UTG+2      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |CO   |HJ         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |CO   |LJ         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |CO   |UTG        : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |CO   |UTG+1      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |CO   |UTG+2      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BTN  |CO         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BTN  |HJ         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BTN  |LJ         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BTN  |UTG        : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BTN  |UTG+1      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BTN  |UTG+2      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |SB   |BTN        : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |SB   |CO         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |SB   |HJ         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |SB   |LJ         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |SB   |UTG        : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |SB   |UTG+1      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |SB   |UTG+2      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BB   |BTN        : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BB   |CO         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BB   |HJ         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BB   |LJ         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BB   |SB         : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BB   |UTG        : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BB   |UTG+1      : 12V 15V 20V 25V
+icm     |pre_itm |3bet_shove    |BB   |UTG+2      : 12V 15V 20V 25V
+icm     |pre_itm |limp          |SB   |-          : 25V
+icm     |pre_itm |limp_call     |SB   |-          : 25V
+icm     |pre_itm |open_raise    |UTG  |-          : 20V 25V 30V 40V
+icm     |pre_itm |open_raise    |UTG+1|-          : 20V 25V 30V 40V
+icm     |pre_itm |open_raise    |UTG+2|-          : 20V 25V 30V 40V
+icm     |pre_itm |open_raise    |LJ   |-          : 20V 25V 30V 40V
+icm     |pre_itm |open_raise    |HJ   |-          : 20V 25V 30V 40V
+icm     |pre_itm |open_raise    |CO   |-          : 20V 25V 30V 40V
+icm     |pre_itm |open_raise    |BTN  |-          : 20V 25V 30V 40V
+icm     |pre_itm |open_raise    |SB   |-          : 20V 25V 30V 40V
+icm     |pre_itm |open_shove    |UTG  |-          : 5V 8V 10V 12V 15V
+icm     |pre_itm |open_shove    |UTG+1|-          : 5V 8V 10V 12V 15V
+icm     |pre_itm |open_shove    |UTG+2|-          : 5V 8V 10V 12V 15V
+icm     |pre_itm |open_shove    |LJ   |-          : 5V 8V 10V 12V 15V
+icm     |pre_itm |open_shove    |HJ   |-          : 5V 8V 10V 12V 15V
+icm     |pre_itm |open_shove    |CO   |-          : 5V 8V 10V 12V 15V
+icm     |pre_itm |open_shove    |BTN  |-          : 5V 8V 10V 12V 15V
+icm     |pre_itm |open_shove    |SB   |-          : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_3bet       |UTG  |BB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG  |BTN        : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG  |CO         : 20V 25V 40V
+icm     |pre_itm |vs_3bet       |UTG  |HJ         : 20V 25V 40V
+icm     |pre_itm |vs_3bet       |UTG  |LJ         : 20V 25V 40V
+icm     |pre_itm |vs_3bet       |UTG  |SB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG  |UTG+1      : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG  |UTG+2      : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG+1|BB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG+1|BTN        : 20V 25V 40V
+icm     |pre_itm |vs_3bet       |UTG+1|CO         : 20V 25V 40V
+icm     |pre_itm |vs_3bet       |UTG+1|HJ         : 20V 25V 40V
+icm     |pre_itm |vs_3bet       |UTG+1|LJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG+1|SB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG+1|UTG+2      : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG+2|BB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG+2|BTN        : 20V 25V 40V
+icm     |pre_itm |vs_3bet       |UTG+2|CO         : 20V 25V 40V
+icm     |pre_itm |vs_3bet       |UTG+2|HJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG+2|LJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |UTG+2|SB         : 20V 25V 40V
+icm     |pre_itm |vs_3bet       |LJ   |BB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |LJ   |BTN        : 20V 25V 40V
+icm     |pre_itm |vs_3bet       |LJ   |CO         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |LJ   |HJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |LJ   |SB         : 20V 25V 40V
+icm     |pre_itm |vs_3bet       |HJ   |BB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |HJ   |BTN        : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |HJ   |CO         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |HJ   |SB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |CO   |BB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |CO   |BTN        : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |CO   |SB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |BTN  |BB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |BTN  |SB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_3bet       |SB   |BB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_limp       |BB   |-          : 25V
+icm     |pre_itm |vs_open       |UTG+1|UTG        : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |UTG+2|UTG        : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |UTG+2|UTG+1      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |LJ   |UTG        : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |LJ   |UTG+1      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |LJ   |UTG+2      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |HJ   |LJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |HJ   |UTG        : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |HJ   |UTG+1      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |HJ   |UTG+2      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |CO   |HJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |CO   |LJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |CO   |UTG        : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |CO   |UTG+1      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |CO   |UTG+2      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BTN  |CO         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BTN  |HJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BTN  |LJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BTN  |UTG        : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BTN  |UTG+1      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BTN  |UTG+2      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |SB   |BTN        : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |SB   |CO         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |SB   |HJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |SB   |LJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |SB   |UTG        : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |SB   |UTG+1      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |SB   |UTG+2      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BB   |BTN        : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BB   |CO         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BB   |HJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BB   |LJ         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BB   |SB         : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BB   |UTG        : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BB   |UTG+1      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open       |BB   |UTG+2      : 20V 25V 30V 40V
+icm     |pre_itm |vs_open_shove |UTG+1|UTG        : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |UTG+2|UTG        : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |UTG+2|UTG+1      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |LJ   |UTG        : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |LJ   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |LJ   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |HJ   |LJ         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |HJ   |UTG        : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |HJ   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |HJ   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |CO   |HJ         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |CO   |LJ         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |CO   |UTG        : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |CO   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |CO   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BTN  |CO         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BTN  |HJ         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BTN  |LJ         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BTN  |UTG        : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BTN  |UTG+1      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BTN  |UTG+2      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |SB   |BTN        : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |SB   |CO         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |SB   |HJ         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |SB   |LJ         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |SB   |UTG        : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |SB   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |SB   |UTG+2      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BB   |BTN        : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BB   |CO         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BB   |HJ         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BB   |LJ         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BB   |SB         : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BB   |UTG        : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BB   |UTG+1      : 5V 8V 10V 12V 15V
+icm     |pre_itm |vs_open_shove |BB   |UTG+2      : 5V 8V 10V 12V 15V
+pko     |early   |open_raise    |UTG  |-          : 30V 40V
+pko     |early   |open_raise    |UTG+1|-          : 30V 40V
+pko     |early   |open_raise    |UTG+2|-          : 30V 40V
+pko     |early   |open_raise    |LJ   |-          : 30V 40V
+pko     |early   |open_raise    |HJ   |-          : 30V 40V
+pko     |early   |open_raise    |CO   |-          : 30V 40V
+pko     |early   |open_raise    |BTN  |-          : 30V 40V
+pko     |early   |open_raise    |SB   |-          : 30V 40V
+pko     |early   |vs_3bet       |UTG  |BB         : 30V 40V
+pko     |early   |vs_3bet       |UTG  |BTN        : 30V 40V
+pko     |early   |vs_3bet       |UTG  |CO         : 30V 40V
+pko     |early   |vs_3bet       |UTG  |HJ         : 30V 40V
+pko     |early   |vs_3bet       |UTG  |LJ         : 30V 40V
+pko     |early   |vs_3bet       |UTG  |SB         : 30V 40V
+pko     |early   |vs_3bet       |UTG  |UTG+1      : 40V
+pko     |early   |vs_3bet       |UTG  |UTG+2      : 30V 40V
+pko     |early   |vs_3bet       |UTG+1|BB         : 30V 40V
+pko     |early   |vs_3bet       |UTG+1|BTN        : 30V 40V
+pko     |early   |vs_3bet       |UTG+1|CO         : 30V 40V
+pko     |early   |vs_3bet       |UTG+1|HJ         : 30V 40V
+pko     |early   |vs_3bet       |UTG+1|LJ         : 30V 40V
+pko     |early   |vs_3bet       |UTG+1|SB         : 30V 40V
+pko     |early   |vs_3bet       |UTG+1|UTG+2      : 30V 40V
+pko     |early   |vs_3bet       |UTG+2|BB         : 30V 40V
+pko     |early   |vs_3bet       |UTG+2|BTN        : 30V 40V
+pko     |early   |vs_3bet       |UTG+2|CO         : 30V 40V
+pko     |early   |vs_3bet       |UTG+2|HJ         : 30V 40V
+pko     |early   |vs_3bet       |UTG+2|LJ         : 30V 40V
+pko     |early   |vs_3bet       |UTG+2|SB         : 30V 40V
+pko     |early   |vs_3bet       |LJ   |BB         : 30V 40V
+pko     |early   |vs_3bet       |LJ   |BTN        : 30V 40V
+pko     |early   |vs_3bet       |LJ   |CO         : 30V 40V
+pko     |early   |vs_3bet       |LJ   |HJ         : 30V 40V
+pko     |early   |vs_3bet       |LJ   |SB         : 30V 40V
+pko     |early   |vs_3bet       |HJ   |BB         : 30V 40V
+pko     |early   |vs_3bet       |HJ   |BTN        : 30V 40V
+pko     |early   |vs_3bet       |HJ   |CO         : 30V 40V
+pko     |early   |vs_3bet       |HJ   |SB         : 30V 40V
+pko     |early   |vs_3bet       |CO   |BB         : 30V 40V
+pko     |early   |vs_3bet       |CO   |BTN        : 30V 40V
+pko     |early   |vs_3bet       |CO   |SB         : 30V 40V
+pko     |early   |vs_3bet       |BTN  |BB         : 30V 40V
+pko     |early   |vs_3bet       |BTN  |SB         : 30V 40V
+pko     |early   |vs_3bet       |SB   |BB         : 30V 40V
+pko     |early   |vs_open       |UTG+1|UTG        : 30V 40V
+pko     |early   |vs_open       |UTG+2|UTG        : 30V 40V
+pko     |early   |vs_open       |UTG+2|UTG+1      : 30V 40V
+pko     |early   |vs_open       |LJ   |UTG        : 30V 40V
+pko     |early   |vs_open       |LJ   |UTG+1      : 30V 40V
+pko     |early   |vs_open       |LJ   |UTG+2      : 30V 40V
+pko     |early   |vs_open       |HJ   |LJ         : 30V 40V
+pko     |early   |vs_open       |HJ   |UTG        : 30V 40V
+pko     |early   |vs_open       |HJ   |UTG+1      : 30V 40V
+pko     |early   |vs_open       |HJ   |UTG+2      : 30V 40V
+pko     |early   |vs_open       |CO   |HJ         : 30V 40V
+pko     |early   |vs_open       |CO   |LJ         : 30V 40V
+pko     |early   |vs_open       |CO   |UTG        : 30V 40V
+pko     |early   |vs_open       |CO   |UTG+1      : 30V 40V
+pko     |early   |vs_open       |CO   |UTG+2      : 30V 40V
+pko     |early   |vs_open       |BTN  |CO         : 30V 40V
+pko     |early   |vs_open       |BTN  |HJ         : 30V 40V
+pko     |early   |vs_open       |BTN  |LJ         : 30V 40V
+pko     |early   |vs_open       |BTN  |UTG        : 30V 40V
+pko     |early   |vs_open       |BTN  |UTG+1      : 30V 40V
+pko     |early   |vs_open       |BTN  |UTG+2      : 30V 40V
+pko     |early   |vs_open       |SB   |BTN        : 30V 40V
+pko     |early   |vs_open       |SB   |CO         : 30V 40V
+pko     |early   |vs_open       |SB   |HJ         : 30V 40V
+pko     |early   |vs_open       |SB   |LJ         : 30V 40V
+pko     |early   |vs_open       |SB   |UTG        : 30V 40V
+pko     |early   |vs_open       |SB   |UTG+1      : 30V 40V
+pko     |early   |vs_open       |SB   |UTG+2      : 30V 40V
+pko     |early   |vs_open       |BB   |BTN        : 30V 40V
+pko     |early   |vs_open       |BB   |CO         : 30V 40V
+pko     |early   |vs_open       |BB   |HJ         : 30V 40V
+pko     |early   |vs_open       |BB   |LJ         : 30V 40V
+pko     |early   |vs_open       |BB   |SB         : 30V 40V
+pko     |early   |vs_open       |BB   |UTG        : 30V 40V
+pko     |early   |vs_open       |BB   |UTG+1      : 30V 40V
+pko     |early   |vs_open       |BB   |UTG+2      : 30V 40V
+pko     |mid     |3bet_shove    |UTG+1|UTG        : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |UTG+2|UTG        : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |UTG+2|UTG+1      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |LJ   |UTG        : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |LJ   |UTG+1      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |LJ   |UTG+2      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |HJ   |LJ         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |HJ   |UTG        : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |HJ   |UTG+1      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |HJ   |UTG+2      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |CO   |HJ         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |CO   |LJ         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |CO   |UTG        : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |CO   |UTG+1      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |CO   |UTG+2      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BTN  |CO         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BTN  |HJ         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BTN  |LJ         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BTN  |UTG        : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BTN  |UTG+1      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BTN  |UTG+2      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |SB   |BTN        : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |SB   |CO         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |SB   |HJ         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |SB   |LJ         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |SB   |UTG        : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |SB   |UTG+1      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |SB   |UTG+2      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BB   |BTN        : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BB   |CO         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BB   |HJ         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BB   |LJ         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BB   |SB         : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BB   |UTG        : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BB   |UTG+1      : 12V 15V 20V 25V
+pko     |mid     |3bet_shove    |BB   |UTG+2      : 12V 15V 20V 25V
+pko     |mid     |limp          |SB   |-          : 25V
+pko     |mid     |limp_call     |SB   |-          : 25V
+pko     |mid     |open_raise    |UTG  |-          : 25V 30V 40V
+pko     |mid     |open_raise    |UTG+1|-          : 25V 30V 40V
+pko     |mid     |open_raise    |UTG+2|-          : 25V 30V 40V
+pko     |mid     |open_raise    |LJ   |-          : 25V 30V 40V
+pko     |mid     |open_raise    |HJ   |-          : 25V 30V 40V
+pko     |mid     |open_raise    |CO   |-          : 25V 30V 40V
+pko     |mid     |open_raise    |BTN  |-          : 25V 30V 40V
+pko     |mid     |open_raise    |SB   |-          : 25V 30V 40V
+pko     |mid     |open_shove    |UTG  |-          : 5V 8V 10V 12V
+pko     |mid     |open_shove    |UTG+1|-          : 5V 8V 10V 12V
+pko     |mid     |open_shove    |UTG+2|-          : 5V 8V 10V 12V
+pko     |mid     |open_shove    |LJ   |-          : 5V 8V 10V 12V
+pko     |mid     |open_shove    |HJ   |-          : 5V 8V 10V 12V
+pko     |mid     |open_shove    |CO   |-          : 5V 8V 10V 12V
+pko     |mid     |open_shove    |BTN  |-          : 5V 8V 10V 12V
+pko     |mid     |open_shove    |SB   |-          : 5V 8V 10V 12V
+pko     |mid     |vs_3bet       |UTG  |BB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG  |BTN        : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG  |CO         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG  |HJ         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG  |LJ         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG  |SB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG  |UTG+1      : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG  |UTG+2      : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+1|BB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+1|BTN        : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+1|CO         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+1|HJ         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+1|LJ         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+1|SB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+1|UTG+2      : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+2|BB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+2|BTN        : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+2|CO         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+2|HJ         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+2|LJ         : 25V 30V 40V
+pko     |mid     |vs_3bet       |UTG+2|SB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |LJ   |BB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |LJ   |BTN        : 25V 30V 40V
+pko     |mid     |vs_3bet       |LJ   |CO         : 25V 30V 40V
+pko     |mid     |vs_3bet       |LJ   |HJ         : 25V 30V 40V
+pko     |mid     |vs_3bet       |LJ   |SB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |HJ   |BB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |HJ   |BTN        : 25V 30V 40V
+pko     |mid     |vs_3bet       |HJ   |CO         : 25V 30V 40V
+pko     |mid     |vs_3bet       |HJ   |SB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |CO   |BB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |CO   |BTN        : 25V 30V 40V
+pko     |mid     |vs_3bet       |CO   |SB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |BTN  |BB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |BTN  |SB         : 25V 30V 40V
+pko     |mid     |vs_3bet       |SB   |BB         : 25V 30V 40V
+pko     |mid     |vs_limp       |BB   |-          : 25V
+pko     |mid     |vs_open       |UTG+1|UTG        : 25V 30V 40V
+pko     |mid     |vs_open       |UTG+2|UTG        : 25V 30V 40V
+pko     |mid     |vs_open       |UTG+2|UTG+1      : 25V 30V 40V
+pko     |mid     |vs_open       |LJ   |UTG        : 25V 30V 40V
+pko     |mid     |vs_open       |LJ   |UTG+1      : 25V 30V 40V
+pko     |mid     |vs_open       |LJ   |UTG+2      : 25V 30V 40V
+pko     |mid     |vs_open       |HJ   |LJ         : 25V 30V 40V
+pko     |mid     |vs_open       |HJ   |UTG        : 25V 30V 40V
+pko     |mid     |vs_open       |HJ   |UTG+1      : 25V 30V 40V
+pko     |mid     |vs_open       |HJ   |UTG+2      : 25V 30V 40V
+pko     |mid     |vs_open       |CO   |HJ         : 25V 30V 40V
+pko     |mid     |vs_open       |CO   |LJ         : 25V 30V 40V
+pko     |mid     |vs_open       |CO   |UTG        : 25V 30V 40V
+pko     |mid     |vs_open       |CO   |UTG+1      : 25V 30V 40V
+pko     |mid     |vs_open       |CO   |UTG+2      : 25V 30V 40V
+pko     |mid     |vs_open       |BTN  |CO         : 25V 30V 40V
+pko     |mid     |vs_open       |BTN  |HJ         : 25V 30V 40V
+pko     |mid     |vs_open       |BTN  |LJ         : 25V 30V 40V
+pko     |mid     |vs_open       |BTN  |UTG        : 25V 30V 40V
+pko     |mid     |vs_open       |BTN  |UTG+1      : 25V 30V 40V
+pko     |mid     |vs_open       |BTN  |UTG+2      : 25V 30V 40V
+pko     |mid     |vs_open       |SB   |BTN        : 25V 30V 40V
+pko     |mid     |vs_open       |SB   |CO         : 25V 30V 40V
+pko     |mid     |vs_open       |SB   |HJ         : 25V 30V 40V
+pko     |mid     |vs_open       |SB   |LJ         : 25V 30V 40V
+pko     |mid     |vs_open       |SB   |UTG        : 25V 30V 40V
+pko     |mid     |vs_open       |SB   |UTG+1      : 25V 30V 40V
+pko     |mid     |vs_open       |SB   |UTG+2      : 25V 30V 40V
+pko     |mid     |vs_open       |BB   |BTN        : 25V 30V 40V
+pko     |mid     |vs_open       |BB   |CO         : 25V 30V 40V
+pko     |mid     |vs_open       |BB   |HJ         : 25V 30V 40V
+pko     |mid     |vs_open       |BB   |LJ         : 25V 30V 40V
+pko     |mid     |vs_open       |BB   |SB         : 25V 30V 40V
+pko     |mid     |vs_open       |BB   |UTG        : 25V 30V 40V
+pko     |mid     |vs_open       |BB   |UTG+1      : 25V 30V 40V
+pko     |mid     |vs_open       |BB   |UTG+2      : 25V 30V 40V
+pko     |mid     |vs_open_shove |UTG+1|UTG        : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |UTG+2|UTG        : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |UTG+2|UTG+1      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |LJ   |UTG        : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |LJ   |UTG+1      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |LJ   |UTG+2      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |HJ   |LJ         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |HJ   |UTG        : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |HJ   |UTG+1      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |HJ   |UTG+2      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |CO   |HJ         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |CO   |LJ         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |CO   |UTG        : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |CO   |UTG+1      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |CO   |UTG+2      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BTN  |CO         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BTN  |HJ         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BTN  |LJ         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BTN  |UTG        : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BTN  |UTG+1      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BTN  |UTG+2      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |SB   |BTN        : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |SB   |CO         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |SB   |HJ         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |SB   |LJ         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |SB   |UTG        : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |SB   |UTG+1      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |SB   |UTG+2      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BB   |BTN        : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BB   |CO         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BB   |HJ         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BB   |LJ         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BB   |SB         : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BB   |UTG        : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BB   |UTG+1      : 5V 8V 10V 12V 15V
+pko     |mid     |vs_open_shove |BB   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |3bet_shove    |UTG+1|UTG        : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |UTG+2|UTG        : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |UTG+2|UTG+1      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |LJ   |UTG        : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |LJ   |UTG+1      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |LJ   |UTG+2      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |HJ   |LJ         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |HJ   |UTG        : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |HJ   |UTG+1      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |HJ   |UTG+2      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |CO   |HJ         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |CO   |LJ         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |CO   |UTG        : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |CO   |UTG+1      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |CO   |UTG+2      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BTN  |CO         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BTN  |HJ         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BTN  |LJ         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BTN  |UTG        : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BTN  |UTG+1      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BTN  |UTG+2      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |SB   |BTN        : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |SB   |CO         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |SB   |HJ         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |SB   |LJ         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |SB   |UTG        : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |SB   |UTG+1      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |SB   |UTG+2      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BB   |BTN        : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BB   |CO         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BB   |HJ         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BB   |LJ         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BB   |SB         : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BB   |UTG        : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BB   |UTG+1      : 12V 15V 20V 25V
+pko_icm |bubble  |3bet_shove    |BB   |UTG+2      : 12V 15V 20V 25V
+pko_icm |bubble  |limp          |SB   |-          : 25V
+pko_icm |bubble  |limp_call     |SB   |-          : 25V
+pko_icm |bubble  |open_raise    |UTG  |-          : 15V 25V 35V
+pko_icm |bubble  |open_raise    |UTG+1|-          : 15V 25V 35V
+pko_icm |bubble  |open_raise    |UTG+2|-          : 15V 25V 35V
+pko_icm |bubble  |open_raise    |LJ   |-          : 15V 25V 35V
+pko_icm |bubble  |open_raise    |HJ   |-          : 15V 25V 35V
+pko_icm |bubble  |open_raise    |CO   |-          : 15V 25V 35V
+pko_icm |bubble  |open_raise    |BTN  |-          : 15V 25V 35V
+pko_icm |bubble  |open_raise    |SB   |-          : 15V 25V 35V
+pko_icm |bubble  |open_shove    |UTG  |-          : 5V 8V 10V 12V 15V
+pko_icm |bubble  |open_shove    |UTG+1|-          : 5V 8V 10V 12V 15V
+pko_icm |bubble  |open_shove    |UTG+2|-          : 5V 8V 10V 12V 15V
+pko_icm |bubble  |open_shove    |LJ   |-          : 5V 8V 10V 12V 15V
+pko_icm |bubble  |open_shove    |HJ   |-          : 5V 8V 10V 12V 15V
+pko_icm |bubble  |open_shove    |CO   |-          : 5V 8V 10V 12V 15V
+pko_icm |bubble  |open_shove    |BTN  |-          : 5V 8V 10V 12V 15V
+pko_icm |bubble  |open_shove    |SB   |-          : 5V 8V 10V 12V 15V
+pko_icm |bubble  |sb_first_in   |SB   |-          : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG  |BB         : 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG  |BTN        : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG  |CO         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG  |HJ         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG  |LJ         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG  |SB         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG  |UTG+1      : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG  |UTG+2      : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+1|BB         : 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+1|BTN        : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+1|CO         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+1|HJ         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+1|LJ         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+1|SB         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+1|UTG+2      : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+2|BB         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+2|BTN        : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+2|CO         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+2|HJ         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+2|LJ         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |UTG+2|SB         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |LJ   |BB         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |LJ   |BTN        : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |LJ   |CO         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |LJ   |HJ         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |LJ   |SB         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |HJ   |BB         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |HJ   |BTN        : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |HJ   |CO         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |HJ   |SB         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |CO   |BB         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |CO   |BTN        : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |CO   |SB         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |BTN  |BB         : 15V 25V
+pko_icm |bubble  |vs_3bet       |BTN  |SB         : 15V 25V 35V
+pko_icm |bubble  |vs_3bet       |SB   |BB         : 15V 25V
+pko_icm |bubble  |vs_iso        |SB   |BB         : 15V 25V 35V
+pko_icm |bubble  |vs_limp       |BB   |-          : 25V
+pko_icm |bubble  |vs_limp       |BB   |SB         : 15V 25V 35V
+pko_icm |bubble  |vs_limp_jam   |BB   |SB         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |UTG+1|UTG        : 15V 25V 35V
+pko_icm |bubble  |vs_open       |UTG+2|UTG        : 15V 25V 35V
+pko_icm |bubble  |vs_open       |UTG+2|UTG+1      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |LJ   |UTG        : 15V 25V 35V
+pko_icm |bubble  |vs_open       |LJ   |UTG+1      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |LJ   |UTG+2      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |HJ   |LJ         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |HJ   |UTG        : 15V 25V 35V
+pko_icm |bubble  |vs_open       |HJ   |UTG+1      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |HJ   |UTG+2      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |CO   |HJ         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |CO   |LJ         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |CO   |UTG        : 15V 25V 35V
+pko_icm |bubble  |vs_open       |CO   |UTG+1      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |CO   |UTG+2      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BTN  |CO         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BTN  |HJ         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BTN  |LJ         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BTN  |UTG        : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BTN  |UTG+1      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BTN  |UTG+2      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |SB   |BTN        : 15V 25V 35V
+pko_icm |bubble  |vs_open       |SB   |CO         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |SB   |HJ         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |SB   |LJ         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |SB   |UTG        : 15V 25V 35V
+pko_icm |bubble  |vs_open       |SB   |UTG+1      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |SB   |UTG+2      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BB   |BTN        : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BB   |CO         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BB   |HJ         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BB   |LJ         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BB   |SB         : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BB   |UTG        : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BB   |UTG+1      : 15V 25V 35V
+pko_icm |bubble  |vs_open       |BB   |UTG+2      : 15V 25V 35V
+pko_icm |bubble  |vs_open_shove |UTG+1|UTG        : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |UTG+2|UTG        : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |UTG+2|UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |LJ   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |LJ   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |LJ   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |HJ   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |HJ   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |HJ   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |HJ   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |CO   |HJ         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |CO   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |CO   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |CO   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |CO   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BTN  |CO         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BTN  |HJ         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BTN  |LJ         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BTN  |UTG        : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BTN  |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BTN  |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |SB   |BTN        : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |SB   |CO         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |SB   |HJ         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |SB   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |SB   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |SB   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |SB   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BB   |BTN        : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BB   |CO         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BB   |HJ         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BB   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BB   |SB         : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BB   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BB   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |bubble  |vs_open_shove |BB   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |early   |open_raise    |UTG  |-          : 25V 100V
+pko_icm |early   |open_raise    |UTG+1|-          : 25V 100V
+pko_icm |early   |open_raise    |UTG+2|-          : 25V 100V
+pko_icm |early   |open_raise    |LJ   |-          : 25V 100V
+pko_icm |early   |open_raise    |HJ   |-          : 25V 100V
+pko_icm |early   |open_raise    |CO   |-          : 25V 100V
+pko_icm |early   |open_raise    |BTN  |-          : 25V 100V
+pko_icm |early   |open_raise    |SB   |-          : 25V 100V
+pko_icm |early   |sb_first_in   |SB   |-          : 25V 100V
+pko_icm |early   |vs_3bet       |UTG  |BB         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG  |BTN        : 25V 100V
+pko_icm |early   |vs_3bet       |UTG  |CO         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG  |HJ         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG  |LJ         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG  |SB         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG  |UTG+1      : 25V 100V
+pko_icm |early   |vs_3bet       |UTG  |UTG+2      : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+1|BB         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+1|BTN        : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+1|CO         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+1|HJ         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+1|LJ         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+1|SB         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+1|UTG+2      : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+2|BB         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+2|BTN        : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+2|CO         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+2|HJ         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+2|LJ         : 25V 100V
+pko_icm |early   |vs_3bet       |UTG+2|SB         : 25V 100V
+pko_icm |early   |vs_3bet       |LJ   |BB         : 25V 100V
+pko_icm |early   |vs_3bet       |LJ   |BTN        : 25V 100V
+pko_icm |early   |vs_3bet       |LJ   |CO         : 25V 100V
+pko_icm |early   |vs_3bet       |LJ   |HJ         : 25V 100V
+pko_icm |early   |vs_3bet       |LJ   |SB         : 25V 100V
+pko_icm |early   |vs_3bet       |HJ   |BB         : 25V 100V
+pko_icm |early   |vs_3bet       |HJ   |BTN        : 25V 100V
+pko_icm |early   |vs_3bet       |HJ   |CO         : 25V 100V
+pko_icm |early   |vs_3bet       |HJ   |SB         : 25V 100V
+pko_icm |early   |vs_3bet       |CO   |BB         : 25V 100V
+pko_icm |early   |vs_3bet       |CO   |BTN        : 25V 100V
+pko_icm |early   |vs_3bet       |CO   |SB         : 25V 100V
+pko_icm |early   |vs_3bet       |BTN  |BB         : 25V 100V
+pko_icm |early   |vs_3bet       |BTN  |SB         : 25V 100V
+pko_icm |early   |vs_3bet       |SB   |BB         : 25V 100V
+pko_icm |early   |vs_iso        |SB   |BB         : 25V 100V
+pko_icm |early   |vs_limp       |BB   |SB         : 25V 100V
+pko_icm |early   |vs_limp_jam   |BB   |SB         : 25V
+pko_icm |early   |vs_open       |UTG+1|UTG        : 25V 100V
+pko_icm |early   |vs_open       |UTG+2|UTG        : 25V 100V
+pko_icm |early   |vs_open       |UTG+2|UTG+1      : 25V 100V
+pko_icm |early   |vs_open       |LJ   |UTG        : 25V 100V
+pko_icm |early   |vs_open       |LJ   |UTG+1      : 25V 100V
+pko_icm |early   |vs_open       |LJ   |UTG+2      : 25V 100V
+pko_icm |early   |vs_open       |HJ   |LJ         : 25V 100V
+pko_icm |early   |vs_open       |HJ   |UTG        : 25V 100V
+pko_icm |early   |vs_open       |HJ   |UTG+1      : 25V 100V
+pko_icm |early   |vs_open       |HJ   |UTG+2      : 25V 100V
+pko_icm |early   |vs_open       |CO   |HJ         : 25V 100V
+pko_icm |early   |vs_open       |CO   |LJ         : 25V 100V
+pko_icm |early   |vs_open       |CO   |UTG        : 25V 100V
+pko_icm |early   |vs_open       |CO   |UTG+1      : 25V 100V
+pko_icm |early   |vs_open       |CO   |UTG+2      : 25V 100V
+pko_icm |early   |vs_open       |BTN  |CO         : 25V 100V
+pko_icm |early   |vs_open       |BTN  |HJ         : 25V 100V
+pko_icm |early   |vs_open       |BTN  |LJ         : 25V 100V
+pko_icm |early   |vs_open       |BTN  |UTG        : 25V 100V
+pko_icm |early   |vs_open       |BTN  |UTG+1      : 25V 100V
+pko_icm |early   |vs_open       |BTN  |UTG+2      : 25V 100V
+pko_icm |early   |vs_open       |SB   |BTN        : 25V 100V
+pko_icm |early   |vs_open       |SB   |CO         : 25V 100V
+pko_icm |early   |vs_open       |SB   |HJ         : 25V 100V
+pko_icm |early   |vs_open       |SB   |LJ         : 25V 100V
+pko_icm |early   |vs_open       |SB   |UTG        : 25V 100V
+pko_icm |early   |vs_open       |SB   |UTG+1      : 25V 100V
+pko_icm |early   |vs_open       |SB   |UTG+2      : 25V 100V
+pko_icm |early   |vs_open       |BB   |BTN        : 25V 100V
+pko_icm |early   |vs_open       |BB   |CO         : 25V 100V
+pko_icm |early   |vs_open       |BB   |HJ         : 25V 100V
+pko_icm |early   |vs_open       |BB   |LJ         : 25V 100V
+pko_icm |early   |vs_open       |BB   |SB         : 25V 100V
+pko_icm |early   |vs_open       |BB   |UTG        : 25V 100V
+pko_icm |early   |vs_open       |BB   |UTG+1      : 25V 100V
+pko_icm |early   |vs_open       |BB   |UTG+2      : 25V 100V
+pko_icm |ft      |3bet_shove    |UTG+1|UTG        : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |UTG+2|UTG        : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |UTG+2|UTG+1      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |LJ   |UTG        : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |LJ   |UTG+1      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |LJ   |UTG+2      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |HJ   |LJ         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |HJ   |UTG        : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |HJ   |UTG+1      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |HJ   |UTG+2      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |CO   |HJ         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |CO   |LJ         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |CO   |UTG        : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |CO   |UTG+1      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |CO   |UTG+2      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BTN  |CO         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BTN  |HJ         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BTN  |LJ         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BTN  |UTG        : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BTN  |UTG+1      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BTN  |UTG+2      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |SB   |BTN        : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |SB   |CO         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |SB   |HJ         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |SB   |LJ         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |SB   |UTG        : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |SB   |UTG+1      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |SB   |UTG+2      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BB   |BTN        : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BB   |CO         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BB   |HJ         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BB   |LJ         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BB   |SB         : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BB   |UTG        : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BB   |UTG+1      : 12V 15V 20V 25V
+pko_icm |ft      |3bet_shove    |BB   |UTG+2      : 12V 15V 20V 25V
+pko_icm |ft      |limp          |SB   |-          : 25V
+pko_icm |ft      |limp_call     |SB   |-          : 25V
+pko_icm |ft      |open_raise    |UTG  |-          : 15V 25V 35V
+pko_icm |ft      |open_raise    |UTG+1|-          : 15V 25V 35V
+pko_icm |ft      |open_raise    |UTG+2|-          : 15V 25V 35V
+pko_icm |ft      |open_raise    |LJ   |-          : 15V 25V 35V
+pko_icm |ft      |open_raise    |HJ   |-          : 15V 25V 35V
+pko_icm |ft      |open_raise    |CO   |-          : 15V 25V 35V
+pko_icm |ft      |open_raise    |BTN  |-          : 15V 25V 35V
+pko_icm |ft      |open_raise    |SB   |-          : 15V 25V 35V
+pko_icm |ft      |open_shove    |UTG  |-          : 5V 8V 10V 12V 15V
+pko_icm |ft      |open_shove    |UTG+1|-          : 5V 8V 10V 12V 15V
+pko_icm |ft      |open_shove    |UTG+2|-          : 5V 8V 10V 12V 15V
+pko_icm |ft      |open_shove    |LJ   |-          : 5V 8V 10V 12V 15V
+pko_icm |ft      |open_shove    |HJ   |-          : 5V 8V 10V 12V 15V
+pko_icm |ft      |open_shove    |CO   |-          : 5V 8V 10V 12V 15V
+pko_icm |ft      |open_shove    |BTN  |-          : 5V 8V 10V 12V 15V
+pko_icm |ft      |open_shove    |SB   |-          : 5V 8V 10V 12V 15V
+pko_icm |ft      |sb_first_in   |SB   |-          : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG  |BB         : 25V 35V
+pko_icm |ft      |vs_3bet       |UTG  |BTN        : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG  |CO         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG  |HJ         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG  |LJ         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG  |SB         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG  |UTG+1      : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG  |UTG+2      : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+1|BB         : 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+1|BTN        : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+1|CO         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+1|HJ         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+1|LJ         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+1|SB         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+1|UTG+2      : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+2|BB         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+2|BTN        : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+2|CO         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+2|HJ         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+2|LJ         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |UTG+2|SB         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |LJ   |BB         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |LJ   |BTN        : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |LJ   |CO         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |LJ   |HJ         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |LJ   |SB         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |HJ   |BB         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |HJ   |BTN        : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |HJ   |CO         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |HJ   |SB         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |CO   |BB         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |CO   |BTN        : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |CO   |SB         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |BTN  |BB         : 15V 25V
+pko_icm |ft      |vs_3bet       |BTN  |SB         : 15V 25V 35V
+pko_icm |ft      |vs_3bet       |SB   |BB         : 15V 25V
+pko_icm |ft      |vs_iso        |SB   |BB         : 15V 25V 35V
+pko_icm |ft      |vs_limp       |BB   |-          : 25V
+pko_icm |ft      |vs_limp       |BB   |SB         : 15V 25V 35V
+pko_icm |ft      |vs_limp_jam   |BB   |SB         : 15V 25V 35V
+pko_icm |ft      |vs_open       |UTG+1|UTG        : 15V 25V 35V
+pko_icm |ft      |vs_open       |UTG+2|UTG        : 15V 25V 35V
+pko_icm |ft      |vs_open       |UTG+2|UTG+1      : 15V 25V 35V
+pko_icm |ft      |vs_open       |LJ   |UTG        : 15V 25V 35V
+pko_icm |ft      |vs_open       |LJ   |UTG+1      : 15V 25V 35V
+pko_icm |ft      |vs_open       |LJ   |UTG+2      : 15V 25V 35V
+pko_icm |ft      |vs_open       |HJ   |LJ         : 15V 25V 35V
+pko_icm |ft      |vs_open       |HJ   |UTG        : 15V 25V 35V
+pko_icm |ft      |vs_open       |HJ   |UTG+1      : 15V 25V 35V
+pko_icm |ft      |vs_open       |HJ   |UTG+2      : 15V 25V 35V
+pko_icm |ft      |vs_open       |CO   |HJ         : 15V 25V 35V
+pko_icm |ft      |vs_open       |CO   |LJ         : 15V 25V 35V
+pko_icm |ft      |vs_open       |CO   |UTG        : 15V 25V 35V
+pko_icm |ft      |vs_open       |CO   |UTG+1      : 15V 25V 35V
+pko_icm |ft      |vs_open       |CO   |UTG+2      : 15V 25V 35V
+pko_icm |ft      |vs_open       |BTN  |CO         : 15V 25V 35V
+pko_icm |ft      |vs_open       |BTN  |HJ         : 15V 25V 35V
+pko_icm |ft      |vs_open       |BTN  |LJ         : 15V 25V 35V
+pko_icm |ft      |vs_open       |BTN  |UTG        : 15V 25V 35V
+pko_icm |ft      |vs_open       |BTN  |UTG+1      : 15V 25V 35V
+pko_icm |ft      |vs_open       |BTN  |UTG+2      : 15V 25V 35V
+pko_icm |ft      |vs_open       |SB   |BTN        : 15V 25V 35V
+pko_icm |ft      |vs_open       |SB   |CO         : 15V 25V 35V
+pko_icm |ft      |vs_open       |SB   |HJ         : 15V 25V 35V
+pko_icm |ft      |vs_open       |SB   |LJ         : 15V 25V 35V
+pko_icm |ft      |vs_open       |SB   |UTG        : 15V 25V 35V
+pko_icm |ft      |vs_open       |SB   |UTG+1      : 15V 25V 35V
+pko_icm |ft      |vs_open       |SB   |UTG+2      : 15V 25V 35V
+pko_icm |ft      |vs_open       |BB   |BTN        : 15V 25V 35V
+pko_icm |ft      |vs_open       |BB   |CO         : 15V 25V 35V
+pko_icm |ft      |vs_open       |BB   |HJ         : 15V 25V 35V
+pko_icm |ft      |vs_open       |BB   |LJ         : 15V 25V 35V
+pko_icm |ft      |vs_open       |BB   |SB         : 15V 25V 35V
+pko_icm |ft      |vs_open       |BB   |UTG        : 15V 25V 35V
+pko_icm |ft      |vs_open       |BB   |UTG+1      : 15V 25V 35V
+pko_icm |ft      |vs_open       |BB   |UTG+2      : 15V 25V 35V
+pko_icm |ft      |vs_open_shove |UTG+1|UTG        : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |UTG+2|UTG        : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |UTG+2|UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |LJ   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |LJ   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |LJ   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |HJ   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |HJ   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |HJ   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |HJ   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |CO   |HJ         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |CO   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |CO   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |CO   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |CO   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BTN  |CO         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BTN  |HJ         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BTN  |LJ         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BTN  |UTG        : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BTN  |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BTN  |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |SB   |BTN        : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |SB   |CO         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |SB   |HJ         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |SB   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |SB   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |SB   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |SB   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BB   |BTN        : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BB   |CO         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BB   |HJ         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BB   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BB   |SB         : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BB   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BB   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |ft      |vs_open_shove |BB   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |mid     |open_raise    |UTG  |-          : 15V 25V 35V 100V
+pko_icm |mid     |open_raise    |UTG+1|-          : 15V 25V 35V 100V
+pko_icm |mid     |open_raise    |UTG+2|-          : 15V 25V 35V 100V
+pko_icm |mid     |open_raise    |LJ   |-          : 15V 25V 35V 100V
+pko_icm |mid     |open_raise    |HJ   |-          : 15V 25V 35V 100V
+pko_icm |mid     |open_raise    |CO   |-          : 15V 25V 35V 100V
+pko_icm |mid     |open_raise    |BTN  |-          : 15V 25V 35V 100V
+pko_icm |mid     |open_raise    |SB   |-          : 15V 25V 35V 100V
+pko_icm |mid     |sb_first_in   |SB   |-          : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG  |BB         : 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG  |BTN        : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG  |CO         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG  |HJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG  |LJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG  |SB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG  |UTG+1      : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG  |UTG+2      : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+1|BB         : 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+1|BTN        : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+1|CO         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+1|HJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+1|LJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+1|SB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+1|UTG+2      : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+2|BB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+2|BTN        : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+2|CO         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+2|HJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+2|LJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |UTG+2|SB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |LJ   |BB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |LJ   |BTN        : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |LJ   |CO         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |LJ   |HJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |LJ   |SB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |HJ   |BB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |HJ   |BTN        : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |HJ   |CO         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |HJ   |SB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |CO   |BB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |CO   |BTN        : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |CO   |SB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |BTN  |BB         : 15V 25V 100V
+pko_icm |mid     |vs_3bet       |BTN  |SB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_3bet       |SB   |BB         : 15V 25V 100V
+pko_icm |mid     |vs_iso        |SB   |BB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_limp       |BB   |SB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_limp_jam   |BB   |SB         : 15V 25V 35V
+pko_icm |mid     |vs_open       |UTG+1|UTG        : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |UTG+2|UTG        : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |UTG+2|UTG+1      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |LJ   |UTG        : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |LJ   |UTG+1      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |LJ   |UTG+2      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |HJ   |LJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |HJ   |UTG        : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |HJ   |UTG+1      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |HJ   |UTG+2      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |CO   |HJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |CO   |LJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |CO   |UTG        : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |CO   |UTG+1      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |CO   |UTG+2      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BTN  |CO         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BTN  |HJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BTN  |LJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BTN  |UTG        : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BTN  |UTG+1      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BTN  |UTG+2      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |SB   |BTN        : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |SB   |CO         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |SB   |HJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |SB   |LJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |SB   |UTG        : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |SB   |UTG+1      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |SB   |UTG+2      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BB   |BTN        : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BB   |CO         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BB   |HJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BB   |LJ         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BB   |SB         : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BB   |UTG        : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BB   |UTG+1      : 15V 25V 35V 100V
+pko_icm |mid     |vs_open       |BB   |UTG+2      : 15V 25V 35V 100V
+pko_icm |pre_itm |3bet_shove    |UTG+1|UTG        : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |UTG+2|UTG        : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |UTG+2|UTG+1      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |LJ   |UTG        : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |LJ   |UTG+1      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |LJ   |UTG+2      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |HJ   |LJ         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |HJ   |UTG        : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |HJ   |UTG+1      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |HJ   |UTG+2      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |CO   |HJ         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |CO   |LJ         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |CO   |UTG        : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |CO   |UTG+1      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |CO   |UTG+2      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BTN  |CO         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BTN  |HJ         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BTN  |LJ         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BTN  |UTG        : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BTN  |UTG+1      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BTN  |UTG+2      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |SB   |BTN        : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |SB   |CO         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |SB   |HJ         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |SB   |LJ         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |SB   |UTG        : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |SB   |UTG+1      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |SB   |UTG+2      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BB   |BTN        : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BB   |CO         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BB   |HJ         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BB   |LJ         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BB   |SB         : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BB   |UTG        : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BB   |UTG+1      : 12V 15V 20V 25V
+pko_icm |pre_itm |3bet_shove    |BB   |UTG+2      : 12V 15V 20V 25V
+pko_icm |pre_itm |limp          |SB   |-          : 25V
+pko_icm |pre_itm |limp_call     |SB   |-          : 25V
+pko_icm |pre_itm |open_raise    |UTG  |-          : 25V
+pko_icm |pre_itm |open_raise    |UTG+1|-          : 25V
+pko_icm |pre_itm |open_raise    |UTG+2|-          : 25V
+pko_icm |pre_itm |open_raise    |LJ   |-          : 25V
+pko_icm |pre_itm |open_raise    |HJ   |-          : 25V
+pko_icm |pre_itm |open_raise    |CO   |-          : 25V
+pko_icm |pre_itm |open_raise    |BTN  |-          : 25V
+pko_icm |pre_itm |open_raise    |SB   |-          : 25V
+pko_icm |pre_itm |open_shove    |UTG  |-          : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |open_shove    |UTG+1|-          : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |open_shove    |UTG+2|-          : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |open_shove    |LJ   |-          : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |open_shove    |HJ   |-          : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |open_shove    |CO   |-          : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |open_shove    |BTN  |-          : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |open_shove    |SB   |-          : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_3bet       |UTG  |BB         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG  |BTN        : 25V
+pko_icm |pre_itm |vs_3bet       |UTG  |CO         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG  |HJ         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG  |LJ         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG  |SB         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG  |UTG+1      : 25V
+pko_icm |pre_itm |vs_3bet       |UTG  |UTG+2      : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+1|BB         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+1|BTN        : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+1|CO         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+1|HJ         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+1|LJ         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+1|SB         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+1|UTG+2      : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+2|BB         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+2|BTN        : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+2|CO         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+2|HJ         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+2|LJ         : 25V
+pko_icm |pre_itm |vs_3bet       |UTG+2|SB         : 25V
+pko_icm |pre_itm |vs_3bet       |LJ   |BB         : 25V
+pko_icm |pre_itm |vs_3bet       |LJ   |BTN        : 25V
+pko_icm |pre_itm |vs_3bet       |LJ   |CO         : 25V
+pko_icm |pre_itm |vs_3bet       |LJ   |HJ         : 25V
+pko_icm |pre_itm |vs_3bet       |LJ   |SB         : 25V
+pko_icm |pre_itm |vs_3bet       |HJ   |BB         : 25V
+pko_icm |pre_itm |vs_3bet       |HJ   |BTN        : 25V
+pko_icm |pre_itm |vs_3bet       |HJ   |CO         : 25V
+pko_icm |pre_itm |vs_3bet       |HJ   |SB         : 25V
+pko_icm |pre_itm |vs_3bet       |CO   |BB         : 25V
+pko_icm |pre_itm |vs_3bet       |CO   |BTN        : 25V
+pko_icm |pre_itm |vs_3bet       |CO   |SB         : 25V
+pko_icm |pre_itm |vs_3bet       |BTN  |BB         : 25V
+pko_icm |pre_itm |vs_3bet       |BTN  |SB         : 25V
+pko_icm |pre_itm |vs_3bet       |SB   |BB         : 25V
+pko_icm |pre_itm |vs_limp       |BB   |-          : 25V
+pko_icm |pre_itm |vs_open       |UTG+1|UTG        : 25V
+pko_icm |pre_itm |vs_open       |UTG+2|UTG        : 25V
+pko_icm |pre_itm |vs_open       |UTG+2|UTG+1      : 25V
+pko_icm |pre_itm |vs_open       |LJ   |UTG        : 25V
+pko_icm |pre_itm |vs_open       |LJ   |UTG+1      : 25V
+pko_icm |pre_itm |vs_open       |LJ   |UTG+2      : 25V
+pko_icm |pre_itm |vs_open       |HJ   |LJ         : 25V
+pko_icm |pre_itm |vs_open       |HJ   |UTG        : 25V
+pko_icm |pre_itm |vs_open       |HJ   |UTG+1      : 25V
+pko_icm |pre_itm |vs_open       |HJ   |UTG+2      : 25V
+pko_icm |pre_itm |vs_open       |CO   |HJ         : 25V
+pko_icm |pre_itm |vs_open       |CO   |LJ         : 25V
+pko_icm |pre_itm |vs_open       |CO   |UTG        : 25V
+pko_icm |pre_itm |vs_open       |CO   |UTG+1      : 25V
+pko_icm |pre_itm |vs_open       |CO   |UTG+2      : 25V
+pko_icm |pre_itm |vs_open       |BTN  |CO         : 25V
+pko_icm |pre_itm |vs_open       |BTN  |HJ         : 25V
+pko_icm |pre_itm |vs_open       |BTN  |LJ         : 25V
+pko_icm |pre_itm |vs_open       |BTN  |UTG        : 25V
+pko_icm |pre_itm |vs_open       |BTN  |UTG+1      : 25V
+pko_icm |pre_itm |vs_open       |BTN  |UTG+2      : 25V
+pko_icm |pre_itm |vs_open       |SB   |BTN        : 25V
+pko_icm |pre_itm |vs_open       |SB   |CO         : 25V
+pko_icm |pre_itm |vs_open       |SB   |HJ         : 25V
+pko_icm |pre_itm |vs_open       |SB   |LJ         : 25V
+pko_icm |pre_itm |vs_open       |SB   |UTG        : 25V
+pko_icm |pre_itm |vs_open       |SB   |UTG+1      : 25V
+pko_icm |pre_itm |vs_open       |SB   |UTG+2      : 25V
+pko_icm |pre_itm |vs_open       |BB   |BTN        : 25V
+pko_icm |pre_itm |vs_open       |BB   |CO         : 25V
+pko_icm |pre_itm |vs_open       |BB   |HJ         : 25V
+pko_icm |pre_itm |vs_open       |BB   |LJ         : 25V
+pko_icm |pre_itm |vs_open       |BB   |SB         : 25V
+pko_icm |pre_itm |vs_open       |BB   |UTG        : 25V
+pko_icm |pre_itm |vs_open       |BB   |UTG+1      : 25V
+pko_icm |pre_itm |vs_open       |BB   |UTG+2      : 25V
+pko_icm |pre_itm |vs_open_shove |UTG+1|UTG        : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |UTG+2|UTG        : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |UTG+2|UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |LJ   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |LJ   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |LJ   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |HJ   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |HJ   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |HJ   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |HJ   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |CO   |HJ         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |CO   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |CO   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |CO   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |CO   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BTN  |CO         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BTN  |HJ         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BTN  |LJ         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BTN  |UTG        : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BTN  |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BTN  |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |SB   |BTN        : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |SB   |CO         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |SB   |HJ         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |SB   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |SB   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |SB   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |SB   |UTG+2      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BB   |BTN        : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BB   |CO         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BB   |HJ         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BB   |LJ         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BB   |SB         : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BB   |UTG        : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BB   |UTG+1      : 5V 8V 10V 12V 15V
+pko_icm |pre_itm |vs_open_shove |BB   |UTG+2      : 5V 8V 10V 12V 15V
