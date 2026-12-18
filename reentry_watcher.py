@@ -19,6 +19,20 @@ import time
 import reentry_policy
 from reentry_policy import ReentryDecider, ReentryConfig, REBUY, ADDON
 
+# F36 pt.3 — CLAIM de execução única ENTRE PROCESSOS para a compra do add-on. Reusa o módulo da F34
+# (`exec_claim.claim(room, hand_id, street, to_call=...)`) para garantir CLIQUE ÚNICO em 'Comprar' mesmo
+# com dois agentes na MESMA conta/torneio (causa-raiz da dupla-execução; ver F34_EXEC_DUPLA). Import
+# GUARDADO: nesta branch (base anterior ao merge da F34) o módulo ainda não existe -> `_exec_claim=None`
+# e o episódio cai no LATCH em memória (idempotência por-processo). Quando a branch pousa sobre a linha
+# com F34, o import passa a valer e o claim entre-processos liga sozinho, SEM tocar a superfície da F34
+# (`suprema_agente.py`) — só importamos o módulo, não editamos a fiação dela.
+try:                                     # noqa: SIM105
+    import exec_claim as _exec_claim
+except Exception:                        # ImportError nesta branch; qualquer falha -> degrada p/ latch
+    _exec_claim = None
+
+_CLAIMER_DEFAULT = object()              # sentinela: resolve p/ `_exec_claim` (None nesta branch)
+
 __all__ = ["build_suprema_estado", "watch_suprema_reentry"]
 
 
@@ -81,6 +95,9 @@ def build_suprema_estado(frame, *, state_fn=None):
         "window_near": extra.get("addon_window_near") if state_fn is not None else None,
         "clickable": bool(addon_det.get("clickable")),
         "tournament_id": (extra.get("tournament_id") if state_fn is not None else None),
+        # room real da conta-mesa (chave do claim F34: duas instâncias da MESMA conta compartilham a
+        # room -> colidem no claim -> só uma compra). Best-effort pelo state_fn.
+        "room": (extra.get("room") if state_fn is not None else None),
     })
     return estado, rebuy_det, addon_det
 
@@ -216,12 +233,14 @@ def _net_addon_adk(state_fn):
     return {"present": bool(extra.get("addon_break")), "break_active": extra.get("addon_break"),
             "enabled": extra.get("addon_enabled"), "addons_count": extra.get("addons_count"),
             "stack_bb": extra.get("stack_bb"), "window_near": extra.get("addon_window_near"),
-            "clickable": False, "tournament_id": extra.get("tournament_id")}
+            "clickable": False, "tournament_id": extra.get("tournament_id"),
+            "room": extra.get("room")}
 
 
 def watch_suprema_reentry(hwnd, C, *, armed=False, control=None, cfg=None, seconds=0.0,
                           poll_s=1.5, state_fn=None, stop=None, grab=None, log=print,
-                          clock=time.time, on_alert=None):
+                          clock=time.time, on_alert=None, claimer=_CLAIMER_DEFAULT,
+                          claimdir=None, room=None):
     """Laço do vigia unificado (roda em thread, igual aos outros guardas do suprema_agente).
 
       hwnd, C   : janela e suprema_click.
@@ -238,6 +257,36 @@ def watch_suprema_reentry(hwnd, C, *, armed=False, control=None, cfg=None, secon
     # MÁQUINA DE ESTADOS do episódio de add-on (F36): confirmação por stack/contador, falha->banner,
     # latch idempotente (1 compra/episódio). Separada do decider (que faz a borda do clique).
     episode = AddonEpisode(log=log, on_alert=on_alert, clock=clock)
+    # CLAIM entre-processos (F36 pt.3): sentinela -> módulo da F34 (None nesta branch -> só latch).
+    if claimer is _CLAIMER_DEFAULT:
+        claimer = _exec_claim
+
+    def _addon_claim(adk):
+        """CRAVA a compra do add-on entre processos antes de clicar 'Comprar'. Chave F34:
+        (room, tournament_id, 'addon', to_call=addons_count). Devolve True se ESTE processo pode
+        comprar (1º a cravar), False se outro já cravou (abstém). Sem claimer -> True (latch cobre
+        por-processo). NUNCA levanta: na dúvida True (não travar a compra por erro de higiene)."""
+        if claimer is None:
+            return True
+        _room = adk.get("room") or room or "suprema"
+        try:
+            return bool(claimer.claim(_room, adk.get("tournament_id"), "addon",
+                                      to_call=adk.get("addons_count"), claimdir=claimdir))
+        except Exception as e:
+            log("[REENTRY][ADDON] claim indisponível (%s) — segue com latch em memória." % e)
+            return True
+
+    def _addon_release(adk):
+        """Libera o claim quando o clique FALHOU (botão sumiu) p/ re-tentar no próximo tick sem
+        ficar preso no 'já é meu'. Só higiene; sem claimer é no-op."""
+        if claimer is None:
+            return
+        _room = adk.get("room") or room or "suprema"
+        try:
+            claimer.release(_room, adk.get("tournament_id"), "addon",
+                            to_call=adk.get("addons_count"), claimdir=claimdir)
+        except Exception:
+            pass
 
     def _default_grab():
         import cv2
@@ -332,13 +381,23 @@ def watch_suprema_reentry(hwnd, C, *, armed=False, control=None, cfg=None, secon
                     log("[REENTRY] faria ADDON (%s: não clica)" % st)
                     episode._faria_logged = True
             elif episode.should_click(adk, armed=allowed):
-                try:
-                    _clicked = _execute(ADDON, hwnd, C, rebuy_det, addon_det, armed=True, log=log,
-                                        grab_detect=_grab_detect)
-                    if _clicked:
-                        episode.mark_attempt()       # latch: fecha SÓ se clicou de fato (botão achado)
-                except Exception as e:
-                    log("[REENTRY] execução de ADDON falhou: %s" % e)
+                # F36 pt.3 — CLAIM entre-processos ANTES do clique. Outro agente na MESMA conta/torneio
+                # já cravou? então ABSTÉM (fecha o latch) — nunca duas compras (cobrança DOBRADA).
+                if not _addon_claim(adk):
+                    log("[REENTRY][ADDON] claim de 'Comprar' colidido (outro processo já comprou este "
+                        "add-on) — abstém (anti-dupla F34).")
+                    episode.mark_attempt()           # fecha o latch: não re-tenta neste episódio
+                else:
+                    try:
+                        _clicked = _execute(ADDON, hwnd, C, rebuy_det, addon_det, armed=True, log=log,
+                                            grab_detect=_grab_detect)
+                        if _clicked:
+                            episode.mark_attempt()   # latch: fecha SÓ se clicou de fato (botão achado)
+                        else:
+                            _addon_release(adk)      # clique falhou -> libera o claim p/ re-tentar
+                    except Exception as e:
+                        log("[REENTRY] execução de ADDON falhou: %s" % e)
+                        _addon_release(adk)          # erro no clique -> não segura o claim
             elif episode.needs_reopen(adk, armed=allowed):
                 if not episode._reopen_logged:       # minimizada: avisa 1x que precisa reabrir p/ comprar
                     log("[REENTRY][ADDON] oferta ABERTA mas botão 'Comprar' não localizado (minimizada?) "

@@ -189,5 +189,88 @@ def test_net_break_true_com_pixel_clicavel_compra_uma_vez(monkeypatch):
     assert clicks == [("ADDON", True)]                    # exatamente 1 clique (anti-duplicado F34)
 
 
+# --------------------------------------------- (E) CLAIM entre-processos (F36 pt.3, padrão F34)
+class _FakeClaimer:
+    """Fake do exec_claim da F34: registra a CHAVE (room, hand_id, street, to_call) e concede/nega."""
+    def __init__(self, granted=True):
+        self.granted = granted
+        self.claims = []
+        self.releases = []
+
+    def claim(self, room, hand_id, street, *, to_call=None, claimdir=None):
+        self.claims.append((room, hand_id, street, to_call))
+        return self.granted
+
+    def release(self, room, hand_id, street, *, to_call=None, claimdir=None):
+        self.releases.append((room, hand_id, street, to_call))
+
+
+def _addon_setup(monkeypatch, *, click_result=True):
+    import suprema_rebuy as RB
+    import suprema_addon as ADD
+    monkeypatch.setattr(RB, "find_rebuy", lambda f: None)
+    monkeypatch.setattr(ADD, "detect_addon_tiles",
+                        lambda f: [{"detected": True, "clickable": True, "clipped": False,
+                                    "confirm": (0.5, 0.6), "col": 0, "n_cols": 1}])
+    clicks = []
+    monkeypatch.setattr(ADD, "confirm_addon_click",
+                        lambda hwnd, C, det, **k: (clicks.append(("ADDON", k.get("armed")))
+                                                   or click_result))
+    return clicks
+
+
+def _state(room="R9", tid="T7", count=0):
+    return {"addon_break": True, "addon_enabled": True, "addons_count": count,
+            "stack_bb": 10.0, "room": room, "tournament_id": tid}
+
+
+def test_addon_claim_concedido_compra_uma_vez_com_chave_f34(monkeypatch):
+    """Claim CONCEDIDO: compra 1x e crava a chave F34 (room, tournament_id, 'addon', addons_count)."""
+    clicks = _addon_setup(monkeypatch)
+    fake = _FakeClaimer(granted=True)
+    W.watch_suprema_reentry(0x1, _C(), armed=True, seconds=0.0, poll_s=0.0,
+                            state_fn=lambda: _state(), stop=_Stepper(4),
+                            grab=lambda: "FRAME", log=lambda *_: None, clock=lambda: 0.0,
+                            claimer=fake)
+    assert clicks == [("ADDON", True)]                    # exatamente 1 compra
+    assert fake.claims == [("R9", "T7", "addon", 0)]      # chave no padrão F34 (room,hand,street,to_call)
+
+
+def test_addon_claim_colidido_abstem_sem_dupla_compra(monkeypatch):
+    """Outro processo já cravou (claim NEGADO) -> NÃO clica, loga colisão, fecha o latch (anti-dupla F34)."""
+    clicks = _addon_setup(monkeypatch)
+    fake = _FakeClaimer(granted=False)
+    logs = []
+    W.watch_suprema_reentry(0x1, _C(), armed=True, seconds=0.0, poll_s=0.0,
+                            state_fn=lambda: _state(), stop=_Stepper(4),
+                            grab=lambda: "FRAME", log=logs.append, clock=lambda: 0.0,
+                            claimer=fake)
+    assert clicks == []                                   # nenhuma compra
+    assert any("colidido" in m for m in logs)             # colisão logada
+    assert fake.claims == [("R9", "T7", "addon", 0)]      # tentou cravar UMA vez (latch fecha depois)
+
+
+def test_addon_claim_liberado_quando_clique_falha(monkeypatch):
+    """Clique FALHA (botão sumiu) -> claim é LIBERADO p/ re-tentar no próximo tick (não trava no 'já é meu')."""
+    clicks = _addon_setup(monkeypatch, click_result=False)
+    fake = _FakeClaimer(granted=True)
+    W.watch_suprema_reentry(0x1, _C(), armed=True, seconds=0.0, poll_s=0.0,
+                            state_fn=lambda: _state(), stop=_Stepper(2),
+                            grab=lambda: "FRAME", log=lambda *_: None, clock=lambda: 0.0,
+                            claimer=fake)
+    assert len(clicks) >= 1                               # tentou clicar
+    assert len(fake.releases) >= 1                        # e liberou o claim no fracasso (retry possível)
+
+
+def test_addon_sem_claimer_mantem_comportamento_latch(monkeypatch):
+    """Sem claimer (None = branch sem exec_claim): compra 1x só pelo latch em memória (comportamento legado)."""
+    clicks = _addon_setup(monkeypatch)
+    W.watch_suprema_reentry(0x1, _C(), armed=True, seconds=0.0, poll_s=0.0,
+                            state_fn=lambda: _state(), stop=_Stepper(4),
+                            grab=lambda: "FRAME", log=lambda *_: None, clock=lambda: 0.0,
+                            claimer=None)
+    assert clicks == [("ADDON", True)]                    # 1 compra, idempotência por latch
+
+
 if __name__ == "__main__":
     print("rode via pytest")
