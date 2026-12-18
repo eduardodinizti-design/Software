@@ -154,6 +154,20 @@ PLATFORMS = {
 }
 
 
+# =============================================================================================
+# F50 (Eduardo 18/12): AUTO-START DO COCKPIT = SOMENTE o caminho COMPLETO (suprema_duo).
+# O 1-clique do cockpit (comandos 'start' e 'arm') sobe EXCLUSIVAMENTE o duo — o caminho que
+# DESCOBRE as instâncias abertas e amarra 1 agente por janela (--pid/--hwnd/--base), e que
+# funciona com 1 OU N contas. NUNCA sobe o agente "pelado" ("suprema" -> suprema_agente.py sem
+# amarração) nem o pppoker pelo 1-clique: duplo-hook Frida no mesmo cliente = risco de crash
+# (ver comentário em PLATFORMS["suprema_duo"]). 'suprema' e 'pppoker' seguem existindo SÓ no
+# launcher técnico manual (--gui / CLI --suprema/--pppoker), que NÃO é tocado por esta frente.
+# A topologia é DESCOBERTA pelo duo, não DECLARADA: os checkboxes de plataforma da "Operação do
+# Dia" perdem efeito sobre o LANÇAMENTO (presets.platforms é ignorado na SELEÇÃO; o restante dos
+# presets — financeiro/vilões/arm_grade — segue sendo lido).
+_COCKPIT_AUTOSTART = ("suprema_duo",)
+
+
 def _python_exe(prefer_windowless=False):
     """Interpretador p/ os subprocessos. pythonw (sem console) p/ GUI; python no CLI (mostra o log)."""
     if prefer_windowless and os.name == "nt":
@@ -439,7 +453,8 @@ class LauncherCore:
         try:
             if action == "start":
                 # SEMPRE DRY (armed=False): o 'start' simples do cockpit nunca ARMA (legado seguro).
-                self.start_many(list(self._platforms), armed=False)
+                # F50: SÓ o caminho completo (suprema_duo) — nunca o agente pelado nem pppoker.
+                self.start_many([k for k in _COCKPIT_AUTOSTART if k in self._platforms], armed=False)
                 self.start_guardiao()
                 self.start_runner()             # runner da grade SEMPRE DRY pelo cockpit
             elif action == "arm":
@@ -448,9 +463,12 @@ class LauncherCore:
                 # ARMADOS + guardião + RUNNER DA GRADE ARMADO (registra/entra sozinho: time chip).
                 presets = cmd.get("presets") if isinstance(cmd.get("presets"), dict) else self._read_day_presets()
                 presets = presets or {}
-                self._apply_day_env(presets)
-                plats = presets.get("platforms")
-                keys = [k for k in (plats or []) if k in self._platforms] or list(self._platforms)
+                self._apply_day_env(presets)        # financeiro/vilões do dia -> env (filhos herdam)
+                # F50: a SELEÇÃO de plataforma do cockpit é FIXA (_COCKPIT_AUTOSTART = só o duo).
+                # presets.platforms (checkboxes da "Operação do Dia") é DELIBERADAMENTE ignorado aqui:
+                # a topologia é descoberta pelo duo, não declarada -> nunca sobe pelado/pppoker pelo
+                # 1-clique. Os demais presets (financeiro/vilões/arm_grade) seguem sendo lidos acima/abaixo.
+                keys = [k for k in _COCKPIT_AUTOSTART if k in self._platforms]
                 self.start_many(keys, armed=True)
                 self.start_guardiao()
                 if presets.get("arm_grade", True):

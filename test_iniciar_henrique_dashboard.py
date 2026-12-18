@@ -83,7 +83,9 @@ class DashboardBridgeTests(unittest.TestCase):
         IH.run_dashboard(core=core, open_window=open_window, executor=_Exec(True),
                          bridge_interval=0.01, stop_on_close=False)
         self.assertTrue(started.is_set(), "o bridge não executou o 'start' enfileirado")
-        self.assertEqual(len(self.spawns), len(core._platforms))   # subiu as plataformas (DRY)
+        # F50: o 1-clique do cockpit sobe SÓ o caminho completo (suprema_duo), nunca todas.
+        self.assertEqual(len(self.spawns), 1)
+        self.assertIn("iniciar_suprema_duo.py", " ".join(str(a) for a in self.spawns[0]))
 
     def test_bridge_nao_executa_quando_nao_e_dono(self):
         core = self._core()

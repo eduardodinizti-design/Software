@@ -123,7 +123,11 @@ class CommandBridge(unittest.TestCase):
         core = self._core(self.cmd, self.flag)
         self._write(self.cmd, "start", 1)
         self.assertEqual(core.poll_commands(), "start")
-        self.assertEqual(len(self.platform_spawns), len(core._platforms))  # subiu as habilitadas
+        # F50: o 'start' do cockpit sobe SÓ o caminho completo (suprema_duo), nunca todas.
+        self.assertEqual(len(self.platform_spawns), 1)
+        self.assertTrue(core.is_running("suprema_duo"))
+        self.assertFalse(core.is_running("suprema"))                        # pelado NÃO sobe
+        self.assertFalse(core.is_running("pppoker"))                        # pppoker NÃO sobe
         self.assertTrue(core.guardiao_running())
         self.assertTrue(all(v is False for v in core._armed.values()))      # SEMPRE DRY
 
@@ -150,7 +154,7 @@ class CommandBridge(unittest.TestCase):
         self._write(self.cmd, "start", 1)
         self.assertEqual(core.poll_commands(), "start")
         self.assertIsNone(core.poll_commands())                 # mesmo seq -> NÃO re-executa
-        self.assertEqual(len(self.platform_spawns), len(core._platforms))
+        self.assertEqual(len(self.platform_spawns), 1)          # F50: só o duo, uma vez
 
     def test_baseline_nao_reexecuta_comando_velho(self):
         # Arquivo de uma sessão ANTERIOR já no disco: ao nascer o launcher adota o seq e NÃO re-dispara.
