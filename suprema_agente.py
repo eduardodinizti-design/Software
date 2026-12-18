@@ -720,6 +720,62 @@ def classify_mute(silence_evt, silence_read, minute, hook_gate=45, read_gate=30)
                       "~3-4min; NÃO reabra ainda" % int(silence_evt))
 
 
+def _reentry_extra_fields(tables, *, tour_id, is_pko, now_minute):
+    """F36-contrato (Eduardo): monta o dict `extra` do state_fn de RE-ENTRADA a partir das MESAS vivas.
+    PURO/TESTÁVEL (sem Suprema viva). `tables` = iterável de (room, table); cada `table` expõe
+    hero_seat, players{seat:{chips}}, bb() e mtt{starting_stack, addons}. Devolve o contrato enriquecido
+    (reentry_watcher.build_suprema_estado só injeta no estado o que vier não-None):
+
+      stack_bb      -> MENOR stack (bb) entre as mesas vivas (candidata ao rebuy/add-on).
+      room          -> sala/janela dessa candidata — o claim do add-on distingue POR TORNEIO/janela.
+      addons_count  -> nº de add-ons já feitos (maior 'addons' visto no stream: suprema_state 'addon'
+                       ->'addons') — o claim do add-on distingue POR CONTAGEM.
+      addon_break   -> True na janela de intervalo (~:55->:00, mesma régua do classify_mute), quando o
+                       add-on fica liberado.
+      tournament_id -> id do torneio (teto de 1 rebuy/torneio). format -> 'pko'/'freezeout' (gate
+                       rebuy_pko_only). rebuy_stack_bb -> bb com que o hero VOLTARIA (gate dos 50bb).
+
+    Best-effort: todo campo sem fonte viva sai AUSENTE (None) — nunca chuta."""
+    best = None
+    best_room = None
+    start_ss = None                # stack inicial (fichas) do torneio
+    cur_bb = None                  # bb atual (fichas)
+    addons_seen = None             # maior 'addons' do stream entre as mesas (contagem viva)
+    for room, t in tables:
+        if t is None:
+            continue
+        hs = getattr(t, "hero_seat", None)
+        players = getattr(t, "players", {}) or {}
+        bb = t.bb() if hasattr(t, "bb") else None
+        p = players.get(hs) if hs is not None else None
+        chips = (p or {}).get("chips") if isinstance(p, dict) else None
+        if chips is not None and bb and bb > 0:
+            sbb = float(chips) / float(bb)
+            if best is None or sbb < best:
+                best, best_room = sbb, room     # candidata ao rebuy/add-on = a de MENOR stack
+        mtt = getattr(t, "mtt", {}) or {}
+        ss = mtt.get("starting_stack")
+        if ss and bb and bb > 0:
+            start_ss, cur_bb = float(ss), float(bb)
+        ac = mtt.get("addons")                  # contagem viva (suprema_state: 'addon' -> 'addons')
+        if ac is not None:
+            try:
+                ac = int(ac)
+                addons_seen = ac if addons_seen is None else max(addons_seen, ac)
+            except (TypeError, ValueError):
+                pass
+    out = {"stack_bb": best, "tournament_id": tour_id,
+           "format": "pko" if is_pko else "freezeout"}        # gate rebuy_pko_only
+    if best_room is not None:
+        out["room"] = str(best_room)
+    if addons_seen is not None:
+        out["addons_count"] = addons_seen
+    out["addon_break"] = bool(now_minute >= 53 or now_minute <= 2)  # janela de intervalo (~:55->:00)
+    if start_ss and cur_bb:        # LEI Eduardo: bb com que o hero VOLTARIA se recomprar (gate dos 50bb)
+        out["rebuy_stack_bb"] = start_ss / cur_bb
+    return out
+
+
 def main():
     _kill_other_agents()          # LIMPAR ANTES DE INICIAR (rotina) — hook único
     ap = argparse.ArgumentParser()
@@ -1195,7 +1251,9 @@ def main():
     # (DRY loga "faria REBUY/ADDON"). Default LIGADO (--no-reentry desliga -> cai nos vigias legados).
     # O clique é gated por control.execution_allowed() e passa pelo árbitro de cursor (não colide com
     # o PPPoker). Fonte de stack VIVA (best-effort): menor stack_bb entre as mesas vivas (candidata ao
-    # rebuy); fase/formato ainda não expostos no stream -> None (gate não barra). Ver reentry_policy.
+    # rebuy). F36-contrato: o state_fn também expõe room+addons_count+addon_break (claim do add-on por
+    # torneio/janela e por contagem) e format (gate pko); fase ainda não exposta -> None (gate não
+    # barra). Contrato enriquecido em _reentry_extra_fields. Ver reentry_policy / reentry_watcher.
     if args.reentry:
         # FORMATO p/ o gate rebuy_pko_only (LEI Eduardo 26/11): PKO detectado pelo NOME do torneio
         # (bounty/pko/ko/mystery/knockout) — o sinal mais confiável e sob controle do Eduardo (cadastro).
@@ -1204,30 +1262,13 @@ def main():
                                        (args.tournament or "").lower()))
 
         def _reentry_state_fn():
+            # F36-contrato: superfície do state_fn (F34). Coleta as mesas vivas e delega o contrato ao
+            # helper PURO _reentry_extra_fields (expõe stack_bb/room/addons_count/addon_break/format/
+            # tournament_id/rebuy_stack_bb — room+addons_count p/ o claim do add-on da F36).
             try:
-                best = None
-                start_ss = None                # stack inicial (fichas) do torneio
-                cur_bb = None                  # bb atual (fichas)
-                for room in order.live_rooms():
-                    t = router.table(room)
-                    if t is None:
-                        continue
-                    hs = getattr(t, "hero_seat", None)
-                    players = getattr(t, "players", {}) or {}
-                    bb = t.bb() if hasattr(t, "bb") else None
-                    p = players.get(hs) if hs is not None else None
-                    chips = (p or {}).get("chips") if isinstance(p, dict) else None
-                    if chips is not None and bb and bb > 0:
-                        sbb = float(chips) / float(bb)
-                        best = sbb if best is None else min(best, sbb)
-                    ss = (getattr(t, "mtt", {}) or {}).get("starting_stack")
-                    if ss and bb and bb > 0:
-                        start_ss, cur_bb = float(ss), float(bb)
-                out = {"stack_bb": best, "tournament_id": tour_id,
-                       "format": "pko" if _tour_is_pko else "freezeout"}   # gate rebuy_pko_only
-                if start_ss and cur_bb:        # LEI Eduardo: bb com que o hero VOLTARIA se recomprar
-                    out["rebuy_stack_bb"] = start_ss / cur_bb       # (gate dos 50bb)
-                return out
+                tables = ((room, router.table(room)) for room in order.live_rooms())
+                return _reentry_extra_fields(tables, tour_id=tour_id, is_pko=_tour_is_pko,
+                                             now_minute=datetime.now().minute)
             except Exception:
                 return {}
         try:

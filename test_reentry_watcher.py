@@ -67,6 +67,37 @@ def test_build_estado_marca_ofertas(monkeypatch):
     assert ad.get("col") == 0 and ad.get("n_cols") == 1   # carrega a coluna p/ o clique no tile certo
 
 
+def test_build_estado_propaga_campos_f36c(monkeypatch):
+    """F36-contrato: room/addons_count/addon_break vindos do state_fn entram no estado (p/ o claim
+    do add-on da F36 chavear POR TORNEIO/janela e POR CONTAGEM)."""
+    monkeypatch.setattr(RB, "find_rebuy", lambda f: None)
+    monkeypatch.setattr(ADD, "detect_addon_tiles", lambda f: [dict(_ADDON_DET, col=0, n_cols=1)])
+    extra = {"stack_bb": 12.0, "tournament_id": "20261218", "format": "pko",
+             "room": "mesa#3", "addons_count": 2, "addon_break": True}
+    estado, _rb, _ad = W.build_suprema_estado("FRAME", state_fn=lambda: extra)
+    assert estado["room"] == "mesa#3"
+    assert estado["addons_count"] == 2
+    assert estado["addon_break"] is True
+    # addon_break=False (fora do intervalo) também propaga — é bool, não "ausência"
+    estado2, _, _ = W.build_suprema_estado("FRAME", state_fn=lambda: {"addon_break": False})
+    assert estado2["addon_break"] is False
+
+
+def test_build_estado_tolera_ausencia_campos_f36c(monkeypatch):
+    """F36-contrato best-effort: sem os campos (state_fn mínimo, {} ou None) o estado NÃO ganha as
+    chaves novas e NÃO quebra — contrato 'só entra se vier'."""
+    monkeypatch.setattr(RB, "find_rebuy", lambda f: None)
+    monkeypatch.setattr(ADD, "detect_addon_tiles", lambda f: [])
+    for sf in (lambda: {"stack_bb": 30.0}, lambda: {}, lambda: None):
+        estado, _rb, _ad = W.build_suprema_estado("FRAME", state_fn=sf)
+        assert "room" not in estado
+        assert "addons_count" not in estado
+        assert "addon_break" not in estado
+    # sem state_fn algum: idem (comportamento "recompra simples")
+    estado3, _, _ = W.build_suprema_estado("FRAME")
+    assert "room" not in estado3 and "addons_count" not in estado3 and "addon_break" not in estado3
+
+
 def test_dry_addon_nao_clica_so_loga(monkeypatch):
     clicks, logs = _run(monkeypatch, armed=False, addon=_ADDON_DET)
     assert clicks == []                                   # DRY: NÃO clica

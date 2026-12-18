@@ -25,7 +25,17 @@ __all__ = ["build_suprema_estado", "watch_suprema_reentry"]
 def build_suprema_estado(frame, *, state_fn=None):
     """Monta o `estado` do reentry_policy a partir de UM frame da Suprema. Devolve
     (estado, rebuy_det, addon_det). `state_fn()` opcional enriquece com stack/fase/formato vivos
-    (best-effort); sem ele, o núcleo decide só pela OFERTA (comportamento "recompra simples")."""
+    (best-effort); sem ele, o núcleo decide só pela OFERTA (comportamento "recompra simples").
+
+    CONTRATO do state_fn() -> dict (todo campo é OPCIONAL; só entra no `estado` se vier não-None):
+      stack_bb, busted          -> estado['hero'] {stack_bb, busted}
+      phase, format             -> estado['mtt']  {phase, format}
+      rebuy_stack_bb            -> estado['rebuy_stack_bb'] (bb do retorno; gate dos 50bb)
+      tournament_id            -> estado['tournament_id']  (teto de 1 rebuy/torneio)
+      room (F36)               -> estado['room']          (claim do add-on POR TORNEIO/janela)
+      addons_count (F36)       -> estado['addons_count']  (claim do add-on POR CONTAGEM)
+      addon_break (F36)        -> estado['addon_break']   (janela de intervalo ~:55->:00, add-on liberado)
+    Produtor vivo: suprema_agente._reentry_extra_fields (via _reentry_state_fn)."""
     import suprema_rebuy as RB
     import suprema_addon as ADD
     rebuy_det = RB.find_rebuy(frame)
@@ -51,6 +61,16 @@ def build_suprema_estado(frame, *, state_fn=None):
             estado["rebuy_stack_bb"] = extra.get("rebuy_stack_bb")
         if extra.get("tournament_id") is not None:
             estado["tournament_id"] = extra.get("tournament_id")
+        # F36-contrato (Eduardo): superfície p/ o claim do ADD-ON distinguir POR TORNEIO/janela (room)
+        # e POR CONTAGEM de add-ons (addons_count), + a janela de intervalo (addon_break). Best-effort:
+        # cada um só entra no estado se o state_fn o fornecer (a F36 lê estado['room']/['addons_count']/
+        # ['addon_break'] p/ chavear o AddonEpisode/claim; ausência => campo some, não quebra).
+        if extra.get("room") is not None:
+            estado["room"] = extra.get("room")
+        if extra.get("addons_count") is not None:
+            estado["addons_count"] = extra.get("addons_count")
+        if extra.get("addon_break") is not None:
+            estado["addon_break"] = extra.get("addon_break")
     return estado, rebuy_det, addon_det
 
 
@@ -77,7 +97,9 @@ def watch_suprema_reentry(hwnd, C, *, armed=False, control=None, cfg=None, secon
       control   : BotControl — o clique é gated por control.execution_allowed() (RUNNING clica,
                   PAUSED/DISABLED só loga), igual ao resto do Henrique.
       cfg       : ReentryConfig (política). None = defaults (add-on sempre; rebuy simples c/ gate).
-      state_fn  : callable opcional -> {stack_bb, busted, phase, format} vivos (enriquece o gate).
+      state_fn  : callable opcional -> {stack_bb, busted, phase, format, rebuy_stack_bb, tournament_id,
+                  room, addons_count, addon_break} vivos (enriquece o gate / claim; ver o CONTRATO em
+                  build_suprema_estado). Best-effort: cada campo entra só se o state_fn o fornecer.
       grab      : callable opcional -> frame BGR (injeção p/ teste); default captura a janela viva.
       stop      : threading.Event p/ parada limpa.
 
