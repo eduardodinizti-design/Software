@@ -158,6 +158,16 @@ def plan_action(advice, table):
 
     want_jam = False
     if fam == ALL_IN:
+        # GUARDA ALL-IN DEEP (F43): o cerebro recomendou 'all_in' num no DEEP (vs_open/vs_3bet) e o
+        # sizing marcou BLOQUEADO (efetivo >= sizing.DEEP_ALLIN_MAX_BB, sem sizing solved de all_in
+        # generico). NAO clica all-in nem rebaixa: cai em FALLBACK SEM CLIQUE (ABSTAIN) ate a
+        # adjudicacao da regua. Reutiliza o contrato blocked->ABSTAIN da F41 (sizing devolve
+        # blocked=True); hunk DISTINTO do da F41, que trata four_bet/five_bet dentro de fam==RAISE.
+        # O all_in CURTO (push/fold) e os shoves explicitos NAO vem blocked -> jamam normal abaixo.
+        _sz = (advice or {}).get('sizing') or {}
+        if _sz.get('blocked'):
+            return dict(action=ABSTAIN,
+                        reason='ALLIN_DEEP_BLOQUEADO:%s' % (_sz.get('basis') or _sz.get('action')))
         if ALL_IN in legal:
             return dict(action=ALL_IN, reason='all_in')
         # sem botão all-in: JAMMA pelo slider no MÁXIMO. JAMAIS rebaixa um shove a um flat/min-raise
