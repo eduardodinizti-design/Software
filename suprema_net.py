@@ -128,19 +128,24 @@ _AGENT = r"""
 // espera um drain curto -> novos reads só checam a flag e saem; os em voo terminam -> unload seguro.
 let _q = false;
 recv('quiesce', function () { _q = true; });
+// F38 (desligar seguro): conta leituras EM VOO (passaram o onEnter antes do quiesce). O Python posta
+// {type:'inflight?'} e espera o contador ZERAR antes do unload -> nunca reverte um trampolim vivo.
+let _inflight = 0;
+function _reportInflight() { send({inflight: _inflight}); recv('inflight?', _reportInflight); }
+recv('inflight?', _reportInflight);
 const _ssl = Process.getModuleByName('libssl-1_1.dll');
 // SSL_read: ret = nº de bytes lidos; buffer em args[1].
 const a = _ssl.findExportByName('SSL_read');
 if (!a) { send({err: 'sem SSL_read' }); }
 else Interceptor.attach(a, {
-  onEnter(args) { if (_q) return; this.buf = args[1]; },
+  onEnter(args) { if (_q) return; this.buf = args[1]; this._c = true; _inflight++; },
   onLeave(ret) {
-    if (_q) return;                                                   // quiescing: não toca o buffer durante o teardown
     try {
+      if (_q || !this._c) return;                                     // quiescing/não-contado: não toca o buffer no teardown
       const n = ret.toInt32(); if (n <= 0 || !this.buf) return;
       const take = Math.min(n, 65536);
       send({ssl: true, via: 'read'}, this.buf.readByteArray(take));   // manda os bytes crus p/ o Python
-    } catch (e) {}
+    } catch (e) {} finally { if (this._c) _inflight--; }
   }
 });
 // SSL_read_ex (OpenSSL 1.1.1): int SSL_read_ex(SSL*, void* buf, size_t num, size_t* readbytes).
@@ -150,15 +155,15 @@ else Interceptor.attach(a, {
 const b = _ssl.findExportByName('SSL_read_ex');
 if (!b) { send({err: 'sem SSL_read_ex' }); }
 else Interceptor.attach(b, {
-  onEnter(args) { if (_q) return; this.buf = args[1]; this.pn = args[3]; },
+  onEnter(args) { if (_q) return; this.buf = args[1]; this.pn = args[3]; this._c = true; _inflight++; },
   onLeave(ret) {
-    if (_q) return;                                                   // quiescing: idem ao SSL_read acima
     try {
+      if (_q || !this._c) return;                                     // quiescing/não-contado: idem ao SSL_read acima
       if (ret.toInt32() !== 1 || !this.buf || this.pn.isNull()) return;
       const n = this.pn.readUInt(); if (n <= 0) return;   // *readbytes (size_t, 32-bit)
       const take = Math.min(n, 65536);
       send({ssl: true, via: 'read_ex'}, this.buf.readByteArray(take));
-    } catch (e) {}
+    } catch (e) {} finally { if (this._c) _inflight--; }
   }
 });
 send({ready: true});
@@ -195,6 +200,7 @@ def run_live(bb_chips, on_state=None, seconds=0, process='SupremaPoker.exe', on_
     table = SupremaTable(bb_chips=bb_chips)
     session = None
     script = None
+    _inflight_box = {'val': None}   # F38: último in-flight reportado pelo JS (dreno do teardown)
     try:
         dev = frida.get_local_device()
         if pid is not None:
@@ -230,6 +236,9 @@ def run_live(bb_chips, on_state=None, seconds=0, process='SupremaPoker.exe', on_
             if m.get('type') != 'send':
                 return
             p = m.get('payload') or {}
+            if 'inflight' in p:                 # F38: resposta ao post('inflight?') no dreno do teardown
+                _inflight_box['val'] = p['inflight']
+                return
             if not p.get('ssl') or not data:
                 return
             if p.get('via') == 'read_ex':
@@ -284,13 +293,36 @@ def run_live(bb_chips, on_state=None, seconds=0, process='SupremaPoker.exe', on_
         # fechar"). Então: (1) posta 'quiesce' -> os hooks viram no-op; (2) espera um drain curto p/ os
         # handlers em voo terminarem; (3) unload (reverte sem chamada ativa); (4) detach com a conexão viva.
         if script is not None:
+            # F38 (desligar seguro): QUIESCE + DRENO DETERMINÍSTICO. Posta 'quiesce' (hooks viram no-op),
+            # depois ESPERA o in-flight (onLeave em voo) zerar por polling curto — não o sleep cego de 60 ms.
+            # Só com in-flight PROVADAMENTE zero chama unload. Se o orçamento (~0.5s) esgotar com leitura
+            # ainda EM VOO, PULA o unload (reverter o trampolim vivo = crash do 32-bit) -> detach-only, o
+            # mesmo efeito seguro do hard-kill que deixou a Suprema viva.
             try:
                 script.post({'type': 'quiesce'})   # sinaliza o JS p/ parar de tocar o buffer do SSL
-                time.sleep(0.06)                    # drain: deixa handlers em voo terminarem antes do unload
             except Exception:
                 pass
-            try: script.unload()
-            except Exception: pass
+            _drained = False
+            _budget, _poll, _waited = 0.5, 0.01, 0.0
+            while _waited < _budget:
+                _inflight_box['val'] = None
+                try:
+                    script.post({'type': 'inflight?'})
+                except Exception:
+                    break                          # script já foi: não força unload (cai no detach-only)
+                _deadline = time.time() + 0.03     # espera curta pela resposta do reactor do Frida
+                while _inflight_box['val'] is None and time.time() < _deadline:
+                    time.sleep(0.001)
+                _cur = _inflight_box['val']
+                if _cur is not None and _cur <= 0:
+                    _drained = True
+                    break
+                time.sleep(_poll)
+                _waited += _poll
+            if _drained:
+                try: script.unload()               # reverte os trampolines só com in-flight zero
+                except Exception: pass
+            # senão: NÃO chama unload (trampolim vivo) -> segue direto ao detach seguro abaixo
         if session is not None:
             try: session.detach()
             except Exception: pass
