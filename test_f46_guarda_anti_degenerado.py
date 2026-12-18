@@ -132,14 +132,71 @@ def test_jam_largo_mas_nao_169_NAO_marcado():
     assert not r.get('degenerate_jam')
 
 
-def test_no_degenerado_nao_validado_NAO_marcado():
-    """Nó degenerado porém validated=False (sombra/ref) NÃO é autoritativo -> NÃO marcado
-    (a guarda só barra nó VALIDADO servido direto; sombras Nash largas seguem seu próprio fluxo)."""
+def test_cru_nao_validado_AGORA_marcado():
+    """F46.1: nó degenerado servido DIRETO porém com validated=False (cru não-validado) AGORA é
+    marcado. ANTES (F46) a guarda exigia `validated` e deixava passar; a F46.1 removeu essa
+    exigência — o jam-ATC é spew independente de QUEM serviu o nó. Caminho residual 3/3: cru."""
     adv = _advisor([_node(stack=15, spot='3bet_shove', hero='BB', vs=['SB'],
                           allin_freq=FULL, validated=False)])
     r = adv.advise(hero_cards=['7d', '2c'], hero_position='BB', stack_bb=15, mode='pko',
                    stage='mid', players=9, spot='3bet_shove', vs=('SB',))
-    assert not r.get('degenerate_jam')
+    assert r['status'] == 'ADVICE', r.get('status')
+    assert r.get('validated') is False, r.get('validated')       # servido cru (raw_validated=False)
+    assert r.get('stack_borrowed_from') is None                  # NÃO é borrow
+    assert r.get('degenerate_jam') is True, 'F46.1: cru não-validado deve marcar'
+    assert r['recommended'] == 'all_in'                          # nó intacto
+    assert any('DEGENERATE_JAM_ANY_TWO_169' in c for c in r.get('caveats', []))
+
+
+# ===========================================================================
+# F46.1 — CAMINHOS RESIDUAIS: a guarda vale em QUALQUER rota de serviço do nó
+# ===========================================================================
+
+def test_residual_borrow_de_stack_marcado():
+    """Caminho residual 1/3: BORROW de stack. O nó degenerado NÃO existe no bucket pedido (15bb)
+    mas EXISTE validado num bucket vizinho (25bb) -> `_nearest_stack_node` empresta -> validated=False
+    (borrowed_from setado). O bucket servido segue 15 (>12) -> AGORA marcado (F46.1)."""
+    adv = _advisor([_node(stack=25, spot='open_shove', hero='SB', vs=[], allin_freq=FULL,
+                          validated=True)])   # só o nó de 25bb existe (validado)
+    r = adv.advise(hero_cards=['7d', '2c'], hero_position='SB', stack_bb=15, mode='pko',
+                   stage='mid', players=9, spot='open_shove', vs=())
+    assert r['status'] == 'ADVICE', r.get('status')
+    assert r.get('stack_borrowed_from') == 25, r.get('stack_borrowed_from')   # veio por BORROW
+    assert r.get('validated') is False                           # borrow nunca auto-executa
+    assert r.get('stack_bucket') == 15                           # bucket pedido, > 12
+    assert r.get('degenerate_jam') is True, 'F46.1: borrow degenerado deve marcar'
+    assert r['recommended'] == 'all_in'
+
+
+def test_residual_sombra_nash_marcado():
+    """Caminho residual 2/3: SOMBRA NASH (validated=False). Sem nó no contexto pko exato nem borrow
+    no mesmo modo/format, a camada Nash sombra reusa a tabela chip_ev vizinha como REFERÊNCIA
+    (NASH_SHADOW_CHIP_EV_REF). nash_shadow setado -> validated=False -> AGORA marcado (F46.1).
+    Sem EV no nó -> o ICM-tightening é no-op e recommended segue all_in."""
+    adv = _advisor([_node(stack=15, spot='open_shove', hero='SB', vs=[], allin_freq=FULL,
+                          validated=True, mode='chip_ev', fmt='regular', stage='mid')])
+    r = adv.advise(hero_cards=['7d', '2c'], hero_position='SB', stack_bb=15, mode='pko',
+                   stage='mid', players=9, spot='open_shove', vs=())
+    assert r['status'] == 'ADVICE', r.get('status')
+    assert r.get('validated') is False                          # sombra nunca auto-executa
+    assert r.get('stack_borrowed_from') is None                 # NÃO é borrow -> é sombra
+    assert any('NASH_SHADOW' in c for c in r.get('caveats', [])), r.get('caveats')
+    assert r.get('stack_bucket') == 15
+    assert r.get('degenerate_jam') is True, 'F46.1: sombra Nash degenerada deve marcar'
+    assert r['recommended'] == 'all_in'
+
+
+def test_residual_sombra_nash_curto_12bb_NAO_marcado():
+    """Fronteira dos residuais: a sombra Nash a 12bb (push/fold puro ≈ Nash) segue PRESERVADA
+    mesmo com a guarda valendo em qualquer rota — o gate bucket>12 vale em TODOS os caminhos."""
+    adv = _advisor([_node(stack=12, spot='open_shove', hero='SB', vs=[], allin_freq=FULL,
+                          validated=True, mode='chip_ev', fmt='regular', stage='mid')])
+    r = adv.advise(hero_cards=['7d', '2c'], hero_position='SB', stack_bb=12, mode='pko',
+                   stage='mid', players=9, spot='open_shove', vs=())
+    assert r.get('validated') is False
+    assert any('NASH_SHADOW' in c for c in r.get('caveats', [])), r.get('caveats')
+    assert not r.get('degenerate_jam'), 'sombra curta (<=12bb) NÃO pode marcar'
+    assert r['recommended'] == 'all_in'
 
 
 # ===========================================================================
