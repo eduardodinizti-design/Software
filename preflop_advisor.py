@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 
 from preflop_study import hand_key, Blocked
-from preflop_equity import range_from_node, equity_vs_range, required_equity
+from preflop_equity import range_from_node, equity_vs_range, required_equity, hand_to_combos
 from hud_exploit import classify_villain, shove_calloff_delta, exploit_caveats
 import preflop_exploit
 import icm_rp
@@ -2092,6 +2092,69 @@ class PreflopAdvisor:
     # NÃO pode alargar o call-off. Cobre SÓ o premium; o resto abstém.
     MULTIWAY_COVER = frozenset({'AA', 'KK', 'QQ', 'AKs', 'AKo'})
 
+    # F70 (call-off vs open-shove, A CLASSE): ordem de FORÇA pré-flop das 169 mãos
+    # (equity all-in vs mão aleatória, Monte Carlo 20k/seed 12345 — determinística,
+    # gerada offline, NÃO recalculada em tempo de decisão). Serve para APERTAR um range
+    # de shove EMPRESTADO de um bucket raso (open_shove topa em 15bb, 3bet_shove em 25bb)
+    # à profundidade REAL do shove: um shover mais fundo jama mais TIGHT, então descarta-se
+    # a cauda FRACA do range emprestado antes da equity (senão o range largo-demais do nó
+    # raso infla a equidade do hero e abre o call-off até o lixo — blind-war SB 25bb: K7o/
+    # Q8o/J7s/K2s pagavam). Causa-raiz #2 do mapa F70 (empréstimo de bucket). Ver advise_call_off.
+    _HAND_STRENGTH_ORDER = (
+        'AA', 'KK', 'QQ', 'JJ', 'TT', '99', '88', 'AKs', '77', 'AQs', 'AJs', 'AKo', 'ATs', 'AQo',
+        'AJo', 'KQs', 'KJs', '66', 'ATo', 'A9s', 'A8s', 'KQo', 'KTs', 'KJo', 'A7s', 'QJs', 'A9o',
+        '55', 'A8o', 'A5s', 'KTo', 'A6s', 'K9s', 'QTs', 'A4s', 'A7o', 'QJo', 'A3s', 'K8s', 'Q9s',
+        'A5o', 'JTs', 'A2s', 'K9o', 'A6o', 'QTo', 'K7s', 'A4o', '44', 'A3o', 'K8o', 'K6s', 'Q8s',
+        'J9s', 'Q9o', 'JTo', 'K5s', 'K7o', 'A2o', 'K4s', 'Q7s', 'J8s', 'T9s', 'K3s', 'Q8o', 'K6o',
+        '33', 'J9o', 'Q6s', 'K2s', 'K5o', 'Q5s', 'J7s', 'T8s', 'K4o', 'Q7o', 'Q4s', 'J8o', 'T9o',
+        'K3o', 'Q3s', 'Q6o', '98s', 'J6s', 'T7s', 'Q2s', 'K2o', '22', 'J5s', 'Q5o', 'T8o', 'J7o',
+        '97s', 'Q4o', 'J4s', 'T6s', 'J3s', 'Q3o', '87s', '98o', 'T7o', 'J6o', '96s', 'J2s', 'Q2o',
+        'J5o', 'T5s', '97o', 'T4s', '86s', 'J4o', 'T6o', '95s', '76s', '87o', 'T3s', 'J3o', '85s',
+        '96o', 'T2s', 'J2o', '94s', 'T5o', '75s', '93s', '65s', 'T4o', '86o', '84s', '95o', '76o',
+        'T3o', '92s', '74s', '85o', 'T2o', '64s', '83s', '54s', '94o', '75o', '65o', '93o', '73s',
+        '82s', '84o', '53s', '63s', '74o', '92o', '43s', '64o', '54o', '72s', '83o', '52s', '62s',
+        '73o', '42s', '82o', '53o', '63o', '32s', '43o', '72o', '52o', '62o', '42o', '32o')
+    _HAND_STRENGTH_RANK = {h: i for i, h in enumerate(_HAND_STRENGTH_ORDER)}
+
+    def _tighten_borrowed_shove_range(self, node, keep_frac):
+        """F70: aperta o range de shove de `node` ao seu NÚCLEO mais forte, mantendo a
+        fração `keep_frac` dos combos (por força de mão, _HAND_STRENGTH_ORDER) e
+        descartando a cauda fraca. Aproxima o range (mais tight) de um shove mais fundo
+        que o bucket do nó emprestado. Devolve [(combo, peso)] como range_from_node."""
+        acts = [a for a in ('all_in',) if a in node.get('actions', ())]
+        if not acts:
+            return []
+        freq = node['freq']
+        items = []                                  # (label, peso)
+        for i, hand in enumerate(self.hands):
+            w = 0.0
+            for a in acts:
+                v = freq[a][i]
+                if v:
+                    w += v
+            if w > 0:
+                items.append((hand, w))
+        if keep_frac >= 1.0 or not items:
+            out = []
+            for hand, w in items:
+                for cb in hand_to_combos(hand):
+                    out.append((cb, w))
+            return out
+        total = sum(w * len(hand_to_combos(h)) for h, w in items)
+        order = sorted(items, key=lambda x: self._HAND_STRENGTH_RANK.get(x[0], 9999))
+        kept, acc = set(), 0.0
+        for h, w in order:
+            kept.add(h)
+            acc += w * len(hand_to_combos(h))
+            if acc >= keep_frac * total:
+                break
+        out = []
+        for h, w in items:
+            if h in kept:
+                for cb in hand_to_combos(h):
+                    out.append((cb, w))
+        return out
+
     def advise_call_off(self, *, hero_cards, hero_position, villain_position, stack_bb,
                         to_call_bb, pot_bb, mode='chip_ev', stage='mid', shove_spot='3bet_shove',
                         villain_vs=None, bounty_bb=None, villain_stats=None,
@@ -2162,15 +2225,27 @@ class PreflopAdvisor:
                 and stack_bb >= to_call_bb):
             bounty = float(bounty_bb)
             req_eff = required_equity(to_call_bb, pot_bb + bounty)
-        # Cache só da EQUITY bruta (determinística dado o seed), por nó+cartas+iters+
-        # seed. O node_id carrega a fonte/versão do range (novo pack = novo advisor =
-        # cache limpo). Pot odds, RP e elegibilidade são recalculados sempre, com os
-        # valores atuais — nunca se guarda um conselho antigo.
-        ekey = (node['id'], tuple(sorted(hero_cards)), iters, seed)
+        # F70 (causa-raiz #2 — EMPRÉSTIMO DE BUCKET): open_shove topa em 15bb (3bet_shove
+        # em 25bb). Um shove MAIS FUNDO que o bucket solved mais profundo empresta o nó raso,
+        # cujo range é LARGO/fraco demais p/ a profundidade real -> infla a equidade do hero
+        # e abre o call-off até o lixo (blind-war SB 25bb: K7o/Q8o/J7s/K2s pagavam). Um shover
+        # mais fundo jama MAIS TIGHT: aperta o range emprestado ao núcleo mais forte (fração
+        # node_stack/bucket por força de mão) ANTES da equity. Só no ramo emprestado — os nós
+        # EXATOS (5-15bb) e o multiway (já premium-only, retornou acima) ficam intocados.
+        _vstk = node['context']['stack']
+        _borrowed = (isinstance(bucket, (int, float)) and isinstance(_vstk, (int, float))
+                     and _vstk < bucket)
+        _keep = max(0.25, min(1.0, _vstk / float(bucket))) if _borrowed else 1.0
+        # Cache da EQUITY bruta (determinística dado o seed), por nó+cartas+iters+seed
+        # (+keep quando emprestado, p/ não colidir com a equity do range CHEIO do mesmo nó).
+        # O node_id carrega a fonte/versão do range (novo pack = novo advisor = cache limpo).
+        # Pot odds, RP e elegibilidade são recalculados sempre — nunca se guarda conselho antigo.
+        ekey = (node['id'], tuple(sorted(hero_cards)), iters, seed, round(_keep, 3))
         if ekey in self._equity_cache:
             eq = self._equity_cache[ekey]
         else:
-            combos = range_from_node(node, self.hands, actions=('all_in',))
+            combos = (self._tighten_borrowed_shove_range(node, _keep) if _borrowed
+                      else range_from_node(node, self.hands, actions=('all_in',)))
             eq = equity_vs_range(hero_cards, combos, iters=iters, seed=seed)
             if eq is not None:
                 if len(self._equity_cache) >= 4096:
@@ -2195,18 +2270,26 @@ class PreflopAdvisor:
         ex_delta = shove_calloff_delta(profile) if profile else 0.0
         req_icm = min(0.99, max(0.02, req_eff + rp + ex_delta))
         action = 'call' if eq >= req_icm else 'fold'
+        # F70 (causa-raiz #2, PISO determinístico): mesmo com o range emprestado já apertado,
+        # um shove emprestado-fundo NUNCA paga LIXO PURO (tier 'trash': offsuit dominado /
+        # suited desconexo baixo — 72o/K7o/Q8o/J7s/K2o...). Piso independente de Monte Carlo =>
+        # ZERO call de lixo em qualquer célula do ramo emprestado (aceite F70). O núcleo de
+        # valor (par / Ax / broadway suited) não é tier trash -> inalterado.
+        _trash_floored = False
+        if _borrowed and action == 'call' and _hand_tier(hero_cards) == 'trash':
+            action, _trash_floored = 'fold', True
         caveats = ['EXPLORATORY_NOT_FOR_EXECUTION', 'CALLOFF_SYNTH_VS_%s' % shove_spot.upper(),
                    'VILLAIN_RANGE_NASH_%s_%sBB' % (shove_spot.upper(), node['context']['stack'])]
-        # F51 (ponto 2): o range do shover sai do nó do TAMANHO REAL do shove (stack_bb
-        # já vem rebucketizado pela profundidade do shove, via _decision_stack). Os nós
-        # open_shove, porém, topam em 15bb no pack — um shove mais fundo EMPRESTA o range
-        # de 15bb (mais LARGO) e infla a equidade do hero. Sem nó mais fundo pra usar, o
-        # mínimo honesto é SINALIZAR o empréstimo (a cura real = nós open_shove 20/25/30bb,
-        # mudança de PACK, fora desta superfície e do pack vivo intocável).
-        _vstk = node['context']['stack']
-        if isinstance(bucket, (int, float)) and isinstance(_vstk, (int, float)) and _vstk < bucket:
-            caveats.append('SHOVE_RANGE_BORROWED_FROM_%dBB_FOR_%dBB_WIDER_INFLATES_EQ'
-                           % (_vstk, bucket))
+        # F51 (ponto 2) + F70 (conserto): o range do shover sai do nó do TAMANHO REAL do shove.
+        # Os nós open_shove topam em 15bb (3bet_shove em 25bb) — um shove mais fundo EMPRESTA o
+        # range raso (mais LARGO) e inflaria a equidade. F70 APERTA o range ao núcleo mais forte
+        # (keep=node/bucket) e aplica o piso de tier-trash; a cura plena = nós open_shove 20/25/
+        # 30bb no pack (mudança de PACK, fora desta superfície e do pack vivo intocável).
+        if _borrowed:
+            caveats.append('SHOVE_RANGE_BORROWED_FROM_%dBB_FOR_%dBB_TIGHTENED_KEEP%d'
+                           % (_vstk, bucket, round(_keep * 100)))
+            if _trash_floored:
+                caveats.append('F70_BORROW_DEEP_TRASH_TIER_FLOOR_FOLD')
         if shove_spot == '3bet_shove':
             caveats.append('SHORT_STACK_3BET_TREATED_AS_SHOVE')
         if rp > 0:
