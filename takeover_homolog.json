@@ -1,0 +1,19 @@
+{
+  "_schema": "Registro de homologacao do TAKEOVER por familia (porta §7 do CONTRATO_TAKEOVER_PILOTO_SQUEEZE). Homologacao e ARTEFATO AUDITAVEL VERSIONADO, nao env var: fica registrado quem/quando/com qual evidencia. Lido por squeeze_takeover.is_homologated(). Fail-closed: arquivo ausente, familia ausente ou homologado:false => armed REJEITADO (cai p/ shadow, caveat TAKEOVER_NAO_HOMOLOGADO).",
+  "_campos": {
+    "homologado": "bool — a familia foi homologada p/ ARMAR o takeover? So true libera armed.",
+    "data": "ISO8601 de quando foi homologada (null enquanto nao).",
+    "por": "quem homologou (null enquanto nao). No projeto: ato da Camille.",
+    "evidencia": "ref do relatorio/auditor que fundamenta a homologacao (null enquanto nao).",
+    "nota": "observacao livre."
+  },
+  "familias": {
+    "squeeze": {
+      "homologado": false,
+      "data": null,
+      "por": null,
+      "evidencia": null,
+      "nota": "NASCE NAO homologado. Homologar e ato da Camille apos o replay do auditor (squeeze_shadow_audit: frequencia realizada x politica) + a prova base x final do takeover. Ate la, armed e rejeitado e o takeover fica inerte."
+    }
+  }
+}
