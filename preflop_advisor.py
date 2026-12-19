@@ -120,6 +120,14 @@ VS3BET_PREMIUM_FOLD_GUARD = frozenset({'AA', 'KK', 'QQ', 'AKs', 'AKo'})
 # próxima (senão o premium-protect do fallback a viraria `call` auto-executável — o que
 # a guarda existe JUSTAMENTE para evitar: o Eduardo adjudica à mão, nada é clicado).
 VS3BET_PREMIUM_FOLD_GUARD_H01 = 'VS3BET_PREMIUM_FOLD_GUARD_H01'
+# F71 — GENERALIZAÇÃO da guarda H01 para TODA a faixa de continuação (não só os 5 premiums).
+# O mesmo defeito F52 (nó `vs_3bet` servido ao vivo tem árvore ['call','all_in','fold'] SEM
+# 4bet-por-valor) empurra a FOLD não só AA/KK/QQ/AK mas qualquer mão que uma árvore CORRETA
+# CONTINUARIA (AJo/KQo/pares etc.). A F71 usa a árvore de REFERÊNCIA (nó val=False com ação
+# `four_bet`, já presente no pack a 100bb — BORROW) como ORÁCULO: se a referência CONTINUA a
+# mão e o route clicaria FOLD, o fold é ARTEFATO -> ABSTÉM (reason=H01 p/ compat; caveat F71
+# distingue continuação). NÃO executa a ação da referência (seria commit não-validado).
+VS3BET_F52_CONTINUATION_GUARD = 'VS3BET_F52_CONTINUATION_GUARD_F71'
 # GUARDA ANTI-DEGENERADO (F46 + F46.1, 2026-12-18 — ATIVA na linha viva, adjudicada pelo Eduardo).
 # Prova (F44): 49 nós `3bet_shove`/`open_shove` do pack vivo têm `all_in=1.0` em TODAS as 169
 # classes (fold=0 em tudo) = jam ANY-TWO, incl. lixo absoluto (72o/32o). Um deles foi SELECIONADO
@@ -1257,6 +1265,22 @@ class PreflopAdvisor:
             except Exception:                       # noqa: BLE001 — fallback nunca quebra
                 fb = None
             if isinstance(fb, dict):
+                # F71 — ROTA DE FALLBACK (F60.1): o fallback por TIER (premium call, resto
+                # fold) serve `vs_3bet` deep quando não há nó validado (chip_ev 60/80bb,
+                # pko_icm 40-80bb etc.) -> FOLDA toda a faixa de continuação não-premium que
+                # uma árvore correta CONTINUARIA. Mesma guarda da ROTA 1: se a referência
+                # 4bet-valor (borrow) continua a mão e o fallback clicaria FOLD -> ABSTAIN
+                # (artefato F52). Fold legítimo (referência também folda) é mantido.
+                try:
+                    _sp = infer_live_spot(table_state)
+                    _hs = ((table_state.get('seats') or {}).get('hero') or {}).get('stack_bb')
+                    _g = self._vs3bet_f52_guard(
+                        fb, _sp, _hs, hero_cards, table_state.get('positions') or {},
+                        kwargs.get('mode', 'chip_ev'))
+                    if _g is not None:
+                        return _g
+                except Exception:                   # noqa: BLE001 — guarda nunca quebra o fallback
+                    pass
                 return fb
         return r
 
@@ -1402,6 +1426,86 @@ class PreflopAdvisor:
         if rec == 'call':
             out['safety_premium'] = True
         return out
+
+    def _vs3bet_reference_action(self, hero_cards, hero_position, vs, mode, stack_bb):
+        """(argmax, bucket) da árvore de REFERÊNCIA 4bet-valor de `vs_3bet` (nó com ação
+        `four_bet`/`raise`, val=False) p/ o contexto, no bucket MAIS PRÓXIMO (a referência
+        mora a 100bb -> borrow deep). Usada SÓ como oráculo (a F71 não executa a ação dela).
+        READ-ONLY sobre o pack. Retornos: (None, None) sem referência; (None, bucket) com nó
+        mas a mão fora do índice; (acao, bucket) caso normal."""
+        table_format = 'pko' if mode in ('pko', 'pko_icm') else 'regular'
+        try:
+            hand = hand_key(hero_cards)
+        except Blocked:
+            return None, None
+        vs = tuple(vs or ())
+        best = None
+        for n in self.nodes:
+            if n.get('spot') != 'vs_3bet' or n.get('hero') != hero_position:
+                continue
+            c = n['context']
+            if c['mode'] != mode or c['format'] != table_format \
+                    or tuple(n.get('vs') or ()) != vs:
+                continue
+            acts = n.get('actions') or list((n.get('freq') or {}).keys())
+            if 'four_bet' not in acts and 'raise' not in acts:
+                continue
+            # bucket mais próximo; desempate prefere spread=None (o nó vivo sem spread).
+            score = (-abs(c['stack'] - (stack_bb or 0)), 1 if c.get('spread') is None else 0)
+            if best is None or score > best[0]:
+                best = (score, n, acts)
+        if best is None:
+            return None, None
+        _, node, acts = best
+        fr = node.get('freq') or {}
+        hands = node.get('hands') or self.hands
+        try:
+            i = hands.index(hand)
+        except ValueError:
+            return None, node['context']['stack']
+        dist = {a: fr[a][i] for a in acts
+                if a in fr and isinstance(fr[a], list) and i < len(fr[a])}
+        if not dist or sum(dist.values()) <= 0:
+            return None, node['context']['stack']
+        return max(dist, key=dist.get), node['context']['stack']
+
+    def _vs3bet_f52_guard(self, result, spot, stk, hero_cards, positions, mode):
+        """F71 — generaliza a guarda interina F60/H01 para TODA a faixa de continuação.
+
+        Converte um FOLD clicável (ADVICE) de `vs_3bet` deep (3bet NÃO-all-in, stack >= piso)
+        em ABSTAIN quando a árvore de REFERÊNCIA 4bet-valor (borrow) CONTINUA a mão
+        (four_bet/raise/call) — i.e., o fold é ARTEFATO do nó servido sem 4bet-valor (F52).
+        MANTÉM o fold quando a referência também FOLDA (fold legítimo — ex.: ATo/KQo deep, que
+        a própria referência larga) ou quando não há referência. NUNCA executa a ação da
+        referência (commit não-validado = buraco). reason=H01 (compat F60 / não re-preenche no
+        wrapper); caveat extra distingue premium (H01) de continuação (F71). Retorna o ABSTAIN,
+        ou None (sem mudança). Alcance idêntico à H01, só a MEMBERSHIP alarga (5 premiums ->
+        qualquer mão que a referência continua)."""
+        if not (isinstance(result, dict) and result.get('status') == 'ADVICE'
+                and result.get('recommended') == 'fold'
+                and isinstance(spot, dict) and spot.get('spot') == 'vs_3bet'
+                and not spot.get('allin')
+                and isinstance(stk, (int, float))
+                and stk >= VS3BET_PREMIUM_FOLD_GUARD_MIN_BB):
+            return None
+        ref_act, ref_stk = self._vs3bet_reference_action(
+            hero_cards, positions.get('hero'), (spot.get('opener'),), mode, stk)
+        if ref_act not in ('four_bet', 'raise', 'call'):
+            return None   # sem referência, ou referência também FOLDA -> fold legítimo
+        try:
+            _h = hand_key(hero_cards)
+        except Blocked:
+            _h = None
+        _premium = _h in VS3BET_PREMIUM_FOLD_GUARD
+        cav = ['VS3BET_PREMIUM_FOLD_GUARD_H01',
+               'PREMIUM_NAO_LARGA_DEEP_VS_3BET_SEM_4BET_VALOR' if _premium
+               else VS3BET_F52_CONTINUATION_GUARD,
+               'REF_CONTINUA_%s' % ref_act, 'AGUARDA_ADJUDICACAO_EDUARDO_F52']
+        return self._abstain(
+            VS3BET_PREMIUM_FOLD_GUARD_H01, hand=_h, hero_position=positions.get('hero'),
+            hero_cards=list(hero_cards), stack_bb=stk, spot='vs_3bet',
+            pack_recommended='fold', reference_action=ref_act, reference_bucket=ref_stk,
+            caveats=cav)
 
     def _cap_deep_vs_open_jam(self, result, hero_cards, effective_stack, to_call,
                               *, force_fold=False, tag=None):
@@ -2033,33 +2137,21 @@ class PreflopAdvisor:
                 result['sizing'] = sizing.size_from_reading(result['recommended'], table_state,
                                                             positions['hero'], spot.get('opener'),
                                                             stage=kwargs.get('stage'))
-        # --- GUARDA INTERINA F60 / H01 (mitiga o defeito da F52) ------------------
-        # Premium que FOLDA deep enfrentando um 3bet NÃO-all-in é artefato do nó
-        # `vs_3bet|100bb` sem 4bet-valor (árvore ['call','all_in','fold']): larga
-        # AA/KK/QQ/AK por não ter como 4betar por valor. Enquanto o 4bet-valor não
-        # entra no pack, NÃO se clica esse fold: converte em ABSTAIN (status != ADVICE
-        # -> plan_action devolve ABSTAIN, nunca aperta FOLD; execution_allowed=False).
-        # Vira matéria de adjudicação do Eduardo (caveat próprio). Alcance cirúrgico:
-        # vs_3bet + 3bet não-all-in + stack >= piso deep + mão no núcleo premium. Todo
-        # o resto (não-premium, call, fold raso/commit-band, 3bet all-in) é intocado.
-        if (isinstance(result, dict) and result.get('status') == 'ADVICE'
-                and result.get('recommended') == 'fold'
-                and spot['spot'] == 'vs_3bet' and not spot.get('allin')
-                and isinstance(_stk, (int, float))
-                and _stk >= VS3BET_PREMIUM_FOLD_GUARD_MIN_BB):
-            try:
-                _h60 = hand_key(hero_cards)
-            except Blocked:
-                _h60 = None
-            if _h60 in VS3BET_PREMIUM_FOLD_GUARD:
-                return self._abstain(
-                    VS3BET_PREMIUM_FOLD_GUARD_H01,
-                    hand=_h60, hero_position=positions.get('hero'),
-                    hero_cards=list(hero_cards), stack_bb=_stk, spot='vs_3bet',
-                    pack_recommended='fold',
-                    caveats=['VS3BET_PREMIUM_FOLD_GUARD_H01',
-                             'PREMIUM_NAO_LARGA_DEEP_VS_3BET_SEM_4BET_VALOR',
-                             'AGUARDA_ADJUDICACAO_EDUARDO_F52'])
+        # --- GUARDA F60/H01 GENERALIZADA PELA F71 (mitiga o defeito da F52) --------
+        # FOLD deep enfrentando um 3bet NÃO-all-in é artefato do nó `vs_3bet` sem
+        # 4bet-valor (árvore ['call','all_in','fold']): larga mãos por não ter como
+        # 4betar por valor. A F60/H01 cobria só os 5 premiums; a F71 alarga para TODA
+        # a faixa de continuação, usando a árvore de REFERÊNCIA 4bet-valor (borrow) como
+        # oráculo: referência CONTINUA (four_bet/call) + route FOLD -> ABSTAIN; referência
+        # também FOLDA (ex.: ATo/KQo deep) -> fold legítimo mantido. NÃO se clica o fold
+        # artefato (status != ADVICE -> plan_action devolve ABSTAIN; execution_allowed=
+        # False). Matéria de adjudicação do Eduardo. Alcance: vs_3bet + 3bet não-all-in +
+        # stack >= piso deep (ROTA 1, nó validado). Call / fold raso/commit-band / 3bet
+        # all-in são intocados. (A ROTA de fallback deep é guardada no wrapper abaixo.)
+        _g71 = self._vs3bet_f52_guard(result, spot, _stk, hero_cards, positions,
+                                      kwargs.get('mode', 'chip_ev'))
+        if _g71 is not None:
+            return _g71
         return result
 
     def _shove_range_node(self, spot, shover, vs_tuple, bucket):
