@@ -99,10 +99,16 @@ def test_premium_fold_deep_vira_abstain_nunca_clica(hand):
     assert plan['action'] == SA.ABSTAIN, plan
 
 
-@pytest.mark.parametrize("hand", ['72o', 'K2o', 'JJ'])
+# NOTA F71 (2026-12-18): 'JJ' SAIU desta lista. A F60/H01 só cobria os 5 premiums, então
+# JJ (faixa de continuação) seguia FOLD clicável. A F71 GENERALIZOU a guarda a TODA a faixa
+# de continuação via árvore de referência 4bet-valor (borrow): JJ, que a referência CALLA
+# deep, agora ABSTÉM (ver test_f71_vs3bet_blindwar_deep.py::test_rota1_continuacao...). 72o/
+# K2o, que a referência também FOLDA, seguem FOLD clicável (guarda gated, não cobertor).
+# Edição adjacente ao escopo F71 (região VS3BET_*/F60) — sinalizada p/ ratificação Camille/Eduardo.
+@pytest.mark.parametrize("hand", ['72o', 'K2o'])
 def test_nao_premium_fold_intacto(hand):
-    """Não-premium que folda deep vs_3bet segue FOLD (ADVICE), clicável, SEM caveat da
-    guarda — byte-idêntico."""
+    """Não-premium que a referência também FOLDA segue FOLD (ADVICE), clicável, SEM caveat da
+    guarda — byte-idêntico. (JJ, que a referência CALLA, passou a abstain pela F71.)"""
     adv = _adv()
     st = _sparse('CO', 'BTN')
     r = adv.advise_from_reading(st, CARDS[hand], mode='pko_icm', stage='mid')
